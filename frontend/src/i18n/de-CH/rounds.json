@@ -157,7 +157,7 @@
   "family.together.done": "Eingetragen: {slots}.",
   "form.round": "Zählt für die Gesprächsrunde",
   "form.round.none": "Keine",
-  "form.round.help": "Bei einem Kind kommt sein ganzes Gesprächsteam. Bei mehreren kommst du allein.",
+  "form.round.help": "Es kommt das ganze Gesprächsteam des Kindes.",
   "past": "Elterngespräche",
   "past.with": "mit {names}",
   "past.team": "Gesprächsteam: {names}",

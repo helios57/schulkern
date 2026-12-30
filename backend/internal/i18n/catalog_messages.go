@@ -32,7 +32,7 @@ func messageCatalogs() map[Locale]map[Key]string {
 			NoticeMessageUndeliveredOwn: "Deine Nachricht ist nicht angekommen: Die Lehrperson ist nicht mehr zuständig. Bitte schreib jemand anderem.",
 			NoticeMessageTaken:          "Deine Nachricht zu {student}: {teacher} ist nicht mehr zuständig. {names} liest das Gespräch weiterhin.",
 			NoticeMessageTakenOwn:       "Deine Nachricht: {teacher} ist nicht mehr zuständig. {names} liest das Gespräch weiterhin.",
-			NoticeQuietHours:            "Die Schule hat die Ruhezeit geändert: {before} → {after}. Sie gilt für dich, solange du im Konto keine eigene wählst.",
+			NoticeQuietHours:            "Die Schule hat die Ruhezeit geändert: {before} → {after}. So lange warten Nachrichten an dich.",
 			QuietNone:                   "keine Ruhezeit", QuietNights: "jeden Tag {hours}", QuietWeekend: "das ganze Wochenende", QuietBoth: "Mo–Fr {hours} und das ganze Wochenende",
 		},
 		FrCH: {
@@ -42,7 +42,7 @@ func messageCatalogs() map[Locale]map[Key]string {
 			NoticeMessageUndeliveredOwn: "Ton message n'est pas arrivé : l'enseignant·e n'est plus responsable. Écris à quelqu'un d'autre.",
 			NoticeMessageTaken:          "Ton message au sujet de {student} : {teacher} n'est plus responsable. {names} lit toujours la conversation.",
 			NoticeMessageTakenOwn:       "Ton message : {teacher} n'est plus responsable. {names} lit toujours la conversation.",
-			NoticeQuietHours:            "L'école a changé les heures de repos : {before} → {after}. Elles valent pour toi tant que tu n'en choisis pas d'autres dans ton compte.",
+			NoticeQuietHours:            "L'école a changé les heures de repos : {before} → {after}. Pendant ce temps, les messages t'attendent.",
 			QuietNone:                   "pas d'heures de repos", QuietNights: "chaque jour {hours}", QuietWeekend: "tout le week-end", QuietBoth: "lu–ve {hours} et tout le week-end",
 		},
 		ItCH: {
@@ -52,7 +52,7 @@ func messageCatalogs() map[Locale]map[Key]string {
 			NoticeMessageUndeliveredOwn: "Il tuo messaggio non è arrivato: l'insegnante non è più responsabile. Scrivi a qualcun altro.",
 			NoticeMessageTaken:          "Il tuo messaggio su {student}: {teacher} non è più responsabile. {names} legge ancora la conversazione.",
 			NoticeMessageTakenOwn:       "Il tuo messaggio: {teacher} non è più responsabile. {names} legge ancora la conversazione.",
-			NoticeQuietHours:            "La scuola ha cambiato le ore di riposo: {before} → {after}. Valgono per te finché non ne scegli di tue nel conto.",
+			NoticeQuietHours:            "La scuola ha cambiato le ore di riposo: {before} → {after}. Durante queste ore i messaggi ti aspettano.",
 			QuietNone:                   "nessuna ora di riposo", QuietNights: "ogni giorno {hours}", QuietWeekend: "tutto il fine settimana", QuietBoth: "lu–ve {hours} e tutto il fine settimana",
 		},
 		En: {
@@ -62,7 +62,7 @@ func messageCatalogs() map[Locale]map[Key]string {
 			NoticeMessageUndeliveredOwn: "Your message did not arrive: the teacher is no longer responsible. Please write to somebody else.",
 			NoticeMessageTaken:          "Your message about {student}: {teacher} is no longer responsible. {names} still reads the conversation.",
 			NoticeMessageTakenOwn:       "Your message: {teacher} is no longer responsible. {names} still reads the conversation.",
-			NoticeQuietHours:            "The school changed the quiet hours: {before} → {after}. They hold for you until you choose your own in the account.",
+			NoticeQuietHours:            "The school changed the quiet hours: {before} → {after}. Messages to you wait until they end.",
 			QuietNone:                   "no quiet hours", QuietNights: "every day {hours}", QuietWeekend: "the whole weekend", QuietBoth: "Mon–Fri {hours} and the whole weekend",
 		},
 	}

@@ -157,7 +157,7 @@
   "family.together.done": "Signed up: {slots}.",
   "form.round": "Counts for the round",
   "form.round.none": "None",
-  "form.round.help": "For one child the whole team comes. For several you come alone.",
+  "form.round.help": "The child's whole conference team comes.",
   "past": "Conferences with the parents",
   "past.with": "with {names}",
   "past.team": "Team: {names}",

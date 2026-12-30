@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-07.E2`, `E7`, `E20`, `UJ-09.E2`, `E6`, `E10`, `UJ-10.E1`, `UJ-11.E17`, `UJ-17.E31`, `UJ-19.E5`, `E9` and `E10`), otherwise a Go integration test on the real binary or a CI check (UJ-12 except S6, S7 and E30, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The boards of UJ-19 are still to be drawn; its steps get their `(screens: …)` before their milestone starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**353 requirements (322 MUST · 26 SHOULD · 5 COULD) · 18 journeys · 1406 steps · 14 personas**
+**353 requirements (322 MUST · 26 SHOULD · 5 COULD) · 18 journeys · 1405 steps · 14 personas**
 
 ## Journeys
 
@@ -143,7 +143,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-COMM-001` | MUST | Announcements & letters (*Elternbriefe*) | `UP-04`, `UP-01`, `UP-02` | `UJ-04.S1`, `UJ-04.S9`, `UJ-04.E3`, `UJ-04.S41`, `UJ-04.S5`, `UJ-04.S52`, `UJ-04.S53`, `UJ-04.S54`, `UJ-04.S62`, `UJ-04.E51`, `UJ-04.E52` |
 | `REQ-CUST-OPS-021` | MUST | Lunch list, week and day | `UP-05`, `UP-04`, `UP-07` | `UJ-03.S88`, `UJ-03.S89` |
 | `REQ-CUST-COMM-002` | MUST | Events & camps | `UP-04`, `UP-01`, `UP-03` | `UJ-04.S1`, `UJ-04.E8`, `UJ-04.S41`, `UJ-04.S52`, `UJ-04.E50`, `UJ-17.S213` |
-| `REQ-CUST-COMM-003` | MUST | 1:1 threads, no group chats | `UP-01`, `UP-04` | `UJ-04.S2`, `UJ-04.E7`, `UJ-04.S8`, `UJ-04.E60` |
+| `REQ-CUST-COMM-003` | MUST | 1:1 threads, no group chats | `UP-01`, `UP-04` | `UJ-04.S2`, `UJ-04.E7`, `UJ-04.E60` |
 | `REQ-CUST-COMM-004` | MUST | Quiet hours with duty bypass | `UP-01`, `UP-04`, `UP-07` | `UJ-04.S2`, `UJ-04.E5`, `UJ-04.S40`, `UJ-04.S60`, `UJ-04.S61` |
 | `REQ-CUST-COMM-005` | MUST | Portal + privacy-safe email; changes are always communicated | `UP-01`, `UP-02`, `UP-03`, `UP-04`, `UP-09`, `UP-14` | `UJ-11.S17`, `UJ-17.S8`, `UJ-17.S18`, `UJ-17.S27`, `UJ-14.E12`, `UJ-16.S3`, `UJ-04.S1`, `UJ-11.E13`, `UJ-15.E6`, `UJ-03.E1`, `UJ-11.E14`, `UJ-11.E15`, `UJ-17.S49`, `UJ-17.S55`, `UJ-11.E18`, `UJ-19.S1`, `UJ-19.S7`, `UJ-19.S11`, `UJ-03.S11`, `UJ-03.S15`, `UJ-02.S1`, `UJ-02.S4`, `UJ-02.S6`, `UJ-02.S32`, `UJ-06.E5`, `UJ-11.S4`, `UJ-11.S41`, `UJ-03.S30`, `UJ-03.E6`, `UJ-09.S12`, `UJ-04.S41`, `UJ-04.S42`, `UJ-04.S9`, `UJ-08.S30`, `UJ-05.S4`, `UJ-05.S15`, `UJ-05.E6`, `UJ-15.S46`, `UJ-15.E32`, `UJ-16.S55`, `UJ-09.S43`, `UJ-09.S44`, `UJ-03.S46`, `UJ-09.S48`, `UJ-09.S55`, `UJ-02.S85`, `UJ-02.S91`, `UJ-02.S94`, `UJ-02.E84`, `UJ-06.S60`, `UJ-03.S73`, `UJ-11.S70` |
 | `REQ-CUST-COMM-006` | MUST | Conference booking | `UP-01`, `UP-04`, `UP-12` | `UJ-04.S3`, `UJ-04.E1`, `UJ-04.S42`, `UJ-04.S50`, `UJ-04.S51`, `UJ-04.S93`, `UJ-04.E90` |
@@ -154,7 +154,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-COMM-011` | MUST | Notification preferences | `UP-01` | `UJ-04.S7`, `UJ-09.S1`, `UJ-09.S5`, `UJ-11.S10`, `UJ-11.E10`, `UJ-03.S46` |
 | `REQ-CUST-COMM-012` | SHOULD | Web Push (opt-in per device) | `UP-01` | `UJ-04.S11`, `UJ-04.E6`, `UJ-11.S1`, `UJ-03.S46` |
 | `REQ-CUST-COMM-013` | MUST | Photo consent | `UP-04`, `UP-01` | `UJ-04.S5`, `UJ-04.S55`, `UJ-04.S56`, `UJ-04.E10`, `UJ-04.E3`, `UJ-04.E54`, `UJ-04.E55` |
-| `REQ-CUST-COMM-014` | SHOULD | Attachments & out-of-office | `UP-04`, `UP-01` | `UJ-04.S8`, `UJ-04.E4`, `UJ-04.S40` |
+| `REQ-CUST-COMM-014` | SHOULD | Attachments | `UP-04`, `UP-01` | `UJ-04.E4`, `UJ-04.S40` |
 | `REQ-CUST-COMM-015` | SHOULD | Volunteer shifts (*Elternmitarbeit*) | `UP-09`, `UP-01`, `UP-08` | `UJ-04.S6`, `UJ-04.E40` |
 | `REQ-CUST-COMM-016` | COULD | Parent council channel | `UP-01`, `UP-09` | `UJ-04.E7` |
 | `REQ-CUST-COMM-017` | MUST | Phone numbers of the parents, so the children can arrange to meet | `UP-01`, `UP-02` | `UJ-04.S12`, `UJ-04.S64`, `UJ-04.E11`, `UJ-04.E53`, `UJ-04.E61` |
@@ -320,7 +320,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-SYS-004` | MUST | Bundle and start | CI bundle-size gate, start gate (`ci/start-files.mjs`: files, size and waves of each start page) + `e2e/smoke/start.spec.ts` (a start page asks for nothing the lists do not name) + Lighthouse on the CI mobile profile |
 | `REQ-TECH-SYS-005` | MUST | Streaming I/O | `UJ-05.S2`, `UJ-07.S1`, `UJ-17.S11`, `UJ-04.E4`, `UJ-04.S40` |
 | `REQ-TECH-SYS-006` | MUST | Typed data | `UJ-05.S4`, `UJ-05.S1` + proto lint (`buf breaking`) in CI |
-| `REQ-TECH-SYS-007` | MUST | Time correctness | `UJ-04.E5`, `UJ-09.E7`, `UJ-09.S31`, `UJ-04.S2`, `UJ-04.S8`, `UJ-08.E2` |
+| `REQ-TECH-SYS-007` | MUST | Time correctness | `UJ-04.E5`, `UJ-09.E7`, `UJ-09.S31`, `UJ-04.S2`, `UJ-08.E2` |
 | `REQ-TECH-SYS-008` | MUST | Supply chain | `UJ-12.S1` + CI `govulncheck` / `npm audit` |
 | `REQ-TECH-SYS-009` | MUST | In-house PDF | `UJ-16.S26`, `UJ-02.S11`, `UJ-02.S12`, `UJ-16.S17`, `UJ-16.S18`, `UJ-03.S7`, `UJ-05.S1`, `UJ-05.S7`, `UJ-05.S4`, `UJ-05.S9`, `UJ-05.S11`, `UJ-05.S14`, `UJ-05.E2`, `UJ-10.S4`, `UJ-08.S3`, `UJ-05.S12`, `UJ-05.S13`, `UJ-02.S6`, `UJ-02.S17`, `UJ-02.S18`, `UJ-02.E33`, `UJ-09.S5`, `UJ-09.S7`, `UJ-09.E8`, `UJ-06.S3`, `UJ-06.S5`, `UJ-07.S5`, `UJ-10.E7`, `UJ-05.S39`, `UJ-02.S93`, `UJ-02.S95`, `UJ-02.S98` |
 | `REQ-TECH-SYS-010` | MUST | Independent features | `UJ-13.S1`, `UJ-13.S2`, `UJ-13.E2`, `UJ-13.E3` |

@@ -284,10 +284,6 @@
   align-self: flex-end;
   background: var(--sk-primary-soft);
 }
-/* The cards of a teacher in the account stand among the other ones. */
-.sk-cm-cards {
-  display: contents;
-}
 .sk-cm-held {
   display: flex;
   align-items: flex-start;

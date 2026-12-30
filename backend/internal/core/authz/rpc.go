@@ -504,9 +504,8 @@ var rpcRules = map[string]Action{
 	"/schulkern.comm.v1.ConferenceService/CancelConference":       ActionConferenceCancel,
 	"/schulkern.comm.v1.ConferenceService/ListTeacherConferences": ActionConferenceKeep,
 	"/schulkern.comm.v1.ConferenceService/GetConferenceForm":      ActionConferenceKeep,
-	"/schulkern.comm.v1.ConferenceService/PublishConferences":     ActionConferenceKeep,
+	"/schulkern.comm.v1.ConferenceService/OfferConference":        ActionConferenceKeep,
 	"/schulkern.comm.v1.ConferenceService/RemoveConferenceSlot":   ActionConferenceKeep,
-	"/schulkern.comm.v1.ConferenceService/CancelConferenceDay":    ActionConferenceKeep,
 	"/schulkern.comm.v1.ConferenceService/EnterConference":        ActionConferenceKeep,
 	"/schulkern.comm.v1.ConferenceService/AnswerConference":       ActionConferenceBook,
 	// The rounds of conferences (slice 9B.40).
@@ -547,10 +546,6 @@ var rpcRules = map[string]Action{
 	"/schulkern.comm.v1.MessageService/StartThread":            ActionMessages,
 	"/schulkern.comm.v1.MessageService/SendMessage":            ActionMessages,
 	"/schulkern.comm.v1.MessageService/MarkThreadRead":         ActionMessages,
-	"/schulkern.comm.v1.MessageService/GetQuietHours":          ActionQuietHours,
-	"/schulkern.comm.v1.MessageService/GetOutOfOffice":         ActionQuietHours,
-	"/schulkern.comm.v1.MessageService/SetOutOfOffice":         ActionQuietHours,
-	"/schulkern.comm.v1.MessageService/SetQuietHours":          ActionQuietHours,
 	// The phone list of a class (slice 8A.10): the guardians of its children.
 	"/schulkern.comm.v1.PhoneListService/GetPhoneList":        ActionPhoneList,
 	"/schulkern.comm.v1.PhoneListService/GetSchoolPhoneList":  ActionPhoneSchool,

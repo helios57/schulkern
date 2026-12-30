@@ -1,4 +1,4 @@
-// CommSettingsService: the settings of the communication (feature comm; REQ-CUST-COMM-007, -013, -014, -017; board SettingsSchool, card
+// CommSettingsService: the settings of the communication (feature comm; REQ-CUST-COMM-004, -007, -013, -014, -017; board SettingsSchool, card
 // *Kommunikation*). Each slice of milestone 8A adds its own.
 syntax = "proto3";
 
@@ -16,29 +16,26 @@ service CommSettingsService {
   // Reads the settings. PERMISSION_DENIED for everyone but the school admin.
   rpc GetCommSettings(GetCommSettingsRequest) returns (GetCommSettingsResponse);
   // Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field ("attachment_types",
-  // "attachment_max_mb", "quiet_hours", "auto_replies"); another time of the quiet hours tells the teachers without own ones; ABORTED "stale" when someone else saved since the version was read; PERMISSION_DENIED.
+  // "attachment_max_mb", "quiet_hours"); other quiet hours are told to the teachers; ABORTED "stale" when someone else saved since the version was read; PERMISSION_DENIED.
   // Another name or description of a photo audience answers with ending and stores nothing until end_consents, while consents hold.
   rpc SaveCommSettings(SaveCommSettingsRequest) returns (SaveCommSettingsResponse);
 }
 
 // The settings of the communication.
 message CommSettings {
+  reserved 4, 8;
   // The version to send with a change.
   int64 version = 1;
   // The media types of the files the school allows, among "application/pdf", "image/jpeg" and "image/png"; at least one.
   repeated string attachment_types = 2;
   // The largest file in megabytes, 1 to 25.
   int32 attachment_max_mb = 3;
-  // *Getrennte Termine für getrennte Eltern*: the default for new conference slots.
-  bool separate_conferences = 4;
   // *Telefonnummern zum Abmachen* are offered. Switching it off ends every entry, and the parents are told.
   bool phone_list = 5;
   // The audiences of the photo consent, one for each reach.
   repeated PhotoAudience photo_audiences = 6;
-  // When messages to a teacher wait who chose no quiet hours of her own.
+  // When messages to a teacher wait.
   QuietHours quiet_hours = 7;
-  // The automatic answer of a teacher who is away, one for each language.
-  repeated AutoReply auto_replies = 8;
   // Whom a list of the numbers is for; unspecified leaves it and phone_list_entries as they are. Another value ends every entry, because other
   // people would read it, and the parents are told.
   PhoneListPer phone_list_per = 9;
@@ -47,14 +44,6 @@ message CommSettings {
   // *Betreuungspersonen einer Stufe lesen die Gesprächsnotizen ihrer Stufe*: the care who works at a level reads the notes and short talks of its children like
   // a teacher there. Off, she reads those of the conferences she was at and the talks she wrote herself. Unset leaves it as it is.
   optional bool care_notes = 11;
-}
-
-// The text a family reads at once when the teacher is away.
-message AutoReply {
-  // The language, "de-CH", "fr-CH", "it-CH" or "en".
-  string locale = 1;
-  // The text, 1 to 500 characters; {Datum} stands for her last day, {Vertretung} for her delegate.
-  string text = 2;
 }
 
 // An audience the families consent to for photos.

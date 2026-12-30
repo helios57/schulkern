@@ -91,7 +91,6 @@ var actionRows = map[Action]string{
 	ActionPhoneRead:             "Phone numbers of the parents: read",
 	ActionPhoneEntries:          "Phone numbers of the parents: enter and withdraw",
 	ActionMessages:              "1:1 threads",
-	ActionQuietHours:            "Quiet hours and out-of-office",
 	ActionMealsBook:             "Meal bookings",
 	ActionMealsOverview:         "Meal bookings",
 	ActionMealsWaive:            "Meals: Kulanz for a month",

@@ -157,7 +157,7 @@
   "family.together.done": "Inscrit : {slots}.",
   "form.round": "Compte pour la série",
   "form.round.none": "Aucune",
-  "form.round.help": "Pour un enfant, toute son équipe vient. Pour plusieurs, tu viens seul.",
+  "form.round.help": "Toute l'équipe d'entretien de l'enfant vient.",
   "past": "Entretiens avec les parents",
   "past.with": "avec {names}",
   "past.team": "Équipe : {names}",

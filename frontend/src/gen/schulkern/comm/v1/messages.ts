@@ -7,17 +7,16 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
-import { LocalDate } from "../../common/v1/types";
 import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
-import { Attachment, AudienceOption, AudienceStudent } from "./announcements";
+import { Attachment, AudienceStudent } from "./announcements";
 
 export const protobufPackage = "schulkern.comm.v1";
 
 export const protobufFileName = "schulkern/comm/v1/messages.proto";
 
 /**
- * MessageService: messages between a family and the school (feature comm, slice 8A.3; REQ-CUST-COMM-003, -004, -014; UJ-04.S2, S7, S40, E4,
- * E5; boards Messages, Account). One conversation per child, person and topic, never a group; messages to a teacher wait for the end of her
+ * MessageService: messages between a family and the school (feature comm, slice 8A.3; REQ-CUST-COMM-003, -004; UJ-04.S2, S7, S40, E4,
+ * E5; board Messages). One conversation per child, person and topic, never a group; messages to a teacher wait for the end of the
  * quiet hours.
  */
 
@@ -191,18 +190,8 @@ export interface Recipient {
   name: string;
   /** What the teacher is to the child. */
   parts: TeacherPart[];
-  /** Her quiet hours last until then; unset when a message arrives at once. */
-  quietUntil:
-    | Date
-    | undefined;
-  /** She is away until this day, included; unset otherwise. */
-  awayUntil:
-    | LocalDate
-    | undefined;
-  /** Who reads and answers for her when a message arrives; quiet_until then is the end of this colleague's quiet hours. */
-  deputy: string;
-  /** Nobody can read for her until she is back: a message waits until quiet_until. */
-  waits: boolean;
+  /** The quiet hours last until then; unset when a message arrives at once. */
+  quietUntil: Date | undefined;
 }
 
 /** A message as the caller reads it. */
@@ -223,12 +212,8 @@ export interface Message {
   at:
     | Date
     | undefined;
-  /** To its author: whom it has not reached yet, because of their quiet hours. */
+  /** To its author: whom it has not reached yet, because of the quiet hours. */
   waiting: Waiting[];
-  /** The automatic answer of a teacher who is away. */
-  automatic: boolean;
-  /** The teacher its author stood in for; empty otherwise. */
-  standsInFor: string;
 }
 
 /** Somebody a message has not reached yet. */
@@ -236,11 +221,7 @@ export interface Waiting {
   /** Her name. */
   name: string;
   /** When it reaches her. */
-  until:
-    | Date
-    | undefined;
-  /** It waits for the end of her absence, because nobody can read for her. */
-  away: boolean;
+  until: Date | undefined;
 }
 
 /** A conversation in the list. */
@@ -267,8 +248,6 @@ export interface ThreadRow {
     | undefined;
   /** There is a message she has not read. */
   unread: boolean;
-  /** The teacher the caller stands in for here; empty for her own conversations. */
-  standsInFor: string;
 }
 
 /** Asks for the conversations. */
@@ -285,8 +264,6 @@ export interface ListThreadsResponse {
   threads: ThreadRow[];
   /** There are more. */
   more: boolean;
-  /** The colleagues the caller stands in for today: their name, and until when they are away. */
-  standsInFor: Recipient[];
 }
 
 /** Asks for a conversation. */
@@ -309,7 +286,7 @@ export interface GetThreadResponse {
   messages: Message[];
   /** There are earlier ones. */
   earlier: boolean;
-  /** The other teachers who take part now, each with who reads for her and when. */
+  /** The other teachers who take part now, each with when it reaches her. */
   readsAlong: Recipient[];
   /** The school admin reads along. */
   withAdmin: boolean;
@@ -325,8 +302,6 @@ export interface GetThreadResponse {
   attachmentMaxMb: number;
   /** The teacher it was written to, when she does not read it any more and a colleague still does. */
   formerTeacher: string;
-  /** For a stand-in: the teacher who alone sees what was written before her absence; empty when there is nothing. */
-  earlierOnly: string;
 }
 
 /** Asks whom the caller can write to. */
@@ -415,111 +390,6 @@ export interface MarkThreadReadRequest {
 
 /** Noted. */
 export interface MarkThreadReadResponse {
-}
-
-/** Asks for the quiet hours. */
-export interface GetQuietHoursRequest {
-}
-
-/** The quiet hours. */
-export interface GetQuietHoursResponse {
-  /** Those of the school. */
-  school:
-    | QuietHours
-    | undefined;
-  /** The teacher's own; unset while those of the school hold for her. */
-  own:
-    | QuietHours
-    | undefined;
-  /** The version to send with a change; 0 without own ones. */
-  version: bigint;
-}
-
-/** Sets the quiet hours. */
-export interface SetQuietHoursRequest {
-  /** A UUID made by the client: the same key runs the command once. */
-  idempotencyKey: string;
-  /** The version that was read. */
-  version: bigint;
-  /** Her own; unset for those of the school. */
-  own: QuietHours | undefined;
-}
-
-/** The quiet hours as saved. */
-export interface SetQuietHoursResponse {
-  /** As GetQuietHours answers. */
-  quietHours: GetQuietHoursResponse | undefined;
-}
-
-/** A time a teacher is away. */
-export interface Absence {
-  /** The first day. */
-  firstDay:
-    | LocalDate
-    | undefined;
-  /** The last day, included. */
-  lastDay:
-    | LocalDate
-    | undefined;
-  /** The teacher who reads and answers for her; empty once that account is deleted. */
-  delegateId: string;
-  /** Her name; ignored on input. */
-  delegateName: string;
-  /**
-   * The automatic answer in the teacher's own words, at most 500 characters, with {Datum} for the last day and {Vertretung} for the delegate;
-   * empty for the text of the school.
-   */
-  reply: string;
-  /** Its ID; empty for a new one. */
-  id: string;
-  /** The version that was read; 0 for a new one. */
-  version: bigint;
-  /** The delegate has no active account as a teacher any more: messages wait for the teacher. Ignored on input. */
-  delegateGone: boolean;
-  /** The delegate is away herself from this day, within these days: messages wait then. Unset otherwise; ignored on input. */
-  delegateAwayFrom:
-    | LocalDate
-    | undefined;
-  /** Until this day. */
-  delegateAwayUntil: LocalDate | undefined;
-}
-
-/** Asks for the caller's absences. */
-export interface GetOutOfOfficeRequest {
-}
-
-/** The caller's absences. */
-export interface GetOutOfOfficeResponse {
-  /** Those that run or come, by day. */
-  absences: Absence[];
-  /** The teachers who can stand in for her. */
-  teachers: AudienceOption[];
-  /** The text of the school in her language, with {Datum} for the last day and {Vertretung} for the delegate. */
-  schoolReply: string;
-}
-
-/** Enters, changes or takes back an absence. */
-export interface SetOutOfOfficeRequest {
-  /** A UUID made by the client: the same key runs the command once. */
-  idempotencyKey: string;
-  /** The absence. */
-  absence:
-    | Absence
-    | undefined;
-  /** Take it back: from now on she reads again. */
-  remove: boolean;
-  /** Save it although the delegate is away herself on some of the days. */
-  anyway: boolean;
-}
-
-/** The absences as saved. */
-export interface SetOutOfOfficeResponse {
-  /** As GetOutOfOffice answers. */
-  outOfOffice:
-    | GetOutOfOfficeResponse
-    | undefined;
-  /** Nothing was saved: the delegate is away herself on these days. The same request with anyway saves it. */
-  delegateAway: Absence | undefined;
 }
 
 /** Live event: a conversation of the person changed, or who may read one. */
@@ -630,16 +500,7 @@ export const QuietHours: MessageFns<QuietHours> = {
 };
 
 function createBaseRecipient(): Recipient {
-  return {
-    kind: 0,
-    userId: "",
-    name: "",
-    parts: [],
-    quietUntil: undefined,
-    awayUntil: undefined,
-    deputy: "",
-    waits: false,
-  };
+  return { kind: 0, userId: "", name: "", parts: [], quietUntil: undefined };
 }
 
 export const Recipient: MessageFns<Recipient> = {
@@ -662,15 +523,6 @@ export const Recipient: MessageFns<Recipient> = {
     }
     if (message.quietUntil !== undefined) {
       Timestamp.encode(toTimestamp(message.quietUntil), writer.uint32(50).fork()).join();
-    }
-    if (message.awayUntil !== undefined) {
-      LocalDate.encode(message.awayUntil, writer.uint32(74).fork()).join();
-    }
-    if (message.deputy !== "") {
-      writer.uint32(82).string(message.deputy);
-    }
-    if (message.waits !== false) {
-      writer.uint32(88).bool(message.waits);
     }
     return writer;
   },
@@ -738,30 +590,6 @@ export const Recipient: MessageFns<Recipient> = {
             message.quietUntil = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
             continue;
           }
-          case 9: {
-            if (tag !== 74) {
-              break;
-            }
-
-            message.awayUntil = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-          case 10: {
-            if (tag !== 82) {
-              break;
-            }
-
-            message.deputy = reader.string();
-            continue;
-          }
-          case 11: {
-            if (tag !== 88) {
-              break;
-            }
-
-            message.waits = reader.bool();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -789,13 +617,6 @@ export const Recipient: MessageFns<Recipient> = {
         : isSet(object.quiet_until)
         ? fromJsonTimestamp(object.quiet_until)
         : undefined,
-      awayUntil: isSet(object.awayUntil)
-        ? LocalDate.fromJSON(object.awayUntil)
-        : isSet(object.away_until)
-        ? LocalDate.fromJSON(object.away_until)
-        : undefined,
-      deputy: isSet(object.deputy) ? globalThis.String(object.deputy) : "",
-      waits: isSet(object.waits) ? globalThis.Boolean(object.waits) : false,
     };
   },
 
@@ -816,15 +637,6 @@ export const Recipient: MessageFns<Recipient> = {
     if (message.quietUntil !== undefined) {
       obj.quietUntil = message.quietUntil.toISOString();
     }
-    if (message.awayUntil !== undefined) {
-      obj.awayUntil = LocalDate.toJSON(message.awayUntil);
-    }
-    if (message.deputy !== "") {
-      obj.deputy = message.deputy;
-    }
-    if (message.waits !== false) {
-      obj.waits = message.waits;
-    }
     return obj;
   },
 
@@ -838,11 +650,6 @@ export const Recipient: MessageFns<Recipient> = {
     message.name = object.name ?? "";
     message.parts = object.parts?.map((e) => e) || [];
     message.quietUntil = object.quietUntil ?? undefined;
-    message.awayUntil = (object.awayUntil !== undefined && object.awayUntil !== null)
-      ? LocalDate.fromPartial(object.awayUntil)
-      : undefined;
-    message.deputy = object.deputy ?? "";
-    message.waits = object.waits ?? false;
     return message;
   },
 };
@@ -857,8 +664,6 @@ function createBaseMessage(): Message {
     attachments: [],
     at: undefined,
     waiting: [],
-    automatic: false,
-    standsInFor: "",
   };
 }
 
@@ -887,12 +692,6 @@ export const Message: MessageFns<Message> = {
     }
     for (const v of message.waiting) {
       Waiting.encode(v!, writer.uint32(74).fork()).join();
-    }
-    if (message.automatic !== false) {
-      writer.uint32(80).bool(message.automatic);
-    }
-    if (message.standsInFor !== "") {
-      writer.uint32(90).string(message.standsInFor);
     }
     return writer;
   },
@@ -974,22 +773,6 @@ export const Message: MessageFns<Message> = {
             message.waiting.push(Waiting.decode(reader, reader.uint32()));
             continue;
           }
-          case 10: {
-            if (tag !== 80) {
-              break;
-            }
-
-            message.automatic = reader.bool();
-            continue;
-          }
-          case 11: {
-            if (tag !== 90) {
-              break;
-            }
-
-            message.standsInFor = reader.string();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1022,12 +805,6 @@ export const Message: MessageFns<Message> = {
         : [],
       at: isSet(object.at) ? fromJsonTimestamp(object.at) : undefined,
       waiting: globalThis.Array.isArray(object?.waiting) ? object.waiting.map((e: any) => Waiting.fromJSON(e)) : [],
-      automatic: isSet(object.automatic) ? globalThis.Boolean(object.automatic) : false,
-      standsInFor: isSet(object.standsInFor)
-        ? globalThis.String(object.standsInFor)
-        : isSet(object.stands_in_for)
-        ? globalThis.String(object.stands_in_for)
-        : "",
     };
   },
 
@@ -1057,12 +834,6 @@ export const Message: MessageFns<Message> = {
     if (message.waiting?.length) {
       obj.waiting = message.waiting.map((e) => Waiting.toJSON(e));
     }
-    if (message.automatic !== false) {
-      obj.automatic = message.automatic;
-    }
-    if (message.standsInFor !== "") {
-      obj.standsInFor = message.standsInFor;
-    }
     return obj;
   },
 
@@ -1079,14 +850,12 @@ export const Message: MessageFns<Message> = {
     message.attachments = object.attachments?.map((e) => Attachment.fromPartial(e)) || [];
     message.at = object.at ?? undefined;
     message.waiting = object.waiting?.map((e) => Waiting.fromPartial(e)) || [];
-    message.automatic = object.automatic ?? false;
-    message.standsInFor = object.standsInFor ?? "";
     return message;
   },
 };
 
 function createBaseWaiting(): Waiting {
-  return { name: "", until: undefined, away: false };
+  return { name: "", until: undefined };
 }
 
 export const Waiting: MessageFns<Waiting> = {
@@ -1096,9 +865,6 @@ export const Waiting: MessageFns<Waiting> = {
     }
     if (message.until !== undefined) {
       Timestamp.encode(toTimestamp(message.until), writer.uint32(18).fork()).join();
-    }
-    if (message.away !== false) {
-      writer.uint32(24).bool(message.away);
     }
     return writer;
   },
@@ -1132,14 +898,6 @@ export const Waiting: MessageFns<Waiting> = {
             message.until = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
             continue;
           }
-          case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.away = reader.bool();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1156,7 +914,6 @@ export const Waiting: MessageFns<Waiting> = {
     return {
       name: isSet(object.name) ? globalThis.String(object.name) : "",
       until: isSet(object.until) ? fromJsonTimestamp(object.until) : undefined,
-      away: isSet(object.away) ? globalThis.Boolean(object.away) : false,
     };
   },
 
@@ -1168,9 +925,6 @@ export const Waiting: MessageFns<Waiting> = {
     if (message.until !== undefined) {
       obj.until = message.until.toISOString();
     }
-    if (message.away !== false) {
-      obj.away = message.away;
-    }
     return obj;
   },
 
@@ -1181,7 +935,6 @@ export const Waiting: MessageFns<Waiting> = {
     const message = createBaseWaiting();
     message.name = object.name ?? "";
     message.until = object.until ?? undefined;
-    message.away = object.away ?? false;
     return message;
   },
 };
@@ -1198,7 +951,6 @@ function createBaseThreadRow(): ThreadRow {
     lastOwn: false,
     at: undefined,
     unread: false,
-    standsInFor: "",
   };
 }
 
@@ -1233,9 +985,6 @@ export const ThreadRow: MessageFns<ThreadRow> = {
     }
     if (message.unread !== false) {
       writer.uint32(80).bool(message.unread);
-    }
-    if (message.standsInFor !== "") {
-      writer.uint32(98).string(message.standsInFor);
     }
     return writer;
   },
@@ -1333,14 +1082,6 @@ export const ThreadRow: MessageFns<ThreadRow> = {
             message.unread = reader.bool();
             continue;
           }
-          case 12: {
-            if (tag !== 98) {
-              break;
-            }
-
-            message.standsInFor = reader.string();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1377,11 +1118,6 @@ export const ThreadRow: MessageFns<ThreadRow> = {
         : false,
       at: isSet(object.at) ? fromJsonTimestamp(object.at) : undefined,
       unread: isSet(object.unread) ? globalThis.Boolean(object.unread) : false,
-      standsInFor: isSet(object.standsInFor)
-        ? globalThis.String(object.standsInFor)
-        : isSet(object.stands_in_for)
-        ? globalThis.String(object.stands_in_for)
-        : "",
     };
   },
 
@@ -1417,9 +1153,6 @@ export const ThreadRow: MessageFns<ThreadRow> = {
     if (message.unread !== false) {
       obj.unread = message.unread;
     }
-    if (message.standsInFor !== "") {
-      obj.standsInFor = message.standsInFor;
-    }
     return obj;
   },
 
@@ -1438,7 +1171,6 @@ export const ThreadRow: MessageFns<ThreadRow> = {
     message.lastOwn = object.lastOwn ?? false;
     message.at = object.at ?? undefined;
     message.unread = object.unread ?? false;
-    message.standsInFor = object.standsInFor ?? "";
     return message;
   },
 };
@@ -1529,7 +1261,7 @@ export const ListThreadsRequest: MessageFns<ListThreadsRequest> = {
 };
 
 function createBaseListThreadsResponse(): ListThreadsResponse {
-  return { threads: [], more: false, standsInFor: [] };
+  return { threads: [], more: false };
 }
 
 export const ListThreadsResponse: MessageFns<ListThreadsResponse> = {
@@ -1539,9 +1271,6 @@ export const ListThreadsResponse: MessageFns<ListThreadsResponse> = {
     }
     if (message.more !== false) {
       writer.uint32(16).bool(message.more);
-    }
-    for (const v of message.standsInFor) {
-      Recipient.encode(v!, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -1575,14 +1304,6 @@ export const ListThreadsResponse: MessageFns<ListThreadsResponse> = {
             message.more = reader.bool();
             continue;
           }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.standsInFor.push(Recipient.decode(reader, reader.uint32()));
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1599,11 +1320,6 @@ export const ListThreadsResponse: MessageFns<ListThreadsResponse> = {
     return {
       threads: globalThis.Array.isArray(object?.threads) ? object.threads.map((e: any) => ThreadRow.fromJSON(e)) : [],
       more: isSet(object.more) ? globalThis.Boolean(object.more) : false,
-      standsInFor: globalThis.Array.isArray(object?.standsInFor)
-        ? object.standsInFor.map((e: any) => Recipient.fromJSON(e))
-        : globalThis.Array.isArray(object?.stands_in_for)
-        ? object.stands_in_for.map((e: any) => Recipient.fromJSON(e))
-        : [],
     };
   },
 
@@ -1615,9 +1331,6 @@ export const ListThreadsResponse: MessageFns<ListThreadsResponse> = {
     if (message.more !== false) {
       obj.more = message.more;
     }
-    if (message.standsInFor?.length) {
-      obj.standsInFor = message.standsInFor.map((e) => Recipient.toJSON(e));
-    }
     return obj;
   },
 
@@ -1628,7 +1341,6 @@ export const ListThreadsResponse: MessageFns<ListThreadsResponse> = {
     const message = createBaseListThreadsResponse();
     message.threads = object.threads?.map((e) => ThreadRow.fromPartial(e)) || [];
     message.more = object.more ?? false;
-    message.standsInFor = object.standsInFor?.map((e) => Recipient.fromPartial(e)) || [];
     return message;
   },
 };
@@ -1750,7 +1462,6 @@ function createBaseGetThreadResponse(): GetThreadResponse {
     attachmentTypes: [],
     attachmentMaxMb: 0,
     formerTeacher: "",
-    earlierOnly: "",
   };
 }
 
@@ -1785,9 +1496,6 @@ export const GetThreadResponse: MessageFns<GetThreadResponse> = {
     }
     if (message.formerTeacher !== "") {
       writer.uint32(82).string(message.formerTeacher);
-    }
-    if (message.earlierOnly !== "") {
-      writer.uint32(90).string(message.earlierOnly);
     }
     return writer;
   },
@@ -1885,14 +1593,6 @@ export const GetThreadResponse: MessageFns<GetThreadResponse> = {
             message.formerTeacher = reader.string();
             continue;
           }
-          case 11: {
-            if (tag !== 90) {
-              break;
-            }
-
-            message.earlierOnly = reader.string();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1937,11 +1637,6 @@ export const GetThreadResponse: MessageFns<GetThreadResponse> = {
         : isSet(object.former_teacher)
         ? globalThis.String(object.former_teacher)
         : "",
-      earlierOnly: isSet(object.earlierOnly)
-        ? globalThis.String(object.earlierOnly)
-        : isSet(object.earlier_only)
-        ? globalThis.String(object.earlier_only)
-        : "",
     };
   },
 
@@ -1977,9 +1672,6 @@ export const GetThreadResponse: MessageFns<GetThreadResponse> = {
     if (message.formerTeacher !== "") {
       obj.formerTeacher = message.formerTeacher;
     }
-    if (message.earlierOnly !== "") {
-      obj.earlierOnly = message.earlierOnly;
-    }
     return obj;
   },
 
@@ -2002,7 +1694,6 @@ export const GetThreadResponse: MessageFns<GetThreadResponse> = {
     message.attachmentTypes = object.attachmentTypes?.map((e) => e) || [];
     message.attachmentMaxMb = object.attachmentMaxMb ?? 0;
     message.formerTeacher = object.formerTeacher ?? "";
-    message.earlierOnly = object.earlierOnly ?? "";
     return message;
   },
 };
@@ -2946,989 +2637,6 @@ export const MarkThreadReadResponse: MessageFns<MarkThreadReadResponse> = {
   },
 };
 
-function createBaseGetQuietHoursRequest(): GetQuietHoursRequest {
-  return {};
-}
-
-export const GetQuietHoursRequest: MessageFns<GetQuietHoursRequest> = {
-  encode(_: GetQuietHoursRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): GetQuietHoursRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseGetQuietHoursRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(_: any): GetQuietHoursRequest {
-    return {};
-  },
-
-  toJSON(_: GetQuietHoursRequest): unknown {
-    const obj: any = {};
-    return obj;
-  },
-
-  create(base?: DeepPartial<GetQuietHoursRequest>): GetQuietHoursRequest {
-    return GetQuietHoursRequest.fromPartial(base ?? {});
-  },
-  fromPartial(_: DeepPartial<GetQuietHoursRequest>): GetQuietHoursRequest {
-    const message = createBaseGetQuietHoursRequest();
-    return message;
-  },
-};
-
-function createBaseGetQuietHoursResponse(): GetQuietHoursResponse {
-  return { school: undefined, own: undefined, version: 0n };
-}
-
-export const GetQuietHoursResponse: MessageFns<GetQuietHoursResponse> = {
-  encode(message: GetQuietHoursResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.school !== undefined) {
-      QuietHours.encode(message.school, writer.uint32(10).fork()).join();
-    }
-    if (message.own !== undefined) {
-      QuietHours.encode(message.own, writer.uint32(18).fork()).join();
-    }
-    if (message.version !== 0n) {
-      if (BigInt.asIntN(64, message.version) !== message.version) {
-        throw new globalThis.Error("value provided for field message.version of type int64 too large");
-      }
-      writer.uint32(24).int64(message.version);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): GetQuietHoursResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseGetQuietHoursResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.school = QuietHours.decode(reader, reader.uint32());
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.own = QuietHours.decode(reader, reader.uint32());
-            continue;
-          }
-          case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.version = reader.int64() as bigint;
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): GetQuietHoursResponse {
-    return {
-      school: isSet(object.school) ? QuietHours.fromJSON(object.school) : undefined,
-      own: isSet(object.own) ? QuietHours.fromJSON(object.own) : undefined,
-      version: isSet(object.version) ? BigInt(object.version) : 0n,
-    };
-  },
-
-  toJSON(message: GetQuietHoursResponse): unknown {
-    const obj: any = {};
-    if (message.school !== undefined) {
-      obj.school = QuietHours.toJSON(message.school);
-    }
-    if (message.own !== undefined) {
-      obj.own = QuietHours.toJSON(message.own);
-    }
-    if (message.version !== 0n) {
-      obj.version = message.version.toString();
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<GetQuietHoursResponse>): GetQuietHoursResponse {
-    return GetQuietHoursResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<GetQuietHoursResponse>): GetQuietHoursResponse {
-    const message = createBaseGetQuietHoursResponse();
-    message.school = (object.school !== undefined && object.school !== null)
-      ? QuietHours.fromPartial(object.school)
-      : undefined;
-    message.own = (object.own !== undefined && object.own !== null) ? QuietHours.fromPartial(object.own) : undefined;
-    message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
-    return message;
-  },
-};
-
-function createBaseSetQuietHoursRequest(): SetQuietHoursRequest {
-  return { idempotencyKey: "", version: 0n, own: undefined };
-}
-
-export const SetQuietHoursRequest: MessageFns<SetQuietHoursRequest> = {
-  encode(message: SetQuietHoursRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.idempotencyKey !== "") {
-      writer.uint32(10).string(message.idempotencyKey);
-    }
-    if (message.version !== 0n) {
-      if (BigInt.asIntN(64, message.version) !== message.version) {
-        throw new globalThis.Error("value provided for field message.version of type int64 too large");
-      }
-      writer.uint32(16).int64(message.version);
-    }
-    if (message.own !== undefined) {
-      QuietHours.encode(message.own, writer.uint32(26).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SetQuietHoursRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSetQuietHoursRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.idempotencyKey = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 16) {
-              break;
-            }
-
-            message.version = reader.int64() as bigint;
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.own = QuietHours.decode(reader, reader.uint32());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): SetQuietHoursRequest {
-    return {
-      idempotencyKey: isSet(object.idempotencyKey)
-        ? globalThis.String(object.idempotencyKey)
-        : isSet(object.idempotency_key)
-        ? globalThis.String(object.idempotency_key)
-        : "",
-      version: isSet(object.version) ? BigInt(object.version) : 0n,
-      own: isSet(object.own) ? QuietHours.fromJSON(object.own) : undefined,
-    };
-  },
-
-  toJSON(message: SetQuietHoursRequest): unknown {
-    const obj: any = {};
-    if (message.idempotencyKey !== "") {
-      obj.idempotencyKey = message.idempotencyKey;
-    }
-    if (message.version !== 0n) {
-      obj.version = message.version.toString();
-    }
-    if (message.own !== undefined) {
-      obj.own = QuietHours.toJSON(message.own);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<SetQuietHoursRequest>): SetQuietHoursRequest {
-    return SetQuietHoursRequest.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<SetQuietHoursRequest>): SetQuietHoursRequest {
-    const message = createBaseSetQuietHoursRequest();
-    message.idempotencyKey = object.idempotencyKey ?? "";
-    message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
-    message.own = (object.own !== undefined && object.own !== null) ? QuietHours.fromPartial(object.own) : undefined;
-    return message;
-  },
-};
-
-function createBaseSetQuietHoursResponse(): SetQuietHoursResponse {
-  return { quietHours: undefined };
-}
-
-export const SetQuietHoursResponse: MessageFns<SetQuietHoursResponse> = {
-  encode(message: SetQuietHoursResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.quietHours !== undefined) {
-      GetQuietHoursResponse.encode(message.quietHours, writer.uint32(10).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SetQuietHoursResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSetQuietHoursResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.quietHours = GetQuietHoursResponse.decode(reader, reader.uint32());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): SetQuietHoursResponse {
-    return {
-      quietHours: isSet(object.quietHours)
-        ? GetQuietHoursResponse.fromJSON(object.quietHours)
-        : isSet(object.quiet_hours)
-        ? GetQuietHoursResponse.fromJSON(object.quiet_hours)
-        : undefined,
-    };
-  },
-
-  toJSON(message: SetQuietHoursResponse): unknown {
-    const obj: any = {};
-    if (message.quietHours !== undefined) {
-      obj.quietHours = GetQuietHoursResponse.toJSON(message.quietHours);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<SetQuietHoursResponse>): SetQuietHoursResponse {
-    return SetQuietHoursResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<SetQuietHoursResponse>): SetQuietHoursResponse {
-    const message = createBaseSetQuietHoursResponse();
-    message.quietHours = (object.quietHours !== undefined && object.quietHours !== null)
-      ? GetQuietHoursResponse.fromPartial(object.quietHours)
-      : undefined;
-    return message;
-  },
-};
-
-function createBaseAbsence(): Absence {
-  return {
-    firstDay: undefined,
-    lastDay: undefined,
-    delegateId: "",
-    delegateName: "",
-    reply: "",
-    id: "",
-    version: 0n,
-    delegateGone: false,
-    delegateAwayFrom: undefined,
-    delegateAwayUntil: undefined,
-  };
-}
-
-export const Absence: MessageFns<Absence> = {
-  encode(message: Absence, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.firstDay !== undefined) {
-      LocalDate.encode(message.firstDay, writer.uint32(10).fork()).join();
-    }
-    if (message.lastDay !== undefined) {
-      LocalDate.encode(message.lastDay, writer.uint32(18).fork()).join();
-    }
-    if (message.delegateId !== "") {
-      writer.uint32(26).string(message.delegateId);
-    }
-    if (message.delegateName !== "") {
-      writer.uint32(34).string(message.delegateName);
-    }
-    if (message.reply !== "") {
-      writer.uint32(42).string(message.reply);
-    }
-    if (message.id !== "") {
-      writer.uint32(50).string(message.id);
-    }
-    if (message.version !== 0n) {
-      if (BigInt.asIntN(64, message.version) !== message.version) {
-        throw new globalThis.Error("value provided for field message.version of type int64 too large");
-      }
-      writer.uint32(56).int64(message.version);
-    }
-    if (message.delegateGone !== false) {
-      writer.uint32(64).bool(message.delegateGone);
-    }
-    if (message.delegateAwayFrom !== undefined) {
-      LocalDate.encode(message.delegateAwayFrom, writer.uint32(74).fork()).join();
-    }
-    if (message.delegateAwayUntil !== undefined) {
-      LocalDate.encode(message.delegateAwayUntil, writer.uint32(82).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): Absence {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseAbsence();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.firstDay = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.lastDay = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.delegateId = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.delegateName = reader.string();
-            continue;
-          }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.reply = reader.string();
-            continue;
-          }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.id = reader.string();
-            continue;
-          }
-          case 7: {
-            if (tag !== 56) {
-              break;
-            }
-
-            message.version = reader.int64() as bigint;
-            continue;
-          }
-          case 8: {
-            if (tag !== 64) {
-              break;
-            }
-
-            message.delegateGone = reader.bool();
-            continue;
-          }
-          case 9: {
-            if (tag !== 74) {
-              break;
-            }
-
-            message.delegateAwayFrom = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-          case 10: {
-            if (tag !== 82) {
-              break;
-            }
-
-            message.delegateAwayUntil = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): Absence {
-    return {
-      firstDay: isSet(object.firstDay)
-        ? LocalDate.fromJSON(object.firstDay)
-        : isSet(object.first_day)
-        ? LocalDate.fromJSON(object.first_day)
-        : undefined,
-      lastDay: isSet(object.lastDay)
-        ? LocalDate.fromJSON(object.lastDay)
-        : isSet(object.last_day)
-        ? LocalDate.fromJSON(object.last_day)
-        : undefined,
-      delegateId: isSet(object.delegateId)
-        ? globalThis.String(object.delegateId)
-        : isSet(object.delegate_id)
-        ? globalThis.String(object.delegate_id)
-        : "",
-      delegateName: isSet(object.delegateName)
-        ? globalThis.String(object.delegateName)
-        : isSet(object.delegate_name)
-        ? globalThis.String(object.delegate_name)
-        : "",
-      reply: isSet(object.reply) ? globalThis.String(object.reply) : "",
-      id: isSet(object.id) ? globalThis.String(object.id) : "",
-      version: isSet(object.version) ? BigInt(object.version) : 0n,
-      delegateGone: isSet(object.delegateGone)
-        ? globalThis.Boolean(object.delegateGone)
-        : isSet(object.delegate_gone)
-        ? globalThis.Boolean(object.delegate_gone)
-        : false,
-      delegateAwayFrom: isSet(object.delegateAwayFrom)
-        ? LocalDate.fromJSON(object.delegateAwayFrom)
-        : isSet(object.delegate_away_from)
-        ? LocalDate.fromJSON(object.delegate_away_from)
-        : undefined,
-      delegateAwayUntil: isSet(object.delegateAwayUntil)
-        ? LocalDate.fromJSON(object.delegateAwayUntil)
-        : isSet(object.delegate_away_until)
-        ? LocalDate.fromJSON(object.delegate_away_until)
-        : undefined,
-    };
-  },
-
-  toJSON(message: Absence): unknown {
-    const obj: any = {};
-    if (message.firstDay !== undefined) {
-      obj.firstDay = LocalDate.toJSON(message.firstDay);
-    }
-    if (message.lastDay !== undefined) {
-      obj.lastDay = LocalDate.toJSON(message.lastDay);
-    }
-    if (message.delegateId !== "") {
-      obj.delegateId = message.delegateId;
-    }
-    if (message.delegateName !== "") {
-      obj.delegateName = message.delegateName;
-    }
-    if (message.reply !== "") {
-      obj.reply = message.reply;
-    }
-    if (message.id !== "") {
-      obj.id = message.id;
-    }
-    if (message.version !== 0n) {
-      obj.version = message.version.toString();
-    }
-    if (message.delegateGone !== false) {
-      obj.delegateGone = message.delegateGone;
-    }
-    if (message.delegateAwayFrom !== undefined) {
-      obj.delegateAwayFrom = LocalDate.toJSON(message.delegateAwayFrom);
-    }
-    if (message.delegateAwayUntil !== undefined) {
-      obj.delegateAwayUntil = LocalDate.toJSON(message.delegateAwayUntil);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<Absence>): Absence {
-    return Absence.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<Absence>): Absence {
-    const message = createBaseAbsence();
-    message.firstDay = (object.firstDay !== undefined && object.firstDay !== null)
-      ? LocalDate.fromPartial(object.firstDay)
-      : undefined;
-    message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
-      ? LocalDate.fromPartial(object.lastDay)
-      : undefined;
-    message.delegateId = object.delegateId ?? "";
-    message.delegateName = object.delegateName ?? "";
-    message.reply = object.reply ?? "";
-    message.id = object.id ?? "";
-    message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
-    message.delegateGone = object.delegateGone ?? false;
-    message.delegateAwayFrom = (object.delegateAwayFrom !== undefined && object.delegateAwayFrom !== null)
-      ? LocalDate.fromPartial(object.delegateAwayFrom)
-      : undefined;
-    message.delegateAwayUntil = (object.delegateAwayUntil !== undefined && object.delegateAwayUntil !== null)
-      ? LocalDate.fromPartial(object.delegateAwayUntil)
-      : undefined;
-    return message;
-  },
-};
-
-function createBaseGetOutOfOfficeRequest(): GetOutOfOfficeRequest {
-  return {};
-}
-
-export const GetOutOfOfficeRequest: MessageFns<GetOutOfOfficeRequest> = {
-  encode(_: GetOutOfOfficeRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): GetOutOfOfficeRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseGetOutOfOfficeRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(_: any): GetOutOfOfficeRequest {
-    return {};
-  },
-
-  toJSON(_: GetOutOfOfficeRequest): unknown {
-    const obj: any = {};
-    return obj;
-  },
-
-  create(base?: DeepPartial<GetOutOfOfficeRequest>): GetOutOfOfficeRequest {
-    return GetOutOfOfficeRequest.fromPartial(base ?? {});
-  },
-  fromPartial(_: DeepPartial<GetOutOfOfficeRequest>): GetOutOfOfficeRequest {
-    const message = createBaseGetOutOfOfficeRequest();
-    return message;
-  },
-};
-
-function createBaseGetOutOfOfficeResponse(): GetOutOfOfficeResponse {
-  return { absences: [], teachers: [], schoolReply: "" };
-}
-
-export const GetOutOfOfficeResponse: MessageFns<GetOutOfOfficeResponse> = {
-  encode(message: GetOutOfOfficeResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    for (const v of message.absences) {
-      Absence.encode(v!, writer.uint32(10).fork()).join();
-    }
-    for (const v of message.teachers) {
-      AudienceOption.encode(v!, writer.uint32(18).fork()).join();
-    }
-    if (message.schoolReply !== "") {
-      writer.uint32(26).string(message.schoolReply);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): GetOutOfOfficeResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseGetOutOfOfficeResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.absences.push(Absence.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.teachers.push(AudienceOption.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.schoolReply = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): GetOutOfOfficeResponse {
-    return {
-      absences: globalThis.Array.isArray(object?.absences) ? object.absences.map((e: any) => Absence.fromJSON(e)) : [],
-      teachers: globalThis.Array.isArray(object?.teachers)
-        ? object.teachers.map((e: any) => AudienceOption.fromJSON(e))
-        : [],
-      schoolReply: isSet(object.schoolReply)
-        ? globalThis.String(object.schoolReply)
-        : isSet(object.school_reply)
-        ? globalThis.String(object.school_reply)
-        : "",
-    };
-  },
-
-  toJSON(message: GetOutOfOfficeResponse): unknown {
-    const obj: any = {};
-    if (message.absences?.length) {
-      obj.absences = message.absences.map((e) => Absence.toJSON(e));
-    }
-    if (message.teachers?.length) {
-      obj.teachers = message.teachers.map((e) => AudienceOption.toJSON(e));
-    }
-    if (message.schoolReply !== "") {
-      obj.schoolReply = message.schoolReply;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<GetOutOfOfficeResponse>): GetOutOfOfficeResponse {
-    return GetOutOfOfficeResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<GetOutOfOfficeResponse>): GetOutOfOfficeResponse {
-    const message = createBaseGetOutOfOfficeResponse();
-    message.absences = object.absences?.map((e) => Absence.fromPartial(e)) || [];
-    message.teachers = object.teachers?.map((e) => AudienceOption.fromPartial(e)) || [];
-    message.schoolReply = object.schoolReply ?? "";
-    return message;
-  },
-};
-
-function createBaseSetOutOfOfficeRequest(): SetOutOfOfficeRequest {
-  return { idempotencyKey: "", absence: undefined, remove: false, anyway: false };
-}
-
-export const SetOutOfOfficeRequest: MessageFns<SetOutOfOfficeRequest> = {
-  encode(message: SetOutOfOfficeRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.idempotencyKey !== "") {
-      writer.uint32(10).string(message.idempotencyKey);
-    }
-    if (message.absence !== undefined) {
-      Absence.encode(message.absence, writer.uint32(18).fork()).join();
-    }
-    if (message.remove !== false) {
-      writer.uint32(24).bool(message.remove);
-    }
-    if (message.anyway !== false) {
-      writer.uint32(32).bool(message.anyway);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SetOutOfOfficeRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSetOutOfOfficeRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.idempotencyKey = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.absence = Absence.decode(reader, reader.uint32());
-            continue;
-          }
-          case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.remove = reader.bool();
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.anyway = reader.bool();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): SetOutOfOfficeRequest {
-    return {
-      idempotencyKey: isSet(object.idempotencyKey)
-        ? globalThis.String(object.idempotencyKey)
-        : isSet(object.idempotency_key)
-        ? globalThis.String(object.idempotency_key)
-        : "",
-      absence: isSet(object.absence) ? Absence.fromJSON(object.absence) : undefined,
-      remove: isSet(object.remove) ? globalThis.Boolean(object.remove) : false,
-      anyway: isSet(object.anyway) ? globalThis.Boolean(object.anyway) : false,
-    };
-  },
-
-  toJSON(message: SetOutOfOfficeRequest): unknown {
-    const obj: any = {};
-    if (message.idempotencyKey !== "") {
-      obj.idempotencyKey = message.idempotencyKey;
-    }
-    if (message.absence !== undefined) {
-      obj.absence = Absence.toJSON(message.absence);
-    }
-    if (message.remove !== false) {
-      obj.remove = message.remove;
-    }
-    if (message.anyway !== false) {
-      obj.anyway = message.anyway;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<SetOutOfOfficeRequest>): SetOutOfOfficeRequest {
-    return SetOutOfOfficeRequest.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<SetOutOfOfficeRequest>): SetOutOfOfficeRequest {
-    const message = createBaseSetOutOfOfficeRequest();
-    message.idempotencyKey = object.idempotencyKey ?? "";
-    message.absence = (object.absence !== undefined && object.absence !== null)
-      ? Absence.fromPartial(object.absence)
-      : undefined;
-    message.remove = object.remove ?? false;
-    message.anyway = object.anyway ?? false;
-    return message;
-  },
-};
-
-function createBaseSetOutOfOfficeResponse(): SetOutOfOfficeResponse {
-  return { outOfOffice: undefined, delegateAway: undefined };
-}
-
-export const SetOutOfOfficeResponse: MessageFns<SetOutOfOfficeResponse> = {
-  encode(message: SetOutOfOfficeResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.outOfOffice !== undefined) {
-      GetOutOfOfficeResponse.encode(message.outOfOffice, writer.uint32(10).fork()).join();
-    }
-    if (message.delegateAway !== undefined) {
-      Absence.encode(message.delegateAway, writer.uint32(18).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SetOutOfOfficeResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSetOutOfOfficeResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.outOfOffice = GetOutOfOfficeResponse.decode(reader, reader.uint32());
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.delegateAway = Absence.decode(reader, reader.uint32());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): SetOutOfOfficeResponse {
-    return {
-      outOfOffice: isSet(object.outOfOffice)
-        ? GetOutOfOfficeResponse.fromJSON(object.outOfOffice)
-        : isSet(object.out_of_office)
-        ? GetOutOfOfficeResponse.fromJSON(object.out_of_office)
-        : undefined,
-      delegateAway: isSet(object.delegateAway)
-        ? Absence.fromJSON(object.delegateAway)
-        : isSet(object.delegate_away)
-        ? Absence.fromJSON(object.delegate_away)
-        : undefined,
-    };
-  },
-
-  toJSON(message: SetOutOfOfficeResponse): unknown {
-    const obj: any = {};
-    if (message.outOfOffice !== undefined) {
-      obj.outOfOffice = GetOutOfOfficeResponse.toJSON(message.outOfOffice);
-    }
-    if (message.delegateAway !== undefined) {
-      obj.delegateAway = Absence.toJSON(message.delegateAway);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<SetOutOfOfficeResponse>): SetOutOfOfficeResponse {
-    return SetOutOfOfficeResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<SetOutOfOfficeResponse>): SetOutOfOfficeResponse {
-    const message = createBaseSetOutOfOfficeResponse();
-    message.outOfOffice = (object.outOfOffice !== undefined && object.outOfOffice !== null)
-      ? GetOutOfOfficeResponse.fromPartial(object.outOfOffice)
-      : undefined;
-    message.delegateAway = (object.delegateAway !== undefined && object.delegateAway !== null)
-      ? Absence.fromPartial(object.delegateAway)
-      : undefined;
-    return message;
-  },
-};
-
 function createBaseMessagesChanged(): MessagesChanged {
   return { threadId: "" };
 }
@@ -4022,7 +2730,7 @@ export const MessageServiceDefinition = {
       options: {},
     },
     /**
-     * A conversation with its newest messages. A message that waits for the end of the caller's quiet hours is not in it. NOT_FOUND
+     * A conversation with its newest messages. A message that waits for the end of the quiet hours is not in it. NOT_FOUND
      * "thread"; PERMISSION_DENIED "thread" for whoever does not take part in it.
      */
     getThread: {
@@ -4072,49 +2780,6 @@ export const MessageServiceDefinition = {
       requestType: MarkThreadReadRequest as typeof MarkThreadReadRequest,
       requestStream: false,
       responseType: MarkThreadReadResponse as typeof MarkThreadReadResponse,
-      responseStream: false,
-      options: {},
-    },
-    /** The quiet hours of the caller, who is a teacher, and those of the school. PERMISSION_DENIED for everyone else. */
-    getQuietHours: {
-      name: "GetQuietHours",
-      requestType: GetQuietHoursRequest as typeof GetQuietHoursRequest,
-      requestStream: false,
-      responseType: GetQuietHoursResponse as typeof GetQuietHoursResponse,
-      responseStream: false,
-      options: {},
-    },
-    /**
-     * Sets the caller's own quiet hours, or takes those of the school again; messages that wait already keep their time.
-     * INVALID_ARGUMENT "quiet_hours"; ABORTED "stale" when she saved in another tab since; PERMISSION_DENIED for everyone but teachers.
-     */
-    setQuietHours: {
-      name: "SetQuietHours",
-      requestType: SetQuietHoursRequest as typeof SetQuietHoursRequest,
-      requestStream: false,
-      responseType: SetQuietHoursResponse as typeof SetQuietHoursResponse,
-      responseStream: false,
-      options: {},
-    },
-    /** The caller's absences that run or come, and the teachers who can stand in for her. PERMISSION_DENIED for everyone but teachers. */
-    getOutOfOffice: {
-      name: "GetOutOfOffice",
-      requestType: GetOutOfOfficeRequest as typeof GetOutOfOfficeRequest,
-      requestStream: false,
-      responseType: GetOutOfOfficeResponse as typeof GetOutOfOfficeResponse,
-      responseStream: false,
-      options: {},
-    },
-    /**
-     * Enters or changes an absence of the caller, or takes it back; the delegate is told. A delegate who is away herself on some of the days is a
-     * question (delegate_away) and no refusal. INVALID_ARGUMENT names the field ("first_day", "last_day", "delegate_id", "reply") or "overlap"
-     * (two absences on one day); ABORTED "stale" when she saved in another tab since; PERMISSION_DENIED for everyone but teachers.
-     */
-    setOutOfOffice: {
-      name: "SetOutOfOffice",
-      requestType: SetOutOfOfficeRequest as typeof SetOutOfOfficeRequest,
-      requestStream: false,
-      responseType: SetOutOfOfficeResponse as typeof SetOutOfOfficeResponse,
       responseStream: false,
       options: {},
     },

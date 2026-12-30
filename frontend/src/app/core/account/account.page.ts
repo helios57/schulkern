@@ -1,5 +1,5 @@
 import { NgComponentOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Signal, Type, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
@@ -158,32 +158,18 @@ export class AccountPage {
     }
   });
 
-  /**
-   * What the feature comm shows here, by view: a guardian its phone list (slice 8A.10), a teacher her quiet hours (8A.3). Loaded only when it is
-   * on (ADR-24).
-   */
-  private readonly guardianCard = this.cardOf(
-    Role.ROLE_GUARDIAN,
-    async () => (await import('../../features/comm/guardian-card')).CommGuardianCard,
+  /** The phone list of a guardian (feature comm, slice 8A.10), loaded only when the feature is on (ADR-24). */
+  protected readonly commPanel = lazyCard(
+    async () =>
+      (await Promise.all([import('../../features/comm/guardian-card'), loadStyles(commCss)]))[0].CommGuardianCard,
+    () => this.session.view() === Role.ROLE_GUARDIAN && this.session.features().includes('comm'),
   );
-  private readonly teacherCards = this.cardOf(
-    Role.ROLE_TEACHER,
-    async () => (await import('../../features/comm/teacher-cards')).TeacherCards,
-  );
-  protected readonly commPanel = computed(() => this.guardianCard() ?? this.teacherCards());
 
   /** Whoever signs papers of the school keeps the picture of her signature here (slice 9B.51); the card knows who does. */
   protected readonly signature = lazyCard(
     async () => (await Promise.all([import('../letters/own-signature'), loadStyles(lettersCss)]))[0].OwnSignature,
     () => [Role.ROLE_TEACHER, Role.ROLE_SCHOOL_ADMIN].includes(this.session.view()),
   );
-
-  private cardOf(view: Role, load: () => Promise<Type<unknown>>): Signal<Type<unknown> | null> {
-    return lazyCard(
-      async () => (await Promise.all([load(), loadStyles(commCss)]))[0],
-      () => this.session.view() === view && this.session.features().includes('comm'),
-    );
-  }
 
   constructor() {
     void this.load();

@@ -113,8 +113,8 @@ func TestChildCalendar_entries(t *testing.T) {
 	s.eq("an event waits for her answer", s.october(mirjam, leo), event)
 
 	// Each of the separated parents reads his own conference, and the child none.
-	x := s.offer(lukas, afternoon(s.klasse("3./4. Klasse")))
-	his, err := s.book(reto, x.Slots[0].SlotId, mael, false)
+	x := s.offer(lukas, appointment(mael, "16:00"))
+	his, err := s.book(reto, x.Slot.SlotId, mael, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,8 +137,8 @@ func TestChildCalendar_entries(t *testing.T) {
 		s.eq("never answered", s.october(sandra, mael), "")
 	}
 	s.exec(`UPDATE users SET preferred_locale = 'fr-CH' WHERE user_id = $1::uuid`, s.user(mirjam))
-	y := s.offer(lukas, &commv1.PublishConferencesRequest{IdempotencyKey: key(), Audience: s.klasse("3./4. Klasse"), Day: day(2026, 10, 14), First: "17:00", Count: 1, Minutes: 15, SeparateParents: true})
-	if _, err := s.book(mirjam, y.Slots[0].SlotId, leo, false); err != nil {
+	y := s.offer(lukas, &commv1.OfferConferenceRequest{IdempotencyKey: key(), StudentId: leo, Day: day(2026, 10, 14), StartsAt: "17:00", Minutes: 15})
+	if _, err := s.book(mirjam, y.Slot.SlotId, leo, false); err != nil {
 		t.Fatal(err)
 	}
 	if got := s.october(mirjam, leo); !strings.Contains(got, "14.10. 17:00-17:15 conference Entretien avec les parents") {

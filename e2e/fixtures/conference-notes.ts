@@ -7,7 +7,7 @@ import {
 import { ConferenceServiceDefinition } from '../../frontend/src/gen/schulkern/comm/v1/conferences';
 import { PersonKind } from '../../frontend/src/gen/schulkern/core/v1/people';
 import { expect } from '../fixtures';
-import { at, call, day, key, offerSlots, personId } from './comm';
+import { LEO, at, call, day, key, offerConference, personId } from './comm';
 import { dates } from './dates';
 import type { Server } from './harness';
 import { seed } from './seed';
@@ -18,17 +18,19 @@ export const notes = ConferenceNoteServiceDefinition;
 export const HELD = '12.01.2027';
 const { CONFERENCE_NOTE_KIND_INTERNAL: INTERNAL, CONFERENCE_NOTE_KIND_PARENTS: PARENTS } = ConferenceNoteKind;
 
-/** Lukas offers the slots; the page is his. */
-export const offerNear = (coach: Page, server: Server) => offerSlots(coach, server, { day: day(2027, 1, 12) });
+/** Lukas offers an appointment for a child; the page is his. */
+export const offerNear = (coach: Page, server: Server, child = LEO.name, startsAt = '16:00') =>
+  offerConference(coach, server, child, { day: day(2027, 1, 12), startsAt });
 
 /** A guardian books a slot for her child. */
 export async function takes(guardian: Page, server: Server, first: string, start: string): Promise<void> {
   const service = ConferenceServiceDefinition;
   const { conferences } = await call(guardian, server, service, 'listFamilyConferences', {});
-  const offer = conferences.find((c) => c.studentName === first)!;
+  const starts = (c: (typeof conferences)[number]) => c.slots.find((s) => s.startsAt === start);
+  const offer = conferences.find((c) => c.studentName === first && starts(c))!;
   await call(guardian, server, service, 'bookConference', {
     idempotencyKey: key(),
-    slotId: offer.slots.find((s) => s.startsAt === start)!.slotId,
+    slotId: starts(offer)!.slotId,
     studentId: offer.studentId,
   });
 }

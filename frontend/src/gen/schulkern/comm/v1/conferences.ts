@@ -8,14 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
 import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
-import {
-  Audience,
-  AudienceKind,
-  audienceKindFromJSON,
-  audienceKindToJSON,
-  AudienceOption,
-  AudienceStudent,
-} from "./announcements";
+import { AudienceOption, AudienceStudent } from "./announcements";
 
 export const protobufPackage = "schulkern.comm.v1";
 
@@ -23,8 +16,8 @@ export const protobufFileName = "schulkern/comm/v1/conferences.proto";
 
 /**
  * ConferenceService: the conferences with parents (feature comm, slice 8A.6; REQ-CUST-COMM-006, -007; UJ-04.S3, S10, S42, E1, E9; board
- * Conferences). A teacher offers slots to the families of her class, her coachees or a group; the guardians book live, one booking per
- * slot, separated parents apart or together.
+ * Conferences). The conferences of all families are a round (conference_rounds.proto); beside it a teacher offers the family of one child a
+ * single appointment, and the guardians take it live, separated parents one each.
  */
 
 /** Why a booking asks the caller first. */
@@ -149,7 +142,7 @@ export interface FamilyBooking {
   withNames: string[];
   /** It has begun: it cannot be cancelled any more. */
   begun: boolean;
-  /** The series. */
+  /** The slots offered to the child together: those of a round, or the one of a single appointment. */
   seriesId: string;
   /** The child. */
   studentId: string;
@@ -215,7 +208,7 @@ export interface SiblingSlot {
   day: LocalDate | undefined;
 }
 
-/** The slots of a teacher offered to one child of the caller. */
+/** The slots of a round, or the single appointment, offered to one child of the caller. */
 export interface FamilyConference {
   /** The series. */
   seriesId: string;
@@ -330,26 +323,6 @@ export interface MoveConferenceResponse {
   next: FamilySlot | undefined;
 }
 
-/** Cancels a day of a teacher. */
-export interface CancelConferenceDayRequest {
-  /** A UUID made by the client: the same key runs the command once. */
-  idempotencyKey: string;
-  /** The teacher; empty for the caller herself. */
-  teacherId: string;
-  /** The day. */
-  day:
-    | LocalDate
-    | undefined;
-  /** A message to all families booked, at most 500 characters. */
-  message: string;
-}
-
-/** The day is cancelled. */
-export interface CancelConferenceDayResponse {
-  /** How many conferences were cancelled. */
-  cancelled: number;
-}
-
 /** Joins the conference of the other parent. */
 export interface JoinConferenceRequest {
   /** A UUID made by the client: the same key runs the command once. */
@@ -404,14 +377,10 @@ export interface TeacherSlot {
   begun: boolean;
   /** The booking; empty for a free slot. */
   bookingId: string;
-  /** The child, first and last name. */
-  studentName: string;
   /** The guardians who come. */
   guardianNames: string[];
   /** What the family would like to talk about. */
   note: string;
-  /** The child who is booked. */
-  studentId: string;
 }
 
 /** A guardian who may be entered. */
@@ -422,7 +391,7 @@ export interface ConferenceGuardian {
   name: string;
 }
 
-/** A child of a series with the guardians who may come. */
+/** The child of an appointment with the guardians who may come. */
 export interface ConferenceStudent {
   /** The student. */
   studentId: string;
@@ -434,51 +403,41 @@ export interface ConferenceStudent {
   together: boolean;
 }
 
-/** The slots a teacher offered in one action. */
+/** An appointment for one child. */
 export interface TeacherConference {
   /** The series. */
   seriesId: string;
-  /** The teacher. */
+  /** Who comes from the school. */
   teacherName: string;
-  /** Whom they are for. */
-  audience:
-    | Audience
-    | undefined;
-  /** The names of the classes or the group. */
-  audienceName: string;
   /** The day. */
   day:
     | LocalDate
     | undefined;
   /** The room; empty for none. */
   roomName: string;
-  /** The length of a slot in minutes. */
-  minutes: number;
-  /** Separated parents book a slot each. */
-  separate: boolean;
-  /** The slots, in order. */
-  slots: TeacherSlot[];
-  /** The children whose guardians may book. */
-  students: ConferenceStudent[];
-  /** The account of the teacher. */
-  teacherId: string;
+  /** Its time and who comes. */
+  slot:
+    | TeacherSlot
+    | undefined;
+  /** The child with the guardians who may come. */
+  student: ConferenceStudent | undefined;
 }
 
-/** Lists the slots of the caller. */
+/** Lists the appointments of the caller. */
 export interface ListTeacherConferencesRequest {
-  /** The role whose view the caller chose, when she has several: a teacher's holds her own slots, the office's those of everybody. */
+  /** The role whose view the caller chose, when she has several: a teacher's holds her own ones, the office's those of everybody. */
   view: Role;
 }
 
-/** The slots. */
+/** The appointments. */
 export interface ListTeacherConferencesResponse {
-  /** The series from today on, by day. */
+  /** From today on, by day. */
   conferences: TeacherConference[];
 }
 
 /** Asks for the choices of the form. */
 export interface GetConferenceFormRequest {
-  /** For the office: the teacher the slots are for; empty for the caller herself. */
+  /** For the office: the teacher the appointment is with; empty for the caller herself. */
   teacherId: string;
   /** As in ListTeacherConferencesRequest. */
   view: Role;
@@ -486,59 +445,43 @@ export interface GetConferenceFormRequest {
 
 /** The choices of the form. */
 export interface GetConferenceFormResponse {
-  /** The kinds of audience: classes, coachees, a group, offerings. */
-  kinds: AudienceKind[];
-  /** The classes of the teacher. */
-  classes: AudienceOption[];
-  /** The children of a group. */
+  /** The children she offers an appointment for. */
   students: AudienceStudent[];
   /** The rooms of the school. */
   rooms: AudienceOption[];
-  /** The school's default for separated parents. */
-  separateParents: boolean;
   /** For the office: the teachers; empty for a teacher. */
   teachers: AudienceOption[];
-  /** The offerings the teacher teaches with confirmed participants; empty without a feature that has lessons. */
-  offerings: AudienceOption[];
-  /** The open rounds the slots can count for. */
+  /** The open rounds the appointment can count for. */
   rounds: AudienceOption[];
 }
 
-/** Offers slots. */
-export interface PublishConferencesRequest {
+/** Offers an appointment. */
+export interface OfferConferenceRequest {
   /** A UUID made by the client: the same key runs the command once. */
   idempotencyKey: string;
   /** For the office: the teacher; empty for the caller herself. */
   teacherId: string;
-  /** Whom they are for: classes, coachees, a group or offerings. */
-  audience:
-    | Audience
-    | undefined;
+  /** The child. */
+  studentId: string;
   /** The day, not in the past. */
   day:
     | LocalDate
     | undefined;
-  /** The beginning of the first slot, "16:00", in the future. */
-  first: string;
-  /** How many slots, 1 to 40; the last one ends on the same day. */
-  count: number;
-  /** The length of a slot, 5 to 240 minutes. */
+  /** Its beginning, "16:00", in the future. */
+  startsAt: string;
+  /** Its length, 5 to 240 minutes; it ends on the same day. */
   minutes: number;
-  /** The pause between two slots, 0 to 120 minutes. */
-  pause: number;
   /** The room; empty for none. */
   roomId: string;
-  /** Separated parents book a slot each. */
-  separateParents: boolean;
   /** A message to the guardians, at most 500 characters. */
   message: string;
-  /** The round these slots count for; empty for none. For one child the team she has in the round comes, for several the teacher alone. */
+  /** The round it counts for; empty for none. The team the child has in the round comes. */
   roundId: string;
 }
 
-/** The slots are offered. */
-export interface PublishConferencesResponse {
-  /** The series. */
+/** The appointment is offered. */
+export interface OfferConferenceResponse {
+  /** The appointment. */
   conference: TeacherConference | undefined;
 }
 
@@ -584,7 +527,7 @@ export interface EnterConferenceRequest {
   guardians: string[];
   /** A message to them, at most 500 characters. */
   message: string;
-  /** Enter them although one of them has another conference at this time, or the child one in this series. */
+  /** Enter them although one of them has another conference at this time, or the child one in this round. */
   acceptOverlap: boolean;
 }
 
@@ -2620,198 +2563,6 @@ export const MoveConferenceResponse: MessageFns<MoveConferenceResponse> = {
   },
 };
 
-function createBaseCancelConferenceDayRequest(): CancelConferenceDayRequest {
-  return { idempotencyKey: "", teacherId: "", day: undefined, message: "" };
-}
-
-export const CancelConferenceDayRequest: MessageFns<CancelConferenceDayRequest> = {
-  encode(message: CancelConferenceDayRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.idempotencyKey !== "") {
-      writer.uint32(10).string(message.idempotencyKey);
-    }
-    if (message.teacherId !== "") {
-      writer.uint32(18).string(message.teacherId);
-    }
-    if (message.day !== undefined) {
-      LocalDate.encode(message.day, writer.uint32(26).fork()).join();
-    }
-    if (message.message !== "") {
-      writer.uint32(34).string(message.message);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): CancelConferenceDayRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseCancelConferenceDayRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.idempotencyKey = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.teacherId = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.day = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.message = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): CancelConferenceDayRequest {
-    return {
-      idempotencyKey: isSet(object.idempotencyKey)
-        ? globalThis.String(object.idempotencyKey)
-        : isSet(object.idempotency_key)
-        ? globalThis.String(object.idempotency_key)
-        : "",
-      teacherId: isSet(object.teacherId)
-        ? globalThis.String(object.teacherId)
-        : isSet(object.teacher_id)
-        ? globalThis.String(object.teacher_id)
-        : "",
-      day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
-      message: isSet(object.message) ? globalThis.String(object.message) : "",
-    };
-  },
-
-  toJSON(message: CancelConferenceDayRequest): unknown {
-    const obj: any = {};
-    if (message.idempotencyKey !== "") {
-      obj.idempotencyKey = message.idempotencyKey;
-    }
-    if (message.teacherId !== "") {
-      obj.teacherId = message.teacherId;
-    }
-    if (message.day !== undefined) {
-      obj.day = LocalDate.toJSON(message.day);
-    }
-    if (message.message !== "") {
-      obj.message = message.message;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<CancelConferenceDayRequest>): CancelConferenceDayRequest {
-    return CancelConferenceDayRequest.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<CancelConferenceDayRequest>): CancelConferenceDayRequest {
-    const message = createBaseCancelConferenceDayRequest();
-    message.idempotencyKey = object.idempotencyKey ?? "";
-    message.teacherId = object.teacherId ?? "";
-    message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
-    message.message = object.message ?? "";
-    return message;
-  },
-};
-
-function createBaseCancelConferenceDayResponse(): CancelConferenceDayResponse {
-  return { cancelled: 0 };
-}
-
-export const CancelConferenceDayResponse: MessageFns<CancelConferenceDayResponse> = {
-  encode(message: CancelConferenceDayResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.cancelled !== 0) {
-      writer.uint32(8).int32(message.cancelled);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): CancelConferenceDayResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseCancelConferenceDayResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 8) {
-              break;
-            }
-
-            message.cancelled = reader.int32();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): CancelConferenceDayResponse {
-    return { cancelled: isSet(object.cancelled) ? globalThis.Number(object.cancelled) : 0 };
-  },
-
-  toJSON(message: CancelConferenceDayResponse): unknown {
-    const obj: any = {};
-    if (message.cancelled !== 0) {
-      obj.cancelled = Math.round(message.cancelled);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<CancelConferenceDayResponse>): CancelConferenceDayResponse {
-    return CancelConferenceDayResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<CancelConferenceDayResponse>): CancelConferenceDayResponse {
-    const message = createBaseCancelConferenceDayResponse();
-    message.cancelled = object.cancelled ?? 0;
-    return message;
-  },
-};
-
 function createBaseJoinConferenceRequest(): JoinConferenceRequest {
   return { idempotencyKey: "", bookingId: "", acceptOverlap: false };
 }
@@ -3248,17 +2999,7 @@ export const CancelConferenceResponse: MessageFns<CancelConferenceResponse> = {
 };
 
 function createBaseTeacherSlot(): TeacherSlot {
-  return {
-    slotId: "",
-    startsAt: "",
-    endsAt: "",
-    begun: false,
-    bookingId: "",
-    studentName: "",
-    guardianNames: [],
-    note: "",
-    studentId: "",
-  };
+  return { slotId: "", startsAt: "", endsAt: "", begun: false, bookingId: "", guardianNames: [], note: "" };
 }
 
 export const TeacherSlot: MessageFns<TeacherSlot> = {
@@ -3278,17 +3019,11 @@ export const TeacherSlot: MessageFns<TeacherSlot> = {
     if (message.bookingId !== "") {
       writer.uint32(42).string(message.bookingId);
     }
-    if (message.studentName !== "") {
-      writer.uint32(50).string(message.studentName);
-    }
     for (const v of message.guardianNames) {
       writer.uint32(58).string(v!);
     }
     if (message.note !== "") {
       writer.uint32(66).string(message.note);
-    }
-    if (message.studentId !== "") {
-      writer.uint32(74).string(message.studentId);
     }
     return writer;
   },
@@ -3346,14 +3081,6 @@ export const TeacherSlot: MessageFns<TeacherSlot> = {
             message.bookingId = reader.string();
             continue;
           }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.studentName = reader.string();
-            continue;
-          }
           case 7: {
             if (tag !== 58) {
               break;
@@ -3368,14 +3095,6 @@ export const TeacherSlot: MessageFns<TeacherSlot> = {
             }
 
             message.note = reader.string();
-            continue;
-          }
-          case 9: {
-            if (tag !== 74) {
-              break;
-            }
-
-            message.studentId = reader.string();
             continue;
           }
         }
@@ -3413,22 +3132,12 @@ export const TeacherSlot: MessageFns<TeacherSlot> = {
         : isSet(object.booking_id)
         ? globalThis.String(object.booking_id)
         : "",
-      studentName: isSet(object.studentName)
-        ? globalThis.String(object.studentName)
-        : isSet(object.student_name)
-        ? globalThis.String(object.student_name)
-        : "",
       guardianNames: globalThis.Array.isArray(object?.guardianNames)
         ? object.guardianNames.map((e: any) => globalThis.String(e))
         : globalThis.Array.isArray(object?.guardian_names)
         ? object.guardian_names.map((e: any) => globalThis.String(e))
         : [],
       note: isSet(object.note) ? globalThis.String(object.note) : "",
-      studentId: isSet(object.studentId)
-        ? globalThis.String(object.studentId)
-        : isSet(object.student_id)
-        ? globalThis.String(object.student_id)
-        : "",
     };
   },
 
@@ -3449,17 +3158,11 @@ export const TeacherSlot: MessageFns<TeacherSlot> = {
     if (message.bookingId !== "") {
       obj.bookingId = message.bookingId;
     }
-    if (message.studentName !== "") {
-      obj.studentName = message.studentName;
-    }
     if (message.guardianNames?.length) {
       obj.guardianNames = message.guardianNames;
     }
     if (message.note !== "") {
       obj.note = message.note;
-    }
-    if (message.studentId !== "") {
-      obj.studentId = message.studentId;
     }
     return obj;
   },
@@ -3474,10 +3177,8 @@ export const TeacherSlot: MessageFns<TeacherSlot> = {
     message.endsAt = object.endsAt ?? "";
     message.begun = object.begun ?? false;
     message.bookingId = object.bookingId ?? "";
-    message.studentName = object.studentName ?? "";
     message.guardianNames = object.guardianNames?.map((e) => e) || [];
     message.note = object.note ?? "";
-    message.studentId = object.studentId ?? "";
     return message;
   },
 };
@@ -3695,19 +3396,7 @@ export const ConferenceStudent: MessageFns<ConferenceStudent> = {
 };
 
 function createBaseTeacherConference(): TeacherConference {
-  return {
-    seriesId: "",
-    teacherName: "",
-    audience: undefined,
-    audienceName: "",
-    day: undefined,
-    roomName: "",
-    minutes: 0,
-    separate: false,
-    slots: [],
-    students: [],
-    teacherId: "",
-  };
+  return { seriesId: "", teacherName: "", day: undefined, roomName: "", slot: undefined, student: undefined };
 }
 
 export const TeacherConference: MessageFns<TeacherConference> = {
@@ -3718,32 +3407,17 @@ export const TeacherConference: MessageFns<TeacherConference> = {
     if (message.teacherName !== "") {
       writer.uint32(18).string(message.teacherName);
     }
-    if (message.audience !== undefined) {
-      Audience.encode(message.audience, writer.uint32(26).fork()).join();
-    }
-    if (message.audienceName !== "") {
-      writer.uint32(34).string(message.audienceName);
-    }
     if (message.day !== undefined) {
       LocalDate.encode(message.day, writer.uint32(42).fork()).join();
     }
     if (message.roomName !== "") {
       writer.uint32(50).string(message.roomName);
     }
-    if (message.minutes !== 0) {
-      writer.uint32(56).int32(message.minutes);
+    if (message.slot !== undefined) {
+      TeacherSlot.encode(message.slot, writer.uint32(98).fork()).join();
     }
-    if (message.separate !== false) {
-      writer.uint32(64).bool(message.separate);
-    }
-    for (const v of message.slots) {
-      TeacherSlot.encode(v!, writer.uint32(74).fork()).join();
-    }
-    for (const v of message.students) {
-      ConferenceStudent.encode(v!, writer.uint32(82).fork()).join();
-    }
-    if (message.teacherId !== "") {
-      writer.uint32(90).string(message.teacherId);
+    if (message.student !== undefined) {
+      ConferenceStudent.encode(message.student, writer.uint32(106).fork()).join();
     }
     return writer;
   },
@@ -3777,22 +3451,6 @@ export const TeacherConference: MessageFns<TeacherConference> = {
             message.teacherName = reader.string();
             continue;
           }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.audience = Audience.decode(reader, reader.uint32());
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.audienceName = reader.string();
-            continue;
-          }
           case 5: {
             if (tag !== 42) {
               break;
@@ -3809,44 +3467,20 @@ export const TeacherConference: MessageFns<TeacherConference> = {
             message.roomName = reader.string();
             continue;
           }
-          case 7: {
-            if (tag !== 56) {
+          case 12: {
+            if (tag !== 98) {
               break;
             }
 
-            message.minutes = reader.int32();
+            message.slot = TeacherSlot.decode(reader, reader.uint32());
             continue;
           }
-          case 8: {
-            if (tag !== 64) {
+          case 13: {
+            if (tag !== 106) {
               break;
             }
 
-            message.separate = reader.bool();
-            continue;
-          }
-          case 9: {
-            if (tag !== 74) {
-              break;
-            }
-
-            message.slots.push(TeacherSlot.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 10: {
-            if (tag !== 82) {
-              break;
-            }
-
-            message.students.push(ConferenceStudent.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 11: {
-            if (tag !== 90) {
-              break;
-            }
-
-            message.teacherId = reader.string();
+            message.student = ConferenceStudent.decode(reader, reader.uint32());
             continue;
           }
         }
@@ -3873,31 +3507,14 @@ export const TeacherConference: MessageFns<TeacherConference> = {
         : isSet(object.teacher_name)
         ? globalThis.String(object.teacher_name)
         : "",
-      audience: isSet(object.audience) ? Audience.fromJSON(object.audience) : undefined,
-      audienceName: isSet(object.audienceName)
-        ? globalThis.String(object.audienceName)
-        : isSet(object.audience_name)
-        ? globalThis.String(object.audience_name)
-        : "",
       day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
       roomName: isSet(object.roomName)
         ? globalThis.String(object.roomName)
         : isSet(object.room_name)
         ? globalThis.String(object.room_name)
         : "",
-      minutes: isSet(object.minutes) ? globalThis.Number(object.minutes) : 0,
-      separate: isSet(object.separate) ? globalThis.Boolean(object.separate) : false,
-      slots: globalThis.Array.isArray(object?.slots)
-        ? object.slots.map((e: any) => TeacherSlot.fromJSON(e))
-        : [],
-      students: globalThis.Array.isArray(object?.students)
-        ? object.students.map((e: any) => ConferenceStudent.fromJSON(e))
-        : [],
-      teacherId: isSet(object.teacherId)
-        ? globalThis.String(object.teacherId)
-        : isSet(object.teacher_id)
-        ? globalThis.String(object.teacher_id)
-        : "",
+      slot: isSet(object.slot) ? TeacherSlot.fromJSON(object.slot) : undefined,
+      student: isSet(object.student) ? ConferenceStudent.fromJSON(object.student) : undefined,
     };
   },
 
@@ -3909,32 +3526,17 @@ export const TeacherConference: MessageFns<TeacherConference> = {
     if (message.teacherName !== "") {
       obj.teacherName = message.teacherName;
     }
-    if (message.audience !== undefined) {
-      obj.audience = Audience.toJSON(message.audience);
-    }
-    if (message.audienceName !== "") {
-      obj.audienceName = message.audienceName;
-    }
     if (message.day !== undefined) {
       obj.day = LocalDate.toJSON(message.day);
     }
     if (message.roomName !== "") {
       obj.roomName = message.roomName;
     }
-    if (message.minutes !== 0) {
-      obj.minutes = Math.round(message.minutes);
+    if (message.slot !== undefined) {
+      obj.slot = TeacherSlot.toJSON(message.slot);
     }
-    if (message.separate !== false) {
-      obj.separate = message.separate;
-    }
-    if (message.slots?.length) {
-      obj.slots = message.slots.map((e) => TeacherSlot.toJSON(e));
-    }
-    if (message.students?.length) {
-      obj.students = message.students.map((e) => ConferenceStudent.toJSON(e));
-    }
-    if (message.teacherId !== "") {
-      obj.teacherId = message.teacherId;
+    if (message.student !== undefined) {
+      obj.student = ConferenceStudent.toJSON(message.student);
     }
     return obj;
   },
@@ -3946,17 +3548,14 @@ export const TeacherConference: MessageFns<TeacherConference> = {
     const message = createBaseTeacherConference();
     message.seriesId = object.seriesId ?? "";
     message.teacherName = object.teacherName ?? "";
-    message.audience = (object.audience !== undefined && object.audience !== null)
-      ? Audience.fromPartial(object.audience)
-      : undefined;
-    message.audienceName = object.audienceName ?? "";
     message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
     message.roomName = object.roomName ?? "";
-    message.minutes = object.minutes ?? 0;
-    message.separate = object.separate ?? false;
-    message.slots = object.slots?.map((e) => TeacherSlot.fromPartial(e)) || [];
-    message.students = object.students?.map((e) => ConferenceStudent.fromPartial(e)) || [];
-    message.teacherId = object.teacherId ?? "";
+    message.slot = (object.slot !== undefined && object.slot !== null)
+      ? TeacherSlot.fromPartial(object.slot)
+      : undefined;
+    message.student = (object.student !== undefined && object.student !== null)
+      ? ConferenceStudent.fromPartial(object.student)
+      : undefined;
     return message;
   },
 };
@@ -4189,44 +3788,19 @@ export const GetConferenceFormRequest: MessageFns<GetConferenceFormRequest> = {
 };
 
 function createBaseGetConferenceFormResponse(): GetConferenceFormResponse {
-  return {
-    kinds: [],
-    classes: [],
-    students: [],
-    rooms: [],
-    separateParents: false,
-    teachers: [],
-    offerings: [],
-    rounds: [],
-  };
+  return { students: [], rooms: [], teachers: [], rounds: [] };
 }
 
 export const GetConferenceFormResponse: MessageFns<GetConferenceFormResponse> = {
   encode(message: GetConferenceFormResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.kinds.length !== 0) {
-      writer.uint32(10).fork();
-      for (const v of message.kinds) {
-        writer.int32(v);
-      }
-      writer.join();
-    }
-    for (const v of message.classes) {
-      AudienceOption.encode(v!, writer.uint32(18).fork()).join();
-    }
     for (const v of message.students) {
       AudienceStudent.encode(v!, writer.uint32(26).fork()).join();
     }
     for (const v of message.rooms) {
       AudienceOption.encode(v!, writer.uint32(34).fork()).join();
     }
-    if (message.separateParents !== false) {
-      writer.uint32(40).bool(message.separateParents);
-    }
     for (const v of message.teachers) {
       AudienceOption.encode(v!, writer.uint32(50).fork()).join();
-    }
-    for (const v of message.offerings) {
-      AudienceOption.encode(v!, writer.uint32(58).fork()).join();
     }
     for (const v of message.rounds) {
       AudienceOption.encode(v!, writer.uint32(66).fork()).join();
@@ -4247,32 +3821,6 @@ export const GetConferenceFormResponse: MessageFns<GetConferenceFormResponse> = 
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
-          case 1: {
-            if (tag === 8) {
-              message.kinds.push(reader.int32() as any);
-
-              continue;
-            }
-
-            if (tag === 10) {
-              const end2 = reader.uint32() + reader.pos;
-              while (reader.pos < end2) {
-                message.kinds.push(reader.int32() as any);
-              }
-
-              continue;
-            }
-
-            break;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.classes.push(AudienceOption.decode(reader, reader.uint32()));
-            continue;
-          }
           case 3: {
             if (tag !== 26) {
               break;
@@ -4289,28 +3837,12 @@ export const GetConferenceFormResponse: MessageFns<GetConferenceFormResponse> = 
             message.rooms.push(AudienceOption.decode(reader, reader.uint32()));
             continue;
           }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.separateParents = reader.bool();
-            continue;
-          }
           case 6: {
             if (tag !== 50) {
               break;
             }
 
             message.teachers.push(AudienceOption.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 7: {
-            if (tag !== 58) {
-              break;
-            }
-
-            message.offerings.push(AudienceOption.decode(reader, reader.uint32()));
             continue;
           }
           case 8: {
@@ -4335,24 +3867,12 @@ export const GetConferenceFormResponse: MessageFns<GetConferenceFormResponse> = 
 
   fromJSON(object: any): GetConferenceFormResponse {
     return {
-      kinds: globalThis.Array.isArray(object?.kinds) ? object.kinds.map((e: any) => audienceKindFromJSON(e)) : [],
-      classes: globalThis.Array.isArray(object?.classes)
-        ? object.classes.map((e: any) => AudienceOption.fromJSON(e))
-        : [],
       students: globalThis.Array.isArray(object?.students)
         ? object.students.map((e: any) => AudienceStudent.fromJSON(e))
         : [],
       rooms: globalThis.Array.isArray(object?.rooms) ? object.rooms.map((e: any) => AudienceOption.fromJSON(e)) : [],
-      separateParents: isSet(object.separateParents)
-        ? globalThis.Boolean(object.separateParents)
-        : isSet(object.separate_parents)
-        ? globalThis.Boolean(object.separate_parents)
-        : false,
       teachers: globalThis.Array.isArray(object?.teachers)
         ? object.teachers.map((e: any) => AudienceOption.fromJSON(e))
-        : [],
-      offerings: globalThis.Array.isArray(object?.offerings)
-        ? object.offerings.map((e: any) => AudienceOption.fromJSON(e))
         : [],
       rounds: globalThis.Array.isArray(object?.rounds) ? object.rounds.map((e: any) => AudienceOption.fromJSON(e)) : [],
     };
@@ -4360,26 +3880,14 @@ export const GetConferenceFormResponse: MessageFns<GetConferenceFormResponse> = 
 
   toJSON(message: GetConferenceFormResponse): unknown {
     const obj: any = {};
-    if (message.kinds?.length) {
-      obj.kinds = message.kinds.map((e) => audienceKindToJSON(e));
-    }
-    if (message.classes?.length) {
-      obj.classes = message.classes.map((e) => AudienceOption.toJSON(e));
-    }
     if (message.students?.length) {
       obj.students = message.students.map((e) => AudienceStudent.toJSON(e));
     }
     if (message.rooms?.length) {
       obj.rooms = message.rooms.map((e) => AudienceOption.toJSON(e));
     }
-    if (message.separateParents !== false) {
-      obj.separateParents = message.separateParents;
-    }
     if (message.teachers?.length) {
       obj.teachers = message.teachers.map((e) => AudienceOption.toJSON(e));
-    }
-    if (message.offerings?.length) {
-      obj.offerings = message.offerings.map((e) => AudienceOption.toJSON(e));
     }
     if (message.rounds?.length) {
       obj.rounds = message.rounds.map((e) => AudienceOption.toJSON(e));
@@ -4392,77 +3900,61 @@ export const GetConferenceFormResponse: MessageFns<GetConferenceFormResponse> = 
   },
   fromPartial(object: DeepPartial<GetConferenceFormResponse>): GetConferenceFormResponse {
     const message = createBaseGetConferenceFormResponse();
-    message.kinds = object.kinds?.map((e) => e) || [];
-    message.classes = object.classes?.map((e) => AudienceOption.fromPartial(e)) || [];
     message.students = object.students?.map((e) => AudienceStudent.fromPartial(e)) || [];
     message.rooms = object.rooms?.map((e) => AudienceOption.fromPartial(e)) || [];
-    message.separateParents = object.separateParents ?? false;
     message.teachers = object.teachers?.map((e) => AudienceOption.fromPartial(e)) || [];
-    message.offerings = object.offerings?.map((e) => AudienceOption.fromPartial(e)) || [];
     message.rounds = object.rounds?.map((e) => AudienceOption.fromPartial(e)) || [];
     return message;
   },
 };
 
-function createBasePublishConferencesRequest(): PublishConferencesRequest {
+function createBaseOfferConferenceRequest(): OfferConferenceRequest {
   return {
     idempotencyKey: "",
     teacherId: "",
-    audience: undefined,
+    studentId: "",
     day: undefined,
-    first: "",
-    count: 0,
+    startsAt: "",
     minutes: 0,
-    pause: 0,
     roomId: "",
-    separateParents: false,
     message: "",
     roundId: "",
   };
 }
 
-export const PublishConferencesRequest: MessageFns<PublishConferencesRequest> = {
-  encode(message: PublishConferencesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+export const OfferConferenceRequest: MessageFns<OfferConferenceRequest> = {
+  encode(message: OfferConferenceRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.idempotencyKey !== "") {
       writer.uint32(10).string(message.idempotencyKey);
     }
     if (message.teacherId !== "") {
       writer.uint32(18).string(message.teacherId);
     }
-    if (message.audience !== undefined) {
-      Audience.encode(message.audience, writer.uint32(26).fork()).join();
+    if (message.studentId !== "") {
+      writer.uint32(26).string(message.studentId);
     }
     if (message.day !== undefined) {
       LocalDate.encode(message.day, writer.uint32(34).fork()).join();
     }
-    if (message.first !== "") {
-      writer.uint32(42).string(message.first);
-    }
-    if (message.count !== 0) {
-      writer.uint32(48).int32(message.count);
+    if (message.startsAt !== "") {
+      writer.uint32(42).string(message.startsAt);
     }
     if (message.minutes !== 0) {
-      writer.uint32(56).int32(message.minutes);
-    }
-    if (message.pause !== 0) {
-      writer.uint32(64).int32(message.pause);
+      writer.uint32(48).int32(message.minutes);
     }
     if (message.roomId !== "") {
-      writer.uint32(74).string(message.roomId);
-    }
-    if (message.separateParents !== false) {
-      writer.uint32(80).bool(message.separateParents);
+      writer.uint32(58).string(message.roomId);
     }
     if (message.message !== "") {
-      writer.uint32(90).string(message.message);
+      writer.uint32(66).string(message.message);
     }
     if (message.roundId !== "") {
-      writer.uint32(98).string(message.roundId);
+      writer.uint32(74).string(message.roundId);
     }
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): PublishConferencesRequest {
+  decode(input: BinaryReader | Uint8Array, length?: number): OfferConferenceRequest {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -4471,7 +3963,7 @@ export const PublishConferencesRequest: MessageFns<PublishConferencesRequest> = 
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBasePublishConferencesRequest();
+      const message = createBaseOfferConferenceRequest();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
@@ -4496,7 +3988,7 @@ export const PublishConferencesRequest: MessageFns<PublishConferencesRequest> = 
               break;
             }
 
-            message.audience = Audience.decode(reader, reader.uint32());
+            message.studentId = reader.string();
             continue;
           }
           case 4: {
@@ -4512,7 +4004,7 @@ export const PublishConferencesRequest: MessageFns<PublishConferencesRequest> = 
               break;
             }
 
-            message.first = reader.string();
+            message.startsAt = reader.string();
             continue;
           }
           case 6: {
@@ -4520,51 +4012,27 @@ export const PublishConferencesRequest: MessageFns<PublishConferencesRequest> = 
               break;
             }
 
-            message.count = reader.int32();
-            continue;
-          }
-          case 7: {
-            if (tag !== 56) {
-              break;
-            }
-
             message.minutes = reader.int32();
             continue;
           }
-          case 8: {
-            if (tag !== 64) {
-              break;
-            }
-
-            message.pause = reader.int32();
-            continue;
-          }
-          case 9: {
-            if (tag !== 74) {
+          case 7: {
+            if (tag !== 58) {
               break;
             }
 
             message.roomId = reader.string();
             continue;
           }
-          case 10: {
-            if (tag !== 80) {
-              break;
-            }
-
-            message.separateParents = reader.bool();
-            continue;
-          }
-          case 11: {
-            if (tag !== 90) {
+          case 8: {
+            if (tag !== 66) {
               break;
             }
 
             message.message = reader.string();
             continue;
           }
-          case 12: {
-            if (tag !== 98) {
+          case 9: {
+            if (tag !== 74) {
               break;
             }
 
@@ -4583,7 +4051,7 @@ export const PublishConferencesRequest: MessageFns<PublishConferencesRequest> = 
     }
   },
 
-  fromJSON(object: any): PublishConferencesRequest {
+  fromJSON(object: any): OfferConferenceRequest {
     return {
       idempotencyKey: isSet(object.idempotencyKey)
         ? globalThis.String(object.idempotencyKey)
@@ -4595,22 +4063,23 @@ export const PublishConferencesRequest: MessageFns<PublishConferencesRequest> = 
         : isSet(object.teacher_id)
         ? globalThis.String(object.teacher_id)
         : "",
-      audience: isSet(object.audience) ? Audience.fromJSON(object.audience) : undefined,
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
       day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
-      first: isSet(object.first) ? globalThis.String(object.first) : "",
-      count: isSet(object.count) ? globalThis.Number(object.count) : 0,
+      startsAt: isSet(object.startsAt)
+        ? globalThis.String(object.startsAt)
+        : isSet(object.starts_at)
+        ? globalThis.String(object.starts_at)
+        : "",
       minutes: isSet(object.minutes) ? globalThis.Number(object.minutes) : 0,
-      pause: isSet(object.pause) ? globalThis.Number(object.pause) : 0,
       roomId: isSet(object.roomId)
         ? globalThis.String(object.roomId)
         : isSet(object.room_id)
         ? globalThis.String(object.room_id)
         : "",
-      separateParents: isSet(object.separateParents)
-        ? globalThis.Boolean(object.separateParents)
-        : isSet(object.separate_parents)
-        ? globalThis.Boolean(object.separate_parents)
-        : false,
       message: isSet(object.message) ? globalThis.String(object.message) : "",
       roundId: isSet(object.roundId)
         ? globalThis.String(object.roundId)
@@ -4620,7 +4089,7 @@ export const PublishConferencesRequest: MessageFns<PublishConferencesRequest> = 
     };
   },
 
-  toJSON(message: PublishConferencesRequest): unknown {
+  toJSON(message: OfferConferenceRequest): unknown {
     const obj: any = {};
     if (message.idempotencyKey !== "") {
       obj.idempotencyKey = message.idempotencyKey;
@@ -4628,29 +4097,20 @@ export const PublishConferencesRequest: MessageFns<PublishConferencesRequest> = 
     if (message.teacherId !== "") {
       obj.teacherId = message.teacherId;
     }
-    if (message.audience !== undefined) {
-      obj.audience = Audience.toJSON(message.audience);
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
     }
     if (message.day !== undefined) {
       obj.day = LocalDate.toJSON(message.day);
     }
-    if (message.first !== "") {
-      obj.first = message.first;
-    }
-    if (message.count !== 0) {
-      obj.count = Math.round(message.count);
+    if (message.startsAt !== "") {
+      obj.startsAt = message.startsAt;
     }
     if (message.minutes !== 0) {
       obj.minutes = Math.round(message.minutes);
     }
-    if (message.pause !== 0) {
-      obj.pause = Math.round(message.pause);
-    }
     if (message.roomId !== "") {
       obj.roomId = message.roomId;
-    }
-    if (message.separateParents !== false) {
-      obj.separateParents = message.separateParents;
     }
     if (message.message !== "") {
       obj.message = message.message;
@@ -4661,42 +4121,37 @@ export const PublishConferencesRequest: MessageFns<PublishConferencesRequest> = 
     return obj;
   },
 
-  create(base?: DeepPartial<PublishConferencesRequest>): PublishConferencesRequest {
-    return PublishConferencesRequest.fromPartial(base ?? {});
+  create(base?: DeepPartial<OfferConferenceRequest>): OfferConferenceRequest {
+    return OfferConferenceRequest.fromPartial(base ?? {});
   },
-  fromPartial(object: DeepPartial<PublishConferencesRequest>): PublishConferencesRequest {
-    const message = createBasePublishConferencesRequest();
+  fromPartial(object: DeepPartial<OfferConferenceRequest>): OfferConferenceRequest {
+    const message = createBaseOfferConferenceRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.teacherId = object.teacherId ?? "";
-    message.audience = (object.audience !== undefined && object.audience !== null)
-      ? Audience.fromPartial(object.audience)
-      : undefined;
+    message.studentId = object.studentId ?? "";
     message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
-    message.first = object.first ?? "";
-    message.count = object.count ?? 0;
+    message.startsAt = object.startsAt ?? "";
     message.minutes = object.minutes ?? 0;
-    message.pause = object.pause ?? 0;
     message.roomId = object.roomId ?? "";
-    message.separateParents = object.separateParents ?? false;
     message.message = object.message ?? "";
     message.roundId = object.roundId ?? "";
     return message;
   },
 };
 
-function createBasePublishConferencesResponse(): PublishConferencesResponse {
+function createBaseOfferConferenceResponse(): OfferConferenceResponse {
   return { conference: undefined };
 }
 
-export const PublishConferencesResponse: MessageFns<PublishConferencesResponse> = {
-  encode(message: PublishConferencesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+export const OfferConferenceResponse: MessageFns<OfferConferenceResponse> = {
+  encode(message: OfferConferenceResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.conference !== undefined) {
       TeacherConference.encode(message.conference, writer.uint32(10).fork()).join();
     }
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): PublishConferencesResponse {
+  decode(input: BinaryReader | Uint8Array, length?: number): OfferConferenceResponse {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -4705,7 +4160,7 @@ export const PublishConferencesResponse: MessageFns<PublishConferencesResponse> 
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBasePublishConferencesResponse();
+      const message = createBaseOfferConferenceResponse();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
@@ -4729,11 +4184,11 @@ export const PublishConferencesResponse: MessageFns<PublishConferencesResponse> 
     }
   },
 
-  fromJSON(object: any): PublishConferencesResponse {
+  fromJSON(object: any): OfferConferenceResponse {
     return { conference: isSet(object.conference) ? TeacherConference.fromJSON(object.conference) : undefined };
   },
 
-  toJSON(message: PublishConferencesResponse): unknown {
+  toJSON(message: OfferConferenceResponse): unknown {
     const obj: any = {};
     if (message.conference !== undefined) {
       obj.conference = TeacherConference.toJSON(message.conference);
@@ -4741,11 +4196,11 @@ export const PublishConferencesResponse: MessageFns<PublishConferencesResponse> 
     return obj;
   },
 
-  create(base?: DeepPartial<PublishConferencesResponse>): PublishConferencesResponse {
-    return PublishConferencesResponse.fromPartial(base ?? {});
+  create(base?: DeepPartial<OfferConferenceResponse>): OfferConferenceResponse {
+    return OfferConferenceResponse.fromPartial(base ?? {});
   },
-  fromPartial(object: DeepPartial<PublishConferencesResponse>): PublishConferencesResponse {
-    const message = createBasePublishConferencesResponse();
+  fromPartial(object: DeepPartial<OfferConferenceResponse>): OfferConferenceResponse {
+    const message = createBaseOfferConferenceResponse();
     message.conference = (object.conference !== undefined && object.conference !== null)
       ? TeacherConference.fromPartial(object.conference)
       : undefined;
@@ -5422,7 +4877,7 @@ export const ConferencesChanged: MessageFns<ConferencesChanged> = {
 
 /**
  * Authorization (PROFILES §3, row "Conference booking"): a guardian with custody or academic view books for her child, never an
- * information-only one; a teacher offers and cancels her own slots, the office those of every teacher; everyone else is denied. No
+ * information-only one; a teacher offers and cancels her own appointments, the office those of every teacher; everyone else is denied. No
  * guardian learns who booked a slot, only that it is taken.
  */
 export type ConferenceServiceDefinition = typeof ConferenceServiceDefinition;
@@ -5443,8 +4898,8 @@ export const ConferenceServiceDefinition = {
       options: {},
     },
     /**
-     * Books a slot for a child. A conference of the caller at the same time, or without separate slots one the other parent has booked
-     * for the child, is answered with a warning and nothing is stored: she takes the next free slot, books anyway (accept_overlap) or
+     * Books a slot for a child. A conference of the caller at the same time, or one the other parent has booked for the
+     * child and she may come to, is answered with a warning and nothing is stored: she takes the next free slot, books anyway (accept_overlap) or
      * joins (JoinConference). ALREADY_EXISTS "taken" when someone else was faster; FAILED_PRECONDITION "booked" when she has a
      * conference for this child in the series already, "begun" for a slot that has begun, "removed" for one the teacher took back;
      * PERMISSION_DENIED "student"; NOT_FOUND "slot"; INVALID_ARGUMENT "note"; FAILED_PRECONDITION "deadline" after the deadline of a round.
@@ -5458,9 +4913,9 @@ export const ConferenceServiceDefinition = {
       options: {},
     },
     /**
-     * Moves the caller's conference to another free slot of the series in one step: the new slot is hers before the old one is free, and
+     * Moves the caller's conference to another free slot of the round in one step: the new slot is hers before the old one is free, and
      * when somebody else was faster nothing changes. The teacher or, in a round, the coach of the child and the office move it for the family. Warnings and errors as in BookConference; PERMISSION_DENIED "booking";
-     * INVALID_ARGUMENT "slot_id" for a slot of another series; FAILED_PRECONDITION "cancelled", "deadline" for a family after the deadline of a round.
+     * INVALID_ARGUMENT "slot_id" for a slot that is not one of this child in the round; FAILED_PRECONDITION "cancelled", "deadline" for a family after the deadline of a round.
      */
     moveConference: {
       name: "MoveConference",
@@ -5498,7 +4953,7 @@ export const ConferenceServiceDefinition = {
       options: {},
     },
     /**
-     * The slots of the caller from today on with their bookings, by day; for the office those of every teacher. PERMISSION_DENIED for
+     * The appointments of the caller from today on with who comes, by day; for the office those of every teacher. PERMISSION_DENIED for
      * everyone but teachers and the office.
      */
     listTeacherConferences: {
@@ -5509,7 +4964,7 @@ export const ConferenceServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** What the form for new slots offers: the audiences, the rooms and the school's default for separated parents. PERMISSION_DENIED. */
+    /** What the form for a new appointment offers: the children, the rooms and the open rounds. PERMISSION_DENIED. */
     getConferenceForm: {
       name: "GetConferenceForm",
       requestType: GetConferenceFormRequest as typeof GetConferenceFormRequest,
@@ -5519,15 +4974,15 @@ export const ConferenceServiceDefinition = {
       options: {},
     },
     /**
-     * Offers slots and tells the guardians who may book. INVALID_ARGUMENT names the field ("audience", "day", "times", "count",
-     * "minutes", "pause", "room_id", "teacher_id", "message"); PERMISSION_DENIED "audience" or "teacher_id"; FAILED_PRECONDITION
-     * "overlap" when somebody who comes from the school has a conference or a blocked time at one of these times already.
+     * Offers the family of one child an appointment and tells the guardians, who take it. INVALID_ARGUMENT names the field ("student_id",
+     * "day", "starts_at", "minutes", "room_id", "teacher_id", "round_id", "message"); PERMISSION_DENIED "student_id" or "teacher_id";
+     * FAILED_PRECONDITION "overlap" when somebody who comes from the school has a conference or a blocked time at this time already.
      */
-    publishConferences: {
-      name: "PublishConferences",
-      requestType: PublishConferencesRequest as typeof PublishConferencesRequest,
+    offerConference: {
+      name: "OfferConference",
+      requestType: OfferConferenceRequest as typeof OfferConferenceRequest,
       requestStream: false,
-      responseType: PublishConferencesResponse as typeof PublishConferencesResponse,
+      responseType: OfferConferenceResponse as typeof OfferConferenceResponse,
       responseStream: false,
       options: {},
     },
@@ -5537,19 +4992,6 @@ export const ConferenceServiceDefinition = {
       requestType: RemoveConferenceSlotRequest as typeof RemoveConferenceSlotRequest,
       requestStream: false,
       responseType: RemoveConferenceSlotResponse as typeof RemoveConferenceSlotResponse,
-      responseStream: false,
-      options: {},
-    },
-    /**
-     * Cancels all conferences of a teacher on a day that have not begun and takes back her slots, with one message to all: she is ill. For
-     * the teacher herself and the office. PERMISSION_DENIED "teacher_id"; INVALID_ARGUMENT "teacher_id", "day", "message";
-     * FAILED_PRECONDITION "no_slots" when she has none to come on that day.
-     */
-    cancelConferenceDay: {
-      name: "CancelConferenceDay",
-      requestType: CancelConferenceDayRequest as typeof CancelConferenceDayRequest,
-      requestStream: false,
-      responseType: CancelConferenceDayResponse as typeof CancelConferenceDayResponse,
       responseStream: false,
       options: {},
     },

@@ -3,14 +3,10 @@ import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import type { Attachment } from '../../../gen/schulkern/comm/v1/announcements';
 import {
-  Absence,
-  GetOutOfOfficeResponse,
-  GetQuietHoursResponse,
   GetThreadFormResponse,
   GetThreadResponse,
   ListThreadsResponse,
   MessageServiceDefinition,
-  QuietHours,
   StartThreadRequest,
 } from '../../../gen/schulkern/comm/v1/messages';
 import { Role } from '../../../gen/schulkern/core/v1/session';
@@ -68,7 +64,6 @@ export class MessagesApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly service = MessageServiceDefinition;
   private readonly session = inject(SessionStore);
-  private readonly commands = new Commands();
   private readonly count = signal(0);
   readonly changes: Signal<number> = this.count;
   private readonly drafts = new Map<string, MessageDraft>();
@@ -128,33 +123,5 @@ export class MessagesApi {
   async read(threadId: string, messageId: string, view: Role): Promise<void> {
     const request = { threadId, messageId, view };
     await firstValueFrom(this.transport.request(this.service, this.service.methods.markThreadRead, request));
-  }
-
-  quietHours(): Promise<GetQuietHoursResponse> {
-    return firstValueFrom(this.transport.request(this.service, this.service.methods.getQuietHours, {}));
-  }
-
-  outOfOffice(): Promise<GetOutOfOfficeResponse> {
-    return firstValueFrom(this.transport.request(this.service, this.service.methods.getOutOfOffice, {}));
-  }
-
-  /** Enters, changes or takes back an absence; `delegateAway` is a question, and nothing was saved. */
-  async setOutOfOffice(change: {
-    absence: Absence;
-    remove: boolean;
-    anyway: boolean;
-  }): Promise<{ outOfOffice: GetOutOfOfficeResponse; delegateAway: Absence | undefined }> {
-    const answer = await this.commands.send('away', change, (r) =>
-      this.transport.request(this.service, this.service.methods.setOutOfOffice, r),
-    );
-    return { outOfOffice: answer.outOfOffice!, delegateAway: answer.delegateAway };
-  }
-
-  /** `own` unset: those of the school. */
-  async setQuietHours(version: bigint, own: QuietHours | undefined): Promise<GetQuietHoursResponse> {
-    const answer = await this.commands.send('quiet', { version, own }, (r) =>
-      this.transport.request(this.service, this.service.methods.setQuietHours, r),
-    );
-    return answer.quietHours!;
   }
 }

@@ -9,7 +9,7 @@ import { ConferenceServiceDefinition } from '../../../frontend/src/gen/schulkern
 import { expect, test } from '../../fixtures';
 import { feedEvents, fetchFeed, parseIcs, shownLink, timeOf } from '../../fixtures/calendar';
 import { withRpc, writeOfferings } from '../../fixtures/catalog';
-import { LEO, at, call, day, key, offerSlots } from '../../fixtures/comm';
+import { LEO, at, call, day, key, offerConference } from '../../fixtures/comm';
 import type { Server } from '../../fixtures/harness';
 import { signInByLink, useSession } from '../../fixtures/login';
 import { subscribeLeo } from '../../fixtures/meals';
@@ -61,7 +61,7 @@ test.describe('UJ-04 the calendar of a child', () => {
     });
     const teacher = await newPage();
     await useSession(teacher, 'lukas');
-    await offerSlots(teacher, server, { day: day(2026, 11, 4) });
+    await offerConference(teacher, server, LEO.name, { day: day(2026, 11, 4) });
     await signInByLink(page, server, mail, mirjam.email);
     const leo = await subscribeLeo(page, server);
     const conferences = await call(page, server, ConferenceServiceDefinition, 'listFamilyConferences', {});

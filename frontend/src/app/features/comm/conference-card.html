@@ -41,7 +41,7 @@
       </button>
     }
   }
-  @if (conference().separate) {
+  @if (conference().separate && conference().slots.length > 1) {
     <p class="sk-sm sk-muted sk-m0" data-e2e="conferences.offer.apart">{{ i18n.t('comm.conferences.apart') }}</p>
   }
   @if (lostText(); as text) {

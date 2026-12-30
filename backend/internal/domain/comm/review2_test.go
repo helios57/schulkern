@@ -52,11 +52,6 @@ func TestAudience_mineAreTheOwnCoachees(t *testing.T) {
 	if got, err := s.read(mirjam, e.Id); err == nil {
 		t.Errorf("Nora's family has the event of the deputy: %v", got)
 	}
-	x := s.offer(hofer, afternoon(&commv1.Audience{Kind: coaches}))
-	s.morning(9, 23)
-	if slices.ContainsFunc(x.Students, func(k *commv1.ConferenceStudent) bool { return k.StudentId == norah }) || len(s.family(mirjam).Conferences) != 0 {
-		t.Error("Nora's family has the slots of the deputy")
-	}
 	// What Lukas writes to his coachees his deputy reads.
 	if _, err := s.read(hofer, s.publish(lukas, letter("Coachees", &commv1.Audience{Kind: coaches})).Id); err != nil {
 		t.Errorf("the deputy reads: %v", err)

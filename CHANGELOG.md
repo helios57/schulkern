@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-30: one quiet time for the school, and conferences as a round or a single appointment (issue 586)
+
+The quiet hours are one setting of the school for every teacher. A teacher's own hours, the stand-in during an absence, the automatic answer and who else reads a thread are gone (migration 0732, which also deletes the automatic answers); what a colleague wrote in a thread stays hers. A changed quiet time is told to every teacher.
+
+Conferences for many families are a round. Beside it a teacher or the office offers one appointment for one child. The series of slots for a class, the coachees, a group or an offering is gone, with *Ganzen Tag absagen* and the setting *Getrennte Termine für getrennte Eltern*: an appointment is for one household, and separated parents get one each. Migration 0733 keeps every booked slot of a series as an appointment of its own and deletes the free ones.
+
 ## 2026-12-30: invitations, the change of a coach and the deputy become simpler (issue 586)
 
 *Einladungen* is one list of who has no account yet, *Einladen* for who was not invited and *Nochmals senden* for who has not answered, for one person or everybody shown. The numbered waves with their table, the choice of groups with recipients and the preview of the email are gone (migration 0731); an address that cannot be reached stays marked until it is corrected.

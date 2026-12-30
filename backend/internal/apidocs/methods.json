@@ -4260,7 +4260,7 @@
    "path": "/api/v1/schulkern.comm.v1.CommSettingsService/SaveCommSettings",
    "feature": "comm",
    "summary": "Saves the settings; they hold for what is written from now on.",
-   "description": "Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field (\"attachment_types\", \"attachment_max_mb\", \"quiet_hours\", \"auto_replies\"); another time of the quiet hours tells the teachers without own ones; ABORTED \"stale\" when someone else saved since the version was read; PERMISSION_DENIED. Another name or description of a photo audience answers with ending and stores nothing until end_consents, while consents hold.",
+   "description": "Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field (\"attachment_types\", \"attachment_max_mb\", \"quiet_hours\"); other quiet hours are told to the teachers; ABORTED \"stale\" when someone else saved since the version was read; PERMISSION_DENIED. Another name or description of a photo audience answers with ending and stores nothing until end_consents, while consents hold.",
    "command": true,
    "template": true,
    "notes": [],
@@ -4285,7 +4285,6 @@
     "attachment_types",
     "attachment_max_mb",
     "quiet_hours",
-    "auto_replies",
     "stale"
    ],
    "warningCodes": [],
@@ -4341,7 +4340,6 @@
       "\u003cattachment types\u003e"
      ],
      "attachmentMaxMb": "\u003cnumber\u003e",
-     "separateConferences": "\u003ctrue or false: ask the person\u003e",
      "phoneList": "\u003ctrue or false: ask the person\u003e",
      "photoAudiences": [
       {
@@ -4357,19 +4355,13 @@
       "until": "\u003cuntil\u003e",
       "weekend": "\u003ctrue or false: ask the person\u003e"
      },
-     "autoReplies": [
-      {
-       "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
-       "text": "\u003ctext\u003e"
-      }
-     ],
      "phoneListPer": "\u003cone of: PHONE_LIST_PER_LEVEL, PHONE_LIST_PER_CLASS\u003e",
      "phoneListEntries": "\u003cnumber\u003e",
      "careNotes": "\u003ctrue or false: ask the person\u003e"
     },
     "endConsents": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"settings\":{\"version\":\"\u003cnumber\u003e\",\"attachmentTypes\":[\"\u003cattachment types\u003e\"],\"attachmentMaxMb\":\"\u003cnumber\u003e\",\"separateConferences\":\"\u003ctrue or false: ask the person\u003e\",\"phoneList\":\"\u003ctrue or false: ask the person\u003e\",\"photoAudiences\":[{\"reach\":\"\u003cone of: PHOTO_REACH_CLASS, PHOTO_REACH_SCHOOL, PHOTO_REACH_PUBLIC\u003e\",\"name\":\"\u003cname\u003e\",\"description\":\"\u003cdescription\u003e\",\"offered\":\"\u003ctrue or false: ask the person\u003e\",\"textVersion\":\"\u003cnumber\u003e\"}],\"quietHours\":{\"from\":\"\u003cfrom\u003e\",\"until\":\"\u003cuntil\u003e\",\"weekend\":\"\u003ctrue or false: ask the person\u003e\"},\"autoReplies\":[{\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"text\":\"\u003ctext\u003e\"}],\"phoneListPer\":\"\u003cone of: PHONE_LIST_PER_LEVEL, PHONE_LIST_PER_CLASS\u003e\",\"phoneListEntries\":\"\u003cnumber\u003e\",\"careNotes\":\"\u003ctrue or false: ask the person\u003e\"},\"endConsents\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.CommSettingsService/SaveCommSettings"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"settings\":{\"version\":\"\u003cnumber\u003e\",\"attachmentTypes\":[\"\u003cattachment types\u003e\"],\"attachmentMaxMb\":\"\u003cnumber\u003e\",\"phoneList\":\"\u003ctrue or false: ask the person\u003e\",\"photoAudiences\":[{\"reach\":\"\u003cone of: PHOTO_REACH_CLASS, PHOTO_REACH_SCHOOL, PHOTO_REACH_PUBLIC\u003e\",\"name\":\"\u003cname\u003e\",\"description\":\"\u003cdescription\u003e\",\"offered\":\"\u003ctrue or false: ask the person\u003e\",\"textVersion\":\"\u003cnumber\u003e\"}],\"quietHours\":{\"from\":\"\u003cfrom\u003e\",\"until\":\"\u003cuntil\u003e\",\"weekend\":\"\u003ctrue or false: ask the person\u003e\"},\"phoneListPer\":\"\u003cone of: PHONE_LIST_PER_LEVEL, PHONE_LIST_PER_CLASS\u003e\",\"phoneListEntries\":\"\u003cnumber\u003e\",\"careNotes\":\"\u003ctrue or false: ask the person\u003e\"},\"endConsents\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.CommSettingsService/SaveCommSettings"
   },
   {
    "service": "ConferenceNoteService",
@@ -6584,7 +6576,7 @@
    "path": "/api/v1/schulkern.comm.v1.ConferenceService/BookConference",
    "feature": "comm",
    "summary": "Books a slot for a child.",
-   "description": "Books a slot for a child. A conference of the caller at the same time, or without separate slots one the other parent has booked for the child, is answered with a warning and nothing is stored: she takes the next free slot, books anyway (accept_overlap) or joins (JoinConference). ALREADY_EXISTS \"taken\" when someone else was faster; FAILED_PRECONDITION \"booked\" when she has a conference for this child in the series already, \"begun\" for a slot that has begun, \"removed\" for one the teacher took back; PERMISSION_DENIED \"student\"; NOT_FOUND \"slot\"; INVALID_ARGUMENT \"note\"; FAILED_PRECONDITION \"deadline\" after the deadline of a round.",
+   "description": "Books a slot for a child. A conference of the caller at the same time, or one the other parent has booked for the child and she may come to, is answered with a warning and nothing is stored: she takes the next free slot, books anyway (accept_overlap) or joins (JoinConference). ALREADY_EXISTS \"taken\" when someone else was faster; FAILED_PRECONDITION \"booked\" when she has a conference for this child in the series already, \"begun\" for a slot that has begun, \"removed\" for one the teacher took back; PERMISSION_DENIED \"student\"; NOT_FOUND \"slot\"; INVALID_ARGUMENT \"note\"; FAILED_PRECONDITION \"deadline\" after the deadline of a round.",
    "command": true,
    "template": true,
    "notes": [],
@@ -6814,99 +6806,6 @@
   {
    "service": "ConferenceService",
    "package": "schulkern.comm.v1",
-   "name": "CancelConferenceDay",
-   "path": "/api/v1/schulkern.comm.v1.ConferenceService/CancelConferenceDay",
-   "feature": "comm",
-   "summary": "Cancels all conferences of a teacher on a day that have not begun and takes back her slots, with one message to all: she is ill.",
-   "description": "Cancels all conferences of a teacher on a day that have not begun and takes back her slots, with one message to all: she is ill. For the teacher herself and the office. PERMISSION_DENIED \"teacher_id\"; INVALID_ARGUMENT \"teacher_id\", \"day\", \"message\"; FAILED_PRECONDITION \"no_slots\" when she has none to come on that day.",
-   "command": true,
-   "template": true,
-   "notes": [],
-   "overridable": false,
-   "warnings": false,
-   "rights": {
-    "action": "comm.conferences.keep",
-    "row": "Conference booking",
-    "roles": [
-     "TEACHER",
-     "SECRETARY",
-     "SCHOOL_ADMIN"
-    ],
-    "readOnly": false,
-    "browserOnly": false,
-    "stepUp": false
-   },
-   "codes": [
-    "PERMISSION_DENIED",
-    "INVALID_ARGUMENT",
-    "FAILED_PRECONDITION"
-   ],
-   "reasons": [
-    "teacher_id",
-    "day",
-    "message",
-    "no_slots"
-   ],
-   "warningCodes": [],
-   "request": {
-    "name": "CancelConferenceDayRequest",
-    "fullName": "schulkern.comm.v1.CancelConferenceDayRequest",
-    "description": "Cancels a day of a teacher.",
-    "fields": [
-     {
-      "name": "idempotency_key",
-      "json": "idempotencyKey",
-      "type": "string",
-      "description": "A UUID made by the client: the same key runs the command once."
-     },
-     {
-      "name": "teacher_id",
-      "json": "teacherId",
-      "type": "string",
-      "description": "The teacher; empty for the caller herself."
-     },
-     {
-      "name": "day",
-      "json": "day",
-      "type": "LocalDate",
-      "description": "The day."
-     },
-     {
-      "name": "message",
-      "json": "message",
-      "type": "string",
-      "description": "A message to all families booked, at most 500 characters."
-     }
-    ]
-   },
-   "response": {
-    "name": "CancelConferenceDayResponse",
-    "fullName": "schulkern.comm.v1.CancelConferenceDayResponse",
-    "description": "The day is cancelled.",
-    "fields": [
-     {
-      "name": "cancelled",
-      "json": "cancelled",
-      "type": "int32",
-      "description": "How many conferences were cancelled."
-     }
-    ]
-   },
-   "example": {
-    "idempotencyKey": "\u003cnew UUID per change\u003e",
-    "teacherId": "\u003cid from a List... answer\u003e",
-    "day": {
-     "year": "\u003cnumber\u003e",
-     "month": "\u003cnumber\u003e",
-     "day": "\u003cnumber\u003e"
-    },
-    "message": "\u003cfree text from the person\u003e"
-   },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"teacherId\":\"\u003cid from a List... answer\u003e\",\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"message\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceService/CancelConferenceDay"
-  },
-  {
-   "service": "ConferenceService",
-   "package": "schulkern.comm.v1",
    "name": "EnterConference",
    "path": "/api/v1/schulkern.comm.v1.ConferenceService/EnterConference",
    "feature": "comm",
@@ -6983,7 +6882,7 @@
       "name": "accept_overlap",
       "json": "acceptOverlap",
       "type": "bool",
-      "description": "Enter them although one of them has another conference at this time, or the child one in this series."
+      "description": "Enter them although one of them has another conference at this time, or the child one in this round."
      }
     ]
    },
@@ -7029,8 +6928,8 @@
    "name": "GetConferenceForm",
    "path": "/api/v1/schulkern.comm.v1.ConferenceService/GetConferenceForm",
    "feature": "comm",
-   "summary": "What the form for new slots offers: the audiences, the rooms and the school's default for separated parents.",
-   "description": "What the form for new slots offers: the audiences, the rooms and the school's default for separated parents. PERMISSION_DENIED.",
+   "summary": "What the form for a new appointment offers: the children, the rooms and the open rounds.",
+   "description": "What the form for a new appointment offers: the children, the rooms and the open rounds. PERMISSION_DENIED.",
    "command": false,
    "template": false,
    "notes": [],
@@ -7062,7 +6961,7 @@
       "name": "teacher_id",
       "json": "teacherId",
       "type": "string",
-      "description": "For the office: the teacher the slots are for; empty for the caller herself."
+      "description": "For the office: the teacher the appointment is with; empty for the caller herself."
      },
      {
       "name": "view",
@@ -7090,31 +6989,10 @@
     "description": "The choices of the form.",
     "fields": [
      {
-      "name": "kinds",
-      "json": "kinds",
-      "type": "AudienceKind[]",
-      "description": "The kinds of audience: classes, coachees, a group, offerings.",
-      "values": [
-       "AUDIENCE_KIND_UNSPECIFIED",
-       "AUDIENCE_KIND_SCHOOL",
-       "AUDIENCE_KIND_LEVELS",
-       "AUDIENCE_KIND_CLASSES",
-       "AUDIENCE_KIND_COACHEES",
-       "AUDIENCE_KIND_GROUP",
-       "AUDIENCE_KIND_OFFERING"
-      ]
-     },
-     {
-      "name": "classes",
-      "json": "classes",
-      "type": "AudienceOption[]",
-      "description": "The classes of the teacher."
-     },
-     {
       "name": "students",
       "json": "students",
       "type": "AudienceStudent[]",
-      "description": "The children of a group."
+      "description": "The children she offers an appointment for."
      },
      {
       "name": "rooms",
@@ -7123,28 +7001,16 @@
       "description": "The rooms of the school."
      },
      {
-      "name": "separate_parents",
-      "json": "separateParents",
-      "type": "bool",
-      "description": "The school's default for separated parents."
-     },
-     {
       "name": "teachers",
       "json": "teachers",
       "type": "AudienceOption[]",
       "description": "For the office: the teachers; empty for a teacher."
      },
      {
-      "name": "offerings",
-      "json": "offerings",
-      "type": "AudienceOption[]",
-      "description": "The offerings the teacher teaches with confirmed participants; empty without a feature that has lessons."
-     },
-     {
       "name": "rounds",
       "json": "rounds",
       "type": "AudienceOption[]",
-      "description": "The open rounds the slots can count for."
+      "description": "The open rounds the appointment can count for."
      }
     ]
    },
@@ -7319,8 +7185,8 @@
    "name": "ListTeacherConferences",
    "path": "/api/v1/schulkern.comm.v1.ConferenceService/ListTeacherConferences",
    "feature": "comm",
-   "summary": "The slots of the caller from today on with their bookings, by day; for the office those of every teacher.",
-   "description": "The slots of the caller from today on with their bookings, by day; for the office those of every teacher. PERMISSION_DENIED for everyone but teachers and the office.",
+   "summary": "The appointments of the caller from today on with who comes, by day; for the office those of every teacher.",
+   "description": "The appointments of the caller from today on with who comes, by day; for the office those of every teacher. PERMISSION_DENIED for everyone but teachers and the office.",
    "command": false,
    "template": false,
    "notes": [],
@@ -7346,13 +7212,13 @@
    "request": {
     "name": "ListTeacherConferencesRequest",
     "fullName": "schulkern.comm.v1.ListTeacherConferencesRequest",
-    "description": "Lists the slots of the caller.",
+    "description": "Lists the appointments of the caller.",
     "fields": [
      {
       "name": "view",
       "json": "view",
       "type": "Role",
-      "description": "The role whose view the caller chose, when she has several: a teacher's holds her own slots, the office's those of everybody.",
+      "description": "The role whose view the caller chose, when she has several: a teacher's holds her own ones, the office's those of everybody.",
       "values": [
        "ROLE_UNSPECIFIED",
        "ROLE_GUARDIAN",
@@ -7371,13 +7237,13 @@
    "response": {
     "name": "ListTeacherConferencesResponse",
     "fullName": "schulkern.comm.v1.ListTeacherConferencesResponse",
-    "description": "The slots.",
+    "description": "The appointments.",
     "fields": [
      {
       "name": "conferences",
       "json": "conferences",
       "type": "TeacherConference[]",
-      "description": "The series from today on, by day."
+      "description": "From today on, by day."
      }
     ]
    },
@@ -7392,8 +7258,8 @@
    "name": "MoveConference",
    "path": "/api/v1/schulkern.comm.v1.ConferenceService/MoveConference",
    "feature": "comm",
-   "summary": "Moves the caller's conference to another free slot of the series in one step: the new slot is hers before the old one is free, and when somebody else was faster nothing changes.",
-   "description": "Moves the caller's conference to another free slot of the series in one step: the new slot is hers before the old one is free, and when somebody else was faster nothing changes. The teacher or, in a round, the coach of the child and the office move it for the family. Warnings and errors as in BookConference; PERMISSION_DENIED \"booking\"; INVALID_ARGUMENT \"slot_id\" for a slot of another series; FAILED_PRECONDITION \"cancelled\", \"deadline\" for a family after the deadline of a round.",
+   "summary": "Moves the caller's conference to another free slot of the round in one step: the new slot is hers before the old one is free, and when somebody else was faster nothing changes.",
+   "description": "Moves the caller's conference to another free slot of the round in one step: the new slot is hers before the old one is free, and when somebody else was faster nothing changes. The teacher or, in a round, the coach of the child and the office move it for the family. Warnings and errors as in BookConference; PERMISSION_DENIED \"booking\"; INVALID_ARGUMENT \"slot_id\" for a slot that is not one of this child in the round; FAILED_PRECONDITION \"cancelled\", \"deadline\" for a family after the deadline of a round.",
    "command": true,
    "template": true,
    "notes": [],
@@ -7521,11 +7387,11 @@
   {
    "service": "ConferenceService",
    "package": "schulkern.comm.v1",
-   "name": "PublishConferences",
-   "path": "/api/v1/schulkern.comm.v1.ConferenceService/PublishConferences",
+   "name": "OfferConference",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceService/OfferConference",
    "feature": "comm",
-   "summary": "Offers slots and tells the guardians who may book.",
-   "description": "Offers slots and tells the guardians who may book. INVALID_ARGUMENT names the field (\"audience\", \"day\", \"times\", \"count\", \"minutes\", \"pause\", \"room_id\", \"teacher_id\", \"message\"); PERMISSION_DENIED \"audience\" or \"teacher_id\"; FAILED_PRECONDITION \"overlap\" when somebody who comes from the school has a conference or a blocked time at one of these times already.",
+   "summary": "Offers the family of one child an appointment and tells the guardians, who take it.",
+   "description": "Offers the family of one child an appointment and tells the guardians, who take it. INVALID_ARGUMENT names the field (\"student_id\", \"day\", \"starts_at\", \"minutes\", \"room_id\", \"teacher_id\", \"round_id\", \"message\"); PERMISSION_DENIED \"student_id\" or \"teacher_id\"; FAILED_PRECONDITION \"overlap\" when somebody who comes from the school has a conference or a blocked time at this time already.",
    "command": true,
    "template": true,
    "notes": [],
@@ -7549,22 +7415,21 @@
     "FAILED_PRECONDITION"
    ],
    "reasons": [
-    "audience",
+    "student_id",
     "day",
-    "times",
-    "count",
+    "starts_at",
     "minutes",
-    "pause",
     "room_id",
     "teacher_id",
+    "round_id",
     "message",
     "overlap"
    ],
    "warningCodes": [],
    "request": {
-    "name": "PublishConferencesRequest",
-    "fullName": "schulkern.comm.v1.PublishConferencesRequest",
-    "description": "Offers slots.",
+    "name": "OfferConferenceRequest",
+    "fullName": "schulkern.comm.v1.OfferConferenceRequest",
+    "description": "Offers an appointment.",
     "fields": [
      {
       "name": "idempotency_key",
@@ -7579,10 +7444,10 @@
       "description": "For the office: the teacher; empty for the caller herself."
      },
      {
-      "name": "audience",
-      "json": "audience",
-      "type": "Audience",
-      "description": "Whom they are for: classes, coachees, a group or offerings."
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
      },
      {
       "name": "day",
@@ -7591,40 +7456,22 @@
       "description": "The day, not in the past."
      },
      {
-      "name": "first",
-      "json": "first",
+      "name": "starts_at",
+      "json": "startsAt",
       "type": "string",
-      "description": "The beginning of the first slot, \"16:00\", in the future."
-     },
-     {
-      "name": "count",
-      "json": "count",
-      "type": "int32",
-      "description": "How many slots, 1 to 40; the last one ends on the same day."
+      "description": "Its beginning, \"16:00\", in the future."
      },
      {
       "name": "minutes",
       "json": "minutes",
       "type": "int32",
-      "description": "The length of a slot, 5 to 240 minutes."
-     },
-     {
-      "name": "pause",
-      "json": "pause",
-      "type": "int32",
-      "description": "The pause between two slots, 0 to 120 minutes."
+      "description": "Its length, 5 to 240 minutes; it ends on the same day."
      },
      {
       "name": "room_id",
       "json": "roomId",
       "type": "string",
       "description": "The room; empty for none."
-     },
-     {
-      "name": "separate_parents",
-      "json": "separateParents",
-      "type": "bool",
-      "description": "Separated parents book a slot each."
      },
      {
       "name": "message",
@@ -7636,48 +7483,39 @@
       "name": "round_id",
       "json": "roundId",
       "type": "string",
-      "description": "The round these slots count for; empty for none. For one child the team she has in the round comes, for several the teacher alone."
+      "description": "The round it counts for; empty for none. The team the child has in the round comes."
      }
     ]
    },
    "response": {
-    "name": "PublishConferencesResponse",
-    "fullName": "schulkern.comm.v1.PublishConferencesResponse",
-    "description": "The slots are offered.",
+    "name": "OfferConferenceResponse",
+    "fullName": "schulkern.comm.v1.OfferConferenceResponse",
+    "description": "The appointment is offered.",
     "fields": [
      {
       "name": "conference",
       "json": "conference",
       "type": "TeacherConference",
-      "description": "The series."
+      "description": "The appointment."
      }
     ]
    },
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "teacherId": "\u003cid from a List... answer\u003e",
-    "audience": {
-     "kind": "\u003cone of: AUDIENCE_KIND_SCHOOL, AUDIENCE_KIND_LEVELS, AUDIENCE_KIND_CLASSES, AUDIENCE_KIND_COACHEES, AUDIENCE_KIND_GROUP, AUDIENCE_KIND_OFFERING\u003e",
-     "ids": [
-      "\u003cid from a List... answer\u003e"
-     ],
-     "groupName": "\u003cgroup name\u003e"
-    },
+    "studentId": "\u003cid from a List... answer\u003e",
     "day": {
      "year": "\u003cnumber\u003e",
      "month": "\u003cnumber\u003e",
      "day": "\u003cnumber\u003e"
     },
-    "first": "\u003cfirst\u003e",
-    "count": "\u003cnumber\u003e",
+    "startsAt": "\u003cstarts at\u003e",
     "minutes": "\u003cnumber\u003e",
-    "pause": "\u003cnumber\u003e",
     "roomId": "\u003cid from a List... answer\u003e",
-    "separateParents": "\u003ctrue or false: ask the person\u003e",
     "message": "\u003cfree text from the person\u003e",
     "roundId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"teacherId\":\"\u003cid from a List... answer\u003e\",\"audience\":{\"kind\":\"\u003cone of: AUDIENCE_KIND_SCHOOL, AUDIENCE_KIND_LEVELS, AUDIENCE_KIND_CLASSES, AUDIENCE_KIND_COACHEES, AUDIENCE_KIND_GROUP, AUDIENCE_KIND_OFFERING\u003e\",\"ids\":[\"\u003cid from a List... answer\u003e\"],\"groupName\":\"\u003cgroup name\u003e\"},\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"first\":\"\u003cfirst\u003e\",\"count\":\"\u003cnumber\u003e\",\"minutes\":\"\u003cnumber\u003e\",\"pause\":\"\u003cnumber\u003e\",\"roomId\":\"\u003cid from a List... answer\u003e\",\"separateParents\":\"\u003ctrue or false: ask the person\u003e\",\"message\":\"\u003cfree text from the person\u003e\",\"roundId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceService/PublishConferences"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"teacherId\":\"\u003cid from a List... answer\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"startsAt\":\"\u003cstarts at\u003e\",\"minutes\":\"\u003cnumber\u003e\",\"roomId\":\"\u003cid from a List... answer\u003e\",\"message\":\"\u003cfree text from the person\u003e\",\"roundId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceService/OfferConference"
   },
   {
    "service": "ConferenceService",
@@ -8786,135 +8624,11 @@
   {
    "service": "MessageService",
    "package": "schulkern.comm.v1",
-   "name": "GetOutOfOffice",
-   "path": "/api/v1/schulkern.comm.v1.MessageService/GetOutOfOffice",
-   "feature": "comm",
-   "summary": "The caller's absences that run or come, and the teachers who can stand in for her.",
-   "description": "The caller's absences that run or come, and the teachers who can stand in for her. PERMISSION_DENIED for everyone but teachers.",
-   "command": false,
-   "template": false,
-   "notes": [],
-   "overridable": false,
-   "warnings": false,
-   "rights": {
-    "action": "comm.quiet_hours",
-    "row": "Quiet hours and out-of-office",
-    "roles": [
-     "TEACHER"
-    ],
-    "readOnly": true,
-    "browserOnly": false,
-    "stepUp": false
-   },
-   "codes": [
-    "PERMISSION_DENIED"
-   ],
-   "reasons": [],
-   "warningCodes": [],
-   "request": {
-    "name": "GetOutOfOfficeRequest",
-    "fullName": "schulkern.comm.v1.GetOutOfOfficeRequest",
-    "description": "Asks for the caller's absences.",
-    "fields": []
-   },
-   "response": {
-    "name": "GetOutOfOfficeResponse",
-    "fullName": "schulkern.comm.v1.GetOutOfOfficeResponse",
-    "description": "The caller's absences.",
-    "fields": [
-     {
-      "name": "absences",
-      "json": "absences",
-      "type": "Absence[]",
-      "description": "Those that run or come, by day."
-     },
-     {
-      "name": "teachers",
-      "json": "teachers",
-      "type": "AudienceOption[]",
-      "description": "The teachers who can stand in for her."
-     },
-     {
-      "name": "school_reply",
-      "json": "schoolReply",
-      "type": "string",
-      "description": "The text of the school in her language, with {Datum} for the last day and {Vertretung} for the delegate."
-     }
-    ]
-   },
-   "example": {},
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.MessageService/GetOutOfOffice"
-  },
-  {
-   "service": "MessageService",
-   "package": "schulkern.comm.v1",
-   "name": "GetQuietHours",
-   "path": "/api/v1/schulkern.comm.v1.MessageService/GetQuietHours",
-   "feature": "comm",
-   "summary": "The quiet hours of the caller, who is a teacher, and those of the school.",
-   "description": "The quiet hours of the caller, who is a teacher, and those of the school. PERMISSION_DENIED for everyone else.",
-   "command": false,
-   "template": false,
-   "notes": [],
-   "overridable": false,
-   "warnings": false,
-   "rights": {
-    "action": "comm.quiet_hours",
-    "row": "Quiet hours and out-of-office",
-    "roles": [
-     "TEACHER"
-    ],
-    "readOnly": true,
-    "browserOnly": false,
-    "stepUp": false
-   },
-   "codes": [
-    "PERMISSION_DENIED"
-   ],
-   "reasons": [],
-   "warningCodes": [],
-   "request": {
-    "name": "GetQuietHoursRequest",
-    "fullName": "schulkern.comm.v1.GetQuietHoursRequest",
-    "description": "Asks for the quiet hours.",
-    "fields": []
-   },
-   "response": {
-    "name": "GetQuietHoursResponse",
-    "fullName": "schulkern.comm.v1.GetQuietHoursResponse",
-    "description": "The quiet hours.",
-    "fields": [
-     {
-      "name": "school",
-      "json": "school",
-      "type": "QuietHours",
-      "description": "Those of the school."
-     },
-     {
-      "name": "own",
-      "json": "own",
-      "type": "QuietHours",
-      "description": "The teacher's own; unset while those of the school hold for her."
-     },
-     {
-      "name": "version",
-      "json": "version",
-      "type": "int64 (as a string)",
-      "description": "The version to send with a change; 0 without own ones."
-     }
-    ]
-   },
-   "example": {},
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.MessageService/GetQuietHours"
-  },
-  {
-   "service": "MessageService",
-   "package": "schulkern.comm.v1",
    "name": "GetThread",
    "path": "/api/v1/schulkern.comm.v1.MessageService/GetThread",
    "feature": "comm",
    "summary": "A conversation with its newest messages.",
-   "description": "A conversation with its newest messages. A message that waits for the end of the caller's quiet hours is not in it. NOT_FOUND \"thread\"; PERMISSION_DENIED \"thread\" for whoever does not take part in it.",
+   "description": "A conversation with its newest messages. A message that waits for the end of the quiet hours is not in it. NOT_FOUND \"thread\"; PERMISSION_DENIED \"thread\" for whoever does not take part in it.",
    "command": false,
    "template": false,
    "notes": [],
@@ -9008,7 +8722,7 @@
       "name": "reads_along",
       "json": "readsAlong",
       "type": "Recipient[]",
-      "description": "The other teachers who take part now, each with who reads for her and when."
+      "description": "The other teachers who take part now, each with when it reaches her."
      },
      {
       "name": "with_admin",
@@ -9050,12 +8764,6 @@
       "json": "formerTeacher",
       "type": "string",
       "description": "The teacher it was written to, when she does not read it any more and a colleague still does."
-     },
-     {
-      "name": "earlier_only",
-      "json": "earlierOnly",
-      "type": "string",
-      "description": "For a stand-in: the teacher who alone sees what was written before her absence; empty when there is nothing."
      }
     ]
    },
@@ -9262,12 +8970,6 @@
       "json": "more",
       "type": "bool",
       "description": "There are more."
-     },
-     {
-      "name": "stands_in_for",
-      "json": "standsInFor",
-      "type": "Recipient[]",
-      "description": "The colleagues the caller stands in for today: their name, and until when they are away."
      }
     ]
    },
@@ -9480,210 +9182,6 @@
   {
    "service": "MessageService",
    "package": "schulkern.comm.v1",
-   "name": "SetOutOfOffice",
-   "path": "/api/v1/schulkern.comm.v1.MessageService/SetOutOfOffice",
-   "feature": "comm",
-   "summary": "Enters or changes an absence of the caller, or takes it back; the delegate is told.",
-   "description": "Enters or changes an absence of the caller, or takes it back; the delegate is told. A delegate who is away herself on some of the days is a question (delegate_away) and no refusal. INVALID_ARGUMENT names the field (\"first_day\", \"last_day\", \"delegate_id\", \"reply\") or \"overlap\" (two absences on one day); ABORTED \"stale\" when she saved in another tab since; PERMISSION_DENIED for everyone but teachers.",
-   "command": true,
-   "template": true,
-   "notes": [],
-   "overridable": false,
-   "warnings": false,
-   "rights": {
-    "action": "comm.quiet_hours",
-    "row": "Quiet hours and out-of-office",
-    "roles": [
-     "TEACHER"
-    ],
-    "readOnly": false,
-    "browserOnly": false,
-    "stepUp": false
-   },
-   "codes": [
-    "INVALID_ARGUMENT",
-    "ABORTED",
-    "PERMISSION_DENIED"
-   ],
-   "reasons": [
-    "first_day",
-    "last_day",
-    "delegate_id",
-    "reply",
-    "overlap",
-    "stale"
-   ],
-   "warningCodes": [],
-   "request": {
-    "name": "SetOutOfOfficeRequest",
-    "fullName": "schulkern.comm.v1.SetOutOfOfficeRequest",
-    "description": "Enters, changes or takes back an absence.",
-    "fields": [
-     {
-      "name": "idempotency_key",
-      "json": "idempotencyKey",
-      "type": "string",
-      "description": "A UUID made by the client: the same key runs the command once."
-     },
-     {
-      "name": "absence",
-      "json": "absence",
-      "type": "Absence",
-      "description": "The absence."
-     },
-     {
-      "name": "remove",
-      "json": "remove",
-      "type": "bool",
-      "description": "Take it back: from now on she reads again."
-     },
-     {
-      "name": "anyway",
-      "json": "anyway",
-      "type": "bool",
-      "description": "Save it although the delegate is away herself on some of the days."
-     }
-    ]
-   },
-   "response": {
-    "name": "SetOutOfOfficeResponse",
-    "fullName": "schulkern.comm.v1.SetOutOfOfficeResponse",
-    "description": "The absences as saved.",
-    "fields": [
-     {
-      "name": "out_of_office",
-      "json": "outOfOffice",
-      "type": "GetOutOfOfficeResponse",
-      "description": "As GetOutOfOffice answers."
-     },
-     {
-      "name": "delegate_away",
-      "json": "delegateAway",
-      "type": "Absence",
-      "description": "Nothing was saved: the delegate is away herself on these days. The same request with anyway saves it."
-     }
-    ]
-   },
-   "example": {
-    "idempotencyKey": "\u003cnew UUID per change\u003e",
-    "absence": {
-     "firstDay": {
-      "year": "\u003cnumber\u003e",
-      "month": "\u003cnumber\u003e",
-      "day": "\u003cnumber\u003e"
-     },
-     "lastDay": {
-      "year": "\u003cnumber\u003e",
-      "month": "\u003cnumber\u003e",
-      "day": "\u003cnumber\u003e"
-     },
-     "delegateId": "\u003cid from a List... answer\u003e",
-     "delegateName": "\u003cdelegate name\u003e",
-     "reply": "\u003creply\u003e",
-     "id": "\u003cid from a List... answer\u003e",
-     "version": "\u003cnumber\u003e",
-     "delegateGone": "\u003ctrue or false: ask the person\u003e",
-     "delegateAwayFrom": {
-      "year": "\u003cnumber\u003e",
-      "month": "\u003cnumber\u003e",
-      "day": "\u003cnumber\u003e"
-     },
-     "delegateAwayUntil": {
-      "year": "\u003cnumber\u003e",
-      "month": "\u003cnumber\u003e",
-      "day": "\u003cnumber\u003e"
-     }
-    },
-    "remove": "\u003ctrue or false: ask the person\u003e",
-    "anyway": "\u003ctrue or false: ask the person\u003e"
-   },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"absence\":{\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"delegateId\":\"\u003cid from a List... answer\u003e\",\"delegateName\":\"\u003cdelegate name\u003e\",\"reply\":\"\u003creply\u003e\",\"id\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\",\"delegateGone\":\"\u003ctrue or false: ask the person\u003e\",\"delegateAwayFrom\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"delegateAwayUntil\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}},\"remove\":\"\u003ctrue or false: ask the person\u003e\",\"anyway\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.MessageService/SetOutOfOffice"
-  },
-  {
-   "service": "MessageService",
-   "package": "schulkern.comm.v1",
-   "name": "SetQuietHours",
-   "path": "/api/v1/schulkern.comm.v1.MessageService/SetQuietHours",
-   "feature": "comm",
-   "summary": "Sets the caller's own quiet hours, or takes those of the school again; messages that wait already keep their time.",
-   "description": "Sets the caller's own quiet hours, or takes those of the school again; messages that wait already keep their time. INVALID_ARGUMENT \"quiet_hours\"; ABORTED \"stale\" when she saved in another tab since; PERMISSION_DENIED for everyone but teachers.",
-   "command": true,
-   "template": true,
-   "notes": [],
-   "overridable": false,
-   "warnings": false,
-   "rights": {
-    "action": "comm.quiet_hours",
-    "row": "Quiet hours and out-of-office",
-    "roles": [
-     "TEACHER"
-    ],
-    "readOnly": false,
-    "browserOnly": false,
-    "stepUp": false
-   },
-   "codes": [
-    "INVALID_ARGUMENT",
-    "ABORTED",
-    "PERMISSION_DENIED"
-   ],
-   "reasons": [
-    "quiet_hours",
-    "stale"
-   ],
-   "warningCodes": [],
-   "request": {
-    "name": "SetQuietHoursRequest",
-    "fullName": "schulkern.comm.v1.SetQuietHoursRequest",
-    "description": "Sets the quiet hours.",
-    "fields": [
-     {
-      "name": "idempotency_key",
-      "json": "idempotencyKey",
-      "type": "string",
-      "description": "A UUID made by the client: the same key runs the command once."
-     },
-     {
-      "name": "version",
-      "json": "version",
-      "type": "int64 (as a string)",
-      "description": "The version that was read."
-     },
-     {
-      "name": "own",
-      "json": "own",
-      "type": "QuietHours",
-      "description": "Her own; unset for those of the school."
-     }
-    ]
-   },
-   "response": {
-    "name": "SetQuietHoursResponse",
-    "fullName": "schulkern.comm.v1.SetQuietHoursResponse",
-    "description": "The quiet hours as saved.",
-    "fields": [
-     {
-      "name": "quiet_hours",
-      "json": "quietHours",
-      "type": "GetQuietHoursResponse",
-      "description": "As GetQuietHours answers."
-     }
-    ]
-   },
-   "example": {
-    "idempotencyKey": "\u003cnew UUID per change\u003e",
-    "version": "\u003cnumber\u003e",
-    "own": {
-     "from": "\u003cfrom\u003e",
-     "until": "\u003cuntil\u003e",
-     "weekend": "\u003ctrue or false: ask the person\u003e"
-    }
-   },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"version\":\"\u003cnumber\u003e\",\"own\":{\"from\":\"\u003cfrom\u003e\",\"until\":\"\u003cuntil\u003e\",\"weekend\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.MessageService/SetQuietHours"
-  },
-  {
-   "service": "MessageService",
-   "package": "schulkern.comm.v1",
    "name": "StartThread",
    "path": "/api/v1/schulkern.comm.v1.MessageService/StartThread",
    "feature": "comm",
@@ -9820,14 +9318,7 @@
      "parts": [
       "\u003cone of: TEACHER_PART_CLASS, TEACHER_PART_COACH, TEACHER_PART_SUBJECT\u003e"
      ],
-     "quietUntil": "\u003ctime, RFC 3339\u003e",
-     "awayUntil": {
-      "year": "\u003cnumber\u003e",
-      "month": "\u003cnumber\u003e",
-      "day": "\u003cnumber\u003e"
-     },
-     "deputy": "\u003cdeputy\u003e",
-     "waits": "\u003ctrue or false: ask the person\u003e"
+     "quietUntil": "\u003ctime, RFC 3339\u003e"
     },
     "coTeacherId": "\u003cid from a List... answer\u003e",
     "withAdmin": "\u003ctrue or false: ask the person\u003e",
@@ -9837,7 +9328,7 @@
      "\u003cid from a List... answer\u003e"
     ]
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"recipient\":{\"kind\":\"\u003cone of: RECIPIENT_KIND_TEACHER, RECIPIENT_KIND_OFFICE, RECIPIENT_KIND_FINANCE, RECIPIENT_KIND_FAMILY\u003e\",\"userId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"parts\":[\"\u003cone of: TEACHER_PART_CLASS, TEACHER_PART_COACH, TEACHER_PART_SUBJECT\u003e\"],\"quietUntil\":\"\u003ctime, RFC 3339\u003e\",\"awayUntil\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"deputy\":\"\u003cdeputy\u003e\",\"waits\":\"\u003ctrue or false: ask the person\u003e\"},\"coTeacherId\":\"\u003cid from a List... answer\u003e\",\"withAdmin\":\"\u003ctrue or false: ask the person\u003e\",\"topic\":\"\u003ctopic\u003e\",\"text\":\"\u003ctext\u003e\",\"attachmentIds\":[\"\u003cid from a List... answer\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.MessageService/StartThread"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"recipient\":{\"kind\":\"\u003cone of: RECIPIENT_KIND_TEACHER, RECIPIENT_KIND_OFFICE, RECIPIENT_KIND_FINANCE, RECIPIENT_KIND_FAMILY\u003e\",\"userId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"parts\":[\"\u003cone of: TEACHER_PART_CLASS, TEACHER_PART_COACH, TEACHER_PART_SUBJECT\u003e\"],\"quietUntil\":\"\u003ctime, RFC 3339\u003e\"},\"coTeacherId\":\"\u003cid from a List... answer\u003e\",\"withAdmin\":\"\u003ctrue or false: ask the person\u003e\",\"topic\":\"\u003ctopic\u003e\",\"text\":\"\u003ctext\u003e\",\"attachmentIds\":[\"\u003cid from a List... answer\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.MessageService/StartThread"
   },
   {
    "service": "PhoneListService",

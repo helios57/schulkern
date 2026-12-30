@@ -28,7 +28,7 @@ type ConferenceService struct {
 
 // The notices of the conferences (PROFILES §3). After is the time "2026-10-07 16:00", Subject the teacher.
 const (
-	// KindConferencesOpen tells the guardians that they can book (After the day, Message).
+	// KindConferencesOpen tells the guardians that they can take an appointment (After the time, Message).
 	KindConferencesOpen = "comm.conferences_open"
 	// KindConferenceBooked and KindConferenceJoined tell the teacher, a joining also the guardian booked already.
 	KindConferenceBooked = "comm.conference_booked"
@@ -37,9 +37,6 @@ const (
 	KindConferenceLeft = "comm.conference_left"
 	// KindConferenceOff: a conference is cancelled, told to the other side.
 	KindConferenceOff = "comm.conference_off"
-	// KindConferenceDayOff: several conferences of one person went with a cancelled day (Subject the teacher, After the day, Before which:
-	// the child and the time of each).
-	KindConferenceDayOff = "comm.conference_day_off"
 	// KindConferenceMoved: a guardian moved the conference (From the old time, After the new one).
 	KindConferenceMoved = "comm.conference_moved"
 	// KindConferenceEntered: the teacher or the office entered the family.
@@ -72,7 +69,7 @@ const (
 	KindConferenceGone = "comm.conference_gone"
 )
 
-// The limits of a series and of a note.
+// The limits of the times of a round and of a note.
 const (
 	maxSlots = 40
 	maxNote  = 200

@@ -24,36 +24,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
-// absenceRenderers are the texts of the notices about absences.
-func absenceRenderers() map[string]notify.Renderer {
-	render := func(key func(p notify.Params) i18n.Key, link string) notify.Renderer {
-		return notify.Renderer{Render: func(l i18n.Locale, v notify.View) notify.Text {
-			from, to := notify.DeputyDays(v.Params.After)
-			before, until := notify.DeputyDays(v.Params.Before)
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicAbsence, nil), Link: link, What: i18n.T(l, key(v.Params), map[string]string{
-				"name": v.Params.Subject, "from": from, "to": to, "before": before, "until": until})}
-		}}
-	}
-	always := func(k i18n.Key) func(notify.Params) i18n.Key { return func(notify.Params) i18n.Key { return k } }
-	return map[string]notify.Renderer{
-		KindStandIn: render(func(p notify.Params) i18n.Key {
-			switch {
-			case p.After == "":
-				return i18n.NoticeStandInRemoved
-			case p.Before == "":
-				return i18n.NoticeStandIn
-			}
-			return i18n.NoticeStandInChanged
-		}, "/post/messages"),
-		KindStandInOver:        render(always(i18n.NoticeStandInOver), "/post/messages"),
-		KindBack:               render(always(i18n.NoticeBack), "/post/messages"),
-		KindDelegateAway:       render(always(i18n.NoticeDelegateAway), "/account"),
-		KindDelegateGone:       render(always(i18n.NoticeDelegateGone), "/account"),
-		KindDelegateGoneOffice: render(always(i18n.NoticeDelegateGoneOffice), "/"),
-		KindWaits:              render(always(i18n.NoticeWaits), "/account"),
-	}
-}
-
 // messageRenderers are the texts of the notices about messages: who wrote stands beside them, never the topic or the text.
 func messageRenderers() map[string]notify.Renderer {
 	about := func(key, plain i18n.Key) func(l i18n.Locale, v notify.View) notify.Text {
@@ -72,17 +42,10 @@ func messageRenderers() map[string]notify.Renderer {
 		}
 	}
 	return map[string]notify.Renderer{
-		KindMessage: {Render: about(i18n.NoticeMessageAbout, i18n.NoticeMessage)},
-		KindMessageFor: {Render: func(l i18n.Locale, v notify.View) notify.Text {
-			text := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicMessage, nil), Link: "/post/messages"}
-			if v.Student != nil {
-				text.What = i18n.T(l, i18n.NoticeMessageFor, map[string]string{"teacher": v.Params.Subject, "student": v.Student.FirstName})
-			}
-			return text
-		}},
+		KindMessage:     {Render: about(i18n.NoticeMessageAbout, i18n.NoticeMessage)},
 		KindUndelivered: {AboutStudent: true, Render: about(i18n.NoticeMessageUndelivered, i18n.NoticeMessageUndeliveredOwn)},
 		KindQuietHours: {Render: func(l i18n.Locale, v notify.View) notify.Text {
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicQuietHours, nil), Link: "/account",
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicQuietHours, nil), Link: "/post/messages",
 				What: i18n.T(l, i18n.NoticeQuietHours, map[string]string{"before": readQuiet(l, v.Params.Before), "after": readQuiet(l, v.Params.After)})}
 		}},
 	}
@@ -90,12 +53,8 @@ func messageRenderers() map[string]notify.Renderer {
 
 // registerMessageTopics puts the messages under a topic of their own, beside that of the announcements.
 func registerMessageTopics() {
-	for kind, topic := range map[string]i18n.Key{KindMessage: i18n.NoticeTopicMessage, KindUndelivered: i18n.NoticeTopicMessage, KindMessageFor: i18n.NoticeTopicMessage, KindQuietHours: i18n.NoticeTopicQuietHours} {
+	for kind, topic := range map[string]i18n.Key{KindMessage: i18n.NoticeTopicMessage, KindUndelivered: i18n.NoticeTopicMessage, KindQuietHours: i18n.NoticeTopicQuietHours} {
 		notify.RegisterTopic(kind, topic)
-		notify.RegisterCategory(kind, CategoryMessages)
-	}
-	for kind := range absenceRenderers() {
-		notify.RegisterTopic(kind, i18n.NoticeTopicAbsence)
 		notify.RegisterCategory(kind, CategoryMessages)
 	}
 }
@@ -173,11 +132,7 @@ func Renderers() map[string]notify.Renderer {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: conferencesPath(v), What: i18n.T(l, i18n.NoticeConferenceMoved,
 				map[string]string{"student": first(v), "teacher": v.Params.Subject, "before": readStamp(v.Params.Before), "after": readStamp(v.Params.After)})}
 		}},
-		KindConferenceOff: conference(i18n.NoticeConferenceOff),
-		KindConferenceDayOff: {AboutStudent: true, Care: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: conferencesPath(v), What: i18n.T(l, i18n.NoticeConferenceDayOff,
-				map[string]string{"teacher": v.Params.Subject, "when": readDay(v.Params.After), "which": v.Params.Before})}
-		}},
+		KindConferenceOff:     conference(i18n.NoticeConferenceOff),
 		KindConferenceEntered: conference(i18n.NoticeConferenceEntered),
 		KindConferenceInvited: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			key := i18n.NoticeConferenceInvited
@@ -289,7 +244,6 @@ func Renderers() map[string]notify.Renderer {
 	}}
 	maps.Copy(out, requestRenderers())
 	maps.Copy(out, messageRenderers())
-	maps.Copy(out, absenceRenderers())
 	return out
 }
 
@@ -304,7 +258,7 @@ func RegisterTopics() {
 	for _, kind := range []string{KindPhotoConsentOff, KindPhotoConsent, KindPhotoAsk, KindFormConsent, KindFormAgain, KindFormLate, KindTakedown} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicConsent)
 	}
-	for _, kind := range []string{KindConferencesOpen, KindConferenceBooked, KindConferenceJoined, KindConferenceLeft, KindConferenceMoved, KindConferenceOff, KindConferenceDayOff, KindConferenceEntered,
+	for _, kind := range []string{KindConferencesOpen, KindConferenceBooked, KindConferenceJoined, KindConferenceLeft, KindConferenceMoved, KindConferenceOff, KindConferenceEntered,
 		KindConferenceInvited, KindConferenceReminder, KindConferenceAssigned, KindConferenceConfirmed, KindConferenceWithout, KindConferenceAgain, KindConferenceDeclined,
 		KindConferenceOther, KindConferenceNone, KindConferenceUnplaced, KindConferenceUnstaffed, KindConferenceGone, KindConferenceRound, KindConferenceNotes} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicConference)

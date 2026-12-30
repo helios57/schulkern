@@ -306,8 +306,6 @@ var reads = map[string]bool{
 	"/schulkern.comm.v1.MessageService/ListThreads":                             true,
 	"/schulkern.comm.v1.MessageService/GetThread":                               true,
 	"/schulkern.comm.v1.MessageService/GetThreadForm":                           true,
-	"/schulkern.comm.v1.MessageService/GetOutOfOffice":                          true,
-	"/schulkern.comm.v1.MessageService/GetQuietHours":                           true,
 	"/schulkern.comm.v1.PhoneListService/GetPhoneList":                          true,
 	"/schulkern.comm.v1.PhoneListService/GetPhoneEntries":                       true,
 	"/schulkern.comm.v1.CommSettingsService/GetCommSettings":                    true,

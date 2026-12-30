@@ -224,7 +224,6 @@
     "journeys/UJ-04/consent-forms.comm.spec.ts": 20,
     "journeys/UJ-04/notification-topics.comm.spec.ts": 6,
     "journeys/UJ-04/offering-audience.all.spec.ts": 12,
-    "journeys/UJ-04/out-of-office.comm.spec.ts": 13,
     "journeys/UJ-04/phone-list.comm.spec.ts": 55,
     "journeys/UJ-04/photo-consent.comm.spec.ts": 40,
     "journeys/UJ-04/quiet-hours.comm.spec.ts": 36,

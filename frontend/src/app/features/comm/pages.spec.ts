@@ -483,7 +483,7 @@ describe('the slots of a teacher', () => {
       'Alle Termine sind vergeben. Frag die Lehrperson nach einem weiteren Termin.',
     ]);
     expect(await state()).toEqual([
-      'An diesem Tag gibt es keine Termine mehr. Du bekommst Bescheid, sobald neue aufgeschaltet sind.',
+      'Zurzeit gibt es keinen freien Termin. Du bekommst Bescheid, sobald es einen neuen gibt.',
     ]);
   });
 

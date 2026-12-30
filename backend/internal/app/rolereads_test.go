@@ -44,7 +44,6 @@ var rawRoleReads = map[string]struct {
 	"internal/core/staff/service.go":                   {1, "whether a page of the staff exists"},
 	"internal/core/staff/service_exit.go":              {1, "whether a page of the staff exists"},
 	"internal/domain/absences/requests.go":             {2, "leaves out who never had the role before roles_at decides: a day only takes a bit away"},
-	"internal/domain/comm/away.go":                     {1, "the choice of a stand-in"},
 	"internal/domain/comm/conferences.go":              {2, "whether the teacher of a booked conference still works here"},
 	"internal/domain/comm/conferences_teacher.go":      {2, "the choice of a teacher"},
 	"internal/domain/epochs/importer/evaluate.go":      {1, "the teachers of the file"},

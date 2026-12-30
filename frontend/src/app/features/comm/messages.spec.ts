@@ -22,7 +22,6 @@ import { MessagesApi } from './messages.api';
 import { MessagesPage } from './messages.page';
 import { NewMessagePage } from './new-message.page';
 import { PhoneApi } from './phone.api';
-import { QuietCard } from './quiet-card';
 import { ThreadPage } from './thread.page';
 import { tabsOf } from './view';
 
@@ -220,7 +219,7 @@ describe('messages', () => {
       at: new Date('2026-09-22T18:15:00Z'),
       waiting: [
         { name: 'Ruth Ammann', until: new Date('2026-09-23T05:30:00Z') },
-        { name: 'Lukas Meier', until: new Date('2026-09-22T19:00:00Z'), away: true },
+        { name: 'Lukas Meier', until: new Date('2026-09-22T19:00:00Z') },
       ],
     };
     reply(
@@ -228,20 +227,18 @@ describe('messages', () => {
       thread('a', 'x', {
         messages: [message],
         formerTeacher: 'Petra Lang',
-        readsAlong: [{ name: 'Ruth Ammann', deputy: 'Petra Lang' }],
-        earlierOnly: 'Lukas Meier',
+        readsAlong: [{ name: 'Ruth Ammann' }],
       }),
     );
     await settle(f);
     const held = [...(f.nativeElement as HTMLElement).querySelectorAll('[data-e2e="thread.message.held"]')];
     expect(held.map((e) => e.textContent!.trim())).toEqual([
       'Gespeichert – wird Ruth Ammann morgen um 07:30 zugestellt (Ruhezeit)',
-      'Gespeichert – Lukas Meier erhält sie heute um 21:00 (bis dann abwesend)',
+      'Gespeichert – wird Lukas Meier heute um 21:00 zugestellt (Ruhezeit)',
     ]);
     expect(words(f, 'thread.former')).toBe(
-      'Petra Lang ist nicht mehr zuständig und liest hier nicht mehr. Es lesen jetzt: Lukas Meier, Ruth Ammann, vertreten durch Petra Lang.',
+      'Petra Lang ist nicht mehr zuständig und liest hier nicht mehr. Es lesen jetzt: Lukas Meier, Ruth Ammann.',
     );
-    expect(words(f, 'thread.earlierOnly')).toBe('Frühere Nachrichten sieht nur Lukas Meier.');
     expect(el(f, 'thread.log')!.getAttribute('role')).toBe('log');
     // Opening it settles its notices, also when nothing is new.
     expect(open('MarkThreadRead')).toHaveLength(1);
@@ -446,43 +443,6 @@ describe('messages', () => {
     expect(el(f, 'messages.failed')).not.toBeNull();
   });
 
-  it('keeps the quiet hours somebody types while the page is read again, and tells an older tab', async () => {
-    const f = TestBed.createComponent(QuietCard);
-    // The card asks for the dictionary too; it is there when this one is.
-    await TestBed.inject(I18n).register('shell', shellDictionary);
-    await TestBed.inject(I18n).register('comm', commDictionary);
-    await settle(f);
-    const school = { from: '17:30', until: '07:30', weekend: true };
-    reply(last('GetQuietHours'), { school, own: undefined, version: 0n });
-    await settle(f);
-    expect(words(f, 'account.quiet.hours')).toBe('Mo–Fr 17:30–07:30 und das ganze Wochenende');
-    el(f, 'account.quiet.own')!.click();
-    await settle(f);
-    type(f, '18.30', 'account.quiet.from');
-    const again = open('GetQuietHours').length;
-    f.debugElement.injector.get(MessagesApi).reload();
-    await settle(f);
-    expect(open('GetQuietHours')).toHaveLength(again + 1);
-    reply(last('GetQuietHours'), { school, own: { ...school, from: '20:00' }, version: 7n });
-    await settle(f);
-    expect(box(f, 'account.quiet.from').value).toBe('18.30');
-    el(f, 'account.quiet.save')!.click();
-    await settle(f);
-    expect(last('SetQuietHours').request).toMatchObject({ version: 0n, own: { from: '18:30', until: '07:30' } });
-    last('SetQuietHours').answer.error(new GrpcError(GrpcStatus.ABORTED, 'stale'));
-    await settle(f);
-    expect(words(f, 'account.quiet.error')).toContain('Jemand anderes hat inzwischen gespeichert.');
-    expect(box(f, 'account.quiet.from').value).toBe('18.30');
-    el(f, 'account.quiet.cancel')!.click();
-    await settle(f);
-    el(f, 'account.quiet.school')!.click();
-    await settle(f);
-    expect(last('SetQuietHours').request).toMatchObject({ version: 7n, own: undefined });
-    reply(last('SetQuietHours'), { quietHours: { school, own: undefined, version: 0n } });
-    await settle(f);
-    expect(words(f, 'account.quiet.said')).toBe('Gespeichert: Mo–Fr 17:30–07:30 und das ganze Wochenende.');
-  });
-
   // A preposition before "tomorrow" is no sentence in every language: each case has a sentence of its own.
   it.each<['de-CH' | 'fr-CH' | 'it-CH' | 'en', string, string, string]>([
     ['de-CH', 'heute um 21:00', 'morgen um 07:30', 'am Montag, 28.09.2026, um 07:30'],
@@ -493,15 +453,11 @@ describe('messages', () => {
     const i18n = TestBed.inject(I18n);
     await i18n.use(locale);
     await i18n.register('comm', commDictionary);
-    const texts = ['msg.quiet', 'msg.held', 'msg.held.away', 'msg.away.waits', 'msg.away.later'] as const;
-    for (const text of texts) {
+    for (const text of ['msg.quiet', 'msg.held'] as const) {
       ['2026-09-22T19:00:00Z', '2026-09-23T05:30:00Z', '2026-09-28T05:30:00Z'].forEach((iso, i) => {
-        const names = { name: 'Lukas Meier', deputy: 'Ruth Ammann', last: '30.09.2026' };
-        const got = laterText(i18n, text, new Date(iso), today, names);
+        const got = laterText(i18n, text, new Date(iso), today, 'Lukas Meier');
         expect(got).toContain(` ${cases[i]!}`);
         expect(got).not.toMatch(/[{}]/);
-        // "until on Monday", "jusqu’à le lundi", "fino a il", "bis am".
-        expect(got).not.toMatch(/until (on|to)|jusqu’à (le|demain|aujourd)|fino a |bis (am|heute|morgen)/);
       });
     }
     await i18n.use('de-CH');

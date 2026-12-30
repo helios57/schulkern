@@ -545,12 +545,8 @@ const (
 
 // ActionMessages is writing and reading messages between a family and the school (feature comm, MessageService, slice 8A.3): the PROFILES §3
 // row "1:1 threads", ◐ guardians and students, teachers, the office, finance, and the care and the drivers on duty; the service decides which
-// conversation. The kitchen and the DPO are denied. ActionQuietHours is a teacher's own quiet hours and absences (row "Quiet hours and out-of-office with a
-// delegate").
-const (
-	ActionMessages   Action = "comm.messages"
-	ActionQuietHours Action = "comm.quiet_hours"
-)
+// conversation. The kitchen and the DPO are denied.
+const ActionMessages Action = "comm.messages"
 
 // ActionChildCalendar is reading the calendar of a child (feature comm, ChildCalendarService, slice 8A.7): the PROFILES §3 row "View child
 // schedule & calendar", ◐ guardians for the children they are linked to, also for information only, and a student her own; the staff read the
@@ -967,8 +963,6 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleFinanceAdmin|RoleCareStaff|Office) != 0
 	case ActionChildCalendar:
 		return s.Roles&(RoleGuardian|RoleStudentOS) != 0
-	case ActionQuietHours:
-		return s.Roles.Has(RoleTeacher)
 	case ActionTakedowns:
 		return s.Roles&Office != 0
 	case ActionEventRegister, ActionConferenceBook, ActionConferenceNotesShared, ActionPhoneList, ActionScheduleRequest:

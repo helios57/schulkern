@@ -9,11 +9,6 @@
     </a>
   }
 </header>
-@for (a of data()?.standsInFor; track a.userId) {
-  <div class="sk-row sk-row--info" role="note" data-e2e="messages.deputy">
-    <sk-icon name="info" /><span class="sk-grow">{{ deputy(a) }}</span>
-  </div>
-}
 <div [class.sk-split]="open()" [class.sk-cm-open]="open()">
   <section class="sk-vstack sk-cm-wide sk-cm-inbox" aria-labelledby="ms-list">
     <div class="sk-cluster">
@@ -50,13 +45,6 @@
                   </span>
                   <span class="sk-list-title">{{ withName(r) }}</span>
                   <span class="sk-list-meta">{{ last(r) }}</span>
-                  @if (r.standsInFor) {
-                    <span
-                      ><span skChip data-e2e="messages.row.deputy"
-                        ><sk-icon name="people" />{{ i18n.t('comm.msg.standsIn', { name: r.standsInFor }) }}</span
-                      ></span
-                    >
-                  }
                 </span>
                 <span class="sk-xs sk-muted sk-num">{{ when(r) }}</span>
               </a>

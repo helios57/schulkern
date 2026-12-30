@@ -10,10 +10,9 @@ import {
   JoinConferenceResponse,
   ListFamilyConferencesResponse,
   MoveConferenceResponse,
-  PublishConferencesRequest,
+  OfferConferenceRequest,
   TeacherConference,
 } from '../../../gen/schulkern/comm/v1/conferences';
-import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Commands } from '../../core/rpc/attempt';
 import { EventStream } from '../../core/rpc/events';
@@ -56,7 +55,7 @@ export class ConferencesApi {
     );
   }
 
-  /** Moves a conference to another slot of its series; the old one is hers until the new one is. */
+  /** Moves a conference to another slot of its round; the old one is hers until the new one is. */
   move(bookingId: string, slotId: string, acceptOverlap: boolean): Promise<MoveConferenceResponse> {
     return this.commands.send('moveConference', { bookingId, slotId, acceptOverlap }, (r) =>
       this.transport.request(this.service, this.service.methods.moveConference, r),
@@ -87,17 +86,9 @@ export class ConferencesApi {
     return firstValueFrom(this.transport.request(this.service, this.service.methods.getConferenceForm, request));
   }
 
-  /** Cancels what a teacher has left on a day, with one message to all; how many conferences that were. */
-  async cancelDay(teacherId: string, day: LocalDate | undefined, message: string): Promise<number> {
-    const answer = await this.commands.send('cancelConferenceDay', { teacherId, day, message }, (r) =>
-      this.transport.request(this.service, this.service.methods.cancelConferenceDay, r),
-    );
-    return answer.cancelled;
-  }
-
-  async publish(request: Omit<PublishConferencesRequest, 'idempotencyKey'>): Promise<void> {
-    await this.commands.send('publishConferences', request, (r) =>
-      this.transport.request(this.service, this.service.methods.publishConferences, r),
+  async offer(request: Omit<OfferConferenceRequest, 'idempotencyKey'>): Promise<void> {
+    await this.commands.send('offerConference', request, (r) =>
+      this.transport.request(this.service, this.service.methods.offerConference, r),
     );
   }
 

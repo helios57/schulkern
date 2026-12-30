@@ -799,9 +799,8 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.comm.v1.ConferenceService/CancelConference":       conferenceCancellers,
 	"/schulkern.comm.v1.ConferenceService/ListTeacherConferences": moduleReaders,
 	"/schulkern.comm.v1.ConferenceService/GetConferenceForm":      moduleReaders,
-	"/schulkern.comm.v1.ConferenceService/PublishConferences":     moduleReaders,
+	"/schulkern.comm.v1.ConferenceService/OfferConference":        moduleReaders,
 	"/schulkern.comm.v1.ConferenceService/RemoveConferenceSlot":   moduleReaders,
-	"/schulkern.comm.v1.ConferenceService/CancelConferenceDay":    moduleReaders,
 	"/schulkern.comm.v1.ConferenceService/EnterConference":        moduleReaders,
 	"/schulkern.comm.v1.ConferenceService/AnswerConference":       guardians,
 	// The rounds of conferences (slice 9B.40): ✓ the office, ◐ whoever is in a team, ◐ the coach.
@@ -843,10 +842,6 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.comm.v1.MessageService/StartThread":            messageWriters,
 	"/schulkern.comm.v1.MessageService/SendMessage":            messageWriters,
 	"/schulkern.comm.v1.MessageService/MarkThreadRead":         messageWriters,
-	"/schulkern.comm.v1.MessageService/GetOutOfOffice":         teachersOnly,
-	"/schulkern.comm.v1.MessageService/SetOutOfOffice":         teachersOnly,
-	"/schulkern.comm.v1.MessageService/GetQuietHours":          teachersOnly,
-	"/schulkern.comm.v1.MessageService/SetQuietHours":          teachersOnly,
 	"/schulkern.comm.v1.PhoneListService/GetPhoneList":         guardians, // UJ-04.E11, E61
 	"/schulkern.comm.v1.PhoneListService/GetSchoolPhoneList":   personReaders,
 	"/schulkern.comm.v1.PhoneListService/ExportPhoneListPdf":   phoneReaders,
@@ -914,12 +909,6 @@ var consentReaders = map[string]bool{
 var messageWriters = map[string]bool{
 	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false,
 	"UP-07": true, "UP-08": true, "UP-09": true, "UP-10": false, "UP-12": true,
-}
-
-// teachersOnly is what only a teacher has: her quiet hours.
-var teachersOnly = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false,
-	"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
 }
 
 // conferenceCancellers cancel a conference: its guardian, its teacher and the office (the service decides which).

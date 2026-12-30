@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { ListThreadsResponse, Recipient, ThreadRow } from '../../../gen/schulkern/comm/v1/messages';
+import { ListThreadsResponse, ThreadRow } from '../../../gen/schulkern/comm/v1/messages';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { zurichTime } from '../../core/format/zurich-time';
 import { I18n } from '../../core/i18n/i18n';
@@ -10,7 +10,6 @@ import { WayBack } from '../../core/way-back';
 import { numericDate, zurichDay } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
 import { Button } from '../../ui/button';
-import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { withName } from './message-labels';
 import { MessagesApi } from './messages.api';
@@ -29,7 +28,7 @@ export class NoThread {}
  */
 @Component({
   selector: 'sk-messages-page',
-  imports: [Button, Chip, Icon, PostTabs, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Button, Icon, PostTabs, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './messages.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -101,9 +100,5 @@ export class MessagesPage {
   protected last(r: ThreadRow): string {
     if (r.lastOwn) return this.i18n.t('comm.msg.last.own', { text: r.last });
     return r.lastAuthor ? `${r.lastAuthor}: ${r.last}` : r.last;
-  }
-
-  protected deputy(a: Recipient): string {
-    return this.i18n.t('comm.msg.deputy', { name: a.name, day: numericDate(a.awayUntil) });
   }
 }

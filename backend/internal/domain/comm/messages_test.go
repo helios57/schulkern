@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -270,31 +271,25 @@ func TestQuietHours_ends(t *testing.T) {
 	}
 }
 
-// UJ-04.S40: a teacher chooses her own quiet hours, the school changes its, and only whoever has none of her own is told.
-func TestQuietHours_ofTheSchoolAndOfATeacher(t *testing.T) {
+// UJ-04.S40: the school sets the quiet hours for all teachers, who are told.
+func TestQuietHours_ofTheSchool(t *testing.T) {
 	s := newSite(t)
 	leo := s.student("Leo", "Keller")
-	own := &commv1.QuietHours{From: "18:30", Until: "07:00", Weekend: true}
-	set := func(who string, version int64, q *commv1.QuietHours) (*commv1.GetQuietHoursResponse, error) {
-		out, err := s.messages.SetQuietHours(s.as(who), &commv1.SetQuietHoursRequest{IdempotencyKey: key(), Version: version, Own: q})
-		return out.GetQuietHours(), err
+	held := func(at time.Time) string {
+		t.Helper()
+		s.clock.Set(at)
+		got, err := s.thread(mirjam, s.begin(mirjam, leo, s.to(toTeacher, lukas), "Hallo"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got.Messages[0].Waiting) == 0 {
+			return "at once"
+		}
+		return got.Messages[0].Waiting[0].Until.AsTime().In(clock.Zurich).Format("02.01. 15:04")
 	}
-	first, err := s.messages.GetQuietHours(s.as(lukas), &commv1.GetQuietHoursRequest{})
-	if err != nil || first.Own != nil || first.School.From != "17:30" || first.School.Until != "07:30" || !first.School.Weekend || first.Version != 0 {
-		t.Fatalf("at first: %v %v", first, err)
+	if got := held(zurich(2026, 9, 21, 17, 40)); got != "22.09. 07:30" {
+		t.Errorf("at first: %s", got)
 	}
-	mine, err := set(lukas, 0, own)
-	if err != nil || mine.Own.From != "18:30" || mine.Version == 0 {
-		t.Fatalf("his own: %v %v", mine, err)
-	}
-	_, err = set(lukas, 0, nil)
-	s.want("an older tab", err, codes.Aborted, "stale")
-	for what, q := range map[string]*commv1.QuietHours{
-		"half": {From: "18:00"}, "no time": {From: "25:00", Until: "07:00"}, "nothing between": {From: "18:00", Until: "18:00"}} {
-		_, err := set(lukas, mine.Version, q)
-		s.want(what, err, codes.InvalidArgument, "quiet_hours")
-	}
-
 	settings, err := s.settings.GetCommSettings(s.as(karin), &commv1.GetCommSettingsRequest{})
 	if err != nil {
 		t.Fatal(err)
@@ -305,8 +300,9 @@ func TestQuietHours_ofTheSchoolAndOfATeacher(t *testing.T) {
 	if err != nil || saved.Settings.QuietHours.From != "18:00" || saved.Settings.QuietHours.Weekend {
 		t.Fatalf("the school's: %v %v", saved, err)
 	}
-	s.wantTold(lukas)
-	s.wantTold(ruth, "Die Schule hat die Ruhezeit geändert: Mo–Fr 17:30–07:30 und das ganze Wochenende → jeden Tag 18:00–07:15. Sie gilt für dich, solange du im Konto keine eigene wählst.")
+	const news = "Die Schule hat die Ruhezeit geändert: Mo–Fr 17:30–07:30 und das ganze Wochenende → jeden Tag 18:00–07:15. So lange warten Nachrichten an dich."
+	s.wantTold(lukas, news)
+	s.wantTold(ruth, news)
 	s.wantTold(andrea)
 	// A page of the settings from before the quiet hours changes nothing about them.
 	older := saved.Settings
@@ -314,41 +310,23 @@ func TestQuietHours_ofTheSchoolAndOfATeacher(t *testing.T) {
 	if saved, err = s.settings.SaveCommSettings(s.as(karin), &commv1.SaveCommSettingsRequest{IdempotencyKey: key(), Settings: older}); err != nil || saved.Settings.QuietHours.From != "18:00" {
 		t.Errorf("an older page: %v %v", saved, err)
 	}
-	bad := saved.Settings
-	bad.QuietHours = &commv1.QuietHours{Until: "07:15"}
-	_, err = s.settings.SaveCommSettings(s.as(karin), &commv1.SaveCommSettingsRequest{IdempotencyKey: key(), Settings: bad})
-	s.want("half quiet hours of the school", err, codes.InvalidArgument, "quiet_hours")
+	for what, q := range map[string]*commv1.QuietHours{
+		"half": {Until: "07:15"}, "no time": {From: "25:00", Until: "07:00"}, "nothing between": {From: "18:00", Until: "18:00"}} {
+		bad := proto.CloneOf(saved.Settings)
+		bad.QuietHours = q
+		_, err = s.settings.SaveCommSettings(s.as(karin), &commv1.SaveCommSettingsRequest{IdempotencyKey: key(), Settings: bad})
+		s.want(what, err, codes.InvalidArgument, "quiet_hours")
+	}
 
-	held := func(at time.Time) time.Time {
-		s.clock.Set(at)
-		got, err := s.thread(mirjam, s.begin(mirjam, leo, s.to(toTeacher, lukas), "Hallo"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(got.Messages[0].Waiting) == 0 {
-			return time.Unix(0, 0)
-		}
-		return got.Messages[0].Waiting[0].Until.AsTime()
+	if got := held(zurich(2026, 9, 21, 17, 50)); got != "at once" {
+		t.Errorf("the new ones have not begun: %s", got)
 	}
-	if got := held(zurich(2026, 9, 22, 18, 0)); got.Unix() != 0 {
-		t.Errorf("his own hours count at 18:00: %v", got)
+	if got := held(zurich(2026, 9, 21, 18, 0)); got != "22.09. 07:15" {
+		t.Errorf("the new ones: %s", got)
 	}
-	if got := held(zurich(2026, 9, 22, 18, 30)); !got.Equal(zurich(2026, 9, 23, 7, 0)) {
-		t.Errorf("and at 18:30: %v", got)
-	}
-	// Those of the school hold again; the message that waits already keeps its time.
-	back, err := set(lukas, mine.Version, nil)
-	if err != nil || back.Own != nil || back.Version != 0 {
-		t.Fatalf("those of the school: %v %v", back, err)
-	}
-	if got := held(zurich(2026, 9, 22, 18, 10)); !got.Equal(zurich(2026, 9, 23, 7, 15)) {
-		t.Errorf("those of the school: %v", got)
-	}
-	if n := s.count(`message_deliveries WHERE deliver_at = $1`, zurich(2026, 9, 23, 7, 0)); n != 1 {
+	// The message that waits already keeps its time.
+	if n := s.count(`message_deliveries WHERE deliver_at = $1`, zurich(2026, 9, 22, 7, 30)); n != 1 {
 		t.Errorf("%d messages keep their time", n)
-	}
-	if n := s.count(`admin_audit_log WHERE subject_kind = 'STAFF' AND subject_id = $1::uuid AND field = 'quiet_hours'`, s.user(lukas)); n != 2 {
-		t.Errorf("%d audit rows of his", n)
 	}
 	if got := get[string](s, `SELECT after_value FROM admin_audit_log WHERE field = 'comm' ORDER BY entry_id LIMIT 1`); !strings.HasSuffix(got, "quiet=18:00-07:15") {
 		t.Errorf("the audit row of the school: %s", got)
@@ -501,6 +479,14 @@ func TestMessages_aRightEnds(t *testing.T) {
 	s.wantReads("not the old one", sandra, id, noThread)
 }
 
+// parent makes a teacher the guardian of a child, for information alone.
+func (s *site) parent(teacher, first, last string) {
+	s.t.Helper()
+	s.exec(`INSERT INTO guardians (user_id, created_at, updated_at) VALUES ($1::uuid, $2, $2)`, s.user(teacher), s.clock.Now())
+	s.exec(`INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
+		SELECT $2::uuid, guardian_id, false, false, false, false, false, true, '[2026-08-01,)' FROM guardians WHERE user_id = $1::uuid`, s.user(teacher), s.student(first, last))
+}
+
 // taughtBy gives a student another coach and class teacher.
 func (s *site) taughtBy(student, teacher string) {
 	s.t.Helper()
@@ -528,18 +514,18 @@ func TestMessages_theTeacherIsGoneByMorning(t *testing.T) {
 	other := s.begin(sandra, mael, s.to(toTeacher, ruth), "An die neue Lehrperson")
 	s.exec(`UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, s.user(ruth))
 	s.want("a locked teacher", s.reply(sandra, other, "Hallo?"), codes.FailedPrecondition, "teacher_gone")
+	form, err := s.messages.GetThreadForm(s.as(sandra), &commv1.GetThreadFormRequest{StudentId: mael})
+	if err != nil || slices.ContainsFunc(form.Recipients, func(r *commv1.Recipient) bool { return r.UserId == s.user(ruth) }) {
+		t.Errorf("nobody writes to her: %v %v", form, err)
+	}
 }
 
-// Each person a message has not reached yet is named with her own time: a teacher writes in the quiet hours of her colleague, and the mother has it
-// at once. When the teacher it was written to stops, the colleague who stays reads on: the author is told, and the page says so.
+// Each person a message has not reached yet is named: a teacher writes to her colleague in the quiet hours, and the mother has it at once. When the
+// teacher it was written to stops, the colleague who stays reads on: the author is told, and the page says so.
 func TestMessages_twoTeachers(t *testing.T) {
 	s := newSite(t)
 	anna := s.student("Anna", "Nussbaum")
 	esther := get[string](s, `SELECT email::text FROM users WHERE first_name = 'Esther' AND last_name = 'Nussbaum'`)
-	own := &commv1.QuietHours{From: "21:00", Until: "06:00"}
-	if _, err := s.messages.SetQuietHours(s.as(lukas), &commv1.SetQuietHoursRequest{IdempotencyKey: key(), Own: own}); err != nil {
-		t.Fatal(err)
-	}
 	out, err := s.messages.StartThread(s.as(esther), &commv1.StartThreadRequest{IdempotencyKey: key(), StudentId: anna, Recipient: s.to(toTeacher, ruth), CoTeacherId: s.user(lukas), Topic: "Pausen", Text: "Anna ist oft allein."})
 	if err != nil {
 		t.Fatal(err)
@@ -562,7 +548,7 @@ func TestMessages_twoTeachers(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got := waiting(lukas); got != "Ruth Ammann 23.09. 07:30" {
-		t.Errorf("Lukas writes in Ruth's quiet hours: %q waits", got)
+		t.Errorf("Lukas writes in the quiet hours: %q waits", got)
 	}
 	s.wantReads("the mother has it", esther, id, "Du: Anna ist oft allein.\nLukas Meier: Ich schaue morgen.")
 	if got := waiting(esther); got != "" {
@@ -572,8 +558,8 @@ func TestMessages_twoTeachers(t *testing.T) {
 	if err := s.reply(esther, id, "Danke."); err != nil {
 		t.Fatal(err)
 	}
-	if got := waiting(esther); got != "Lukas Meier 23.09. 06:00, Ruth Ammann 23.09. 07:30" {
-		t.Errorf("the mother writes in both quiet hours: %q", got)
+	if got := waiting(esther); got != "Ruth Ammann 23.09. 07:30, Lukas Meier 23.09. 07:30" {
+		t.Errorf("the mother writes in the quiet hours: %q", got)
 	}
 	read, err := s.thread(esther, id)
 	if err != nil {
@@ -590,7 +576,7 @@ func TestMessages_twoTeachers(t *testing.T) {
 
 	// Before the morning Anna gets another coach: Ruth reads nothing more, Lukas, her class teacher, does.
 	s.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid`, anna, s.user(petra))
-	if got := waiting(esther); got != "Lukas Meier 23.09. 06:00" {
+	if got := waiting(esther); got != "Lukas Meier 23.09. 07:30" {
 		t.Errorf("Ruth does not get it any more: %q", got)
 	}
 	s.clock.Set(zurich(2026, 9, 23, 7, 30))
@@ -602,7 +588,7 @@ func TestMessages_twoTeachers(t *testing.T) {
 	}
 	s.clock.Set(zurich(2026, 9, 23, 22, 0))
 	got, err := s.thread(esther, id)
-	if err != nil || got.FormerTeacher != "Ruth Ammann" || got.Recipient.Name != "Lukas Meier" || !got.Recipient.QuietUntil.AsTime().Equal(zurich(2026, 9, 24, 6, 0)) || len(got.ReadsAlong) != 0 || got.Closed != 0 {
+	if err != nil || got.FormerTeacher != "Ruth Ammann" || got.Recipient.Name != "Lukas Meier" || !got.Recipient.QuietUntil.AsTime().Equal(zurich(2026, 9, 24, 7, 30)) || len(got.ReadsAlong) != 0 || got.Closed != 0 {
 		t.Errorf("what the page says: %v %v", got, err)
 	}
 	if got := s.topics(esther, 0); len(got) != 1 || !strings.HasPrefix(strings.TrimPrefix(got[0], "*"), "Anna with Lukas Meier:") {
@@ -611,7 +597,7 @@ func TestMessages_twoTeachers(t *testing.T) {
 	if err := s.reply(esther, id, "Gute Nacht."); err != nil {
 		t.Errorf("she writes on: %v", err)
 	}
-	if got := waiting(esther); got != "Lukas Meier 24.09. 06:00" {
+	if got := waiting(esther); got != "Lukas Meier 24.09. 07:30" {
 		t.Errorf("to whoever still reads it: %q", got)
 	}
 	// Opening it settles the notice of the morning, although she had read every message before it came.

@@ -7,7 +7,7 @@ import { MasterDataServiceDefinition, PersonKind } from '../../../frontend/src/g
 import { MessageServiceDefinition, RecipientKind } from '../../../frontend/src/gen/schulkern/comm/v1/messages';
 
 // UJ-04.S2, S40 and E60 (slice 8A.3): a message to a teacher waits for the end of her quiet hours, and only who takes part reads it. Boards
-// Messages, SettingsSchool and Account.
+// Messages and SettingsSchool.
 
 const { mirjam, lukas } = seed.people;
 const RUTH = seed.roster.staff.find((s) => s.name === 'Ruth Ammann')!;
@@ -84,7 +84,7 @@ test.describe('UJ-04 messages', () => {
     await expect(teacher.getByText(`Neue Nachricht zu ${LEO.firstName}.`)).toHaveCount(1);
   });
 
-  test('the school sets quiet hours and files, a teacher his own time @UJ-04.S40 @phone', async ({
+  test('the school sets the quiet hours and the files @UJ-04.S40 @phone', async ({
     page,
     server,
     mail,
@@ -94,49 +94,29 @@ test.describe('UJ-04 messages', () => {
     await at(server, '2026-09-22T10:00:00+02:00');
     const teacher = await newPage();
     await useSession(teacher, 'lukas');
-    await teacher.goto('/account');
-    const quiet = teacher.getByTestId('account.quiet');
-    await expect(quiet.getByTestId('account.quiet.hours')).toHaveText('Mo–Fr 17:30–07:30 und das ganze Wochenende');
-    await quiet.getByTestId('account.quiet.own').click();
-    await quiet.getByTestId('account.quiet.from').fill('18:30');
-    await quiet.getByTestId('account.quiet.until').fill('');
-    await quiet.getByTestId('account.quiet.save').click();
-    await expect(quiet.getByTestId('account.quiet.bad')).toBeVisible();
-    await quiet.getByTestId('account.quiet.until').fill('07:00');
-    await quiet.getByTestId('account.quiet.save').click();
-    await expect(quiet.getByTestId('account.quiet.said')).toHaveText(
-      'Gespeichert: Mo–Fr 18:30–07:00 und das ganze Wochenende.',
-    );
-    await shot('UJ-04.S40', 'Account', teacher);
-
     const admin = await newPage();
     await useSession(admin, 'karin');
     await admin.goto('/settings');
     const now = admin.getByTestId('settings.comm.quiet.value');
     await expect(now).toHaveText('Mo–Fr 17:30–07:30 und das ganze Wochenende');
     await admin.getByTestId('settings.comm.edit').click();
-    await admin.getByTestId('settings.comm.quiet.from').fill('17:00');
+    await admin.getByTestId('settings.comm.quiet.from').fill('18:30');
+    await admin.getByTestId('settings.comm.quiet.until').fill('');
+    await admin.getByTestId('settings.comm.save').click();
+    await expect(admin.getByTestId('settings.comm.quiet.bad')).toBeVisible();
+    await admin.getByTestId('settings.comm.quiet.until').fill('07:00');
     await admin.getByTestId('settings.comm.size').fill('10');
-    const german = admin.getByTestId('settings.comm.reply').first();
-    await expect(german).toHaveValue(
-      'Ich bin bis {Datum} abwesend. {Vertretung} vertritt mich, liest mit und antwortet dir.',
-    );
-    await german.fill('Ich bin bis {Datum} abwesend. {Vertretung} antwortet dir.');
     await shot('UJ-04.S40', 'SettingsSchool', admin);
     await admin.getByTestId('settings.comm.save').click();
-    await expect(now).toHaveText('Mo–Fr 17:00–07:30 und das ganze Wochenende');
+    await expect(now).toHaveText('Mo–Fr 18:30–07:00 und das ganze Wochenende');
     await expect(admin.getByTestId('settings.comm.files')).toHaveText('PDF, JPEG, PNG · höchstens 10 MB');
-    await admin.getByTestId('settings.comm.edit').click();
-    await expect(german).toHaveValue('Ich bin bis {Datum} abwesend. {Vertretung} antwortet dir.');
     await server.quiesce();
-    // A teacher without own hours is told; he is not, and his hours stay.
-    await expect(quiet.getByTestId('account.quiet.hours')).toHaveText('Mo–Fr 18:30–07:00 und das ganze Wochenende');
-    expect((await mail.to(RUTH.email)).map((m) => m.text).join()).toContain('Ruhezeit');
-    expect(await mail.to(lukas.email)).toEqual([]);
+    for (const email of [lukas.email, RUTH.email])
+      expect((await mail.to(email)).map((m) => m.text).join()).toContain('Ruhezeit');
     const rows = await auditOf(admin, server, 'SETTINGS_CHANGED');
-    expect(rows.map((r) => r.field)).toEqual(expect.arrayContaining(['quiet_hours', 'comm', 'auto_replies']));
+    expect(rows.map((r) => r.field)).toContain('comm');
 
-    // At six in the evening his own hours have not begun: the message is there at once.
+    // At six in the evening the quiet hours have not begun: the message is there at once.
     await at(server, '2026-09-22T18:00:00+02:00');
     await teacher.goto('/post/messages');
     await expect(teacher.getByTestId('messages.empty')).toBeVisible();

@@ -138,11 +138,10 @@ Auf der Demo ist dieser Teil eingeschaltet, mit erfundenen Abos, Abmeldungen und
 Auf der Demo ist dieser Teil eingeschaltet.
 
 - **Mitteilungen und Anlässe:** Lehrpersonen, Sekretariat und Schulleitung schreiben Briefe und laden zu Anlässen ein, auf Wunsch mit Anmeldung. Eine Lehrperson erreicht ihre Klasse, ihre Coachees oder einen Teil dieser Kinder, das Büro auch die ganze Schule. Sie sehen, welche Haushalte gelesen haben, und erinnern die anderen.
-- **Nachrichten:** Eltern und Schule schreiben einander zu einem Kind, auch mit Dateien. Am Abend und in der Nacht wartet eine Nachricht bis zum Ende der Ruhezeit der Lehrperson. Das Büro und die Finanzen antworten gemeinsam.
-- **Abwesend:** Eine Lehrperson trägt ein, wer in dieser Zeit für sie liest und antwortet; die Familien bekommen eine automatische Antwort.
+- **Nachrichten:** Eltern und Schule schreiben einander zu einem Kind, auch mit Dateien. Am Abend und in der Nacht wartet eine Nachricht bis zum Ende der Ruhezeit, die die Schule für alle Lehrpersonen festlegt. Das Büro und die Finanzen antworten gemeinsam.
 - **Kalender des Kindes:** als Liste, Woche und Monat, mit Halbtagen, Modulen, Mittagessen, Anlässen, Gesprächen und Ferien; die gleichen Einträge kommen in den abonnierten Kalender.
 - **Mitteilungen aufs Handy (Push):** jede Person schaltet sie pro Gerät ein; sie nennen nie einen Namen. Auf der Demo gibt es sie nicht.
-- **Elterngespräche:** Eltern buchen einen Termin, für Geschwister nacheinander, getrennte Eltern auf Wunsch der Schule je einen eigenen.
+- **Elterngespräche:** Die Schule plant sie als Runde; daneben bietet eine Lehrperson einer Familie einen einzelnen Termin an. Eltern buchen selbst, getrennte Eltern je einen eigenen.
 - **Einwilligungen:** Eltern entscheiden, wer Fotos ihres Kindes sehen darf, und beantworten Einwilligungen zu Anlässen. Ein Nein genügt. Das Büro trägt Einwilligungen auf Papier ein.
 
 ### Gesundheit und Notfall

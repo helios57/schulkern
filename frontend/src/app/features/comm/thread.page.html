@@ -26,11 +26,6 @@
       <h2 class="sk-h2 sk-wrap-anywhere" data-e2e="thread.topic">{{ d.thread!.topic }}</h2>
       <div class="sk-sm sk-muted" data-e2e="thread.with">{{ with() }}</div>
     </div>
-    @if (d.earlierOnly && !d.earlier) {
-      <p class="sk-sm sk-muted sk-m0" data-e2e="thread.earlierOnly">
-        {{ i18n.t('comm.msg.earlierOnly', { name: d.earlierOnly }) }}
-      </p>
-    }
     @if (d.earlier) {
       <button skButton class="sk-self-start" [disabled]="loading()" (click)="earlier()" data-e2e="thread.earlier">
         {{ i18n.t('comm.msg.earlier') }}
@@ -58,18 +53,6 @@
                 <sk-icon name="download" /><span class="sk-wrap-anywhere">{{ f.name }}</span>
                 <span class="sk-xs sk-muted sk-num">{{ fileMeta(f) }}</span>
               </button>
-            }
-            @if (m.automatic) {
-              <span
-                ><span skChip data-e2e="thread.message.automatic">{{ i18n.t('comm.msg.automatic') }}</span></span
-              >
-            }
-            @if (m.standsInFor) {
-              <span
-                ><span skChip data-e2e="thread.message.deputy"
-                  ><sk-icon name="people" />{{ i18n.t('comm.msg.standsIn', { name: m.standsInFor }) }}</span
-                ></span
-              >
             }
             @for (text of held(m); track $index) {
               <div class="sk-xs sk-strong sk-cm-held" data-e2e="thread.message.held">
@@ -111,11 +94,6 @@
           [textError]="textError()"
           (send)="send()"
         />
-      }
-      @if (teacher()) {
-        <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/account" data-e2e="thread.account">
-          {{ i18n.t('comm.msg.account') }}
-        </a>
       }
     </div>
   }

@@ -157,7 +157,7 @@
   "family.together.done": "Iscritto: {slots}.",
   "form.round": "Vale per la serie",
   "form.round.none": "Nessuna",
-  "form.round.help": "Per un bambino viene tutto il suo team. Per più bambini vieni da solo.",
+  "form.round.help": "Viene tutto il team del colloquio del bambino.",
   "past": "Colloqui con i genitori",
   "past.with": "con {names}",
   "past.team": "Team: {names}",

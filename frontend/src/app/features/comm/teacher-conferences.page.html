@@ -23,7 +23,7 @@
     [office]="office()"
     [round]="round"
     [student]="child"
-    (published)="published()"
+    (offered)="offered()"
     (cancelled)="creating.set(false)"
   />
 } @else if (asked(); as a) {
@@ -41,38 +41,23 @@
           data-e2e="conferences.ask.remove"
         />{{ i18n.t('comm.conferences.off.remove', { time: a.slot.startsAt }) }}</label
       >
-    } @else if (a.what === 'enter') {
-      <sk-field
-        [label]="i18n.t('comm.child')"
-        [error]="tried() && !student() ? i18n.t('comm.conferences.error.student') : ''"
-      >
-        <select skInput (change)="choose(value($event))" data-e2e="conferences.enter.student">
-          <option value="">{{ i18n.t('comm.conferences.enter.choose') }}</option>
-          @for (s of a.conference.students; track s.studentId) {
-            <option [value]="s.studentId">{{ s.name }}</option>
-          }
-        </select>
-      </sk-field>
-      @if (student(); as s) {
-        <fieldset class="sk-cm-set">
-          <legend class="sk-label">{{ i18n.t('comm.conferences.enter.who') }}</legend>
-          @for (g of s.guardians; track g.userId) {
-            <label class="sk-check"
-              ><input
-                type="checkbox"
-                [checked]="guardians().includes(g.userId)"
-                (change)="tick(g.userId, checked($event))"
-                data-e2e="conferences.enter.guardian"
-              />{{ g.name }}</label
-            >
-          }
-          @if (tried() && guardians().length === 0) {
-            <p class="sk-error" role="alert">
-              <sk-icon name="alert" />{{ i18n.t('comm.conferences.error.guardians') }}
-            </p>
-          }
-        </fieldset>
-      }
+    } @else {
+      <fieldset class="sk-cm-set">
+        <legend class="sk-label">{{ i18n.t('comm.conferences.enter.who') }}</legend>
+        @for (g of a.conference.student!.guardians; track g.userId) {
+          <label class="sk-check"
+            ><input
+              type="checkbox"
+              [checked]="guardians().includes(g.userId)"
+              (change)="tick(g.userId, checked($event))"
+              data-e2e="conferences.enter.guardian"
+            />{{ g.name }}</label
+          >
+        }
+        @if (tried() && guardians().length === 0) {
+          <p class="sk-error" role="alert"><sk-icon name="alert" />{{ i18n.t('comm.conferences.error.guardians') }}</p>
+        }
+      </fieldset>
     }
     @if (warned(); as text) {
       <div class="sk-banner" role="alert" data-e2e="conferences.enter.warned">
@@ -112,89 +97,85 @@
   @if (error(); as text) {
     <p class="sk-error" role="alert" data-e2e="conferences.error"><sk-icon name="alert" />{{ text }}</p>
   }
-  @if (of() > 0) {
-    <sk-people-search [search]="search" by="names" [shown]="found()" [of]="of()" />
+  @if (conferences.length > 0) {
+    <sk-people-search [search]="search" by="names" [shown]="found()" [of]="conferences.length" />
   }
-  @for (x of shown(); track x.c.seriesId) {
-    @let c = x.c;
-    <section class="sk-card sk-vstack sk-cm-wide" [attr.aria-label]="title(c)" data-e2e="conferences.series">
+  @for (day of shown(); track day.title) {
+    <section class="sk-card sk-vstack sk-cm-wide" [attr.aria-label]="day.title" data-e2e="conferences.day">
       <div class="sk-cluster">
-        <h2 class="sk-h3 sk-grow">{{ title(c) }}</h2>
-        <span skChip tone="primary" data-e2e="conferences.count"><sk-icon name="calendar" />{{ count(c) }}</span>
+        <h2 class="sk-h3 sk-grow">{{ day.title }}</h2>
         <span class="sk-xs sk-muted sk-cluster"
           ><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('comm.live') }}</span
         >
       </div>
-      <p class="sk-sm sk-muted sk-m0" data-e2e="conferences.series.meta">{{ meta(c) }}</p>
       <ul class="sk-cm-homes">
-        @for (s of x.slots; track s.slotId) {
+        @for (c of day.conferences; track c.seriesId) {
+          @let s = c.slot!;
+          @let name = c.student!.name;
           <li class="sk-cluster sk-cm-slotrow" data-e2e="conferences.row">
             <span class="sk-num sk-strong sk-cm-time">{{ s.startsAt }}</span>
+            <span class="sk-cm-main sk-cm-lines">
+              <span class="sk-strong">{{ name }}</span>
+              <span class="sk-sm sk-muted">{{
+                s.bookingId ? s.guardianNames.join(', ') : i18n.t('comm.conferences.free')
+              }}</span>
+              <span class="sk-xs sk-muted sk-num">{{ until(c) }}</span>
+              @if (s.note) {
+                <span class="sk-sm sk-wrap-anywhere">«{{ s.note }}»</span>
+              }
+            </span>
             @if (s.bookingId) {
-              <span class="sk-cm-main sk-cm-lines">
-                <span class="sk-strong">{{ s.studentName }}</span>
-                <span class="sk-sm sk-muted">{{ s.guardianNames.join(', ') }}</span>
-                @if (s.note) {
-                  <span class="sk-sm sk-wrap-anywhere">«{{ s.note }}»</span>
-                }
-              </span>
               <a
                 skButton
                 [type]="null"
                 variant="ghost"
-                [routerLink]="['/post/conferences/about', s.studentId]"
-                [attr.aria-label]="i18n.t('rounds.notes.of', { student: s.studentName })"
+                [routerLink]="['/post/conferences/about', c.student!.studentId]"
+                [attr.aria-label]="i18n.t('rounds.notes.of', { student: name })"
                 data-e2e="conferences.row.notes"
                 >{{ i18n.t('rounds.notes') }}</a
               >
               @if (!s.begun) {
                 <button
                   skButton
-                  [attr.aria-label]="i18n.t('comm.conferences.off.at', { time: s.startsAt })"
-                  (click)="ask('cancel', c, s)"
+                  [attr.aria-label]="i18n.t('comm.conferences.off.at', { time: s.startsAt, student: name })"
+                  (click)="ask('cancel', c)"
                   data-e2e="conferences.row.cancel"
                 >
                   {{ i18n.t('comm.conferences.off') }}
                 </button>
               }
-            } @else {
-              <span class="sk-muted sk-grow">{{ i18n.t('comm.conferences.free') }}</span>
-              @if (!s.begun) {
-                <button
-                  skButton
-                  variant="ghost"
-                  [attr.aria-label]="i18n.t('comm.conferences.enter.at', { time: s.startsAt })"
-                  (click)="ask('enter', c, s)"
-                  data-e2e="conferences.row.enter"
-                >
-                  {{ i18n.t('comm.conferences.enter') }}
-                </button>
-                <button
-                  skButton
-                  variant="ghost"
-                  [disabled]="busy()"
-                  [attr.aria-label]="i18n.t('comm.conferences.remove.at', { time: s.startsAt })"
-                  (click)="remove(s)"
-                  data-e2e="conferences.row.remove"
-                >
-                  {{ i18n.t('comm.conferences.remove') }}
-                </button>
-              }
+            } @else if (!s.begun) {
+              <button
+                skButton
+                variant="ghost"
+                [attr.aria-label]="i18n.t('comm.conferences.enter.at', { time: s.startsAt, student: name })"
+                (click)="ask('enter', c)"
+                data-e2e="conferences.row.enter"
+              >
+                {{ i18n.t('comm.conferences.enter') }}
+              </button>
+              <button
+                skButton
+                variant="ghost"
+                [disabled]="busy()"
+                [attr.aria-label]="i18n.t('comm.conferences.remove.at', { time: s.startsAt, student: name })"
+                (click)="remove(s)"
+                data-e2e="conferences.row.remove"
+              >
+                {{ i18n.t('comm.conferences.remove') }}
+              </button>
             }
           </li>
         }
       </ul>
-      @if (left(c); as s) {
-        <button skButton variant="ghost" class="sk-self-start" (click)="ask('day', c, s)" data-e2e="conferences.day">
-          {{ i18n.t('comm.conferences.day') }}
-        </button>
-      }
     </section>
   } @empty {
-    <div class="sk-card sk-empty sk-cm-wide" data-e2e="conferences.empty">
-      <sk-icon name="calendar" />
-      <div class="sk-strong">{{ i18n.t('comm.conferences.kept.none') }}</div>
-      <div>{{ i18n.t('comm.conferences.kept.none.help') }}</div>
-    </div>
+    @if (conferences.length === 0) {
+      <div class="sk-card sk-empty sk-cm-wide" data-e2e="conferences.empty">
+        <sk-icon name="calendar" />
+        <div class="sk-strong">{{ i18n.t('comm.conferences.kept.none') }}</div>
+        <div>{{ i18n.t('comm.conferences.kept.none.help') }}</div>
+      </div>
+    }
   }
 }

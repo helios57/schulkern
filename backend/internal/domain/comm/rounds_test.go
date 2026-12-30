@@ -373,20 +373,19 @@ func TestRounds_aDateOfHisOwn(t *testing.T) {
 	if err := s.answerRound(mirjam, "Leo", commv1.ConferenceAnswer_CONFERENCE_ANSWER_OTHER, ""); err != nil {
 		t.Fatal(err)
 	}
-	own := s.offer(lukas, &commv1.PublishConferencesRequest{IdempotencyKey: key(), Day: day(2026, 11, 5), First: "17:00", Count: 1, Minutes: 20, RoundId: id,
-		Audience: &commv1.Audience{Kind: commv1.AudienceKind_AUDIENCE_KIND_GROUP, GroupName: "Leo", Ids: []string{leo}}})
+	own := s.offer(lukas, &commv1.OfferConferenceRequest{IdempotencyKey: key(), Day: day(2026, 11, 5), StartsAt: "17:00", Minutes: 20, RoundId: id, StudentId: leo})
 	if own.TeacherName != "Lukas Meier, Claudia Schmid" {
 		t.Errorf("who comes: %s", own.TeacherName)
 	}
-	s.last(claudia, "Elterngespräche mit Lukas Meier am 05.11.2026: Die Termine sind aufgeschaltet.")
+	s.last(claudia, "Terminvorschlag für ein Gespräch zu Leo mit Lukas Meier: 05.11.2026, 17:00.")
 	s.morningOf(time.October, 30) // it stays hers to take after the deadline
-	if _, err := s.book(mirjam, own.Slots[0].SlotId, leo, false); err != nil {
+	if _, err := s.book(mirjam, own.Slot.SlotId, leo, false); err != nil {
 		t.Fatal(err)
 	}
 	if r := s.row(claudia, id, "Keller Leo"); r.Status != booked || r.Day.Day != 5 || r.StartsAt != "17:00" || len(r.Team) != 2 {
 		t.Errorf("in the list of the round: %v", r)
 	}
-	s.want("a second one", s.bookWith(mirjam, own.Slots[0].SlotId, leo, ""), codes.FailedPrecondition, "booked")
+	s.want("a second one", s.bookWith(mirjam, own.Slot.SlotId, leo, ""), codes.FailedPrecondition, "booked")
 }
 
 // UJ-04.E92: after the opening only the office blocks a time, and the family that had it chooses again.

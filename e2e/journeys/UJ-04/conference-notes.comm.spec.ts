@@ -260,7 +260,8 @@ test.describe('UJ-04 notes of conferences', () => {
     const sandra = await newPage();
     await signInByLink(sandra, server, mail, SANDRA.email);
     await useSession(page, 'lukas');
-    await offerNear(page, server);
+    await offerNear(page, server, MAEL.name);
+    await offerNear(page, server, MAEL.name, '16:30');
     await takes(reto, server, MAEL.firstName, '16:00');
     await takes(sandra, server, MAEL.firstName, '16:30');
     await afterwards(server, page, reto, sandra, admin);

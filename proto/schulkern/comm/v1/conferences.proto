@@ -1,6 +1,6 @@
 // ConferenceService: the conferences with parents (feature comm, slice 8A.6; REQ-CUST-COMM-006, -007; UJ-04.S3, S10, S42, E1, E9; board
-// Conferences). A teacher offers slots to the families of her class, her coachees or a group; the guardians book live, one booking per
-// slot, separated parents apart or together.
+// Conferences). The conferences of all families are a round (conference_rounds.proto); beside it a teacher offers the family of one child a
+// single appointment, and the guardians take it live, separated parents one each.
 syntax = "proto3";
 
 package schulkern.comm.v1;
@@ -12,21 +12,21 @@ import "schulkern/core/v1/session.proto";
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1;commv1";
 
 // Authorization (PROFILES §3, row "Conference booking"): a guardian with custody or academic view books for her child, never an
-// information-only one; a teacher offers and cancels her own slots, the office those of every teacher; everyone else is denied. No
+// information-only one; a teacher offers and cancels her own appointments, the office those of every teacher; everyone else is denied. No
 // guardian learns who booked a slot, only that it is taken.
 service ConferenceService {
   // The slots offered to the caller's children, by child and teacher, with her own bookings; slots that have begun are left out.
   // PERMISSION_DENIED for everyone but guardians.
   rpc ListFamilyConferences(ListFamilyConferencesRequest) returns (ListFamilyConferencesResponse);
-  // Books a slot for a child. A conference of the caller at the same time, or without separate slots one the other parent has booked
-  // for the child, is answered with a warning and nothing is stored: she takes the next free slot, books anyway (accept_overlap) or
+  // Books a slot for a child. A conference of the caller at the same time, or one the other parent has booked for the
+  // child and she may come to, is answered with a warning and nothing is stored: she takes the next free slot, books anyway (accept_overlap) or
   // joins (JoinConference). ALREADY_EXISTS "taken" when someone else was faster; FAILED_PRECONDITION "booked" when she has a
   // conference for this child in the series already, "begun" for a slot that has begun, "removed" for one the teacher took back;
   // PERMISSION_DENIED "student"; NOT_FOUND "slot"; INVALID_ARGUMENT "note"; FAILED_PRECONDITION "deadline" after the deadline of a round.
   rpc BookConference(BookConferenceRequest) returns (BookConferenceResponse);
-  // Moves the caller's conference to another free slot of the series in one step: the new slot is hers before the old one is free, and
+  // Moves the caller's conference to another free slot of the round in one step: the new slot is hers before the old one is free, and
   // when somebody else was faster nothing changes. The teacher or, in a round, the coach of the child and the office move it for the family. Warnings and errors as in BookConference; PERMISSION_DENIED "booking";
-  // INVALID_ARGUMENT "slot_id" for a slot of another series; FAILED_PRECONDITION "cancelled", "deadline" for a family after the deadline of a round.
+  // INVALID_ARGUMENT "slot_id" for a slot that is not one of this child in the round; FAILED_PRECONDITION "cancelled", "deadline" for a family after the deadline of a round.
   rpc MoveConference(MoveConferenceRequest) returns (MoveConferenceResponse);
   // Joins the conference the other parent booked for the child, where both come to the same slot. An overlap warns as in
   // BookConference. PERMISSION_DENIED "booking" for a
@@ -37,21 +37,17 @@ service ConferenceService {
   // INVALID_ARGUMENT "message".
   // ABORTED "stale" when the conference is at another slot by now.
   rpc CancelConference(CancelConferenceRequest) returns (CancelConferenceResponse);
-  // The slots of the caller from today on with their bookings, by day; for the office those of every teacher. PERMISSION_DENIED for
+  // The appointments of the caller from today on with who comes, by day; for the office those of every teacher. PERMISSION_DENIED for
   // everyone but teachers and the office.
   rpc ListTeacherConferences(ListTeacherConferencesRequest) returns (ListTeacherConferencesResponse);
-  // What the form for new slots offers: the audiences, the rooms and the school's default for separated parents. PERMISSION_DENIED.
+  // What the form for a new appointment offers: the children, the rooms and the open rounds. PERMISSION_DENIED.
   rpc GetConferenceForm(GetConferenceFormRequest) returns (GetConferenceFormResponse);
-  // Offers slots and tells the guardians who may book. INVALID_ARGUMENT names the field ("audience", "day", "times", "count",
-  // "minutes", "pause", "room_id", "teacher_id", "message"); PERMISSION_DENIED "audience" or "teacher_id"; FAILED_PRECONDITION
-  // "overlap" when somebody who comes from the school has a conference or a blocked time at one of these times already.
-  rpc PublishConferences(PublishConferencesRequest) returns (PublishConferencesResponse);
+  // Offers the family of one child an appointment and tells the guardians, who take it. INVALID_ARGUMENT names the field ("student_id",
+  // "day", "starts_at", "minutes", "room_id", "teacher_id", "round_id", "message"); PERMISSION_DENIED "student_id" or "teacher_id";
+  // FAILED_PRECONDITION "overlap" when somebody who comes from the school has a conference or a blocked time at this time already.
+  rpc OfferConference(OfferConferenceRequest) returns (OfferConferenceResponse);
   // Takes back a free slot. FAILED_PRECONDITION "booked" for a booked one: cancel it first; PERMISSION_DENIED "slot"; NOT_FOUND "slot".
   rpc RemoveConferenceSlot(RemoveConferenceSlotRequest) returns (RemoveConferenceSlotResponse);
-  // Cancels all conferences of a teacher on a day that have not begun and takes back her slots, with one message to all: she is ill. For
-  // the teacher herself and the office. PERMISSION_DENIED "teacher_id"; INVALID_ARGUMENT "teacher_id", "day", "message";
-  // FAILED_PRECONDITION "no_slots" when she has none to come on that day.
-  rpc CancelConferenceDay(CancelConferenceDayRequest) returns (CancelConferenceDayResponse);
   // Answers a round without choosing a slot: another date if possible, no conference, or nothing any more. The coach is told. PERMISSION_DENIED "student";
   // FAILED_PRECONDITION "booked" when she has a conference in the round, "deadline" when it is over; INVALID_ARGUMENT "answer", "note"; NOT_FOUND "series".
   rpc AnswerConference(AnswerConferenceRequest) returns (AnswerConferenceResponse);
@@ -105,7 +101,7 @@ message FamilyBooking {
   repeated string with_names = 8;
   // It has begun: it cannot be cancelled any more.
   bool begun = 9;
-  // The series.
+  // The slots offered to the child together: those of a round, or the one of a single appointment.
   string series_id = 10;
   // The child.
   string student_id = 11;
@@ -177,7 +173,7 @@ message SiblingSlot {
   schulkern.common.v1.LocalDate day = 5;
 }
 
-// The slots of a teacher offered to one child of the caller.
+// The slots of a round, or the single appointment, offered to one child of the caller.
 message FamilyConference {
   // The series.
   string series_id = 1;
@@ -275,24 +271,6 @@ message MoveConferenceResponse {
   FamilySlot next = 4;
 }
 
-// Cancels a day of a teacher.
-message CancelConferenceDayRequest {
-  // A UUID made by the client: the same key runs the command once.
-  string idempotency_key = 1;
-  // The teacher; empty for the caller herself.
-  string teacher_id = 2;
-  // The day.
-  schulkern.common.v1.LocalDate day = 3;
-  // A message to all families booked, at most 500 characters.
-  string message = 4;
-}
-
-// The day is cancelled.
-message CancelConferenceDayResponse {
-  // How many conferences were cancelled.
-  int32 cancelled = 1;
-}
-
 // Joins the conference of the other parent.
 message JoinConferenceRequest {
   // A UUID made by the client: the same key runs the command once.
@@ -334,6 +312,7 @@ message CancelConferenceResponse {}
 
 // A slot as its teacher sees it.
 message TeacherSlot {
+  reserved 6, 9;
   // The slot.
   string slot_id = 1;
   // Its beginning.
@@ -344,14 +323,10 @@ message TeacherSlot {
   bool begun = 4;
   // The booking; empty for a free slot.
   string booking_id = 5;
-  // The child, first and last name.
-  string student_name = 6;
   // The guardians who come.
   repeated string guardian_names = 7;
   // What the family would like to talk about.
   string note = 8;
-  // The child who is booked.
-  string student_id = 9;
 }
 
 // A guardian who may be entered.
@@ -362,7 +337,7 @@ message ConferenceGuardian {
   string name = 2;
 }
 
-// A child of a series with the guardians who may come.
+// The child of an appointment with the guardians who may come.
 message ConferenceStudent {
   // The student.
   string student_id = 1;
@@ -374,47 +349,38 @@ message ConferenceStudent {
   bool together = 4;
 }
 
-// The slots a teacher offered in one action.
+// An appointment for one child.
 message TeacherConference {
+  reserved 3, 4, 7, 8, 9, 10, 11;
   // The series.
   string series_id = 1;
-  // The teacher.
+  // Who comes from the school.
   string teacher_name = 2;
-  // Whom they are for.
-  Audience audience = 3;
-  // The names of the classes or the group.
-  string audience_name = 4;
   // The day.
   schulkern.common.v1.LocalDate day = 5;
   // The room; empty for none.
   string room_name = 6;
-  // The length of a slot in minutes.
-  int32 minutes = 7;
-  // Separated parents book a slot each.
-  bool separate = 8;
-  // The slots, in order.
-  repeated TeacherSlot slots = 9;
-  // The children whose guardians may book.
-  repeated ConferenceStudent students = 10;
-  // The account of the teacher.
-  string teacher_id = 11;
+  // Its time and who comes.
+  TeacherSlot slot = 12;
+  // The child with the guardians who may come.
+  ConferenceStudent student = 13;
 }
 
-// Lists the slots of the caller.
+// Lists the appointments of the caller.
 message ListTeacherConferencesRequest {
-  // The role whose view the caller chose, when she has several: a teacher's holds her own slots, the office's those of everybody.
+  // The role whose view the caller chose, when she has several: a teacher's holds her own ones, the office's those of everybody.
   schulkern.core.v1.Role view = 1;
 }
 
-// The slots.
+// The appointments.
 message ListTeacherConferencesResponse {
-  // The series from today on, by day.
+  // From today on, by day.
   repeated TeacherConference conferences = 1;
 }
 
 // Asks for the choices of the form.
 message GetConferenceFormRequest {
-  // For the office: the teacher the slots are for; empty for the caller herself.
+  // For the office: the teacher the appointment is with; empty for the caller herself.
   string teacher_id = 1;
   // As in ListTeacherConferencesRequest.
   schulkern.core.v1.Role view = 2;
@@ -422,55 +388,42 @@ message GetConferenceFormRequest {
 
 // The choices of the form.
 message GetConferenceFormResponse {
-  // The kinds of audience: classes, coachees, a group, offerings.
-  repeated AudienceKind kinds = 1;
-  // The classes of the teacher.
-  repeated AudienceOption classes = 2;
-  // The children of a group.
+  reserved 1, 2, 5, 7;
+  // The children she offers an appointment for.
   repeated AudienceStudent students = 3;
   // The rooms of the school.
   repeated AudienceOption rooms = 4;
-  // The school's default for separated parents.
-  bool separate_parents = 5;
   // For the office: the teachers; empty for a teacher.
   repeated AudienceOption teachers = 6;
-  // The offerings the teacher teaches with confirmed participants; empty without a feature that has lessons.
-  repeated AudienceOption offerings = 7;
-  // The open rounds the slots can count for.
+  // The open rounds the appointment can count for.
   repeated AudienceOption rounds = 8;
 }
 
-// Offers slots.
-message PublishConferencesRequest {
+// Offers an appointment.
+message OfferConferenceRequest {
   // A UUID made by the client: the same key runs the command once.
   string idempotency_key = 1;
   // For the office: the teacher; empty for the caller herself.
   string teacher_id = 2;
-  // Whom they are for: classes, coachees, a group or offerings.
-  Audience audience = 3;
+  // The child.
+  string student_id = 3;
   // The day, not in the past.
   schulkern.common.v1.LocalDate day = 4;
-  // The beginning of the first slot, "16:00", in the future.
-  string first = 5;
-  // How many slots, 1 to 40; the last one ends on the same day.
-  int32 count = 6;
-  // The length of a slot, 5 to 240 minutes.
-  int32 minutes = 7;
-  // The pause between two slots, 0 to 120 minutes.
-  int32 pause = 8;
+  // Its beginning, "16:00", in the future.
+  string starts_at = 5;
+  // Its length, 5 to 240 minutes; it ends on the same day.
+  int32 minutes = 6;
   // The room; empty for none.
-  string room_id = 9;
-  // Separated parents book a slot each.
-  bool separate_parents = 10;
+  string room_id = 7;
   // A message to the guardians, at most 500 characters.
-  string message = 11;
-  // The round these slots count for; empty for none. For one child the team she has in the round comes, for several the teacher alone.
-  string round_id = 12;
+  string message = 8;
+  // The round it counts for; empty for none. The team the child has in the round comes.
+  string round_id = 9;
 }
 
-// The slots are offered.
-message PublishConferencesResponse {
-  // The series.
+// The appointment is offered.
+message OfferConferenceResponse {
+  // The appointment.
   TeacherConference conference = 1;
 }
 
@@ -514,7 +467,7 @@ message EnterConferenceRequest {
   repeated string guardians = 4;
   // A message to them, at most 500 characters.
   string message = 5;
-  // Enter them although one of them has another conference at this time, or the child one in this series.
+  // Enter them although one of them has another conference at this time, or the child one in this round.
   bool accept_overlap = 6;
 }
 

@@ -13,20 +13,18 @@ import { I18n } from '../../core/i18n/i18n';
 import { checked, numericDate, value } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
 import { Button } from '../../ui/button';
-import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { ConferenceForm } from './conference-form';
 import { conferenceRefusal } from './conference-labels';
 import { ConferencesApi } from './conferences.api';
-import { audienceName, weekday, isStale } from './labels';
+import { weekday, isStale } from './labels';
 import { PostTabs } from './post-tabs';
 
-/** What the sheet is about: the booking to cancel, or the free slot a family is entered in. */
+/** What the sheet is about: the booking to cancel, or the free appointment a family is entered in. */
 interface Asked {
-  what: 'cancel' | 'enter' | 'day';
+  what: 'cancel' | 'enter';
   conference: TeacherConference;
-  /** The slot; with a whole day the first one that is left. */
   slot: TeacherSlot;
 }
 
@@ -42,20 +40,15 @@ const ASK = {
     tell: 'comm.conferences.enter.tell',
     confirm: 'comm.conferences.enter',
   },
-  day: {
-    title: 'comm.conferences.day.ask',
-    tell: 'comm.conferences.day.tell',
-    confirm: 'comm.conferences.day',
-  },
 } as const;
 
 /**
- * *Elterngespräche* of a teacher, and of every teacher for the office (board Conferences, states *Lehrperson*; UJ-04.S42): the slots by day
- * with their bookings live, new slots, a conference cancelled with a message, and a family entered in a free slot.
+ * *Elterngespräche* of a teacher, and of every teacher for the office (board Conferences, states *Lehrperson*; UJ-04.S42): the appointments
+ * by day with their bookings live, a new one, a conference cancelled with a message, and a family entered in a free one.
  */
 @Component({
   selector: 'sk-teacher-conferences-page',
-  imports: [Button, Chip, ConferenceForm, Field, Icon, Input, PeopleSearch, PostTabs, RouterLink],
+  imports: [Button, ConferenceForm, Field, Icon, Input, PeopleSearch, PostTabs, RouterLink],
   templateUrl: './teacher-conferences.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,7 +57,7 @@ export class TeacherConferencesPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(ConferencesApi);
   private readonly session = inject(SessionStore);
-  /** The office keeps the slots of every teacher, so it reads whose they are. */
+  /** The office keeps the appointments of every teacher, so it reads whose they are. */
   protected readonly office = computed(() => this.session.view() !== Role.ROLE_TEACHER);
   protected readonly ASK = ASK;
   protected readonly value = value;
@@ -77,25 +70,24 @@ export class TeacherConferencesPage {
   protected readonly child = this.asks.get('student') ?? '';
 
   protected readonly list = signal<TeacherConference[] | undefined>(undefined);
-  /** The conferences with the families whom the search finds; a free slot has nobody to find. */
-  protected readonly shown = computed(() =>
-    (this.list() ?? [])
-      .map((c) => ({
-        c,
-        slots: this.search.find(c.slots, (s) => (s.bookingId ? [s.studentName, ...s.guardianNames] : [])),
-      }))
-      .filter((x) => x.slots.length > 0 || !this.search.on()),
-  );
-  private readonly booked = (lists: readonly { slots: readonly { bookingId: string }[] }[]) =>
-    lists.reduce((n, x) => n + x.slots.filter((s) => s.bookingId).length, 0);
-  protected readonly found = computed(() => this.booked(this.shown()));
-  protected readonly of = computed(() => this.booked(this.list() ?? []));
+  /** The appointments with the families whom the search finds, by day; the office reads each teacher's own. */
+  protected readonly shown = computed(() => {
+    const days = new Map<string, TeacherConference[]>();
+    for (const c of this.search.find(this.list() ?? [], (c) => [
+      c.student!.name,
+      ...c.student!.guardians.map((g) => g.name),
+    ])) {
+      const title = this.title(c);
+      days.set(title, [...(days.get(title) ?? []), c]);
+    }
+    return [...days].map(([title, conferences]) => ({ title, conferences }));
+  });
+  protected readonly found = computed(() => this.shown().reduce((n, x) => n + x.conferences.length, 0));
   protected readonly failed = signal(false);
   protected readonly creating = signal(this.child !== '');
   protected readonly asked = signal<Asked | undefined>(undefined);
   protected readonly message = signal('');
   protected readonly removeSlot = signal(true);
-  protected readonly student = signal<ConferenceStudent | undefined>(undefined);
   protected readonly guardians = signal<readonly string[]>([]);
   protected readonly tried = signal(false);
   /** Why the family is not entered at once; the next click enters it. */
@@ -131,42 +123,28 @@ export class TeacherConferencesPage {
 
   /** What the sheet is about: "Leo Keller mit Mirjam Keller, Mittwoch, 07.10.2026, 16:00–16:30". */
   protected what(a: Asked): string {
-    const day = this.title(a.conference);
-    if (a.what === 'day') return day;
-    const time = `${day}, ${a.slot.startsAt}–${a.slot.endsAt}`;
-    if (a.what === 'enter') return time;
-    const params = { student: a.slot.studentName, guardians: a.slot.guardianNames.join(', ') };
+    const time = `${this.title(a.conference)}, ${a.slot.startsAt}–${a.slot.endsAt}`;
+    const student = a.conference.student!.name;
+    if (a.what === 'enter') return `${student}, ${time}`;
+    const params = { student, guardians: a.slot.guardianNames.join(', ') };
     return `${this.i18n.t('comm.conferences.off.who', params)} ${time}`;
   }
 
-  protected meta(c: TeacherConference): string {
-    const names = c.audienceName ? [c.audienceName] : [];
-    const to = audienceName(this.i18n, c.audience!.kind, names, this.office() ? c.teacherName : '');
-    return [to, c.roomName, this.i18n.t('comm.conferences.minutes', { n: c.minutes })].filter((t) => t).join(' · ');
+  /** When an appointment ends, and its room: "bis 16:30 · Zimmer 3". */
+  protected until(c: TeacherConference): string {
+    return [this.i18n.t('comm.conferences.until', { time: c.slot!.endsAt }), c.roomName].filter((t) => t).join(' · ');
   }
 
-  protected count(c: TeacherConference): string {
-    const n = c.slots.filter((s) => s.bookingId).length;
-    return this.i18n.t('comm.conferences.count', { n, of: c.slots.length });
-  }
-
-  protected ask(what: Asked['what'], conference: TeacherConference, slot: TeacherSlot): void {
+  protected ask(what: Asked['what'], conference: TeacherConference): void {
     this.message.set('');
     this.error.set('');
     this.removeSlot.set(true);
-    this.student.set(undefined);
-    this.guardians.set([]);
+    // A household is ticked; of two households the teacher says herself who comes.
+    const student = conference.student!;
+    this.guardians.set(student.together ? student.guardians.map((g) => g.userId) : []);
     this.tried.set(false);
     this.warned.set('');
-    this.asked.set({ what, conference, slot });
-  }
-
-  /** The child chosen for a free slot: a household is ticked; of two households the teacher says herself who comes. */
-  protected choose(id: string): void {
-    const student = this.asked()!.conference.students.find((s) => s.studentId === id);
-    this.student.set(student);
-    this.guardians.set(student?.together ? student.guardians.map((g) => g.userId) : []);
-    this.warned.set('');
+    this.asked.set({ what, conference, slot: conference.slot! });
   }
 
   protected tick(id: string, on: boolean): void {
@@ -177,14 +155,9 @@ export class TeacherConferencesPage {
   protected confirm(): Promise<void> {
     const { what, slot, conference } = this.asked()!;
     this.tried.set(true);
-    if (what === 'day')
-      return this.send(async () => {
-        await this.api.cancelDay(conference.teacherId, conference.day, this.message());
-      });
     if (what === 'cancel') return this.send(() => this.api.cancel(slot, this.message(), this.removeSlot()));
-    const student = this.student();
-    if (!student || this.guardians().length === 0) return Promise.resolve();
-    return this.enter(slot, student);
+    if (this.guardians().length === 0) return Promise.resolve();
+    return this.enter(slot, conference.student!);
   }
 
   private async enter(slot: TeacherSlot, student: ConferenceStudent): Promise<void> {
@@ -204,11 +177,6 @@ export class TeacherConferencesPage {
           : this.i18n.t('comm.conferences.enter.second', { student: student.name }),
       );
     }, anyway);
-  }
-
-  /** The first slot of the series that has not begun; undefined when there is nothing left to cancel. */
-  protected left(c: TeacherConference): TeacherSlot | undefined {
-    return c.slots.find((s) => !s.begun);
   }
 
   protected remove(slot: TeacherSlot): Promise<void> {
@@ -232,7 +200,7 @@ export class TeacherConferencesPage {
     await this.load();
   }
 
-  protected published(): void {
+  protected offered(): void {
     this.creating.set(false);
     void this.load();
   }

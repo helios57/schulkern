@@ -267,11 +267,12 @@ test.describe('UJ-04 rounds of conferences', () => {
     await expect(coach.getByTestId('round.child.other')).toBeVisible();
     await shot('UJ-04.S93', 'ConferenceRounds', coach);
     await coach.getByTestId('round.child.own').click();
-    await expect(coach.getByTestId('conferences.form.group')).toHaveValue(LEO.name);
+    await expect(coach.getByTestId('conferences.form.student').locator('option:checked')).toContainText(LEO.name);
     await expect(coach.getByTestId('conferences.form.round')).toHaveValue(id);
     await coach.getByTestId('conferences.form.day').fill('11.02.2027');
-    await coach.getByTestId('conferences.form.publish').click();
-    await expect(coach.getByTestId('conferences.series')).toContainText('11.02.2027');
+    await coach.getByTestId('conferences.form.first').fill('17:00');
+    await coach.getByTestId('conferences.form.offer').click();
+    await expect(coach.getByTestId('conferences.day')).toContainText('11.02.2027');
     const own = page.getByTestId('conferences.offer').filter({ hasText: '11.02.2027' });
     await own.getByTestId('conferences.slot').filter({ hasText: '17:00' }).click();
     await own.getByTestId('conferences.book').click();

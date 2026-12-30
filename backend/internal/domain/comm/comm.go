@@ -51,7 +51,6 @@ func Feature() feature.Feature {
 			r.Service(&commv1.MessageService_ServiceDesc, MessageService{Service: s})
 			r.Service(&commv1.ChildCalendarService_ServiceDesc, ChildCalendarService{Service: s})
 			r.Job(JobDeliver, s.deliverJob)
-			r.Job(JobAbsence, s.absenceJob)
 			// The phone list of the parents (slices 8A.10 and 9B.8).
 			r.Service(&commv1.PhoneListService_ServiceDesc, PhoneListService{Service: s})
 			r.Service(&commv1.CommSettingsService_ServiceDesc, SettingsService{Service: s})

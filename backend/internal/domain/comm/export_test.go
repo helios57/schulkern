@@ -12,7 +12,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 )
 
@@ -58,21 +57,6 @@ func FileJob(pool *pgxpool.Pool, c clock.Clock, blobs *blob.Store) error {
 // DeliverJob runs the delivery of a message with a payload.
 func DeliverJob(pool *pgxpool.Pool, c clock.Clock, payload []byte) error {
 	return plain(pool, c).deliverJob(context.Background(), jobs.Job{Kind: JobDeliver, Payload: payload})
-}
-
-// AbsenceJob runs the look at an absence with a payload.
-func AbsenceJob(pool *pgxpool.Pool, c clock.Clock, payload []byte) error {
-	return plain(pool, c).absenceJob(context.Background(), jobs.Job{Kind: JobAbsence, Payload: payload})
-}
-
-// ArrivalOf is who reads a message on the place of a teacher, and when; "" as reader when she takes no part.
-func ArrivalOf(pool *pgxpool.Pool, hooks *people.Hooks, at time.Time, teacher, student string) (reader string, when time.Time, waits bool, err error) {
-	s := NewService(feature.Deps{People: hooks})
-	a, ok, err := s.arrivalOf(context.Background(), pool, at, teacher, student)
-	if err != nil || !ok {
-		return "", time.Time{}, false, err
-	}
-	return a.readerName, a.at, a.waits != nil, nil
 }
 
 // QuietUntil is when a message written at the instant arrives.

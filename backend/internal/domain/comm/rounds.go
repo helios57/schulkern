@@ -529,9 +529,9 @@ func at(day time.Time, hour string) time.Time {
 func invite(ctx context.Context, tx pgx.Tx, now time.Time, actor string, r round, g roundGroup, c roundChild) error {
 	var id string
 	if err := tx.QueryRow(ctx, `
-		INSERT INTO conference_series (teacher_user_id, audience_kind, audience_name, day, minutes, separate_parents, created_by, created_at, audience_ids, round_id, group_id)
-		VALUES ($1::uuid, 'GROUP', $2, $3::date, $4, $5, NULLIF($6, '')::uuid, $7, ARRAY[$8::uuid], $9::uuid, $10::uuid) RETURNING series_id::text`,
-		c.team[0].user, r.name, iso(g.day), g.minutes, c.separate, actor, now, c.student, r.id, g.id).Scan(&id); err != nil {
+		INSERT INTO conference_series (teacher_user_id, day, minutes, separate_parents, created_by, created_at, round_id, group_id)
+		VALUES ($1::uuid, $2::date, $3, $4, NULLIF($5, '')::uuid, $6, $7::uuid, $8::uuid) RETURNING series_id::text`,
+		c.team[0].user, iso(g.day), g.minutes, c.separate, actor, now, r.id, g.id).Scan(&id); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO conference_series_students (series_id, student_id) VALUES ($1::uuid, $2::uuid)`, id, c.student); err != nil {

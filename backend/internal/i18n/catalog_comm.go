@@ -62,8 +62,7 @@ const (
 	// NoticeConferenceMoved takes {student}, {teacher}, {before} and {after}.
 	NoticeConferenceMoved Key = "notice.conference.moved"
 	NoticeConferenceOff   Key = "notice.conference.off"
-	// NoticeConferenceDayOff takes {teacher}, {when} and {which}; NoticeLateClosedLeft and -Right take {student} and {title}.
-	NoticeConferenceDayOff  Key = "notice.conference.day_off"
+	// NoticeLateClosedLeft and -Right take {student} and {title}.
 	NoticeLateClosedLeft    Key = "notice.late.closed_left"
 	NoticeLateClosedRight   Key = "notice.late.closed_right"
 	NoticeConferenceEntered Key = "notice.conference.entered"
@@ -128,13 +127,12 @@ func commCatalogs() map[Locale]map[Key]string {
 			NoticeFormWithdrawn:        "«{title}» ist zurückgezogen. Es braucht keine Antwort mehr.",
 			NoticeFormReminder:         "Erinnerung: Deine Antwort zu «{title}» fehlt noch. Bitte antworte bis {until}.",
 			NoticeTopicConference:      "Elterngespräch",
-			NoticeConferencesOpen:      "Elterngespräche mit {teacher} am {when}: Die Termine sind aufgeschaltet.",
+			NoticeConferencesOpen:      "Terminvorschlag für ein Gespräch zu {student} mit {teacher}: {when}.",
 			NoticeConferenceBooked:     "Gespräch zu {student} am {when}: gebucht.",
 			NoticeConferenceJoined:     "Gespräch zu {student} am {when}: Der andere Elternteil kommt auch.",
 			NoticeConferenceLeft:       "Gespräch zu {student} am {when}: Ein Elternteil kommt nicht mehr, das Gespräch bleibt.",
 			NoticeConferenceMoved:      "Gespräch zu {student} mit {teacher}: neu am {after} statt am {before}.",
 			NoticeConferenceOff:        "Gespräch zu {student} mit {teacher} am {when}: abgesagt.",
-			NoticeConferenceDayOff:     "Gespräche mit {teacher} am {when}: abgesagt ({which}).",
 			NoticeLateClosedLeft:       "Deine Anfrage zu «{title}» ist geschlossen: {student} gehört nicht mehr zu den Empfängern.",
 			NoticeLateClosedRight:      "Deine Anfrage zu «{title}» ist geschlossen: Du kannst {student} nicht mehr anmelden oder abmelden.",
 			NoticeConferenceEntered:    "Gespräch zu {student} mit {teacher} am {when}: für dich eingetragen.",
@@ -190,13 +188,12 @@ func commCatalogs() map[Locale]map[Key]string {
 			NoticeFormWithdrawn:        "« {title} » est retiré. Il ne faut plus répondre.",
 			NoticeFormReminder:         "Rappel : ta réponse à « {title} » manque encore. Réponds jusqu'au {until}.",
 			NoticeTopicConference:      "Entretien avec les parents",
-			NoticeConferencesOpen:      "Entretiens avec {teacher} le {when} : les rendez-vous sont ouverts.",
+			NoticeConferencesOpen:      "Proposition d'entretien pour {student} avec {teacher} : {when}.",
 			NoticeConferenceBooked:     "Entretien pour {student} le {when} : réservé.",
 			NoticeConferenceJoined:     "Entretien pour {student} le {when} : l'autre parent vient aussi.",
 			NoticeConferenceLeft:       "Entretien pour {student} le {when} : un parent ne vient plus, l'entretien a lieu.",
 			NoticeConferenceMoved:      "Entretien pour {student} avec {teacher} : désormais le {after} au lieu du {before}.",
 			NoticeConferenceOff:        "Entretien pour {student} avec {teacher} le {when} : annulé.",
-			NoticeConferenceDayOff:     "Entretiens avec {teacher} le {when} : annulés ({which}).",
 			NoticeLateClosedLeft:       "Ta demande pour « {title} » est close : {student} ne fait plus partie des destinataires.",
 			NoticeLateClosedRight:      "Ta demande pour « {title} » est close : tu ne peux plus inscrire ou désinscrire {student}.",
 			NoticeConferenceEntered:    "Entretien pour {student} avec {teacher} le {when} : inscrit pour toi.",
@@ -252,13 +249,12 @@ func commCatalogs() map[Locale]map[Key]string {
 			NoticeFormWithdrawn:        "«{title}» è ritirato. Non serve più rispondere.",
 			NoticeFormReminder:         "Promemoria: manca ancora la tua risposta a «{title}». Rispondi entro il {until}.",
 			NoticeTopicConference:      "Colloquio con i genitori",
-			NoticeConferencesOpen:      "Colloqui con {teacher} il {when}: gli appuntamenti sono aperti.",
+			NoticeConferencesOpen:      "Proposta di colloquio per {student} con {teacher}: {when}.",
 			NoticeConferenceBooked:     "Colloquio per {student} il {when}: prenotato.",
 			NoticeConferenceJoined:     "Colloquio per {student} il {when}: viene anche l'altro genitore.",
 			NoticeConferenceLeft:       "Colloquio per {student} il {when}: un genitore non viene più, il colloquio resta.",
 			NoticeConferenceMoved:      "Colloquio per {student} con {teacher}: ora il {after} invece del {before}.",
 			NoticeConferenceOff:        "Colloquio per {student} con {teacher} il {when}: annullato.",
-			NoticeConferenceDayOff:     "Colloqui con {teacher} il {when}: annullati ({which}).",
 			NoticeLateClosedLeft:       "La tua richiesta per «{title}» è chiusa: {student} non fa più parte dei destinatari.",
 			NoticeLateClosedRight:      "La tua richiesta per «{title}» è chiusa: non puoi più iscrivere o disiscrivere {student}.",
 			NoticeConferenceEntered:    "Colloquio per {student} con {teacher} il {when}: iscritto per te.",
@@ -314,13 +310,12 @@ func commCatalogs() map[Locale]map[Key]string {
 			NoticeFormWithdrawn:        "“{title}” is withdrawn. No answer is needed any more.",
 			NoticeFormReminder:         "Reminder: your answer to “{title}” is still missing. Please answer by {until}.",
 			NoticeTopicConference:      "Conference with parents",
-			NoticeConferencesOpen:      "Conferences with {teacher} on {when}: the slots are open.",
+			NoticeConferencesOpen:      "Proposed conference about {student} with {teacher}: {when}.",
 			NoticeConferenceBooked:     "Conference about {student} on {when}: booked.",
 			NoticeConferenceJoined:     "Conference about {student} on {when}: the other parent comes too.",
 			NoticeConferenceLeft:       "Conference about {student} on {when}: one parent does not come any more, the conference stays.",
 			NoticeConferenceMoved:      "Conference about {student} with {teacher}: now on {after} instead of {before}.",
 			NoticeConferenceOff:        "Conference about {student} with {teacher} on {when}: cancelled.",
-			NoticeConferenceDayOff:     "Conferences with {teacher} on {when}: cancelled ({which}).",
 			NoticeLateClosedLeft:       "Your request about “{title}” is closed: {student} is no longer among the recipients.",
 			NoticeLateClosedRight:      "Your request about “{title}” is closed: you can no longer register {student} or sign {student} off.",
 			NoticeConferenceEntered:    "Conference about {student} with {teacher} on {when}: entered for you.",

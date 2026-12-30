@@ -14,6 +14,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/comm"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
@@ -93,10 +94,10 @@ func TestRounds_nobodyIsInTwoPlaces(t *testing.T) {
 	}
 	// A slot of his own beside a booking.
 	ctx := s.as(lukas)
-	offer := &commv1.PublishConferencesRequest{IdempotencyKey: key(), Audience: s.klasse("3./4. Klasse"), Day: day(2026, 11, 4), First: "09:15", Count: 1, Minutes: 30, SeparateParents: true}
+	offer := &commv1.OfferConferenceRequest{IdempotencyKey: key(), StudentId: families[0].student, Day: day(2026, 11, 4), StartsAt: "09:15", Minutes: 30}
 	i := slices.IndexFunc(families, func(x struct{ email, first, student string }) bool { return !s.offers(x.email, x.first).Booked })
 	if n := race(booking(families[i].email, families[i].first, families[i].student, "09:15"),
-		func() error { _, err := s.conferences.PublishConferences(ctx, offer); return err }); n != 1 {
+		func() error { _, err := s.conferences.OfferConference(ctx, offer); return err }); n != 1 {
 		t.Errorf("%d of a booking and a slot of his own at 09:15", n)
 	}
 	// The assignment while the school enters families at the same time.
@@ -431,7 +432,9 @@ func TestRounds_changing(t *testing.T) {
 	s.want("opening it twice", err, codes.FailedPrecondition, "opened")
 
 	// A team that changes while the conference is booked must be free, and everybody hears of it.
-	s.offer(ryser, &commv1.PublishConferencesRequest{IdempotencyKey: key(), Audience: s.klasse("5./6. Klasse"), Day: day(2026, 11, 11), First: "08:30", Count: 1, Minutes: 30})
+	mael := s.student("Mael", "Wyss")
+	s.groups = map[string][]people.TaughtGroup{s.user(ryser): {{ID: key(), Name: "Holz, E1", Students: []string{mael}}}}
+	s.offer(ryser, &commv1.OfferConferenceRequest{IdempotencyKey: key(), StudentId: mael, Day: day(2026, 11, 11), StartsAt: "08:30", Minutes: 30})
 	team := func(emails ...string) error {
 		return s.child(lukas, id, "Keller Leo", func(r *commv1.SaveConferenceChildRequest) {
 			r.Team = nil

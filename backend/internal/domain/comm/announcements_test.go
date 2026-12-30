@@ -793,7 +793,7 @@ func TestSettings(t *testing.T) {
 	s := newSite(t)
 	ctx := s.as(karin)
 	got, err := s.settings.GetCommSettings(ctx, &commv1.GetCommSettingsRequest{})
-	if err != nil || len(got.Settings.AttachmentTypes) != 3 || got.Settings.AttachmentMaxMb != 10 || !got.Settings.SeparateConferences {
+	if err != nil || len(got.Settings.AttachmentTypes) != 3 || got.Settings.AttachmentMaxMb != 10 {
 		t.Fatalf("%v %v", got, err)
 	}
 	save := func(change func(*commv1.CommSettings)) (*commv1.CommSettings, error) {
@@ -812,16 +812,16 @@ func TestSettings(t *testing.T) {
 		t.Errorf("without a change: %v %v", same, err)
 	}
 	next, err := save(func(c *commv1.CommSettings) {
-		c.AttachmentTypes, c.AttachmentMaxMb, c.SeparateConferences, c.PhoneList = []string{"application/pdf"}, 5, false, false
+		c.AttachmentTypes, c.AttachmentMaxMb, c.PhoneList = []string{"application/pdf"}, 5, false
 	})
-	if err != nil || next.Version != 2 || next.AttachmentMaxMb != 5 || next.SeparateConferences {
+	if err != nil || next.Version != 2 || next.AttachmentMaxMb != 5 {
 		t.Fatalf("%v %v", next, err)
 	}
 	_, err = save(func(c *commv1.CommSettings) { c.AttachmentMaxMb = 7 })
 	s.want("the stale save", err, codes.Aborted, "stale")
 	const audiences = "Klasse (Familien und Lehrpersonen der eigenen Klasse) true, Schule (Alle Familien und Mitarbeitenden) true, Öffentlich (Website, Flyer und Zeitung) true"
 	const hours = "; care_notes=false; quiet=17:30-07:30 weekend"
-	if text := get[string](s, `SELECT before_value || ' | ' || after_value FROM admin_audit_log WHERE action = 'SETTINGS_CHANGED' AND field = 'comm'`); text != "files=pdf,jpeg,png; mb=10; separate=true; phones=true; phones_per=level; phones_most=3; photos="+audiences+hours+" | files=pdf; mb=5; separate=false; phones=false; phones_per=level; phones_most=3; photos="+audiences+hours {
+	if text := get[string](s, `SELECT before_value || ' | ' || after_value FROM admin_audit_log WHERE action = 'SETTINGS_CHANGED' AND field = 'comm'`); text != "files=pdf,jpeg,png; mb=10; phones=true; phones_per=level; phones_most=3; photos="+audiences+hours+" | files=pdf; mb=5; phones=false; phones_per=level; phones_most=3; photos="+audiences+hours {
 		t.Errorf("the audit row: %q", text)
 	}
 }

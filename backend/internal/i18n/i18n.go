@@ -43,7 +43,6 @@ type Key string
 var sources = []func() map[Locale]map[Key]string{
 	mainCatalogs,
 	ownNames,
-	absenceCatalogs,
 	accountCatalogs,
 	alarmCatalogs,
 	apiKeyCatalogs,

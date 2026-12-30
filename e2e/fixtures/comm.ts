@@ -189,26 +189,26 @@ export async function publishExcursion(
   return saved.announcement!.id;
 }
 
-/** The slots of UJ-04 on Wednesday 7 October 2026 from 16:00, for the first class of the teacher; the office names whose they are. */
-export async function offerSlots(
+/** An appointment of UJ-04 for one child, on Wednesday 7 October 2026 at 16:00 unless said otherwise; the office names the teacher. */
+export async function offerConference(
   staff: Page,
   server: Server,
-  options: { teacher?: string; count?: number; day?: LocalDate } = {},
+  child: string,
+  options: { teacher?: string; startsAt?: string; day?: LocalDate; roundId?: string } = {},
 ): Promise<void> {
   const service = ConferenceServiceDefinition;
   let form = await call(staff, server, service, 'getConferenceForm', {});
   const teacherId = form.teachers.find((t) => t.name === options.teacher)?.id ?? '';
   if (teacherId) form = await call(staff, server, service, 'getConferenceForm', { teacherId });
-  await call(staff, server, service, 'publishConferences', {
+  await call(staff, server, service, 'offerConference', {
     idempotencyKey: key(),
     teacherId,
-    audience: { kind: AudienceKind.AUDIENCE_KIND_CLASSES, ids: [form.classes[0]!.id] },
+    studentId: form.students.find((s) => s.name === child)!.id,
     day: options.day ?? day(2026, 10, 7),
-    first: '16:00',
-    count: options.count ?? 6,
+    startsAt: options.startsAt ?? '16:00',
     minutes: 30,
     roomId: form.rooms[0]!.id,
-    separateParents: form.separateParents,
+    roundId: options.roundId ?? '',
   });
   await server.quiesce();
 }

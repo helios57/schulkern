@@ -207,6 +207,45 @@ func (s *Service) reach(ctx context.Context, tx pgx.Tx, p session.Principal, now
 	return list, err
 }
 
+func offeringOptions(groups []people.TaughtGroup) []*commv1.AudienceOption {
+	var out []*commv1.AudienceOption
+	for _, g := range groups {
+		out = append(out, &commv1.AudienceOption{Id: g.ID, Name: g.Name})
+	}
+	return out
+}
+
+// taught are the groups a feature with lessons knows of the teacher on the school day.
+func (s *Service) taught(ctx context.Context, tx pgx.Tx, now time.Time, teacher string) ([]people.TaughtGroup, error) {
+	day, err := schoolDay(ctx, tx, dayOf(now))
+	if err != nil {
+		return nil, err
+	}
+	return s.People.Taught(ctx, tx, day, teacher)
+}
+
+// chosen are the groups of the teacher ("" for any teacher) that an audience names, with the name of the audience and the students; ok is false when one of
+// them is not hers. told are the students but for those whose families hear nothing of any of them yet: what the program sends by itself goes to them.
+func (s *Service) chosen(ctx context.Context, tx pgx.Tx, now time.Time, teacher string, ids []string) (name string, students, told []string, ok bool, err error) {
+	groups, err := s.taught(ctx, tx, now, teacher)
+	if err != nil {
+		return "", nil, nil, false, err
+	}
+	var names []string
+	for _, g := range groups {
+		if slices.Contains(ids, g.ID) {
+			names, students, told = append(names, g.Name), append(students, g.Students...), append(told, toldOf(g)...)
+		}
+	}
+	slices.Sort(students)
+	return strings.Join(names, ", "), slices.Compact(students), told, len(names) == len(ids), nil
+}
+
+// toldOf are the students of a group whose families hear that they take part.
+func toldOf(g people.TaughtGroup) []string {
+	return slices.DeleteFunc(slices.Clone(g.Students), func(id string) bool { return slices.Contains(g.Quiet, id) })
+}
+
 // guardian is a guardian of a child concerned who is told: with custody or academic view, never information-only.
 type guardian struct {
 	student, id, user, name, household string
@@ -360,24 +399,29 @@ func (s *Service) choices(ctx context.Context, tx pgx.Tx, p session.Principal, n
 			return err
 		}
 	}
-	rows, err := tx.Query(ctx, `
-		SELECT s.student_id::text, s.first_name || ' ' || s.last_name, c.name
-		FROM student_enrollments e JOIN students s USING (student_id) JOIN classes c USING (class_id)
-		WHERE e.active_period @> $1::date AND ($2 OR s.student_id = ANY($3::uuid[]))
-		ORDER BY s.last_name, s.first_name, s.student_id`, iso(day), isOffice(p), mine)
-	if err != nil {
-		return err
-	}
-	if out.Students, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*commv1.AudienceStudent, error) {
-		x := &commv1.AudienceStudent{}
-		return x, r.Scan(&x.Id, &x.Name, &x.ClassName)
-	}); err != nil {
+	if out.Students, err = named(ctx, tx, day, isOffice(p), mine); err != nil {
 		return err
 	}
 	if len(out.Students) > 0 {
 		out.Kinds = append(out.Kinds, toGroup)
 	}
 	return nil
+}
+
+// named are the enrolled children with these IDs, or all of them, by name.
+func named(ctx context.Context, tx pgx.Tx, day time.Time, all bool, ids []string) ([]*commv1.AudienceStudent, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT s.student_id::text, s.first_name || ' ' || s.last_name, c.name
+		FROM student_enrollments e JOIN students s USING (student_id) JOIN classes c USING (class_id)
+		WHERE e.active_period @> $1::date AND ($2 OR s.student_id = ANY($3::uuid[]))
+		ORDER BY s.last_name, s.first_name, s.student_id`, iso(day), all, ids)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*commv1.AudienceStudent, error) {
+		x := &commv1.AudienceStudent{}
+		return x, r.Scan(&x.Id, &x.Name, &x.ClassName)
+	})
 }
 
 func options(ctx context.Context, db querier, sql string, args ...any) ([]*commv1.AudienceOption, error) {

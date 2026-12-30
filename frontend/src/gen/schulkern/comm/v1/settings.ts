@@ -15,7 +15,7 @@ export const protobufPackage = "schulkern.comm.v1";
 export const protobufFileName = "schulkern/comm/v1/settings.proto";
 
 /**
- * CommSettingsService: the settings of the communication (feature comm; REQ-CUST-COMM-007, -013, -014, -017; board SettingsSchool, card
+ * CommSettingsService: the settings of the communication (feature comm; REQ-CUST-COMM-004, -007, -013, -014, -017; board SettingsSchool, card
  * *Kommunikation*). Each slice of milestone 8A adds its own.
  */
 
@@ -27,18 +27,14 @@ export interface CommSettings {
   attachmentTypes: string[];
   /** The largest file in megabytes, 1 to 25. */
   attachmentMaxMb: number;
-  /** Getrennte Termine für getrennte Eltern*: the default for new conference slots. */
-  separateConferences: boolean;
   /** Telefonnummern zum Abmachen* are offered. Switching it off ends every entry, and the parents are told. */
   phoneList: boolean;
   /** The audiences of the photo consent, one for each reach. */
   photoAudiences: PhotoAudience[];
-  /** When messages to a teacher wait who chose no quiet hours of her own. */
+  /** When messages to a teacher wait. */
   quietHours:
     | QuietHours
     | undefined;
-  /** The automatic answer of a teacher who is away, one for each language. */
-  autoReplies: AutoReply[];
   /**
    * Whom a list of the numbers is for; unspecified leaves it and phone_list_entries as they are. Another value ends every entry, because other
    * people would read it, and the parents are told.
@@ -51,14 +47,6 @@ export interface CommSettings {
    * a teacher there. Off, she reads those of the conferences she was at and the talks she wrote herself. Unset leaves it as it is.
    */
   careNotes?: boolean | undefined;
-}
-
-/** The text a family reads at once when the teacher is away. */
-export interface AutoReply {
-  /** The language, "de-CH", "fr-CH", "it-CH" or "en". */
-  locale: string;
-  /** The text, 1 to 500 characters; {Datum} stands for her last day, {Vertretung} for her delegate. */
-  text: string;
 }
 
 /** An audience the families consent to for photos. */
@@ -116,11 +104,9 @@ function createBaseCommSettings(): CommSettings {
     version: 0n,
     attachmentTypes: [],
     attachmentMaxMb: 0,
-    separateConferences: false,
     phoneList: false,
     photoAudiences: [],
     quietHours: undefined,
-    autoReplies: [],
     phoneListPer: 0,
     phoneListEntries: 0,
     careNotes: undefined,
@@ -141,9 +127,6 @@ export const CommSettings: MessageFns<CommSettings> = {
     if (message.attachmentMaxMb !== 0) {
       writer.uint32(24).int32(message.attachmentMaxMb);
     }
-    if (message.separateConferences !== false) {
-      writer.uint32(32).bool(message.separateConferences);
-    }
     if (message.phoneList !== false) {
       writer.uint32(40).bool(message.phoneList);
     }
@@ -152,9 +135,6 @@ export const CommSettings: MessageFns<CommSettings> = {
     }
     if (message.quietHours !== undefined) {
       QuietHours.encode(message.quietHours, writer.uint32(58).fork()).join();
-    }
-    for (const v of message.autoReplies) {
-      AutoReply.encode(v!, writer.uint32(66).fork()).join();
     }
     if (message.phoneListPer !== 0) {
       writer.uint32(72).int32(message.phoneListPer);
@@ -205,14 +185,6 @@ export const CommSettings: MessageFns<CommSettings> = {
             message.attachmentMaxMb = reader.int32();
             continue;
           }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.separateConferences = reader.bool();
-            continue;
-          }
           case 5: {
             if (tag !== 40) {
               break;
@@ -235,14 +207,6 @@ export const CommSettings: MessageFns<CommSettings> = {
             }
 
             message.quietHours = QuietHours.decode(reader, reader.uint32());
-            continue;
-          }
-          case 8: {
-            if (tag !== 66) {
-              break;
-            }
-
-            message.autoReplies.push(AutoReply.decode(reader, reader.uint32()));
             continue;
           }
           case 9: {
@@ -294,11 +258,6 @@ export const CommSettings: MessageFns<CommSettings> = {
         : isSet(object.attachment_max_mb)
         ? globalThis.Number(object.attachment_max_mb)
         : 0,
-      separateConferences: isSet(object.separateConferences)
-        ? globalThis.Boolean(object.separateConferences)
-        : isSet(object.separate_conferences)
-        ? globalThis.Boolean(object.separate_conferences)
-        : false,
       phoneList: isSet(object.phoneList)
         ? globalThis.Boolean(object.phoneList)
         : isSet(object.phone_list)
@@ -314,11 +273,6 @@ export const CommSettings: MessageFns<CommSettings> = {
         : isSet(object.quiet_hours)
         ? QuietHours.fromJSON(object.quiet_hours)
         : undefined,
-      autoReplies: globalThis.Array.isArray(object?.autoReplies)
-        ? object.autoReplies.map((e: any) => AutoReply.fromJSON(e))
-        : globalThis.Array.isArray(object?.auto_replies)
-        ? object.auto_replies.map((e: any) => AutoReply.fromJSON(e))
-        : [],
       phoneListPer: isSet(object.phoneListPer)
         ? phoneListPerFromJSON(object.phoneListPer)
         : isSet(object.phone_list_per)
@@ -348,9 +302,6 @@ export const CommSettings: MessageFns<CommSettings> = {
     if (message.attachmentMaxMb !== 0) {
       obj.attachmentMaxMb = Math.round(message.attachmentMaxMb);
     }
-    if (message.separateConferences !== false) {
-      obj.separateConferences = message.separateConferences;
-    }
     if (message.phoneList !== false) {
       obj.phoneList = message.phoneList;
     }
@@ -359,9 +310,6 @@ export const CommSettings: MessageFns<CommSettings> = {
     }
     if (message.quietHours !== undefined) {
       obj.quietHours = QuietHours.toJSON(message.quietHours);
-    }
-    if (message.autoReplies?.length) {
-      obj.autoReplies = message.autoReplies.map((e) => AutoReply.toJSON(e));
     }
     if (message.phoneListPer !== 0) {
       obj.phoneListPer = phoneListPerToJSON(message.phoneListPer);
@@ -383,101 +331,14 @@ export const CommSettings: MessageFns<CommSettings> = {
     message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
     message.attachmentTypes = object.attachmentTypes?.map((e) => e) || [];
     message.attachmentMaxMb = object.attachmentMaxMb ?? 0;
-    message.separateConferences = object.separateConferences ?? false;
     message.phoneList = object.phoneList ?? false;
     message.photoAudiences = object.photoAudiences?.map((e) => PhotoAudience.fromPartial(e)) || [];
     message.quietHours = (object.quietHours !== undefined && object.quietHours !== null)
       ? QuietHours.fromPartial(object.quietHours)
       : undefined;
-    message.autoReplies = object.autoReplies?.map((e) => AutoReply.fromPartial(e)) || [];
     message.phoneListPer = object.phoneListPer ?? 0;
     message.phoneListEntries = object.phoneListEntries ?? 0;
     message.careNotes = object.careNotes ?? undefined;
-    return message;
-  },
-};
-
-function createBaseAutoReply(): AutoReply {
-  return { locale: "", text: "" };
-}
-
-export const AutoReply: MessageFns<AutoReply> = {
-  encode(message: AutoReply, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.locale !== "") {
-      writer.uint32(10).string(message.locale);
-    }
-    if (message.text !== "") {
-      writer.uint32(18).string(message.text);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): AutoReply {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseAutoReply();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.locale = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.text = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): AutoReply {
-    return {
-      locale: isSet(object.locale) ? globalThis.String(object.locale) : "",
-      text: isSet(object.text) ? globalThis.String(object.text) : "",
-    };
-  },
-
-  toJSON(message: AutoReply): unknown {
-    const obj: any = {};
-    if (message.locale !== "") {
-      obj.locale = message.locale;
-    }
-    if (message.text !== "") {
-      obj.text = message.text;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<AutoReply>): AutoReply {
-    return AutoReply.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<AutoReply>): AutoReply {
-    const message = createBaseAutoReply();
-    message.locale = object.locale ?? "";
-    message.text = object.text ?? "";
     return message;
   },
 };
@@ -1010,7 +871,7 @@ export const CommSettingsServiceDefinition = {
     },
     /**
      * Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field ("attachment_types",
-     * "attachment_max_mb", "quiet_hours", "auto_replies"); another time of the quiet hours tells the teachers without own ones; ABORTED "stale" when someone else saved since the version was read; PERMISSION_DENIED.
+     * "attachment_max_mb", "quiet_hours"); other quiet hours are told to the teachers; ABORTED "stale" when someone else saved since the version was read; PERMISSION_DENIED.
      * Another name or description of a photo audience answers with ending and stores nothing until end_consents, while consents hold.
      */
     saveCommSettings: {

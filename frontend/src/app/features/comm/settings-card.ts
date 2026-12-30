@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { SingleFlight } from '../../core/rpc/single-flight';
-import { AutoReply, CommSettings, PhotoAudience } from '../../../gen/schulkern/comm/v1/settings';
-import { I18n, I18nKey } from '../../core/i18n/i18n';
+import { CommSettings, PhotoAudience } from '../../../gen/schulkern/comm/v1/settings';
+import { I18n } from '../../core/i18n/i18n';
 import { cardTexts } from '../../core/lazy-card';
 import { checked, value } from '../../core/people/labels';
 import { PhoneListPer } from '../../../gen/schulkern/comm/v1/phone_list';
@@ -16,20 +16,11 @@ import { parseQuiet, quietText } from './message-labels';
 const PDF = 'application/pdf';
 const IMAGES: readonly string[] = ['image/jpeg', 'image/png'];
 
-/** Each language as it calls itself. */
-const LANGUAGES: Readonly<Record<string, I18nKey>> = {
-  'de-CH': 'shell.lang.name.de-CH',
-  'fr-CH': 'shell.lang.name.fr-CH',
-  'it-CH': 'shell.lang.name.it-CH',
-  en: 'shell.lang.name.en',
-};
-
 /** What the form holds while it is open. */
 interface Draft {
   pdf: boolean;
   images: boolean;
   megabytes: string;
-  separate: boolean;
   phoneList: boolean;
   phoneListPer: PhoneListPer;
   phoneListEntries: number;
@@ -37,13 +28,11 @@ interface Draft {
   quietUntil: string;
   quietWeekend: boolean;
   audiences: readonly PhotoAudience[];
-  replies: readonly AutoReply[];
   careNotes: boolean;
 }
 
 /**
- * *Kommunikation* in the school settings (board SettingsSchool; REQ-CUST-COMM-004, -007, -013, -014, -017, -028): the quiet hours of the teachers and what a family reads when one is away, the files
- * the school allows, the conferences of separated parents, whether the care of a level reads its notes, the phone lists and the audiences of the photos. The settings page loads this card
+ * *Kommunikation* in the school settings (board SettingsSchool; REQ-CUST-COMM-004, -013, -014, -017, -028): the quiet hours of the teachers, the files the school allows, whether the care of a level reads its notes, the phone lists and the audiences of the photos. The settings page loads this card
  * only while the feature is on.
  */
 @Component({
@@ -87,9 +76,6 @@ export class CommSettingsCard {
     const names = (this.draft()?.audiences ?? []).map((a) => a.name.trim());
     return this.tried() && (names.includes('') || new Set(names).size < names.length);
   });
-  protected readonly badReplies = computed(
-    () => this.tried() && (this.draft()?.replies ?? []).some((r) => r.text.trim() === ''),
-  );
   /** The audiences the school asks for: "Klasse, Schule". */
   protected readonly offered = computed(() =>
     (this.settings()?.photoAudiences ?? [])
@@ -160,7 +146,6 @@ export class CommSettingsCard {
       pdf: s.attachmentTypes.includes(PDF),
       images: s.attachmentTypes.some((t) => IMAGES.includes(t)),
       megabytes: String(s.attachmentMaxMb),
-      separate: s.separateConferences,
       phoneList: s.phoneList,
       phoneListPer: s.phoneListPer,
       phoneListEntries: s.phoneListEntries,
@@ -168,7 +153,6 @@ export class CommSettingsCard {
       quietUntil: s.quietHours!.until,
       quietWeekend: s.quietHours!.weekend,
       audiences: s.photoAudiences,
-      replies: s.autoReplies,
       careNotes: s.careNotes ?? false,
     });
   }
@@ -195,14 +179,6 @@ export class CommSettingsCard {
     this.set({ audiences: this.draft()!.audiences.map((a, i) => (i === index ? { ...a, ...change } : a)) });
   }
 
-  protected language(locale: string): string {
-    return this.i18n.t(LANGUAGES[locale]!);
-  }
-
-  protected setReply(index: number, text: string): void {
-    this.set({ replies: this.draft()!.replies.map((r, i) => (i === index ? { ...r, text } : r)) });
-  }
-
   protected async save(event?: Event): Promise<void> {
     event?.preventDefault();
     // Set: she read how many consents end, and confirms.
@@ -211,24 +187,20 @@ export class CommSettingsCard {
     if (!d || this.saving()) return;
     this.tried.set(true);
     const [attachmentMaxMb, quietHours] = [this.megabytes(), this.quiet()];
-    if (this.badTypes() || this.badAudiences() || this.badReplies() || attachmentMaxMb === undefined || !quietHours)
-      return;
+    if (this.badTypes() || this.badAudiences() || attachmentMaxMb === undefined || !quietHours) return;
     this.saving.set(true);
     this.error.set('');
     try {
       const attachmentTypes = [...(d.pdf ? [PDF] : []), ...(d.images ? IMAGES : [])];
-      const separateConferences = d.separate;
       const next = {
         version: this.version,
         attachmentTypes,
         attachmentMaxMb,
-        separateConferences,
         phoneList: d.phoneList,
         phoneListPer: d.phoneListPer,
         phoneListEntries: d.phoneListEntries,
         photoAudiences: [...d.audiences],
         quietHours,
-        autoReplies: [...d.replies],
         careNotes: d.careNotes,
       };
       const { settings, ending } = await this.api.saveSettings(next, endConsents);

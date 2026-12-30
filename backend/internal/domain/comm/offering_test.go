@@ -113,8 +113,8 @@ func TestAnnouncements_toAnOffering(t *testing.T) {
 	}
 }
 
-// What the program sends by itself leaves out a child whose family hears nothing yet of her taking part (REQ-CUST-ACAD-104): the event, the consent form
-// and the conferences reach it on the first morning after the coach confirmed the plan. What the teacher sends to everybody taking part reaches it.
+// What the program sends by itself leaves out a child whose family hears nothing yet of her taking part (REQ-CUST-ACAD-104): the event and the consent
+// form reach it on the first morning after the coach confirmed the plan. What the teacher sends to everybody taking part reaches it.
 func TestOffering_whatTheProgramSendsByItself(t *testing.T) {
 	s := newSite(t)
 	const daniel = "daniel.ryser@example.ch"
@@ -130,7 +130,6 @@ func TestOffering_whatTheProgramSendsByItself(t *testing.T) {
 	trip.Audience, form.Audience = to, to
 	s.publish(daniel, trip)
 	s.publish(daniel, form)
-	s.offer(daniel, afternoon(to))
 
 	// Mael came with a copy: on no morning does anything say so to his family.
 	teaches([]string{leo, mael}, []string{anna}, []string{mael})
@@ -138,9 +137,6 @@ func TestOffering_whatTheProgramSendsByItself(t *testing.T) {
 	s.morning(9, 23)
 	if got := s.told(reto); len(got) != 0 {
 		t.Errorf("before the plan is confirmed: %q", got)
-	}
-	if got := s.family(reto).Conferences; len(got) != 0 {
-		t.Errorf("his family can book: %v", got)
 	}
 	// What the teacher sends herself reaches everybody taking part.
 	s.publish(daniel, letter("Material", to))
@@ -152,13 +148,10 @@ func TestOffering_whatTheProgramSendsByItself(t *testing.T) {
 	teaches([]string{leo, mael}, []string{anna}, nil)
 	s.morning(9, 24)
 	got := strings.Join(s.told(reto), "\n")
-	for _, title := range []string{trip.Title, form.Title, "Daniel Ryser"} {
+	for _, title := range []string{trip.Title, form.Title} {
 		if !strings.Contains(got, title) {
 			t.Errorf("the morning after the plan was confirmed he reads nothing of %s: %s", title, got)
 		}
-	}
-	if got := s.family(reto).Conferences; len(got) != 1 {
-		t.Errorf("his family cannot book: %v", got)
 	}
 	// Whoever takes part openly in one of the offerings gets it, whatever came with a copy beside it.
 	ben := s.student("Ben", "Aeschlimann")
@@ -166,9 +159,6 @@ func TestOffering_whatTheProgramSendsByItself(t *testing.T) {
 	s.morning(9, 25)
 	if n := get[int](s, `SELECT count(*)::int FROM announcement_students WHERE student_id = $1::uuid`, ben); n != 2 {
 		t.Errorf("Ben has %d of the two", n)
-	}
-	if n := get[int](s, `SELECT count(*)::int FROM conference_series_students WHERE student_id = $1::uuid`, ben); n != 1 {
-		t.Errorf("Ben is in %d series", n)
 	}
 }
 

@@ -22,12 +22,11 @@ import { zurichDateTime } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
 import { BackLink } from '../../core/back-link';
 import { Button } from '../../ui/button';
-import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { Files, MESSAGE_FILES } from './files';
 import { fileMeta } from './labels';
 import { MessageBox } from './message-box';
-import { CLOSED, arrivalNote, readerName, laterText, refused, sideName } from './message-labels';
+import { CLOSED, arrivalNote, laterText, refused, sideName } from './message-labels';
 import { MessagesApi } from './messages.api';
 import { PlainText } from './plain-text';
 
@@ -37,7 +36,7 @@ const PAGE = 50;
 /** One conversation with the box for an answer (board Messages; UJ-04.S2, S40). */
 @Component({
   selector: 'sk-thread-page',
-  imports: [Button, Chip, Icon, MessageBox, PlainText, RouterLink, BackLink],
+  imports: [Button, Icon, MessageBox, PlainText, RouterLink, BackLink],
   templateUrl: './thread.page.html',
   host: { class: 'sk-cm-detail' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,24 +82,19 @@ export class ThreadPage {
   protected readonly quiet = computed(() => {
     const r = this.data()?.recipient;
     if (!r || this.closed()) return '';
-    const today = this.session.me()?.today;
-    // Of whoever reads along only what is not seen above: that a message waits for her.
-    return [r, ...this.data()!.readsAlong.filter((x) => x.waits)]
-      .map((x) => arrivalNote(this.i18n, x, today))
-      .filter((text) => text !== '')
-      .join(' ');
+    return arrivalNote(this.i18n, r, this.session.me()?.today);
   });
-  protected readonly teacher = computed(() => this.session.view() === Role.ROLE_TEACHER);
   /** "Mit Lukas Meier. Es lesen mit: Ruth Ammann, Schulleitung." */
   protected readonly with = computed(() => {
     const d = this.data();
     if (!d) return '';
     const along = [
-      ...d.readsAlong.map((r) => readerName(this.i18n, r)),
+      ...d.readsAlong.map((r) => r.name),
       ...(d.withAdmin ? [this.i18n.t('shell.role.SCHOOL_ADMIN')] : []),
     ];
-    const [name, deputy] = [sideName(this.i18n, d.thread!.withKind, d.recipient?.name ?? ''), d.recipient?.deputy];
-    const who = deputy ? this.i18n.t('comm.msg.with.deputy', { name, deputy }) : this.i18n.t('comm.msg.with', { name });
+    const who = this.i18n.t('comm.msg.with', {
+      name: sideName(this.i18n, d.thread!.withKind, d.recipient?.name ?? ''),
+    });
     return along.length > 0 ? `${who} ${this.i18n.t('comm.msg.along', { names: along.join(', ') })}` : who;
   });
 
@@ -158,7 +152,7 @@ export class ThreadPage {
     if (!d?.formerTeacher || this.closed()) return '';
     const names = [
       ...(d.recipient?.kind === RecipientKind.RECIPIENT_KIND_TEACHER ? [d.recipient.name] : []),
-      ...d.readsAlong.map((r) => readerName(this.i18n, r)),
+      ...d.readsAlong.map((r) => r.name),
     ];
     const text = this.i18n.t('comm.msg.former', { name: d.formerTeacher });
     return names.length > 0 ? `${text} ${this.i18n.t('comm.msg.former.now', { names: names.join(', ') })}` : text;
@@ -166,9 +160,7 @@ export class ThreadPage {
 
   /** "Gespeichert – wird Lukas Meier morgen um 07:30 zugestellt (Ruhezeit)", for each person it has not reached yet. */
   protected held(m: Message): string[] {
-    return m.waiting.map((w) =>
-      laterText(this.i18n, w.away ? 'msg.held.away' : 'msg.held', w.until!, this.session.me()?.today, { name: w.name }),
-    );
+    return m.waiting.map((w) => laterText(this.i18n, 'msg.held', w.until!, this.session.me()?.today, w.name));
   }
 
   protected async send(): Promise<void> {

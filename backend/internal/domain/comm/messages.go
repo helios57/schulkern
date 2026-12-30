@@ -123,9 +123,6 @@ type inbox struct {
 	today time.Time
 	// kids are the students she writes about as their family, pays those she may only ask finance about, mine those she teaches.
 	kids, pays, mine []string
-	// colleagues are the absences in which she reads for a teacher now, covers the students about whom she does (coversOf).
-	colleagues []absence
-	covers     []cover
 }
 
 // mayWriteAbout and mayPayFor are the students of a family: with custody or academic view, never an information-only link, or the student
@@ -162,41 +159,23 @@ func (s *Service) inboxOf(ctx context.Context, db querier, p session.Principal, 
 		for _, x := range list {
 			b.mine = append(b.mine, x.student)
 		}
-		if b.covers, b.colleagues, err = s.coversOf(ctx, db, now, p.UserID); err != nil {
-			return b, err
-		}
 	}
 	return b, nil
 }
 
-// ownRight is the condition on threads t in which the caller takes part herself, now; readable the one on those she reads now. For a colleague
-// who is away she reads what arrives on that colleague's place since the absence began, and what she wrote there, and nothing from before
-// (forHer, on a message m of t). The arguments are args, $1 to $11 ($8 the instant).
-const (
-	ownRight = `(
+// readable is the condition on threads t in which the caller takes part now. The arguments are args, $1 to $8 ($8 the instant).
+const readable = `(
 	t.family_user_id = $1::uuid AND (t.student_id = ANY($2::uuid[]) OR (t.kind = 'FINANCE' AND t.student_id = ANY($3::uuid[])))
 	OR (t.student_id = ANY($4::uuid[]) AND EXISTS (SELECT 1 FROM thread_participants x WHERE x.thread_id = t.thread_id AND x.user_id = $1::uuid))
 	OR ($5 AND t.with_admin) OR ($6 AND t.kind = 'OFFICE') OR ($7 AND t.kind = 'FINANCE'))`
-	forHer = `EXISTS (SELECT 1 FROM unnest($9::uuid[], $10::uuid[], $11::timestamptz[]) v(teacher, student, since)
-	WHERE v.student = t.student_id AND ((m.author_user_id = $1::uuid AND m.for_user_id = v.teacher AND m.sent_at >= v.since)
-	   OR EXISTS (SELECT 1 FROM message_deliveries d WHERE d.message_id = m.message_id AND d.user_id = $1::uuid AND d.seat_user_id = v.teacher
-	              AND d.deliver_at BETWEEN v.since AND $8::timestamptz)))`
-	readable = `(` + ownRight + ` OR EXISTS (SELECT 1 FROM messages m WHERE m.thread_id = t.thread_id AND ` + forHer + `))`
-)
 
 func (b inbox) args() []any {
-	teachers, students, since := []string{}, []string{}, []time.Time{}
-	for _, c := range b.covers {
-		teachers, students, since = append(teachers, c.teacher), append(students, c.student), append(since, c.starts)
-	}
-	return []any{b.p.UserID, b.kids, b.pays, b.mine, isAdmin(b.p), isOffice(b.p), b.p.Roles.Has(authz.RoleFinanceAdmin) || isAdmin(b.p), b.now,
-		teachers, students, since}
+	return []any{b.p.UserID, b.kids, b.pays, b.mine, isAdmin(b.p), isOffice(b.p), b.p.Roles.Has(authz.RoleFinanceAdmin) || isAdmin(b.p), b.now}
 }
 
-// arrived joins the messages m of t that have reached the caller, with the moment as at: on her own place, or on that of a colleague.
-const arrived = `(SELECT m.*, coalesce(d.at, m.sent_at) AS at FROM messages m
-	LEFT JOIN LATERAL (SELECT min(deliver_at) AS at FROM message_deliveries WHERE message_id = m.message_id AND (user_id = $1::uuid OR seat_user_id = $1::uuid)) d ON true
-	WHERE m.thread_id = t.thread_id AND coalesce(d.at, m.sent_at) <= $8::timestamptz AND (` + ownRight + ` OR ` + forHer + `))`
+// arrived joins the messages m of t that have reached the caller, with the moment as at.
+const arrived = `(SELECT m.*, coalesce(d.deliver_at, m.sent_at) AS at FROM messages m LEFT JOIN message_deliveries d ON d.message_id = m.message_id AND d.user_id = $1::uuid
+	WHERE m.thread_id = t.thread_id AND coalesce(d.deliver_at, m.sent_at) <= $8::timestamptz)`
 
 // thread is a conversation as the caller reads it.
 type thread struct {
@@ -210,8 +189,6 @@ type thread struct {
 	unread bool
 	// main is whom the family reads in its list: the teacher it was written to, or the colleague who still reads it when she does not.
 	main string
-	// cover is the teacher the caller stands in for here.
-	cover string
 }
 
 const selectThread = `
@@ -219,13 +196,11 @@ const selectThread = `
 	       t.family_user_id::text, f.first_name || ' ' || f.last_name, coalesce(l.user_id::text, ''), coalesce(lu.first_name || ' ' || lu.last_name, ''), t.with_admin,
 	       n.body, coalesce(a.first_name || ' ' || a.last_name, ''), coalesce(n.author_user_id = $1::uuid, false), n.at,
 	       EXISTS (SELECT 1 FROM ` + arrived + ` u LEFT JOIN thread_reads r ON r.thread_id = t.thread_id AND r.user_id = $1::uuid
-	               WHERE u.author_user_id IS DISTINCT FROM $1::uuid AND (NOT u.automatic OR t.family_user_id = $1::uuid) AND (t.kind = 'TEACHER' OR u.from_family <> (t.family_user_id = $1::uuid))
+	               WHERE u.author_user_id IS DISTINCT FROM $1::uuid AND (t.kind = 'TEACHER' OR u.from_family <> (t.family_user_id = $1::uuid))
 	                 AND (r.user_id IS NULL OR (u.at, u.message_id) > (r.read_to, r.message))
 	                 -- The office and finance answer together: what a colleague has answered waits for nobody.
 	                 AND NOT (t.kind IN ('OFFICE', 'FINANCE') AND u.from_family AND EXISTS (
-	                     SELECT 1 FROM messages later WHERE later.thread_id = t.thread_id AND NOT later.from_family AND (later.sent_at, later.message_id) > (u.at, u.message_id)))),
-	       CASE WHEN ` + ownRight + ` THEN '' ELSE coalesce((SELECT c.user_id::text FROM thread_participants c
-	                 WHERE c.thread_id = t.thread_id AND (c.user_id, t.student_id) IN (SELECT * FROM unnest($9::uuid[], $10::uuid[])) ORDER BY c.leads DESC LIMIT 1), '') END
+	                     SELECT 1 FROM messages later WHERE later.thread_id = t.thread_id AND NOT later.from_family AND (later.sent_at, later.message_id) > (u.at, u.message_id))))
 	FROM threads t JOIN students s USING (student_id) JOIN users f ON f.user_id = t.family_user_id
 	LEFT JOIN thread_participants l ON l.thread_id = t.thread_id AND l.leads LEFT JOIN users lu ON lu.user_id = l.user_id
 	JOIN LATERAL (SELECT * FROM ` + arrived + ` x ORDER BY at DESC, message_id DESC LIMIT 1) n ON true LEFT JOIN users a ON a.user_id = n.author_user_id
@@ -234,7 +209,7 @@ const selectThread = `
 func scanThread(r pgx.CollectableRow) (t thread, err error) {
 	n := &t.newest
 	return t, r.Scan(&t.id, &t.student, &t.first, &t.last, &t.topic, &t.kind, &t.familyUser, &t.familyName, &t.lead, &t.leadName, &t.withAdmin,
-		&n.text, &n.author, &n.own, &n.at, &t.unread, &t.cover)
+		&n.text, &n.author, &n.own, &n.at, &t.unread)
 }
 
 // asFamily reports whether the caller is the family's side of the conversation.
@@ -249,9 +224,6 @@ func (b inbox) row(t thread) *commv1.ThreadRow {
 	}
 	out := &commv1.ThreadRow{Id: t.id, Topic: t.topic, Child: t.first + " " + t.last, With: t.familyName, WithKind: commv1.RecipientKind_RECIPIENT_KIND_FAMILY,
 		Last: string(text), LastAuthor: t.newest.author, LastOwn: t.newest.own, At: timestamppb.New(t.newest.at), Unread: t.unread}
-	if i := slices.IndexFunc(b.colleagues, func(a absence) bool { return a.teacher == t.cover }); i >= 0 {
-		out.StandsInFor = b.colleagues[i].teacherName
-	}
 	if b.asFamily(t) {
 		out.Child, out.With, out.WithKind = t.first, cmp.Or(t.main, t.leadName), recipientKinds[t.kind]
 	}
@@ -267,7 +239,7 @@ func (s MessageService) ListThreads(ctx context.Context, req *commv1.ListThreads
 			return err
 		}
 		limit := limitOf(req.GetLimit())
-		rows, err := tx.Query(ctx, selectThread+` ORDER BY n.at DESC, n.message_id DESC LIMIT $12`, append(b.args(), limit+1)...)
+		rows, err := tx.Query(ctx, selectThread+` ORDER BY n.at DESC, n.message_id DESC LIMIT $9`, append(b.args(), limit+1)...)
 		if err != nil {
 			return err
 		}
@@ -278,18 +250,15 @@ func (s MessageService) ListThreads(ctx context.Context, req *commv1.ListThreads
 		if out.More = len(list) > limit; out.More {
 			list = list[:limit]
 		}
-		reading, err := s.takingPart(ctx, tx, now, slices.DeleteFunc(slices.Clone(list), func(t thread) bool { return !b.asFamily(t) }))
+		reading, err := s.takingPart(ctx, tx, now, slices.DeleteFunc(slices.Clone(list), func(t thread) bool { return !b.asFamily(t) })...)
 		if err != nil {
 			return err
 		}
 		for _, t := range list {
 			if here := reading[t.id]; len(here) > 0 {
-				t.main = here[0].teacherName
+				t.main = here[0].name
 			}
 			out.Threads = append(out.Threads, b.row(t))
-		}
-		for _, a := range b.colleagues {
-			out.StandsInFor = append(out.StandsInFor, &commv1.Recipient{Kind: commv1.RecipientKind_RECIPIENT_KIND_TEACHER, UserId: a.teacher, Name: a.teacherName, AwayUntil: wireDay(&a.last)})
 		}
 		return nil
 	})
@@ -304,7 +273,7 @@ func (s *Service) open(ctx context.Context, tx pgx.Tx, p session.Principal, now 
 	if err != nil {
 		return b, thread{}, err
 	}
-	rows, err := tx.Query(ctx, selectThread+` AND t.thread_id = $12::uuid`, append(b.args(), id)...)
+	rows, err := tx.Query(ctx, selectThread+` AND t.thread_id = $9::uuid`, append(b.args(), id)...)
 	if err != nil {
 		return b, thread{}, err
 	}
@@ -336,18 +305,13 @@ func (s MessageService) GetThread(ctx context.Context, req *commv1.GetThreadRequ
 		if err != nil {
 			return err
 		}
-		if out.Messages, err = b.messages(ctx, tx, t, limit+1, o.seats()); err != nil {
+		if out.Messages, err = b.messages(ctx, tx, t, limit+1, slices.Concat(o.teachers(), o.others)); err != nil {
 			return err
 		}
 		if out.Earlier = len(out.Messages) > limit; out.Earlier {
 			out.Messages = out.Messages[1:]
 		}
 		out.Closed, out.Recipient, out.ReadsAlong, out.FormerTeacher = o.closed, o.recipient, o.along, o.former
-		if t.cover != "" {
-			if out.EarlierOnly, err = b.hiddenFrom(ctx, tx, t); err != nil {
-				return err
-			}
-		}
 		if t.kind == withTeacher {
 			t.main = o.recipient.GetName()
 		}
@@ -363,16 +327,13 @@ func (s MessageService) GetThread(ctx context.Context, req *commv1.GetThreadRequ
 func (b inbox) messages(ctx context.Context, tx pgx.Tx, t thread, limit int, seats []string) ([]*commv1.Message, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT x.message_id::text, coalesce(u.first_name || ' ' || u.last_name, ''), coalesce(x.author_user_id = $1::uuid, false), x.from_family, x.body, x.at,
-		       w.names, w.until, w.away, x.automatic, coalesce((SELECT f.first_name || ' ' || f.last_name FROM users f WHERE f.user_id = x.for_user_id), '')
+		       w.names, w.until
 		FROM threads t CROSS JOIN LATERAL `+arrived+` x LEFT JOIN users u ON u.user_id = x.author_user_id
 		CROSS JOIN LATERAL (
-			SELECT coalesce(array_agg(z.name ORDER BY z.at, z.name), '{}') AS names, coalesce(array_agg(z.at ORDER BY z.at, z.name), '{}') AS until, coalesce(array_agg(z.away ORDER BY z.at, z.name), '{}') AS away
-			FROM (SELECT p.first_name || ' ' || p.last_name AS name, min(d.deliver_at) AS at,
-			             bool_or(d.waits) AS away
-			      FROM message_deliveries d JOIN users p ON p.user_id = d.user_id
-			      WHERE d.message_id = x.message_id AND x.author_user_id = $1::uuid AND d.deliver_at > $8::timestamptz AND d.seat_user_id = ANY($14::uuid[]) AND NOT x.automatic
-			      GROUP BY p.user_id, p.first_name, p.last_name) z) w
-		WHERE t.thread_id = $12::uuid AND `+readable+` ORDER BY x.at DESC, x.message_id DESC LIMIT $13`, append(b.args(), t.id, limit, append([]string{}, seats...))...)
+			SELECT coalesce(array_agg(p.first_name || ' ' || p.last_name ORDER BY p.last_name, p.first_name), '{}') AS names, max(d.deliver_at) AS until
+			FROM message_deliveries d JOIN users p USING (user_id)
+			WHERE d.message_id = x.message_id AND x.author_user_id = $1::uuid AND d.deliver_at > $8::timestamptz AND d.user_id = ANY($11::uuid[])) w
+		WHERE t.thread_id = $9::uuid AND `+readable+` ORDER BY x.at DESC, x.message_id DESC LIMIT $10`, append(b.args(), t.id, limit, append([]string{}, seats...))...)
 	if err != nil {
 		return nil, err
 	}
@@ -380,12 +341,11 @@ func (b inbox) messages(ctx context.Context, tx pgx.Tx, t thread, limit int, sea
 		m := &commv1.Message{}
 		var at time.Time
 		var names []string
-		var until []time.Time
-		var away []bool
-		err := r.Scan(&m.Id, &m.AuthorName, &m.Own, &m.FromFamily, &m.Text, &at, &names, &until, &away, &m.Automatic, &m.StandsInFor)
+		var until *time.Time
+		err := r.Scan(&m.Id, &m.AuthorName, &m.Own, &m.FromFamily, &m.Text, &at, &names, &until)
 		m.At = timestamppb.New(at)
-		for i, name := range names {
-			m.Waiting = append(m.Waiting, &commv1.Waiting{Name: name, Until: timestamppb.New(until[i]), Away: away[i]})
+		for _, name := range names {
+			m.Waiting = append(m.Waiting, &commv1.Waiting{Name: name, Until: timestamppb.New(*until)})
 		}
 		return m, err
 	})
@@ -406,15 +366,6 @@ func (b inbox) messages(ctx context.Context, tx pgx.Tx, t thread, limit int, sea
 	return list, err
 }
 
-// hiddenFrom names the teacher who alone reads what stands in the conversation from before the absence, for her stand-in; "" when nothing does.
-func (b inbox) hiddenFrom(ctx context.Context, tx pgx.Tx, t thread) (name string, err error) {
-	err = tx.QueryRow(ctx, `SELECT CASE WHEN EXISTS (SELECT 1 FROM messages m WHERE m.thread_id = t.thread_id AND NOT m.automatic AND NOT `+forHer+`
-			AND m.sent_at < (SELECT min(m.sent_at) FROM messages m WHERE m.thread_id = t.thread_id AND `+forHer+`))
-		THEN (SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = $13::uuid) ELSE '' END
-		FROM threads t WHERE t.thread_id = $12::uuid AND `+readable, append(b.args(), t.id, t.cover)...).Scan(&name)
-	return name, err
-}
-
 // other is the other side of a conversation as the next message would find it.
 type other struct {
 	closed    commv1.ThreadClosed
@@ -422,14 +373,14 @@ type other struct {
 	// along are the other teachers who take part now; former is the one it was written to when she does not any more.
 	along  []*commv1.Recipient
 	former string
-	// places are the teachers a message goes to, others everybody else.
+	// places are the teachers a message goes to, which reaches them at the instant; others everybody else, who has it at once.
 	places []place
+	at     time.Time
 	others []string
 }
 
-// seats are the places a message of the conversation is for.
-func (o other) seats() []string {
-	out := slices.Clone(o.others)
+func (o other) teachers() []string {
+	out := []string{}
 	for _, p := range o.places {
 		out = append(out, p.teacher)
 	}
@@ -446,24 +397,29 @@ func holders(ctx context.Context, db querier, now time.Time, role authz.Role) ([
 // otherSide finds whom the caller's next message in a conversation reaches, and when.
 func (s *Service) otherSide(ctx context.Context, tx pgx.Tx, b inbox, t thread) (other, error) {
 	var o other
-	var err error
-	if o.places, err = s.placesOf(ctx, tx, b.now, t); err != nil {
+	all, err := s.takingPart(ctx, tx, b.now, t)
+	if err != nil {
 		return o, err
 	}
+	hours, err := schoolQuiet(ctx, tx)
+	if err != nil {
+		return o, err
+	}
+	o.places, o.at = all[t.id], hours.ends(b.now)
 	if len(o.places) > 0 && !o.places[0].leads {
 		o.former = t.leadName
 	}
 	at := func(accounts []string) {
 		for _, id := range accounts {
-			if id != b.p.UserID && !slices.Contains(o.others, id) && !slices.ContainsFunc(o.places, func(p place) bool { return p.teacher == id || p.reader == id }) {
+			if id != b.p.UserID && !slices.Contains(o.others, id) && !slices.ContainsFunc(o.places, func(p place) bool { return p.teacher == id }) {
 				o.others = append(o.others, id)
 			}
 		}
 	}
 	along := func(but string) {
 		for _, p := range o.places {
-			if p.teacher != but && p.reader != but {
-				o.along = append(o.along, p.wire(b.now))
+			if p.teacher != but {
+				o.along = append(o.along, p.wire(b.now, o.at))
 			}
 		}
 	}
@@ -494,7 +450,7 @@ func (s *Service) otherSide(ctx context.Context, tx pgx.Tx, b inbox, t thread) (
 			o.closed = commv1.ThreadClosed_THREAD_CLOSED_TEACHER
 			break
 		}
-		o.recipient = o.places[0].wire(b.now)
+		o.recipient = o.places[0].wire(b.now, o.at)
 		along(o.places[0].teacher)
 	case withOffice, withFinance:
 		role := authz.RoleSecretary
@@ -510,19 +466,13 @@ func (s *Service) otherSide(ctx context.Context, tx pgx.Tx, b inbox, t thread) (
 	return o, nil
 }
 
-// wire is a teacher as whoever writes to her sees her: who reads, and when.
-func (a arrival) wire(now time.Time) *commv1.Recipient {
-	x := &commv1.Recipient{Kind: commv1.RecipientKind_RECIPIENT_KIND_TEACHER, UserId: a.teacher, Name: a.teacherName}
-	if a.standsIn() {
-		x.AwayUntil, x.Deputy = wireDay(&a.away.last), a.readerName
+// wire is a teacher as whoever writes to her sees her: a message written now reaches her at the instant.
+func (x seat) wire(now, at time.Time) *commv1.Recipient {
+	out := &commv1.Recipient{Kind: commv1.RecipientKind_RECIPIENT_KIND_TEACHER, UserId: x.teacher, Name: x.name}
+	if at.After(now) {
+		out.QuietUntil = timestamppb.New(at)
 	}
-	if a.waits != nil {
-		x.AwayUntil, x.Waits = wireDay(&a.waits.last), true
-	}
-	if a.at.After(now) {
-		x.QuietUntil = timestamppb.New(a.at)
-	}
-	return x
+	return out
 }
 
 // familyThere reports whether the family's person of a conversation still reads it.
@@ -621,7 +571,11 @@ func (s *Service) recipients(ctx context.Context, tx pgx.Tx, b inbox, student st
 
 // teachersFor are the teachers of a student who can be written to, the class teacher and the coach first.
 func (s *Service) teachersFor(ctx context.Context, tx pgx.Tx, b inbox, student string) ([]*commv1.Recipient, error) {
-	list, err := s.teaching(ctx, tx, b.today, "", student)
+	list, err := s.seats(ctx, tx, b.now, "", student)
+	if err != nil {
+		return nil, err
+	}
+	hours, err := schoolQuiet(ctx, tx)
 	if err != nil {
 		return nil, err
 	}
@@ -630,14 +584,7 @@ func (s *Service) teachersFor(ctx context.Context, tx pgx.Tx, b inbox, student s
 		if x.teacher == b.p.UserID {
 			continue
 		}
-		a, ok, err := s.arrivalOf(ctx, tx, b.now, x.teacher, student)
-		if err != nil {
-			return nil, err
-		}
-		if !ok {
-			continue // a locked account
-		}
-		to := a.wire(b.now)
+		to := x.wire(b.now, hours.ends(b.now))
 		for _, part := range []struct {
 			is   bool
 			part commv1.TeacherPart

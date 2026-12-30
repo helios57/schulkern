@@ -168,7 +168,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			return err
 		}
 		for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_talks", "conference_series", "conference_rounds", "conference_plans", "conference_list_views", "conference_busy", "photo_consents", "photo_takedowns",
-			"threads", "message_attachments", "out_of_office"} {
+			"threads", "message_attachments"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 				return err
 			}
@@ -183,13 +183,8 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			}
 		}
 		if _, err := tx.Exec(ctx, `
-			UPDATE comm_settings SET attachment_types = DEFAULT, attachment_max_mb = DEFAULT, separate_conferences = DEFAULT, phone_list = DEFAULT, phone_list_per = DEFAULT, phone_list_entries = DEFAULT, care_notes = DEFAULT, row_version = row_version + 1`); err != nil {
+			UPDATE comm_settings SET attachment_types = DEFAULT, attachment_max_mb = DEFAULT, phone_list = DEFAULT, phone_list_per = DEFAULT, phone_list_entries = DEFAULT, care_notes = DEFAULT, quiet_from = DEFAULT, quiet_until = DEFAULT, quiet_weekend = DEFAULT, row_version = row_version + 1`); err != nil {
 			return err
-		}
-		for _, sql := range []string{`DELETE FROM quiet_hours WHERE user_id IS NOT NULL`, defaultReplies, `UPDATE quiet_hours SET starts_at = '17:30', ends_at = '07:30', weekend = true`} {
-			if _, err := tx.Exec(ctx, sql); err != nil {
-				return err
-			}
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO meal_flat_rates (valid_from, weekdays, price_rappen, staff_price_rappen) SELECT '0001-01-01', w, 0, 0 FROM generate_series(0, 5) w`); err != nil {
 			return err
@@ -470,13 +465,6 @@ func restore(ctx context.Context, tx pgx.Tx, now time.Time, p Person, id, email 
 		WHERE user_id = $1::uuid`, id, email, p.FirstName, p.LastName, int32(p.Roles), string(p.Locale), now)
 	return id, err
 }
-
-// defaultReplies are the automatic answers of a new school (migration 0302).
-const defaultReplies = `UPDATE auto_replies SET body = CASE locale
-	WHEN 'de-CH' THEN 'Ich bin bis {Datum} abwesend. {Vertretung} vertritt mich, liest mit und antwortet dir.'
-	WHEN 'fr-CH' THEN 'Je suis absent·e jusqu''au {Datum}. {Vertretung} me remplace, lit tes messages et te répond.'
-	WHEN 'it-CH' THEN 'Sono assente fino al {Datum}. {Vertretung} mi sostituisce, legge i messaggi e ti risponde.'
-	ELSE 'I am away until {Datum}. {Vertretung} stands in for me, reads along and answers you.' END`
 
 // commFiles are the names of the files of the announcements and messages, saved or still waiting.
 func commFiles(ctx context.Context, tx pgx.Tx) ([]string, error) {

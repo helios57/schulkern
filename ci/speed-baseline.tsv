@@ -74,8 +74,6 @@ comm.v1.ConsentService/ListConsents	Mirjam	4.5	9
 comm.v1.ConsentService/ListTakedowns	Karin	0.9	4
 comm.v1.ListRequestService/GetListRequest	Karin	31.5	53
 comm.v1.ListRequestService/GetListRequest	Lukas	31.7	55
-comm.v1.MessageService/GetOutOfOffice	Lukas	0.8	6
-comm.v1.MessageService/GetQuietHours	Lukas	0.4	5
 comm.v1.MessageService/GetThreadForm	Karin	6.5	11
 comm.v1.MessageService/GetThreadForm	Lukas	11.4	59
 comm.v1.MessageService/GetThreadForm	Mirjam	7.9	58

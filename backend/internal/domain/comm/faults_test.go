@@ -14,8 +14,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/domain/comm"
@@ -101,16 +99,12 @@ func (s *site) every(ctx context.Context, id string) map[string]func() error {
 			_, err := f.GetConferenceForm(ctx, &commv1.GetConferenceFormRequest{})
 			return err
 		},
-		"PublishConferences": func() error {
-			_, err := f.PublishConferences(ctx, &commv1.PublishConferencesRequest{IdempotencyKey: key(), Audience: &commv1.Audience{Kind: coaches}, Day: day(2026, 10, 7), First: "16:00", Count: 1, Minutes: 30})
+		"OfferConference": func() error {
+			_, err := f.OfferConference(ctx, appointment(id, "16:00"))
 			return err
 		},
 		"MoveConference": func() error {
 			_, err := f.MoveConference(ctx, &commv1.MoveConferenceRequest{IdempotencyKey: key(), BookingId: id, SlotId: id})
-			return err
-		},
-		"CancelConferenceDay": func() error {
-			_, err := f.CancelConferenceDay(ctx, &commv1.CancelConferenceDayRequest{IdempotencyKey: key(), Day: day(2026, 10, 7)})
 			return err
 		},
 		"RemoveConferenceSlot": func() error {
@@ -165,16 +159,6 @@ func (s *site) every(ctx context.Context, id string) map[string]func() error {
 		},
 		"MarkThreadRead": func() error {
 			_, err := s.messages.MarkThreadRead(ctx, &commv1.MarkThreadReadRequest{ThreadId: id, MessageId: id})
-			return err
-		},
-		"GetQuietHours":  func() error { _, err := s.messages.GetQuietHours(ctx, &commv1.GetQuietHoursRequest{}); return err },
-		"GetOutOfOffice": func() error { _, err := s.messages.GetOutOfOffice(ctx, &commv1.GetOutOfOfficeRequest{}); return err },
-		"SetOutOfOffice": func() error {
-			_, err := s.messages.SetOutOfOffice(ctx, &commv1.SetOutOfOfficeRequest{IdempotencyKey: key()})
-			return err
-		},
-		"SetQuietHours": func() error {
-			_, err := s.messages.SetQuietHours(ctx, &commv1.SetQuietHoursRequest{IdempotencyKey: key()})
 			return err
 		},
 		"ListConsents": func() error { _, err := s.consents.ListConsents(ctx, &commv1.ListConsentsRequest{}); return err },
@@ -243,8 +227,7 @@ const state = `SELECT concat_ws('|', (SELECT count(*) FROM announcements), (SELE
 	(SELECT count(*) FROM processed_commands), (SELECT count(*) FROM domain_events), (SELECT count(*) FROM notifications), (SELECT count(*) FROM admin_audit_log), (SELECT row_version FROM comm_settings),
 	(SELECT count(*) FROM comm_sending_recipients WHERE sent_at IS NOT NULL), (SELECT count(*) FROM conference_series), (SELECT count(*) FROM conference_slots WHERE NOT removed),
 	(SELECT count(*) FROM conference_bookings WHERE status = 'CONFIRMED'), (SELECT count(*) FROM conference_booking_attendees), (SELECT count(*) FROM phone_entries), (SELECT count(*) FROM phone_entry_log), (SELECT count(*) FROM phone_entry_seen), (SELECT count(*) FROM photo_consents WHERE granted), (SELECT count(*) FROM photo_tags),
-	(SELECT count(*) FROM threads), (SELECT count(*) FROM messages), (SELECT count(*) FROM message_deliveries WHERE told_at IS NOT NULL), (SELECT count(*) FROM thread_reads), (SELECT count(*) FROM quiet_hours), (SELECT count(*) FROM out_of_office), (SELECT coalesce(max(row_version), 0) FROM out_of_office),
-	(SELECT count(*) FROM out_of_office WHERE ended_told_at IS NOT NULL),
+	(SELECT count(*) FROM threads), (SELECT count(*) FROM messages), (SELECT count(*) FROM message_deliveries WHERE told_at IS NOT NULL), (SELECT count(*) FROM thread_reads),
 	(SELECT count(*) FROM background_jobs))`
 
 // Whatever query of a command fails, the caller reads INTERNAL and nothing of the command is stored; the same command then runs.
@@ -322,23 +305,8 @@ func TestCommands_areWholeOrNothing(t *testing.T) {
 		_, err := x.messages.MarkThreadRead(teacher, &commv1.MarkThreadReadRequest{ThreadId: thread, MessageId: get[string](s, `SELECT message_id::text FROM messages WHERE from_family`)})
 		return err
 	})
-	try("his quiet hours", func() error {
-		_, err := x.messages.SetQuietHours(teacher, &commv1.SetQuietHoursRequest{IdempotencyKey: key(), Own: &commv1.QuietHours{From: "18:00", Until: "07:00"}})
-		return err
-	})
-	stand := func(delegate string, first, last int) func() error {
-		return func() error {
-			a := &commv1.Absence{FirstDay: day(2026, 9, first), LastDay: day(2026, 9, last), DelegateId: s.user(delegate)}
-			if have := s.absent(lukas); len(have) > 0 {
-				a.Id, a.Version = have[0].Id, have[0].Version
-			}
-			_, err := x.messages.SetOutOfOffice(teacher, &commv1.SetOutOfOfficeRequest{IdempotencyKey: key(), Absence: a})
-			return err
-		}
-	}
-	try("his absence", stand(ruth, 21, 22))
-	try("another colleague", stand(hofer, 21, 21))
-	try("a message while he is away", func() error {
+	try("a message in the quiet hours", func() error {
+		s.clock.Set(zurich(2026, 9, 21, 20, 0))
 		_, err := x.messages.SendMessage(guardian, &commv1.SendMessageRequest{IdempotencyKey: key(), ThreadId: thread, Text: "Noch etwas"})
 		return err
 	})
@@ -367,9 +335,6 @@ func TestCommands_areWholeOrNothing(t *testing.T) {
 	moved.Event.StartsAt = "09:00"
 	try("a change", save(teacher, moved, false))
 	s.clock.Set(time.Date(2026, 10, 3, 9, 0, 0, 0, clock.Zurich))
-	absence := &wrapperspb.StringValue{Value: get[string](s, `SELECT absence_id::text FROM out_of_office`)}
-	payload, _ := proto.Marshal(absence)
-	try("the end of his absence", func() error { return comm.AbsenceJob(pool, s.clock, payload) })
 	try("asking", register(true, true))
 	try("taking it back", func() error {
 		_, err := x.announcements.WithdrawRequest(guardian, &commv1.WithdrawRequestRequest{IdempotencyKey: key(), AnnouncementId: a.Id, StudentId: mael})
@@ -424,30 +389,27 @@ func TestCommands_areWholeOrNothing(t *testing.T) {
 		return err
 	})
 	var c *commv1.TeacherConference
-	try("offering slots", func() error {
-		req := afternoon(wald.Audience)
-		req.RoomId, req.SeparateParents = get[string](s, `SELECT room_id::text FROM rooms ORDER BY name LIMIT 1`), false
-		out, err := x.conferences.PublishConferences(teacher, req)
+	try("offering an appointment", func() error {
+		req := appointment(mael, "16:00")
+		req.RoomId = get[string](s, `SELECT room_id::text FROM rooms ORDER BY name LIMIT 1`)
+		out, err := x.conferences.OfferConference(teacher, req)
 		c = out.GetConference()
 		return err
 	})
-	try("the form of the slots", func() error {
+	try("the form of an appointment", func() error {
 		_, err := x.conferences.GetConferenceForm(admin, &commv1.GetConferenceFormRequest{TeacherId: s.user(lukas)})
 		return err
 	})
+	s.couple()
 	var held *commv1.FamilyBooking
 	try("booking", func() error {
-		out, err := x.conferences.BookConference(guardian, &commv1.BookConferenceRequest{IdempotencyKey: key(), SlotId: c.Slots[0].SlotId, StudentId: mael})
+		out, err := x.conferences.BookConference(guardian, &commv1.BookConferenceRequest{IdempotencyKey: key(), SlotId: c.Slot.SlotId, StudentId: mael})
 		held = out.GetBooking()
-		return err
-	})
-	try("moving", func() error {
-		_, err := x.conferences.MoveConference(guardian, &commv1.MoveConferenceRequest{IdempotencyKey: key(), BookingId: held.BookingId, SlotId: c.Slots[4].SlotId})
 		return err
 	})
 	father := s.as(reto)
 	try("the question", func() error {
-		_, err := x.conferences.BookConference(father, &commv1.BookConferenceRequest{IdempotencyKey: key(), SlotId: c.Slots[1].SlotId, StudentId: mael})
+		_, err := x.conferences.BookConference(father, &commv1.BookConferenceRequest{IdempotencyKey: key(), SlotId: c.Slot.SlotId, StudentId: mael})
 		return err
 	})
 	try("joining", func() error {
@@ -463,25 +425,41 @@ func TestCommands_areWholeOrNothing(t *testing.T) {
 		return err
 	})
 	try("signing off", func() error {
-		_, err := x.conferences.CancelConference(father, &commv1.CancelConferenceRequest{IdempotencyKey: key(), BookingId: held.BookingId, SlotId: c.Slots[4].SlotId})
+		_, err := x.conferences.CancelConference(father, &commv1.CancelConferenceRequest{IdempotencyKey: key(), BookingId: held.BookingId, SlotId: c.Slot.SlotId})
 		return err
 	})
 	try("cancelling for the family", func() error {
-		_, err := x.conferences.CancelConference(teacher, &commv1.CancelConferenceRequest{IdempotencyKey: key(), BookingId: held.BookingId, SlotId: c.Slots[4].SlotId, RemoveSlot: true})
+		_, err := x.conferences.CancelConference(teacher, &commv1.CancelConferenceRequest{IdempotencyKey: key(), BookingId: held.BookingId, SlotId: c.Slot.SlotId, RemoveSlot: true})
 		return err
 	})
+	entered, free := s.offer(lukas, appointment(mael, "17:00")), s.offer(lukas, appointment(mael, "18:00"))
 	try("entering", func() error {
-		_, err := x.conferences.EnterConference(teacher, &commv1.EnterConferenceRequest{IdempotencyKey: key(), SlotId: c.Slots[1].SlotId, StudentId: mael, Guardians: []string{s.user(reto)}})
+		_, err := x.conferences.EnterConference(teacher, &commv1.EnterConferenceRequest{IdempotencyKey: key(), SlotId: entered.Slot.SlotId, StudentId: mael, Guardians: []string{s.user(reto)}})
 		return err
 	})
-	try("taking a slot back", func() error {
-		_, err := x.conferences.RemoveConferenceSlot(teacher, &commv1.RemoveConferenceSlotRequest{IdempotencyKey: key(), SlotId: c.Slots[2].SlotId})
+	try("taking one back", func() error {
+		_, err := x.conferences.RemoveConferenceSlot(teacher, &commv1.RemoveConferenceSlotRequest{IdempotencyKey: key(), SlotId: free.Slot.SlotId})
 		return err
 	})
 	s.infoOnly(reto, mael)
-	try("the look in the morning", func() error { return comm.FollowSeriesJob(pool, s.clock, comm.StringPayload(c.SeriesId)) })
-	try("cancelling the day", func() error {
-		_, err := x.conferences.CancelConferenceDay(admin, &commv1.CancelConferenceDayRequest{IdempotencyKey: key(), TeacherId: s.user(lukas), Day: day(2026, 10, 7)})
+	try("the look in the morning", func() error {
+		return comm.FollowSeriesJob(pool, s.clock, comm.StringPayload(entered.SeriesId))
+	})
+	s.exec(`UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, s.user(hofer))
+	s.exec(`UPDATE conference_series SET teacher_user_id = $2::uuid WHERE series_id = $1::uuid`, entered.SeriesId, s.user(hofer))
+	s.exec(`UPDATE conference_slots SET teacher_user_id = $2::uuid WHERE series_id = $1::uuid`, entered.SeriesId, s.user(hofer))
+	try("the look after the teacher left", func() error {
+		return comm.FollowSeriesJob(pool, s.clock, comm.StringPayload(entered.SeriesId))
+	})
+	s.exec(`UPDATE users SET status = 'ACTIVE' WHERE user_id = $1::uuid`, s.user(hofer))
+	s.opened()
+	inRound, err := s.book(sandra, s.slotAt(sandra, "Mael", "08:00"), mael, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	to := s.slotAt(sandra, "Mael", "08:25")
+	try("moving", func() error {
+		_, err := x.conferences.MoveConference(guardian, &commv1.MoveConferenceRequest{IdempotencyKey: key(), BookingId: inRound.Booking.BookingId, SlotId: to})
 		return err
 	})
 	s.phone(sandra, "MOBILE", sandraCell)

@@ -317,7 +317,7 @@ func (s *Service) PeopleChanged(ctx context.Context, tx pgx.Tx, now time.Time, i
 	if err := s.consentsFollow(ctx, tx, now, ids); err != nil {
 		return err
 	}
-	if err := s.readersFollow(ctx, tx, now, ids); err != nil {
+	if err := messagesFollow(ctx, tx, now, ids); err != nil {
 		return err
 	}
 	if err := endPhonesOfNobody(ctx, tx, now); err != nil {

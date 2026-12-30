@@ -139,14 +139,13 @@
 - /api/v1/schulkern.comm.v1.ConferenceService/AnswerConference  [roles GUARDIAN]: Answers a round without choosing a slot: another date if possible, no conference, or nothing any more.
 - /api/v1/schulkern.comm.v1.ConferenceService/BookConference  [roles GUARDIAN]: Books a slot for a child.
 - /api/v1/schulkern.comm.v1.ConferenceService/CancelConference  [roles GUARDIAN,TEACHER,SECRETARY,SCHOOL_ADMIN]: Cancels a conference.
-- /api/v1/schulkern.comm.v1.ConferenceService/CancelConferenceDay  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Cancels all conferences of a teacher on a day that have not begun and takes back her slots, with one message to all: she is ill.
 - /api/v1/schulkern.comm.v1.ConferenceService/EnterConference  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Enters a family in a free slot, for the teacher of the slot and the office: also a second conference for a child.
-- /api/v1/schulkern.comm.v1.ConferenceService/GetConferenceForm  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: What the form for new slots offers: the audiences, the rooms and the school's default for separated parents.
+- /api/v1/schulkern.comm.v1.ConferenceService/GetConferenceForm  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: What the form for a new appointment offers: the children, the rooms and the open rounds.
 - /api/v1/schulkern.comm.v1.ConferenceService/JoinConference  [roles GUARDIAN]: Joins the conference the other parent booked for the child, where both come to the same slot.
 - /api/v1/schulkern.comm.v1.ConferenceService/ListFamilyConferences  [read only; roles GUARDIAN]: The slots offered to the caller's children, by child and teacher, with her own bookings; slots that have begun are left out.
-- /api/v1/schulkern.comm.v1.ConferenceService/ListTeacherConferences  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The slots of the caller from today on with their bookings, by day; for the office those of every teacher.
-- /api/v1/schulkern.comm.v1.ConferenceService/MoveConference  [roles GUARDIAN,TEACHER,SECRETARY,SCHOOL_ADMIN]: Moves the caller's conference to another free slot of the series in one step: the new slot is hers before the old one is free, and when somebody else was faster nothing changes.
-- /api/v1/schulkern.comm.v1.ConferenceService/PublishConferences  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Offers slots and tells the guardians who may book.
+- /api/v1/schulkern.comm.v1.ConferenceService/ListTeacherConferences  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The appointments of the caller from today on with who comes, by day; for the office those of every teacher.
+- /api/v1/schulkern.comm.v1.ConferenceService/MoveConference  [roles GUARDIAN,TEACHER,SECRETARY,SCHOOL_ADMIN]: Moves the caller's conference to another free slot of the round in one step: the new slot is hers before the old one is free, and when somebody else was faster nothing changes.
+- /api/v1/schulkern.comm.v1.ConferenceService/OfferConference  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Offers the family of one child an appointment and tells the guardians, who take it.
 - /api/v1/schulkern.comm.v1.ConferenceService/RemoveConferenceSlot  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Takes back a free slot.
 
 ### ConsentService
@@ -168,15 +167,11 @@
 
 ### MessageService
 
-- /api/v1/schulkern.comm.v1.MessageService/GetOutOfOffice  [read only; roles TEACHER]: The caller's absences that run or come, and the teachers who can stand in for her.
-- /api/v1/schulkern.comm.v1.MessageService/GetQuietHours  [read only; roles TEACHER]: The quiet hours of the caller, who is a teacher, and those of the school.
 - /api/v1/schulkern.comm.v1.MessageService/GetThread  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: A conversation with its newest messages.
 - /api/v1/schulkern.comm.v1.MessageService/GetThreadForm  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Whom the caller can write to about a child, with when a message would arrive.
 - /api/v1/schulkern.comm.v1.MessageService/ListThreads  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: The caller's conversations, those with the newest message first.
 - /api/v1/schulkern.comm.v1.MessageService/MarkThreadRead  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Notes that the caller has read a conversation up to a message; an earlier one changes nothing.
 - /api/v1/schulkern.comm.v1.MessageService/SendMessage  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Writes in a conversation.
-- /api/v1/schulkern.comm.v1.MessageService/SetOutOfOffice  [roles TEACHER]: Enters or changes an absence of the caller, or takes it back; the delegate is told.
-- /api/v1/schulkern.comm.v1.MessageService/SetQuietHours  [roles TEACHER]: Sets the caller's own quiet hours, or takes those of the school again; messages that wait already keep their time.
 - /api/v1/schulkern.comm.v1.MessageService/StartThread  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Begins a conversation with its first message.
 
 ### PhoneListService

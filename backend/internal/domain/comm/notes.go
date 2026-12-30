@@ -94,8 +94,7 @@ const selectEntries = `
 	UNION ALL
 	SELECT t.talk_id::text, t.student_id::text, t.kind, t.held_at, '',
 	       CASE WHEN EXISTS (SELECT 1 FROM conference_notes n WHERE n.talk_id = t.talk_id AND n.shared_at IS NOT NULL) THEN t.apart
-	            ELSE coalesce((SELECT x.separate FROM conference_round_students x JOIN conference_rounds r USING (round_id) WHERE x.student_id = t.student_id ORDER BY r.created_at DESC, r.round_id DESC LIMIT 1),
-	                          (SELECT separate_conferences FROM comm_settings), true) END,
+	            ELSE coalesce((SELECT x.separate FROM conference_round_students x JOIN conference_rounds r USING (round_id) WHERE x.student_id = t.student_id ORDER BY r.created_at DESC, r.round_id DESC LIMIT 1), true) END,
 	       ARRAY(SELECT u.user_id::text FROM users u WHERE u.user_id = t.created_by), ARRAY(SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = t.created_by),
 	       ARRAY(SELECT g.user_id::text FROM guardians g WHERE g.guardian_id = t.guardian_id),
 	       ARRAY(SELECT u.first_name || ' ' || u.last_name FROM guardians g JOIN users u USING (user_id) WHERE g.guardian_id = t.guardian_id), coalesce(t.guardian_id::text, '')

@@ -91,8 +91,8 @@ func TestRounds_retentionLeavesTheMorningItsWork(t *testing.T) {
 	s := newSite(t)
 	s.opened()
 	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
-	own := s.offer(lukas, afternoon(s.klasse("3./4. Klasse")))
-	if _, err := s.book(sandra, own.Slots[0].SlotId, mael, false); err != nil {
+	own := s.offer(lukas, appointment(mael, "16:00"))
+	if _, err := s.book(sandra, own.Slot.SlotId, mael, false); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.book(mirjam, s.slotAt(mirjam, "Leo", "08:00"), leo, false); err != nil {
@@ -331,9 +331,8 @@ func TestRounds_aDateOfHisOwnKeepsTheTeam(t *testing.T) {
 	s := newSite(t)
 	id := s.opened()
 	leo := s.student("Leo", "Keller")
-	own := s.offer(lukas, &commv1.PublishConferencesRequest{IdempotencyKey: key(), Day: day(2026, 11, 5), First: "17:00", Count: 1, Minutes: 20, RoundId: id,
-		Audience: &commv1.Audience{Kind: commv1.AudienceKind_AUDIENCE_KIND_GROUP, GroupName: "Leo", Ids: []string{leo}}})
-	if _, err := s.book(mirjam, own.Slots[0].SlotId, leo, false); err != nil {
+	own := s.offer(lukas, &commv1.OfferConferenceRequest{IdempotencyKey: key(), Day: day(2026, 11, 5), StartsAt: "17:00", Minutes: 20, RoundId: id, StudentId: leo})
+	if _, err := s.book(mirjam, own.Slot.SlotId, leo, false); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.child(lukas, id, "Keller Leo", func(r *commv1.SaveConferenceChildRequest) { r.Team = append(r.Team, s.user(claudia)) }); err != nil {
@@ -599,7 +598,7 @@ func TestRounds_anOldListOfSlots(t *testing.T) {
 // Another teacher on the slots of a series takes over the time at once.
 func TestConferences_anotherTeacherIsTaken(t *testing.T) {
 	s := newSite(t)
-	slot := s.offer(lukas, afternoon(s.klasse("3./4. Klasse"))).Slots[0].SlotId
+	slot := s.offer(lukas, appointment(s.student("Leo", "Keller"), "16:00")).Slot.SlotId
 	s.exec(`UPDATE conference_series SET teacher_user_id = $2::uuid WHERE series_id = (SELECT series_id FROM conference_slots WHERE slot_id = $1::uuid)`, slot, s.user(hofer))
 	s.exec(`UPDATE conference_slots SET teacher_user_id = $2::uuid WHERE slot_id = $1::uuid`, slot, s.user(hofer))
 	if !s.takenBy(slot, hofer) || s.takenBy(slot, lukas) {

@@ -129,7 +129,7 @@ func (d *daily) conferenceNotes() error {
 	at := time.Date(day.Year(), day.Month(), day.Day(), 16, 0, 0, 0, clock.Zurich)
 	lukas := d.users[Lukas.Persona]
 	if err := d.tx.QueryRow(d.ctx, `
-		WITH c AS (INSERT INTO conference_series (teacher_user_id, audience_kind, day, minutes, separate_parents, created_by, created_at) VALUES ($1::uuid, 'COACHEES', $2::date, 30, false, $1::uuid, $3::timestamptz - interval '20 days') RETURNING series_id),
+		WITH c AS (INSERT INTO conference_series (teacher_user_id, day, minutes, separate_parents, created_by, created_at) VALUES ($1::uuid, $2::date, 30, true, $1::uuid, $3::timestamptz - interval '20 days') RETURNING series_id),
 		     k AS (INSERT INTO conference_series_students (series_id, student_id) SELECT series_id, $4::uuid FROM c),
 		     s AS (INSERT INTO conference_slots (series_id, teacher_user_id, period) SELECT series_id, $1::uuid, tstzrange($3, $3::timestamptz + interval '30 minutes') FROM c RETURNING slot_id)
 		INSERT INTO conference_bookings (slot_id, student_id, booked_by, booked_at) SELECT slot_id, $4::uuid, $5::uuid, $3::timestamptz - interval '10 days' FROM s RETURNING booking_id::text`,

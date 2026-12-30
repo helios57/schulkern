@@ -31,16 +31,10 @@ export const CLOSED: Readonly<Record<number, I18nKey>> = {
 };
 
 /** What is said about a message that arrives later. Each is a whole sentence per case, because a preposition before "tomorrow" is no sentence in every language. */
-type Later = 'msg.quiet' | 'msg.held' | 'msg.held.away' | 'msg.away.waits' | 'msg.away.later';
+type Later = 'msg.quiet' | 'msg.held';
 
 /** The sentence with "today at 07:30", "tomorrow at 07:30" or "on Monday, 28.09.2026, at 07:30", seen from the school's today. */
-export function laterText(
-  i18n: I18n,
-  text: Later,
-  at: Date,
-  today: LocalDate | undefined,
-  params: Record<string, string>,
-): string {
+export function laterText(i18n: I18n, text: Later, at: Date, today: LocalDate | undefined, name: string): string {
   const day = parseDate(zurichDay(at));
   const ahead =
     day && today
@@ -48,7 +42,7 @@ export function laterText(
       : -1;
   const when = ahead === 0 ? 'today' : ahead === 1 ? 'tomorrow' : 'on';
   return i18n.t(`comm.${text}.${when}`, {
-    ...params,
+    name,
     time: zurichTime(at.toISOString()),
     day: `${weekday(day, i18n.locale(), true)}, ${numericDate(day)}`,
   });
@@ -69,33 +63,9 @@ export function recipientName(i18n: I18n, r: Recipient): string {
   return `${name} (${r.parts.map((p) => i18n.t(PARTS[p] ?? 'comm.msg.part.subject')).join(', ')})`;
 }
 
-/**
- * Who gets the message, and when: "Lukas Meier ist bis 12.11.2026 abwesend. Ruth Ammann liest und antwortet.", "Ruth Ammann hat Ruhezeit und
- * erhält die Nachricht morgen um 07:30.", or, while nobody can read for the teacher, when her stand-in or she herself gets it; '' when the
- * teacher has it at once.
- */
+/** "Ruth Ammann hat Ruhezeit und erhält die Nachricht morgen um 07:30."; '' when she has it at once. */
 export function arrivalNote(i18n: I18n, r: Recipient, today: LocalDate | undefined): string {
-  const names = { name: r.name, deputy: r.deputy, last: numericDate(r.awayUntil) };
-  if (r.waits && r.quietUntil)
-    return laterText(i18n, r.deputy ? 'msg.away.later' : 'msg.away.waits', r.quietUntil, today, names);
-  const notes: string[] = [];
-  if (r.deputy) notes.push(i18n.t('comm.msg.away', { name: r.name, day: names.last, deputy: r.deputy }));
-  if (r.quietUntil) notes.push(laterText(i18n, 'msg.quiet', r.quietUntil, today, { name: r.deputy || r.name }));
-  return notes.join(' ');
-}
-
-/** "Ruth Ammann", or "Ruth Ammann, vertreten durch Petra Lang". */
-export function readerName(i18n: I18n, r: Recipient): string {
-  return r.deputy ? i18n.t('comm.msg.deputyOf', { name: r.name, deputy: r.deputy }) : r.name;
-}
-
-/** The school's words with the last day and the name of the delegate; what is not known yet keeps its placeholder. */
-export function fillReply(text: string, last: string, delegate: string): string {
-  return text
-    .split('{Datum}')
-    .join(last.trim() || '{Datum}')
-    .split('{Vertretung}')
-    .join(delegate || '{Vertretung}');
+  return r.quietUntil ? laterText(i18n, 'msg.quiet', r.quietUntil, today, r.name) : '';
 }
 
 /** "Mo–Fr 17:30–07:30 und das ganze Wochenende". */

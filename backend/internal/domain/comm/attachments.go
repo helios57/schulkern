@@ -158,7 +158,7 @@ func (s *Service) messageFile(ctx context.Context, p session.Principal, id strin
 		}
 		err = tx.QueryRow(ctx, `
 			SELECT f.file_name, f.content_type, f.size_bytes, f.sha256 FROM message_attachments f
-			WHERE f.attachment_id = $12::uuid AND ((f.message_id IS NULL AND f.uploaded_by = $1::uuid)
+			WHERE f.attachment_id = $9::uuid AND ((f.message_id IS NULL AND f.uploaded_by = $1::uuid)
 			   OR EXISTS (SELECT 1 FROM threads t CROSS JOIN LATERAL `+arrived+` x WHERE x.message_id = f.message_id AND `+readable+`))`, append(b.args(), id)...).
 			Scan(&f.name, &f.kind, &f.size, &f.sha)
 		if errors.Is(err, pgx.ErrNoRows) {
