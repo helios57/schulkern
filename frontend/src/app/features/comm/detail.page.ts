@@ -101,7 +101,7 @@ export class AnnouncementPage {
       if (!p.hidden) return [];
       const n = i + 1;
       if (p.hiddenSince) return [this.i18n.t('comm.photo.hidden.revoked', { n, day: zurichDay(p.hiddenSince) })];
-      return [this.i18n.t(p.hiddenWider ? 'comm.photo.hidden.wider' : 'comm.photo.hidden.ended', { n })];
+      return [this.i18n.t('comm.photo.hidden.ended', { n })];
     }),
   );
   protected readonly search = new ListSearch();

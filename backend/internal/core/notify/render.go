@@ -105,8 +105,6 @@ func NewRegistry() *Registry {
 	r.Register(KindCoachDeputyFamily, Renderer{MessageInText: true, AboutStudent: true, Render: renderDeputy})
 	r.Register(KindLanguageOff, Renderer{Render: renderLanguageOff})
 	r.Register(KindProviderOff, Renderer{Render: renderProviderOff})
-	r.Register(KindCalendarRenewed, Renderer{Render: renderCalendar})
-	r.Register(KindStudentCalendarRenewed, Renderer{AboutStudent: true, Render: renderCalendar})
 	r.Register(KindRecoveryOpened, Renderer{Render: renderRecovery})
 	r.Register(KindRecoveryDecided, Renderer{Render: renderRecovery})
 	r.Register(KindRecoveryOwn, Renderer{Render: renderOwnRecovery})

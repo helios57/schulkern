@@ -65,9 +65,6 @@
       "path": "/people",
       "as": "andrea"
     },
-    "core/people/person-calendars": {
-      "path": "/people/calendars"
-    },
     "core/requests/requests.page": {
       "path": "/requests"
     },
@@ -261,7 +258,6 @@
       "core/staff/my-week.page",
       "features/absences/family.page",
       "features/comm/child-calendar.page",
-      "features/comm/consents.page",
       "features/comm/family-conferences.page",
       "features/epochs/plan/browse.page",
       "features/epochs/plan/my-completions.page",

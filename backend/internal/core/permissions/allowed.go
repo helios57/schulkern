@@ -84,7 +84,7 @@ func list(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, on
 	}
 	rows, err := tx.Query(ctx, `
 		SELECT a.student_id::text, a.topic_id::text, a.choice::int, coalesce(q.least < a.choice, false)
-		FROM permission_choices($1::uuid[], $2::date) a JOIN permission_texts t ON t.topic_id = a.topic_id
+		FROM permission_choices($1::uuid[], $2::date) a JOIN permission_topics t ON t.topic_id = a.topic_id
 		LEFT JOIN (SELECT student_id, topic_id, min(choice) AS least FROM permission_waiting($2::date) GROUP BY student_id, topic_id) q ON q.student_id = a.student_id AND q.topic_id = a.topic_id
 		WHERE a.asked AND (t.offered OR a.choice IS NOT NULL) ORDER BY t.position, t.topic_id`, ids, command.ISO(today))
 	if err != nil {
@@ -137,8 +137,8 @@ func initial(name string) string {
 // topics are those that are asked, or were and still hold.
 func topics(ctx context.Context, tx pgx.Tx) ([]*corev1.AllowedTopic, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT t.topic_id::text, t.name, coalesce(t.options, '{}'), t.reach IS NOT NULL FROM permission_texts t
-		WHERE t.offered OR EXISTS (SELECT 1 FROM permission_held h WHERE h.topic_id = t.topic_id) ORDER BY t.position, t.topic_id`)
+		SELECT t.topic_id::text, t.name, coalesce(t.options, '{}'), t.reach IS NOT NULL FROM permission_topics t
+		WHERE t.offered OR EXISTS (SELECT 1 FROM permission_answers h WHERE h.topic_id = t.topic_id) ORDER BY t.position, t.topic_id`)
 	if err != nil {
 		return nil, err
 	}
@@ -240,7 +240,7 @@ func (s *Service) takeOver(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 // taken takes the answers that still count out of what waits, the oldest first; the caller lets them hold.
 func taken(ctx context.Context, tx pgx.Tx, today string, ids []string) ([]request, error) {
 	rows, err := tx.Query(ctx, `
-		DELETE FROM permission_requests q USING permission_texts t
+		DELETE FROM permission_requests q USING permission_topics t
 		WHERE q.request_id = ANY($1::uuid[]) AND t.topic_id = q.topic_id AND q.request_id IN (SELECT w.request_id FROM permission_waiting($2::date) w)
 		RETURNING q.request_id::text, q.student_id::text, q.topic_id::text, coalesce(q.user_id::text, ''), q.choice::int, q.text_version, q.asked_at, coalesce(t.reach, ''), t.name, coalesce(t.options, '{}')`,
 		ids, today)

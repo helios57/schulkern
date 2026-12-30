@@ -56,12 +56,6 @@ export const CONSENT: typeof STATES = {
   [RegistrationState.REGISTRATION_STATE_NOT_COMING]: { key: 'comm.consent.no', tone: 'neutral', icon: 'close' },
 };
 
-/** What holds for the photos of a child: without a word there is no consent. */
-export const PHOTO_CONSENT: typeof STATES = {
-  ...CONSENT,
-  [RegistrationState.REGISTRATION_STATE_OPEN]: { key: 'comm.consents.none', tone: 'neutral', icon: 'minus' },
-};
-
 /** "PDF · 180 KB". */
 export function fileMeta(file: Attachment): string {
   const kinds: Readonly<Record<string, string>> = {

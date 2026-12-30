@@ -312,12 +312,6 @@ const (
 	// record's title, reason the required reason). An approved request writes the row of the command it replays.
 	OverrideDeclined Action = "OVERRIDE_DECLINED"
 
-	// CalendarExported, CalendarLinkCreated and CalendarLinkRenewed: the office took the calendar of another person as a file,
-	// or made or renewed her subscription link (slice 5A.4; subject the teacher or the student; never the link).
-	CalendarExported    Action = "CALENDAR_EXPORTED"
-	CalendarLinkCreated Action = "CALENDAR_LINK_CREATED"
-	CalendarLinkRenewed Action = "CALENDAR_LINK_RENEWED"
-
 	// CoachingChanged: a coaching appointment entered, changed or removed for one student (slice 2F.9d, REQ-CUST-ACAD-054; subject
 	// the student, related the appointment, field "coaching", before and after "<weekday> <start>-<end> <repeat> <first>..<last>
 	// <note>", empty for none; reason and override when it was saved over warnings).

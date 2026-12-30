@@ -466,7 +466,7 @@
     "journeys/UJ-17/next-year.spec.ts": 14,
     "journeys/UJ-17/no-class-teacher.epochs.spec.ts": 20,
     "journeys/UJ-17/offering-detail.epochs.spec.ts": 13,
-    "journeys/UJ-17/office-calendar.epochs.spec.ts": 18,
+    "journeys/UJ-17/calendar-after-leaving.epochs.spec.ts": 18,
     "journeys/UJ-17/official-class.spec.ts": 13,
     "journeys/UJ-17/people.spec.ts": 31,
     "journeys/UJ-17/person-page-teacher.epochs.spec.ts": 22,

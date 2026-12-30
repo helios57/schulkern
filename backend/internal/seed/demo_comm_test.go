@@ -23,7 +23,7 @@ func visitCommunication(t *testing.T, pool *pgxpool.Pool, blobs *blob.Store) (go
 	if err != nil {
 		t.Fatal(err)
 	}
-	settings := `SELECT (to_jsonb(s) - 'row_version')::text || (SELECT jsonb_agg(a ORDER BY position)::text FROM photo_audiences a) FROM comm_settings s`
+	settings := `SELECT (to_jsonb(s) - 'row_version')::text FROM comm_settings s`
 	before := scalar[string](t, pool, settings)
 	for _, sql := range []string{
 		`INSERT INTO announcements (kind, title, author_user_id, audience_kind, created_at, updated_at) SELECT 'LETTER', 'Brief', user_id, 'SCHOOL', now(), now() FROM demo_personas LIMIT 1`,
@@ -32,9 +32,7 @@ func visitCommunication(t *testing.T, pool *pgxpool.Pool, blobs *blob.Store) (go
 		`INSERT INTO comm_sendings (kind, related_id, params, created_at) SELECT 'comm.published', announcement_id, '', now() FROM announcements`,
 		`INSERT INTO conference_series (teacher_user_id, day, minutes, separate_parents, created_at) SELECT user_id, '2026-10-07', 30, true, now() FROM demo_personas LIMIT 1`,
 		`UPDATE comm_settings SET attachment_types = '{image/png}', attachment_max_mb = 1, phone_list = false, phone_list_per = 'CLASS', phone_list_entries = 5, care_notes = true, quiet_from = '20:00', quiet_weekend = false`,
-		`UPDATE photo_audiences SET name = 'x ' || reach, description = '', offered = false`,
 		`INSERT INTO photo_tags (attachment_id, student_id) SELECT attachment_id, (SELECT student_id FROM students LIMIT 1) FROM announcement_attachments`,
-		`INSERT INTO photo_consents (student_id, reach, user_id, granted, text_version, decided_at) SELECT student_id, 'CLASS', (SELECT user_id FROM demo_personas LIMIT 1), true, 1, now() FROM students LIMIT 1`,
 		`INSERT INTO photo_takedowns (student_id, asked_at) SELECT student_id, now() FROM students LIMIT 1`,
 		`INSERT INTO threads (student_id, family_user_id, kind, topic, created_at) SELECT (SELECT student_id FROM students LIMIT 1), user_id, 'TEACHER', 'Lesen', now() FROM demo_personas LIMIT 1`,
 		`INSERT INTO thread_participants (thread_id, user_id, leads) SELECT thread_id, family_user_id, true FROM threads`,
@@ -50,7 +48,7 @@ func visitCommunication(t *testing.T, pool *pgxpool.Pool, blobs *blob.Store) (go
 		}
 	}
 	gone = func(t *testing.T) {
-		for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_series", "photo_consents", "photo_takedowns", "consent_answers",
+		for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_series", "photo_takedowns", "consent_answers",
 			"threads", "messages", "message_attachments", "message_deliveries", "thread_reads"} {
 			if n := scalar[int](t, pool, `SELECT count(*)::int FROM `+table); n != 0 {
 				t.Errorf("%s: %d rows after the reset", table, n)

@@ -26,7 +26,6 @@ var rawRoleReads = map[string]struct {
 	"internal/core/people/guardians.go":                {1, "takes the bit of a guardian"},
 	"internal/core/people/handover.go":                 {3, "takes the bits of the staff"},
 	"internal/core/adapters/roster.go":                 {1, "who of the file can lead a class: chosen, as in the lists"},
-	"internal/core/ical/office.go":                     {1, "the list of the teachers' calendars; the link itself asks roles_at"},
 	"internal/core/people/classes_admin.go":            {1, "whether a class still has its teacher"},
 	"internal/core/people/coaches.go":                  {2, "the list of the teachers"},
 	"internal/core/people/coachrole.go":                {2, "who gets the role coach, which grants nothing"},

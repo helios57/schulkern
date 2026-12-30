@@ -122,7 +122,7 @@ func (r *reader) read(ctx context.Context, tx pgx.Tx, students []string) ([]*cor
 	}
 	if rows, err = tx.Query(ctx, `
 		SELECT a.student_id::text, t.topic_id::text, t.name, t.description, coalesce(t.options, '{}'), t.reach IS NOT NULL, t.text_version, a.choice::int, coalesce(a.child, false)
-		FROM permission_choices($1::uuid[], $2::date) a JOIN permission_texts t ON t.topic_id = a.topic_id WHERE a.asked AND (t.offered OR a.choice IS NOT NULL)
+		FROM permission_choices($1::uuid[], $2::date) a JOIN permission_topics t ON t.topic_id = a.topic_id WHERE a.asked AND (t.offered OR a.choice IS NOT NULL)
 		ORDER BY t.position, t.topic_id`, students, r.today); err != nil {
 		return nil, err
 	}
@@ -153,9 +153,9 @@ func (r *reader) read(ctx context.Context, tx pgx.Tx, students []string) ([]*cor
 	if rows, err = tx.Query(ctx, `
 		SELECT h.student_id::text, h.topic_id::text, coalesce(h.user_id::text, ''), coalesce(u.first_name || ' ' || u.last_name, s.first_name || ' ' || s.last_name), h.choice::int, h.at, h.waiting,
 		       NOT h.waiting AND (h.choice = 0 OR h.text_version = t.text_version), coalesce(e.first_name || ' ' || e.last_name, '')
-		FROM (SELECT topic_id, student_id, user_id, choice, text_version, decided_at AS at, entered_by, false AS waiting FROM permission_held WHERE student_id = ANY($1::uuid[])
+		FROM (SELECT topic_id, student_id, user_id, choice, text_version, decided_at AS at, entered_by, false AS waiting FROM permission_answers WHERE student_id = ANY($1::uuid[])
 		      UNION ALL SELECT topic_id, student_id, user_id, choice, text_version, asked_at, entered_by, true FROM permission_waiting($2::date) WHERE student_id = ANY($1::uuid[])) h
-		JOIN permission_texts t ON t.topic_id = h.topic_id JOIN students s ON s.student_id = h.student_id LEFT JOIN users u ON u.user_id = h.user_id LEFT JOIN users e ON e.user_id = h.entered_by
+		JOIN permission_topics t ON t.topic_id = h.topic_id JOIN students s ON s.student_id = h.student_id LEFT JOIN users u ON u.user_id = h.user_id LEFT JOIN users e ON e.user_id = h.entered_by
 		WHERE permission_decides(h.user_id, h.topic_id, h.student_id, $2::date)
 		ORDER BY h.user_id IS NULL, u.last_name, u.first_name, h.user_id, h.waiting`, students, r.today); err != nil {
 		return nil, err
@@ -242,7 +242,7 @@ func (s *Service) AnswerPermission(ctx context.Context, req *corev1.AnswerPermis
 		case a.Student != r.self:
 			return errDenied
 		}
-		if err := s.Say(ctx, tx, now, p, a); err != nil {
+		if err := s.say(ctx, tx, now, p, a); err != nil {
 			return err
 		}
 		list, err := r.read(ctx, tx, []string{a.Student})
@@ -251,15 +251,6 @@ func (s *Service) AnswerPermission(ctx context.Context, req *corev1.AnswerPermis
 		}
 		return err
 	})
-}
-
-// PhotoTopic is the topic of a photo audience, "" for none.
-func PhotoTopic(ctx context.Context, tx pgx.Tx, reach string) (string, error) {
-	ids, err := column(ctx, tx, `SELECT topic_id::text FROM permission_topics WHERE reach = $1`, reach)
-	if err != nil || len(ids) == 0 {
-		return "", err
-	}
-	return ids[0], nil
 }
 
 // MayEnter refuses whoever may not say it, for every consent of a family, also those of a feature: with a note the office enters a paper, never about a child of its
@@ -288,10 +279,10 @@ func MayEnter(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal
 	return nil
 }
 
-// Say keeps an answer in the transaction of the caller; whether the person of the session may give or enter it is checked here, for every caller. What the office
+// say keeps an answer; whether the person of the session may give or enter it is checked here. What the office
 // enters holds at once, and so does a withdrawal where the school wants it; anything else waits for the office. About a child who has left only a no or a more careful
 // answer than her own is taken, and it holds at once, because nobody takes it over any more. PERMISSION_DENIED "student" for whoever may not say it, INVALID_ARGUMENT "user_id" for a person who does not decide.
-func (s *Service) Say(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, a Answer) error {
+func (s *Service) say(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, a Answer) error {
 	if a.User != "" {
 		// The right of the guardian does not end between here and the commit (as with every consent).
 		if _, err := tx.Exec(ctx, `SELECT 1 FROM guardians WHERE user_id = $1::uuid FOR NO KEY UPDATE`, a.User); err != nil {
@@ -317,17 +308,14 @@ func (s *Service) Say(ctx context.Context, tx pgx.Tx, now time.Time, p session.P
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM permission_topics WHERE topic_id = $1::uuid FOR SHARE`, a.Topic); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `SELECT 1 FROM photo_audiences WHERE reach = (SELECT reach FROM permission_topics WHERE topic_id = $1::uuid) FOR SHARE`, a.Topic); err != nil {
-		return err
-	}
 	err = tx.QueryRow(ctx, `
 		SELECT t.topic_id::text, coalesce(t.reach, ''), t.name, coalesce(t.options, '{}'), t.text_version, t.offered, permission_choice(t.topic_id, $2::uuid, $4::date)::int,
 		       permission_asked(t.topic_id, $2::uuid, $4::date) AND CASE WHEN $3 = '' THEN coalesce(permission_child(t.topic_id, $2::uuid, $4::date), false) ELSE may_consent(NULLIF($3, '')::uuid, $2::uuid, $4::date) END,
-		       (SELECT h.choice::int FROM permission_held h WHERE h.topic_id = t.topic_id AND h.student_id = $2::uuid AND h.user_id IS NOT DISTINCT FROM NULLIF($3, '')::uuid
+		       (SELECT h.choice::int FROM permission_answers h WHERE h.topic_id = t.topic_id AND h.student_id = $2::uuid AND h.user_id IS NOT DISTINCT FROM NULLIF($3, '')::uuid
 		          AND (h.choice = 0 OR h.text_version = t.text_version)),
 		       (SELECT q.choice::int FROM permission_waiting($4::date) q WHERE q.topic_id = t.topic_id AND q.student_id = $2::uuid AND q.user_id IS NOT DISTINCT FROM NULLIF($3, '')::uuid),
 		       (SELECT withdraw_at_once FROM permission_settings)
-		FROM permission_texts t WHERE t.topic_id = $1::uuid`, a.Topic, a.Student, a.User, today).Scan(&t.id, &t.reach, &t.name, &t.options, &t.version, &offered, &holds, &may, &own, &waits, &atOnce)
+		FROM permission_topics t WHERE t.topic_id = $1::uuid`, a.Topic, a.Student, a.User, today).Scan(&t.id, &t.reach, &t.name, &t.options, &t.version, &offered, &holds, &may, &own, &waits, &atOnce)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return command.Missing("topic")
@@ -418,14 +406,6 @@ func (t topic) word(choice int32) string {
 
 // store writes an answer that holds from now on.
 func (r request) store(ctx context.Context, tx pgx.Tx) error {
-	if r.topic.reach != "" && r.User != "" {
-		_, err := tx.Exec(ctx, `
-			INSERT INTO photo_consents (student_id, reach, user_id, granted, text_version, decided_at, entered_by, note)
-			VALUES ($1::uuid, $2, $3::uuid, $4, $5, $6, NULLIF($7, '')::uuid, NULLIF($8, ''))
-			ON CONFLICT (student_id, reach, user_id) DO UPDATE SET granted = EXCLUDED.granted, text_version = EXCLUDED.text_version, decided_at = EXCLUDED.decided_at,
-			       entered_by = EXCLUDED.entered_by, note = EXCLUDED.note`, r.Student, r.topic.reach, r.User, r.Choice > 0, r.TextVersion, r.at, r.by, r.Note)
-		return err
-	}
 	_, err := tx.Exec(ctx, `
 		INSERT INTO permission_answers (student_id, topic_id, user_id, choice, text_version, decided_at, entered_by, note)
 		VALUES ($1::uuid, $2::uuid, NULLIF($3, '')::uuid, $4, $5, $6, NULLIF($7, '')::uuid, NULLIF($8, ''))

@@ -70,7 +70,6 @@ comm.v1.ConferenceService/ListFamilyConferences	Mirjam	5.1	13
 comm.v1.ConferenceService/ListTeacherConferences	Karin	2.8	8
 comm.v1.ConferenceService/ListTeacherConferences	Lukas	2.1	8
 comm.v1.ConsentService/ListConsents	Karin	4.1	10
-comm.v1.ConsentService/ListConsents	Mirjam	4.5	9
 comm.v1.ConsentService/ListTakedowns	Karin	0.9	4
 comm.v1.ListRequestService/GetListRequest	Karin	31.5	53
 comm.v1.ListRequestService/GetListRequest	Lukas	31.7	55
@@ -164,8 +163,6 @@ core.v1.MasterDataService/GetPerson	Karin	5.6	25
 core.v1.MasterDataService/GetPerson	Lukas	3.5	15
 core.v1.MasterDataService/ListClasses	Karin	2.8	6
 core.v1.MasterDataService/ListPeople	Karin	9.3	4
-core.v1.OfficeCalendarService/ExportPersonCalendar	Karin	9.1	31
-core.v1.OfficeCalendarService/ListPersonCalendars	Karin	23.8	4
 core.v1.OverrideService/ListOverrideRequests	Karin	0.7	2
 core.v1.OverrideService/ListOverrideRequests	Lukas	0.8	2
 core.v1.PermissionService/ExportAllowed	Karin	32.5	19

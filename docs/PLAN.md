@@ -10,7 +10,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 | **Milestone** | 1D, 6B, 6C, 7A, 7B, 8A, 9B, 11A |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
 | **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1C.5, 1C.6, 1D.1, 1D.8, 1D.15, 1D.16, 1D.17, 1D.18, 1D.19, 1D.20, 1D.21, 1D.22, 1D.23, 1D.24, 1D.25, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.2, 2D.3, 2D.4, 2D.5, 2D.6, 2D.7, 2D.8, 2D.9, 2D.10, 2D.11, 2D.12, 2D.13, 2D.15, 2D.16, 2D.17, 2D.18, 2D.19, 2D.20, 2D.21, 2D.22, 2D.23, 2D.24, 2D.25, 2D.26, 2D.27, 2E.1, 2E.2, 2E.3, 2E.4, 2E.5, 2E.5a, 2E.6, 2E.7, 2E.8, 2E.9, 2E.10, 2E.11, 2F.1, 2F.2, 2F.3, 2F.4, 2F.5, 2F.6, 2F.7, 2F.8, 2F.9, 2F.9a, 2F.9b, 2F.9c, 2F.9d, 2F.9e, 2F.9f, 2F.9g, 2F.9h, 2F.9i, 2F.10, 2F.11, 2F.12, 2F.13, 2F.14, 2F.15, 2F.16, 2F.17, 2F.18, 2F.19, 2F.20, 2F.21, 2F.22, 2F.23, 2F.24, 2F.25, 2F.26, 2F.27, 2F.28, 2F.29, 2F.30, 2F.31, 2F.32, 2F.33, 2F.34, 2F.35, 2F.36, 2F.37, 2G.1, 2G.2, 2G.3, 2G.4, 2G.5, 2G.6, 2G.7, 2H.1, 2H.2, 2H.3, 3A.1, 3A.2, 3A.3, 3A.4, 3A.5, 3A.6, 3A.7, 5A.1, 5A.2, 5A.3, 5A.4, 5B.1, 5B.2, 5B.3, 5C.1, 5C.2, 5C.3, 5C.4, 6A.1, 6A.2, 6A.3, 6A.4, 6B.2, 6B.3, 6B.4, 6B.5, 6B.6, 6B.7, 6B.8, 6B.9, 6C.0, 6C.1, 6C.2, 7A.1, 7A.2, 7A.3, 7A.15, 7B.1, 7B.2, 7B.3, 7B.4, 7B.5, 7B.10, 7B.6, 7B.7, 7B.8, 7B.9, 8A.1, 8A.2, 8A.3, 8A.4, 8A.5, 8A.6, 8A.7, 8A.8, 8A.10, 9B.2, 9B.5, 9B.6, 9B.7, 9B.8, 9B.9, 9B.12, 9B.13, 9B.14, 9B.15, 9B.16, 9B.17, 9B.18, 9B.30, 9B.19, 9B.20, 9B.24, 9B.40, 11A.2a, 11A.2b, 9B.41, 9B.25, 9B.43, 9B.44, 9B.45, 9B.46, 11A.2c, 9B.42, 9B.47, 9B.48, 9B.21, 9B.22, 9B.49, 9B.50, 9B.51, 9B.52 |
-| **Steps green** | 664 of 704 in phases 0–2, 18 of phase 3, 52 of phase 5, 73 of phase 6, 51 of phase 7, 38 of phase 8, 237 of phase 9 and 18 of phase 11: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
+| **Steps green** | 664 of 704 in phases 0–2, 18 of phase 3, 52 of phase 5, 73 of phase 6, 51 of phase 7, 36 of phase 8, 237 of phase 9 and 18 of phase 11: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
 | **Last green commit** | `55505e818` (`main`), full gates green in CI |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after milestone 2G, because the partner school wants to drop its old databases and licences soon; there is no Phase 4, its number and the milestones 4A and 4B stay unused, because payroll is not part of Schulkern ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
@@ -173,7 +173,6 @@ Each design board is built by exactly one slice, the one that first creates the 
 | 3C.5 | `IncomeDeclaration` |
 | 3C.6 | `ChildcareCertificatePdf` |
 | 5A.1 | `ThemeStudio` |
-| 5A.4 | `PersonCalendars` |
 | 5B.1 | `Schedule`, `ScheduleDecision` |
 | 6A.1 | `HealthProfile`, `EmergencyCard`, `HealthAccessLog` |
 | 6B.1 | `LearningReport`, `LearningReportPdf`, `SupportPlan` |
@@ -675,7 +674,7 @@ Milestone issue: [#225](https://github.com/helios57/schulkern/issues/225) (its s
 | **5A.1** School theme by the school admin | Story, acceptance criteria, tests and definition of done: [#238](https://github.com/helios57/schulkern/issues/238) | `UJ-11.S7`, `E7`, `E17` | — | — | — | K2, 1C.2 |
 | **5A.2** Theme in detail: colour, corners, font, default scheme | Story, acceptance criteria, tests and definition of done: [#239](https://github.com/helios57/schulkern/issues/239) | `UJ-11.S15`, `E8`, `E16` | — | — | — | 5A.1, K5 |
 | **5A.3** Languages and sign-in methods switched off | Story, acceptance criteria, tests and definition of done: [#240](https://github.com/helios57/schulkern/issues/240) | `UJ-17.S21`, `E9`, `E22`, `UJ-01.E11` | — | — | — | K2, K5, 1A.9, 1B.1, 1C.2 |
-| **5A.4** A person's calendar links from the office | Story, acceptance criteria, tests and definition of done: [#241](https://github.com/helios57/schulkern/issues/241) | `UJ-17.S44` | — | — | — | 1A.3, 1A.9, 2E.1 |
+| **5A.4** The calendar link of a student who has left | Story, acceptance criteria, tests and definition of done: [#241](https://github.com/helios57/schulkern/issues/241) | `UJ-17.S44` | — | — | — | 1A.3, 1A.9, 2E.1 |
 
 ### Milestone 5B: Half-Day Schedules (`schedules`)
 
@@ -792,7 +791,7 @@ Milestone issue: [#232](https://github.com/helios57/schulkern/issues/232) (its s
 | **8A.5** Web Push on a device | Story, acceptance criteria, tests and definition of done: [#274](https://github.com/helios57/schulkern/issues/274) | `UJ-04.S11`, `E6` (`go`) | — | — | — | 8A.3 |
 | **8A.6** Conferences for siblings and separated parents | Story, acceptance criteria, tests and definition of done: [#278](https://github.com/helios57/schulkern/issues/278) | `UJ-04.S3`, `S10`, `E1`, `E9`, `S42`, `S50`, `S51` | — | — | — | 8A.1 |
 | **8A.7** The child's calendar and an iCal feed without details | Story, acceptance criteria, tests and definition of done: [#283](https://github.com/helios57/schulkern/issues/283) | `UJ-04.S4`, `E2` (`go`) | — | — | — | 8A.6, 8A.1, 1A.3, 3A.1, 5B.1 |
-| **8A.8** Photo consent and consent forms | Story, acceptance criteria, tests and definition of done: [#287](https://github.com/helios57/schulkern/issues/287) | `UJ-04.S5`, `E10`, `E3`, `S55`, `S56`, `E54`, `E55` | — | — | — | 8A.1, 1A.3 |
+| **8A.8** Photos on announcements and consent forms | Story, acceptance criteria, tests and definition of done: [#287](https://github.com/helios57/schulkern/issues/287) | `UJ-04.S5`, `E10`, `E3`, `S55`, `S56`, `E54`, `E55` | — | — | — | 8A.1, 1A.3 |
 | **8A.9** Volunteer shifts and required hours | Story, acceptance criteria, tests and definition of done: [#291](https://github.com/helios57/schulkern/issues/291) | `UJ-04.S6`, `E40` | — | — | — | 8A.1, 2D.4, 3B.1 |
 | **8A.10** Phone list of a class with consent | Story, acceptance criteria, tests and definition of done: [#295](https://github.com/helios57/schulkern/issues/295) | `UJ-04.S12`, `E11`, `E53` | — | — | — | 1A.3, 1B.1 |
 
@@ -1157,7 +1156,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-17.E230`–`E238`, `UJ-17.E
 | 8A.5 | UJ-04.S11, UJ-04.E6 |
 | 8A.6 | UJ-04.S3, UJ-04.S10, UJ-04.E1, UJ-04.E9, UJ-04.S42, UJ-04.S50, UJ-04.S51 |
 | 8A.7 | UJ-04.S4, UJ-04.E2 |
-| 8A.8 | UJ-04.S5, UJ-04.E10, UJ-04.E3, UJ-04.S55, UJ-04.S56, UJ-04.E54, UJ-04.E55 |
+| 8A.8 | UJ-04.S5, UJ-04.E10, UJ-04.E3, UJ-04.S55, UJ-04.E55 |
 | 8A.9 | UJ-04.S6, UJ-04.E40 |
 | 8A.10 | UJ-04.S12, UJ-04.E11, UJ-04.E53 |
 | 9A.1 | UJ-08.S1, UJ-08.E1 |
@@ -1252,7 +1251,7 @@ The slices of Phase 3 are in [§6a](#6a-phase-3-finance-and-meals) (planning iss
 
 **3: Finance & meals** (owner, 2026-12-08: directly after Phase 2, that is after milestone 2G, owner 2026-12-12; so the partner school can drop its old databases and licences). `finance`: split contracts with Rappen splits, deposits, variable charges from `billable_lines`, credit notes; QR-bill v2.4; camt `.001.08` reconciliation; Banana CSV; dunning; GeBüV archive; the childcare cost certificate (`UJ-05.S7`, `S39`: the care share of the tuition, per debtor, without meals). `meals`: subscriptions per weekday at a flat rate per month, single-day changes by the guardian, cutoff, a credit only as *Kulanz* for a whole month, staff and guest meals at their own price, kitchen view on a paired tablet (device pairing, `REQ-CUST-GOV-020`; the pairing slice extends the `UJ-11.S8` test: the paired tablet keeps its own appearance). Every billable meal is a core `billable_lines` row: `finance` invoices it, and without `finance` it leaves through the `BillingSink` CSV (`UJ-03.E11`). **Meals without absences:** `meals` never calls `absences`. A family cancels a meal in `meals` itself (`UJ-03.S11`); when `absences` arrives in Phase 6 it emits the core fact `StudentAbsenceChanged` and `meals` registers a handler that cancels the meals of those days in the same transaction ([ADR-24](DECISIONS.md)). With `absences` off the fact never occurs, so the handler is simply never called; no interface default is needed. Exit: generated QR-bills validate against the SIX samples; a camt file reconciles idempotently; `meals` passes its steps alone (`alone-meals`, also without `finance`) and `finance` alone (`alone-finance`).
 
-**5: Theme studio, schedules & accounts.** School theme by the admin ([ADR-26](DECISIONS.md): five values, PNG logo, live restyle), switching languages and sign-in providers off, the office's handling of other people's calendar links; half-day schedules (`bit(10)`, `WITHOUT OVERLAPS`, `PERIOD` FK) and change requests; passkeys, four-eyes recovery, offboarding (password sign-in is Phase 1, slice 1C.1); scheduled HTTPS roster fetch. Exit: a schedule change runs end to end, alone and together with `epochs` (the planner then warns about windows outside the attended half-days, through `Presence`).
+**5: Theme studio, schedules & accounts.** School theme by the admin ([ADR-26](DECISIONS.md): five values, PNG logo, live restyle), switching languages and sign-in providers off; half-day schedules (`bit(10)`, `WITHOUT OVERLAPS`, `PERIOD` FK) and change requests; passkeys, four-eyes recovery, offboarding (password sign-in is Phase 1, slice 1C.1); scheduled HTTPS roster fetch. Exit: a schedule change runs end to end, alone and together with `epochs` (the planner then warns about windows outside the attended half-days, through `Presence`).
 
 **6: Health, learning & daily operations.** `health` (`audit` schema DDL, health profiles, key rotation); learning reports and support plans (`SHOULD`); absences that reach `meals` (built in Phase 3) through an in-transaction handler; pickup with verification and the *darf allein gehen* setting; substitutions; A4 fallback prints. Exit: one absence updates every enabled feature in one transaction, and `absences` passes its steps alone.
 

@@ -177,10 +177,6 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   NUMBER_LIST_PRINTED: 'people.trail.action.NUMBER_LIST_PRINTED',
   COACH_ROLE_SET: 'people.trail.action.COACH_ROLE_SET',
   CONTACT_ROLE_SET: 'people.trail.action.CONTACT_ROLE_SET',
-  // Slice 5A.4: the calendar of another person.
-  CALENDAR_EXPORTED: 'people.trail.action.CALENDAR_EXPORTED',
-  CALENDAR_LINK_CREATED: 'people.trail.action.CALENDAR_LINK_CREATED',
-  CALENDAR_LINK_RENEWED: 'people.trail.action.CALENDAR_LINK_RENEWED',
   REPORT_EXPORTED: 'people.trail.action.REPORT_EXPORTED',
   // Slice 6B.3: the year report of a student as a version, and a correction of it.
   YEAR_REPORT_FINISHED: 'people.trail.action.YEAR_REPORT_FINISHED',
@@ -343,9 +339,6 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
       'EMERGENCY_LIST_PRINTED',
       'DIAGNOSES_PRINTED',
       'NUMBER_LIST_PRINTED',
-      'CALENDAR_EXPORTED',
-      'CALENDAR_LINK_CREATED',
-      'CALENDAR_LINK_RENEWED',
       'REPORT_EXPORTED',
       'MEAL_LINES_EXPORTED',
     ],
@@ -1279,12 +1272,6 @@ export class AuditText {
         return this.listExport(entry.after, 'people.audit.list.numbers');
       case 'CONTACT_ROLE_SET':
         return this.contactRole(entry);
-      case 'CALENDAR_EXPORTED':
-        return this.i18n.t('people.trail.change.calendarExported');
-      case 'CALENDAR_LINK_CREATED':
-        return this.i18n.t('people.trail.change.calendarCreated');
-      case 'CALENDAR_LINK_RENEWED':
-        return this.i18n.t('people.trail.change.calendarRenewed');
       case 'YEAR_REPORT_FINISHED':
       case 'YEAR_REPORT_CORRECTION':
       case 'YEAR_REPORT_WITHDRAWN': {

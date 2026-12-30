@@ -22,77 +22,11 @@ export const protobufPackage = "schulkern.comm.v1";
 export const protobufFileName = "schulkern/comm/v1/consents.proto";
 
 /**
- * ConsentService: the photo consent of a child and the consent forms of the school (feature comm, slice 8A.8; REQ-CUST-COMM-013, -001;
- * UJ-04.S5, S55, E3, E10, E54, E55; board Consents). A consent form is an announcement of the kind CONSENT (AnnouncementService); its answer
- * is here. One rule for both: a yes holds for the version of the text it was given to, and the no of one guardian who may consent is enough and
- * holds until she changes it (for a form: until the form changes, then everybody is asked again).
+ * ConsentService: the consent forms of the school, and the photos to take down outside Schulkern (feature comm, slice 8A.8; REQ-CUST-COMM-013, -001;
+ * UJ-04.S55, E3, E54, E55; board Consents). A consent form is an announcement of the kind CONSENT (AnnouncementService); its answer is here. A yes
+ * holds for the version of the form it was given to, and the no of one guardian who may consent is enough and holds until she changes it or the form
+ * changes, then everybody is asked again. What a family allows about photos is a permission of core (PermissionService).
  */
-
-/** How far a photo goes. */
-export enum PhotoReach {
-  /** PHOTO_REACH_UNSPECIFIED - Not set; never valid. */
-  PHOTO_REACH_UNSPECIFIED = 0,
-  /** PHOTO_REACH_CLASS - The families and teachers of the child's own class. */
-  PHOTO_REACH_CLASS = 1,
-  /** PHOTO_REACH_SCHOOL - The whole school. */
-  PHOTO_REACH_SCHOOL = 2,
-  /** PHOTO_REACH_PUBLIC - Everybody: the website, a flyer, the newspaper. */
-  PHOTO_REACH_PUBLIC = 3,
-  UNRECOGNIZED = -1,
-}
-
-export function photoReachFromJSON(object: any): PhotoReach {
-  switch (object) {
-    case 0:
-    case "PHOTO_REACH_UNSPECIFIED":
-      return PhotoReach.PHOTO_REACH_UNSPECIFIED;
-    case 1:
-    case "PHOTO_REACH_CLASS":
-      return PhotoReach.PHOTO_REACH_CLASS;
-    case 2:
-    case "PHOTO_REACH_SCHOOL":
-      return PhotoReach.PHOTO_REACH_SCHOOL;
-    case 3:
-    case "PHOTO_REACH_PUBLIC":
-      return PhotoReach.PHOTO_REACH_PUBLIC;
-    case -1:
-    case "UNRECOGNIZED":
-    default:
-      return PhotoReach.UNRECOGNIZED;
-  }
-}
-
-export function photoReachToJSON(object: PhotoReach): string {
-  switch (object) {
-    case PhotoReach.PHOTO_REACH_UNSPECIFIED:
-      return "PHOTO_REACH_UNSPECIFIED";
-    case PhotoReach.PHOTO_REACH_CLASS:
-      return "PHOTO_REACH_CLASS";
-    case PhotoReach.PHOTO_REACH_SCHOOL:
-      return "PHOTO_REACH_SCHOOL";
-    case PhotoReach.PHOTO_REACH_PUBLIC:
-      return "PHOTO_REACH_PUBLIC";
-    case PhotoReach.UNRECOGNIZED:
-    default:
-      return "UNRECOGNIZED";
-  }
-}
-
-/** The photo consent for an audience. */
-export interface PhotoConsent {
-  /** The audience. */
-  reach: PhotoReach;
-  /** Its name, as the school calls it. */
-  name: string;
-  /** Who that is; empty for nothing. */
-  description: string;
-  /** The version of the name and the description, to send with a decision. */
-  textVersion: number;
-  /** What holds: OPEN while nobody decided, REGISTERED for a consent, NOT_COMING when at least one guardian said no. */
-  state: RegistrationState;
-  /** Who decided what; only for whoever may consent and for the office. */
-  decisions: ConsentDecision[];
-}
 
 /** A consent form that reached a child. */
 export interface ConsentForm {
@@ -110,9 +44,9 @@ export interface ConsentForm {
     | undefined;
   /** The version of the form, to send with an answer. */
   version: number;
-  /** What holds, as PhotoConsent.state. */
+  /** What holds: OPEN while nobody answered, REGISTERED for a consent, NOT_COMING when at least one guardian said no. */
   state: RegistrationState;
-  /** Who answered what; only for whoever may consent and for the office. */
+  /** Who answered what. */
   decisions: ConsentDecision[];
   /** The author cancelled the form. */
   cancelled: boolean;
@@ -126,63 +60,27 @@ export interface ConsentGuardian {
   name: string;
 }
 
-/** The consents of one child. */
+/** The consent forms of one child. */
 export interface ChildConsents {
   /** The student. */
   studentId: string;
-  /** The first name. */
-  firstName: string;
   /** First and last name. */
   name: string;
-  /** The caller may decide. */
-  mayChange: boolean;
-  /** By audience: those the school offers, and one that is not offered any more while its consent still stands. */
-  photos: PhotoConsent[];
   /** The forms, the newest first. */
   forms: ConsentForm[];
-  /** Who may consent for the child; only for whoever may consent and for the office. */
+  /** Who may consent for the child. */
   guardians: ConsentGuardian[];
-  /** She has left the school: about photos only a no is taken, and it holds at once. */
-  left: boolean;
 }
 
-/** Asks for consents. */
+/** Asks for the consent forms of a student. */
 export interface ListConsentsRequest {
-  /** For the office: the student; empty for the caller's own children. */
+  /** The student. */
   studentId: string;
-  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
-  view?: Role | undefined;
 }
 
-/** The consents by child. */
+/** The consent forms. */
 export interface ListConsentsResponse {
-  /** The children. */
-  children: ChildConsents[];
-}
-
-/** Decides about a photo consent. */
-export interface SetPhotoConsentRequest {
-  /** A UUID made by the client: the same key runs the command once. */
-  idempotencyKey: string;
-  /** The child. */
-  studentId: string;
-  /** The audience. */
-  reach: PhotoReach;
-  /** Give it (true), or refuse or revoke it (false). */
-  granted: boolean;
-  /** The version of the text she read (PhotoConsent.text_version). */
-  textVersion: number;
-  /** For the office: the guardian whose paper it enters; empty for the caller's own decision. */
-  guardianUserId: string;
-  /** For the office: where the paper is, 1 to 300 characters. */
-  note: string;
-  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
-  view?: Role | undefined;
-}
-
-/** The consent as it stands. */
-export interface SetPhotoConsentResponse {
-  /** The child with all consents. */
+  /** The student. */
   child: ChildConsents | undefined;
 }
 
@@ -259,161 +157,6 @@ export interface ConsentsChanged {
   /** The student. */
   studentId: string;
 }
-
-function createBasePhotoConsent(): PhotoConsent {
-  return { reach: 0, name: "", description: "", textVersion: 0, state: 0, decisions: [] };
-}
-
-export const PhotoConsent: MessageFns<PhotoConsent> = {
-  encode(message: PhotoConsent, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.reach !== 0) {
-      writer.uint32(8).int32(message.reach);
-    }
-    if (message.name !== "") {
-      writer.uint32(18).string(message.name);
-    }
-    if (message.description !== "") {
-      writer.uint32(26).string(message.description);
-    }
-    if (message.textVersion !== 0) {
-      writer.uint32(32).int32(message.textVersion);
-    }
-    if (message.state !== 0) {
-      writer.uint32(40).int32(message.state);
-    }
-    for (const v of message.decisions) {
-      ConsentDecision.encode(v!, writer.uint32(50).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): PhotoConsent {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBasePhotoConsent();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 8) {
-              break;
-            }
-
-            message.reach = reader.int32() as any;
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.name = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.description = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.textVersion = reader.int32();
-            continue;
-          }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.state = reader.int32() as any;
-            continue;
-          }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.decisions.push(ConsentDecision.decode(reader, reader.uint32()));
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): PhotoConsent {
-    return {
-      reach: isSet(object.reach) ? photoReachFromJSON(object.reach) : 0,
-      name: isSet(object.name) ? globalThis.String(object.name) : "",
-      description: isSet(object.description) ? globalThis.String(object.description) : "",
-      textVersion: isSet(object.textVersion)
-        ? globalThis.Number(object.textVersion)
-        : isSet(object.text_version)
-        ? globalThis.Number(object.text_version)
-        : 0,
-      state: isSet(object.state) ? registrationStateFromJSON(object.state) : 0,
-      decisions: globalThis.Array.isArray(object?.decisions)
-        ? object.decisions.map((e: any) => ConsentDecision.fromJSON(e))
-        : [],
-    };
-  },
-
-  toJSON(message: PhotoConsent): unknown {
-    const obj: any = {};
-    if (message.reach !== 0) {
-      obj.reach = photoReachToJSON(message.reach);
-    }
-    if (message.name !== "") {
-      obj.name = message.name;
-    }
-    if (message.description !== "") {
-      obj.description = message.description;
-    }
-    if (message.textVersion !== 0) {
-      obj.textVersion = Math.round(message.textVersion);
-    }
-    if (message.state !== 0) {
-      obj.state = registrationStateToJSON(message.state);
-    }
-    if (message.decisions?.length) {
-      obj.decisions = message.decisions.map((e) => ConsentDecision.toJSON(e));
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<PhotoConsent>): PhotoConsent {
-    return PhotoConsent.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<PhotoConsent>): PhotoConsent {
-    const message = createBasePhotoConsent();
-    message.reach = object.reach ?? 0;
-    message.name = object.name ?? "";
-    message.description = object.description ?? "";
-    message.textVersion = object.textVersion ?? 0;
-    message.state = object.state ?? 0;
-    message.decisions = object.decisions?.map((e) => ConsentDecision.fromPartial(e)) || [];
-    return message;
-  },
-};
 
 function createBaseConsentForm(): ConsentForm {
   return {
@@ -728,16 +471,7 @@ export const ConsentGuardian: MessageFns<ConsentGuardian> = {
 };
 
 function createBaseChildConsents(): ChildConsents {
-  return {
-    studentId: "",
-    firstName: "",
-    name: "",
-    mayChange: false,
-    photos: [],
-    forms: [],
-    guardians: [],
-    left: false,
-  };
+  return { studentId: "", name: "", forms: [], guardians: [] };
 }
 
 export const ChildConsents: MessageFns<ChildConsents> = {
@@ -745,26 +479,14 @@ export const ChildConsents: MessageFns<ChildConsents> = {
     if (message.studentId !== "") {
       writer.uint32(10).string(message.studentId);
     }
-    if (message.firstName !== "") {
-      writer.uint32(18).string(message.firstName);
-    }
     if (message.name !== "") {
       writer.uint32(26).string(message.name);
-    }
-    if (message.mayChange !== false) {
-      writer.uint32(32).bool(message.mayChange);
-    }
-    for (const v of message.photos) {
-      PhotoConsent.encode(v!, writer.uint32(42).fork()).join();
     }
     for (const v of message.forms) {
       ConsentForm.encode(v!, writer.uint32(50).fork()).join();
     }
     for (const v of message.guardians) {
       ConsentGuardian.encode(v!, writer.uint32(58).fork()).join();
-    }
-    if (message.left !== false) {
-      writer.uint32(64).bool(message.left);
     }
     return writer;
   },
@@ -790,36 +512,12 @@ export const ChildConsents: MessageFns<ChildConsents> = {
             message.studentId = reader.string();
             continue;
           }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.firstName = reader.string();
-            continue;
-          }
           case 3: {
             if (tag !== 26) {
               break;
             }
 
             message.name = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.mayChange = reader.bool();
-            continue;
-          }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.photos.push(PhotoConsent.decode(reader, reader.uint32()));
             continue;
           }
           case 6: {
@@ -836,14 +534,6 @@ export const ChildConsents: MessageFns<ChildConsents> = {
             }
 
             message.guardians.push(ConsentGuardian.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 8: {
-            if (tag !== 64) {
-              break;
-            }
-
-            message.left = reader.bool();
             continue;
           }
         }
@@ -865,25 +555,11 @@ export const ChildConsents: MessageFns<ChildConsents> = {
         : isSet(object.student_id)
         ? globalThis.String(object.student_id)
         : "",
-      firstName: isSet(object.firstName)
-        ? globalThis.String(object.firstName)
-        : isSet(object.first_name)
-        ? globalThis.String(object.first_name)
-        : "",
       name: isSet(object.name) ? globalThis.String(object.name) : "",
-      mayChange: isSet(object.mayChange)
-        ? globalThis.Boolean(object.mayChange)
-        : isSet(object.may_change)
-        ? globalThis.Boolean(object.may_change)
-        : false,
-      photos: globalThis.Array.isArray(object?.photos)
-        ? object.photos.map((e: any) => PhotoConsent.fromJSON(e))
-        : [],
       forms: globalThis.Array.isArray(object?.forms) ? object.forms.map((e: any) => ConsentForm.fromJSON(e)) : [],
       guardians: globalThis.Array.isArray(object?.guardians)
         ? object.guardians.map((e: any) => ConsentGuardian.fromJSON(e))
         : [],
-      left: isSet(object.left) ? globalThis.Boolean(object.left) : false,
     };
   },
 
@@ -892,26 +568,14 @@ export const ChildConsents: MessageFns<ChildConsents> = {
     if (message.studentId !== "") {
       obj.studentId = message.studentId;
     }
-    if (message.firstName !== "") {
-      obj.firstName = message.firstName;
-    }
     if (message.name !== "") {
       obj.name = message.name;
-    }
-    if (message.mayChange !== false) {
-      obj.mayChange = message.mayChange;
-    }
-    if (message.photos?.length) {
-      obj.photos = message.photos.map((e) => PhotoConsent.toJSON(e));
     }
     if (message.forms?.length) {
       obj.forms = message.forms.map((e) => ConsentForm.toJSON(e));
     }
     if (message.guardians?.length) {
       obj.guardians = message.guardians.map((e) => ConsentGuardian.toJSON(e));
-    }
-    if (message.left !== false) {
-      obj.left = message.left;
     }
     return obj;
   },
@@ -922,28 +586,21 @@ export const ChildConsents: MessageFns<ChildConsents> = {
   fromPartial(object: DeepPartial<ChildConsents>): ChildConsents {
     const message = createBaseChildConsents();
     message.studentId = object.studentId ?? "";
-    message.firstName = object.firstName ?? "";
     message.name = object.name ?? "";
-    message.mayChange = object.mayChange ?? false;
-    message.photos = object.photos?.map((e) => PhotoConsent.fromPartial(e)) || [];
     message.forms = object.forms?.map((e) => ConsentForm.fromPartial(e)) || [];
     message.guardians = object.guardians?.map((e) => ConsentGuardian.fromPartial(e)) || [];
-    message.left = object.left ?? false;
     return message;
   },
 };
 
 function createBaseListConsentsRequest(): ListConsentsRequest {
-  return { studentId: "", view: undefined };
+  return { studentId: "" };
 }
 
 export const ListConsentsRequest: MessageFns<ListConsentsRequest> = {
   encode(message: ListConsentsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.studentId !== "") {
       writer.uint32(10).string(message.studentId);
-    }
-    if (message.view !== undefined) {
-      writer.uint32(16).int32(message.view);
     }
     return writer;
   },
@@ -969,14 +626,6 @@ export const ListConsentsRequest: MessageFns<ListConsentsRequest> = {
             message.studentId = reader.string();
             continue;
           }
-          case 2: {
-            if (tag !== 16) {
-              break;
-            }
-
-            message.view = reader.int32() as any;
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -996,7 +645,6 @@ export const ListConsentsRequest: MessageFns<ListConsentsRequest> = {
         : isSet(object.student_id)
         ? globalThis.String(object.student_id)
         : "",
-      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -1004,9 +652,6 @@ export const ListConsentsRequest: MessageFns<ListConsentsRequest> = {
     const obj: any = {};
     if (message.studentId !== "") {
       obj.studentId = message.studentId;
-    }
-    if (message.view !== undefined) {
-      obj.view = roleToJSON(message.view);
     }
     return obj;
   },
@@ -1017,19 +662,18 @@ export const ListConsentsRequest: MessageFns<ListConsentsRequest> = {
   fromPartial(object: DeepPartial<ListConsentsRequest>): ListConsentsRequest {
     const message = createBaseListConsentsRequest();
     message.studentId = object.studentId ?? "";
-    message.view = object.view ?? undefined;
     return message;
   },
 };
 
 function createBaseListConsentsResponse(): ListConsentsResponse {
-  return { children: [] };
+  return { child: undefined };
 }
 
 export const ListConsentsResponse: MessageFns<ListConsentsResponse> = {
   encode(message: ListConsentsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    for (const v of message.children) {
-      ChildConsents.encode(v!, writer.uint32(10).fork()).join();
+    if (message.child !== undefined) {
+      ChildConsents.encode(message.child, writer.uint32(18).fork()).join();
     }
     return writer;
   },
@@ -1047,285 +691,8 @@ export const ListConsentsResponse: MessageFns<ListConsentsResponse> = {
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.children.push(ChildConsents.decode(reader, reader.uint32()));
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): ListConsentsResponse {
-    return {
-      children: globalThis.Array.isArray(object?.children)
-        ? object.children.map((e: any) => ChildConsents.fromJSON(e))
-        : [],
-    };
-  },
-
-  toJSON(message: ListConsentsResponse): unknown {
-    const obj: any = {};
-    if (message.children?.length) {
-      obj.children = message.children.map((e) => ChildConsents.toJSON(e));
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<ListConsentsResponse>): ListConsentsResponse {
-    return ListConsentsResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<ListConsentsResponse>): ListConsentsResponse {
-    const message = createBaseListConsentsResponse();
-    message.children = object.children?.map((e) => ChildConsents.fromPartial(e)) || [];
-    return message;
-  },
-};
-
-function createBaseSetPhotoConsentRequest(): SetPhotoConsentRequest {
-  return {
-    idempotencyKey: "",
-    studentId: "",
-    reach: 0,
-    granted: false,
-    textVersion: 0,
-    guardianUserId: "",
-    note: "",
-    view: undefined,
-  };
-}
-
-export const SetPhotoConsentRequest: MessageFns<SetPhotoConsentRequest> = {
-  encode(message: SetPhotoConsentRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.idempotencyKey !== "") {
-      writer.uint32(10).string(message.idempotencyKey);
-    }
-    if (message.studentId !== "") {
-      writer.uint32(18).string(message.studentId);
-    }
-    if (message.reach !== 0) {
-      writer.uint32(24).int32(message.reach);
-    }
-    if (message.granted !== false) {
-      writer.uint32(32).bool(message.granted);
-    }
-    if (message.textVersion !== 0) {
-      writer.uint32(40).int32(message.textVersion);
-    }
-    if (message.guardianUserId !== "") {
-      writer.uint32(50).string(message.guardianUserId);
-    }
-    if (message.note !== "") {
-      writer.uint32(58).string(message.note);
-    }
-    if (message.view !== undefined) {
-      writer.uint32(64).int32(message.view);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SetPhotoConsentRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSetPhotoConsentRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.idempotencyKey = reader.string();
-            continue;
-          }
           case 2: {
             if (tag !== 18) {
-              break;
-            }
-
-            message.studentId = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.reach = reader.int32() as any;
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.granted = reader.bool();
-            continue;
-          }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.textVersion = reader.int32();
-            continue;
-          }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.guardianUserId = reader.string();
-            continue;
-          }
-          case 7: {
-            if (tag !== 58) {
-              break;
-            }
-
-            message.note = reader.string();
-            continue;
-          }
-          case 8: {
-            if (tag !== 64) {
-              break;
-            }
-
-            message.view = reader.int32() as any;
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): SetPhotoConsentRequest {
-    return {
-      idempotencyKey: isSet(object.idempotencyKey)
-        ? globalThis.String(object.idempotencyKey)
-        : isSet(object.idempotency_key)
-        ? globalThis.String(object.idempotency_key)
-        : "",
-      studentId: isSet(object.studentId)
-        ? globalThis.String(object.studentId)
-        : isSet(object.student_id)
-        ? globalThis.String(object.student_id)
-        : "",
-      reach: isSet(object.reach) ? photoReachFromJSON(object.reach) : 0,
-      granted: isSet(object.granted) ? globalThis.Boolean(object.granted) : false,
-      textVersion: isSet(object.textVersion)
-        ? globalThis.Number(object.textVersion)
-        : isSet(object.text_version)
-        ? globalThis.Number(object.text_version)
-        : 0,
-      guardianUserId: isSet(object.guardianUserId)
-        ? globalThis.String(object.guardianUserId)
-        : isSet(object.guardian_user_id)
-        ? globalThis.String(object.guardian_user_id)
-        : "",
-      note: isSet(object.note) ? globalThis.String(object.note) : "",
-      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
-    };
-  },
-
-  toJSON(message: SetPhotoConsentRequest): unknown {
-    const obj: any = {};
-    if (message.idempotencyKey !== "") {
-      obj.idempotencyKey = message.idempotencyKey;
-    }
-    if (message.studentId !== "") {
-      obj.studentId = message.studentId;
-    }
-    if (message.reach !== 0) {
-      obj.reach = photoReachToJSON(message.reach);
-    }
-    if (message.granted !== false) {
-      obj.granted = message.granted;
-    }
-    if (message.textVersion !== 0) {
-      obj.textVersion = Math.round(message.textVersion);
-    }
-    if (message.guardianUserId !== "") {
-      obj.guardianUserId = message.guardianUserId;
-    }
-    if (message.note !== "") {
-      obj.note = message.note;
-    }
-    if (message.view !== undefined) {
-      obj.view = roleToJSON(message.view);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<SetPhotoConsentRequest>): SetPhotoConsentRequest {
-    return SetPhotoConsentRequest.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<SetPhotoConsentRequest>): SetPhotoConsentRequest {
-    const message = createBaseSetPhotoConsentRequest();
-    message.idempotencyKey = object.idempotencyKey ?? "";
-    message.studentId = object.studentId ?? "";
-    message.reach = object.reach ?? 0;
-    message.granted = object.granted ?? false;
-    message.textVersion = object.textVersion ?? 0;
-    message.guardianUserId = object.guardianUserId ?? "";
-    message.note = object.note ?? "";
-    message.view = object.view ?? undefined;
-    return message;
-  },
-};
-
-function createBaseSetPhotoConsentResponse(): SetPhotoConsentResponse {
-  return { child: undefined };
-}
-
-export const SetPhotoConsentResponse: MessageFns<SetPhotoConsentResponse> = {
-  encode(message: SetPhotoConsentResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.child !== undefined) {
-      ChildConsents.encode(message.child, writer.uint32(10).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SetPhotoConsentResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSetPhotoConsentResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
               break;
             }
 
@@ -1344,11 +711,11 @@ export const SetPhotoConsentResponse: MessageFns<SetPhotoConsentResponse> = {
     }
   },
 
-  fromJSON(object: any): SetPhotoConsentResponse {
+  fromJSON(object: any): ListConsentsResponse {
     return { child: isSet(object.child) ? ChildConsents.fromJSON(object.child) : undefined };
   },
 
-  toJSON(message: SetPhotoConsentResponse): unknown {
+  toJSON(message: ListConsentsResponse): unknown {
     const obj: any = {};
     if (message.child !== undefined) {
       obj.child = ChildConsents.toJSON(message.child);
@@ -1356,11 +723,11 @@ export const SetPhotoConsentResponse: MessageFns<SetPhotoConsentResponse> = {
     return obj;
   },
 
-  create(base?: DeepPartial<SetPhotoConsentResponse>): SetPhotoConsentResponse {
-    return SetPhotoConsentResponse.fromPartial(base ?? {});
+  create(base?: DeepPartial<ListConsentsResponse>): ListConsentsResponse {
+    return ListConsentsResponse.fromPartial(base ?? {});
   },
-  fromPartial(object: DeepPartial<SetPhotoConsentResponse>): SetPhotoConsentResponse {
-    const message = createBaseSetPhotoConsentResponse();
+  fromPartial(object: DeepPartial<ListConsentsResponse>): ListConsentsResponse {
+    const message = createBaseListConsentsResponse();
     message.child = (object.child !== undefined && object.child !== null)
       ? ChildConsents.fromPartial(object.child)
       : undefined;
@@ -2158,19 +1525,15 @@ export const ConsentsChanged: MessageFns<ConsentsChanged> = {
 };
 
 /**
- * Authorization (PROFILES §3, row "Photo consent and consent forms"): a guardian with consent authority decides for her children; the office
- * reads and enters what a guardian signed on paper, with a note; an information-only guardian reads what holds; everybody else, the student
- * included, is denied. Every decision is audited, and the other guardians who may consent are told.
+ * Authorization (PROFILES §3, row "Consent forms, and photos to take down"): a guardian with consent authority answers for her children; the office
+ * reads and enters what a guardian signed on paper, with a note; everybody else, the student included, is denied. Every decision is audited, and the other guardians who may consent are told.
  */
 export type ConsentServiceDefinition = typeof ConsentServiceDefinition;
 export const ConsentServiceDefinition = {
   name: "ConsentService",
   fullName: "schulkern.comm.v1.ConsentService",
   methods: {
-    /**
-     * The consents of the caller's children, or for the office those of one student. PERMISSION_DENIED "student" for a student of somebody
-     * else; INVALID_ARGUMENT "student_id".
-     */
+    /** The consent forms that reached a student, and who may consent for her; for the office. INVALID_ARGUMENT "student_id". */
     listConsents: {
       name: "ListConsents",
       requestType: ListConsentsRequest as typeof ListConsentsRequest,
@@ -2180,24 +1543,10 @@ export const ConsentServiceDefinition = {
       options: {},
     },
     /**
-     * Gives, refuses or revokes the photo consent of a child for an audience. Without it the photos on which the child is tagged are hidden
-     * at once, also at their direct address, and whoever decided it gets a confirmation. ABORTED "stale" for another version of the text than
-     * the one that holds; PERMISSION_DENIED "student" without consent authority, "guardian_user_id" when somebody but the office decides for
-     * another person; INVALID_ARGUMENT "reach" for an audience the school does not offer (refusing always works), "guardian_user_id" for a
-     * person who may not consent for the child, "note" for a paper without one.
-     */
-    setPhotoConsent: {
-      name: "SetPhotoConsent",
-      requestType: SetPhotoConsentRequest as typeof SetPhotoConsentRequest,
-      requestStream: false,
-      responseType: SetPhotoConsentResponse as typeof SetPhotoConsentResponse,
-      responseStream: false,
-      options: {},
-    },
-    /**
      * Answers a consent form for a child, or changes the answer. ABORTED "stale" when the author changed the form since the caller read it;
      * PERMISSION_DENIED "student" without consent authority or for a child the form did not reach; NOT_FOUND "announcement";
-     * FAILED_PRECONDITION "no_consent" for another kind of announcement and for a cancelled one; INVALID_ARGUMENT as SetPhotoConsent.
+     * FAILED_PRECONDITION "no_consent" for another kind of announcement and for a cancelled one; INVALID_ARGUMENT "guardian_user_id" for
+     * a person who may not consent for the child, "note" for a paper without one.
      */
     answerConsent: {
       name: "AnswerConsent",
@@ -2208,7 +1557,7 @@ export const ConsentServiceDefinition = {
       options: {},
     },
     /**
-     * The photos to take down outside Schulkern, because the consent for the public ended: by a no, by another text or with the right of whoever
+     * The photos to take down outside Schulkern, because the permission for the public ended: by a no, by another text or with the right of whoever
      * gave it; for the office. The open ones first, at most 100. PERMISSION_DENIED for everybody else.
      */
     listTakedowns: {

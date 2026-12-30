@@ -320,16 +320,14 @@ export interface Photo {
   studentIds: string[];
   /** Their names, in the same order; ignored on input. */
   studentNames: string[];
-  /** It is hidden from everyone, because a child on it has no consent any more; the families get no hidden photo at all. Ignored on input. */
+  /** It is hidden from everyone, because a child on it has no permission inside the school any more; the families get no hidden photo at all. Ignored on input. */
   hidden: boolean;
-  /** Since when a consent is revoked; unset for another reason. Ignored on input. */
+  /** Since when a permission is taken back; unset for another reason. Ignored on input. */
   hiddenSince:
     | Date
     | undefined;
   /** The author looked, and one recognises nobody. A photo is published only with this or with children. */
   nobody: boolean;
-  /** It is hidden because a family of another class reads the announcement now, and the consent for the school is missing. Ignored on input. */
-  hiddenWider: boolean;
 }
 
 /** What a consent form asks. */
@@ -344,7 +342,7 @@ export interface ConsentDetails {
   version: number;
 }
 
-/** What one guardian decided about a consent form or a photo consent. */
+/** What one guardian decided about a consent form. */
 export interface ConsentDecision {
   /** The guardian. */
   userId: string;
@@ -364,11 +362,9 @@ export interface ConsentDecision {
   note: string;
   /** It is about the text that holds now; false for an older one, which decides nothing any more. */
   holds: boolean;
-  /** It waits for the office, and until then what was decided before holds (photo consents). */
-  waiting: boolean;
 }
 
-/** A child on a photo without consent for the audience of the letter. */
+/** A child on a photo without the permission inside the school. */
 export interface MissingConsent {
   /** The photo. */
   attachmentId: string;
@@ -376,8 +372,6 @@ export interface MissingConsent {
   position: number;
   /** The child, first and last name. */
   studentName: string;
-  /** The audience, as the school calls it. */
-  audienceName: string;
 }
 
 /** A file of an announcement, served by GET /api/comm/attachments/{id}. */
@@ -697,7 +691,7 @@ export interface SaveAnnouncementResponse {
   announcement:
     | Announcement
     | undefined;
-  /** Publishing stopped: these children on photos have no consent for the audience. Nothing is stored; only the author reads who it is. */
+  /** Publishing stopped: these children on photos have no permission inside the school. Nothing is stored; only the author reads who it is. */
   missing: MissingConsent[];
   /** The change would end the answers for so many children (consent form); nothing is stored until ask_again is set. */
   answered: number;
@@ -1402,15 +1396,7 @@ export const AnnouncementContent: MessageFns<AnnouncementContent> = {
 };
 
 function createBasePhoto(): Photo {
-  return {
-    attachmentId: "",
-    studentIds: [],
-    studentNames: [],
-    hidden: false,
-    hiddenSince: undefined,
-    nobody: false,
-    hiddenWider: false,
-  };
+  return { attachmentId: "", studentIds: [], studentNames: [], hidden: false, hiddenSince: undefined, nobody: false };
 }
 
 export const Photo: MessageFns<Photo> = {
@@ -1432,9 +1418,6 @@ export const Photo: MessageFns<Photo> = {
     }
     if (message.nobody !== false) {
       writer.uint32(48).bool(message.nobody);
-    }
-    if (message.hiddenWider !== false) {
-      writer.uint32(56).bool(message.hiddenWider);
     }
     return writer;
   },
@@ -1500,14 +1483,6 @@ export const Photo: MessageFns<Photo> = {
             message.nobody = reader.bool();
             continue;
           }
-          case 7: {
-            if (tag !== 56) {
-              break;
-            }
-
-            message.hiddenWider = reader.bool();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1544,11 +1519,6 @@ export const Photo: MessageFns<Photo> = {
         ? fromJsonTimestamp(object.hidden_since)
         : undefined,
       nobody: isSet(object.nobody) ? globalThis.Boolean(object.nobody) : false,
-      hiddenWider: isSet(object.hiddenWider)
-        ? globalThis.Boolean(object.hiddenWider)
-        : isSet(object.hidden_wider)
-        ? globalThis.Boolean(object.hidden_wider)
-        : false,
     };
   },
 
@@ -1572,9 +1542,6 @@ export const Photo: MessageFns<Photo> = {
     if (message.nobody !== false) {
       obj.nobody = message.nobody;
     }
-    if (message.hiddenWider !== false) {
-      obj.hiddenWider = message.hiddenWider;
-    }
     return obj;
   },
 
@@ -1589,7 +1556,6 @@ export const Photo: MessageFns<Photo> = {
     message.hidden = object.hidden ?? false;
     message.hiddenSince = object.hiddenSince ?? undefined;
     message.nobody = object.nobody ?? false;
-    message.hiddenWider = object.hiddenWider ?? false;
     return message;
   },
 };
@@ -1702,17 +1668,7 @@ export const ConsentDetails: MessageFns<ConsentDetails> = {
 };
 
 function createBaseConsentDecision(): ConsentDecision {
-  return {
-    userId: "",
-    name: "",
-    own: false,
-    agrees: false,
-    at: undefined,
-    enteredBy: "",
-    note: "",
-    holds: false,
-    waiting: false,
-  };
+  return { userId: "", name: "", own: false, agrees: false, at: undefined, enteredBy: "", note: "", holds: false };
 }
 
 export const ConsentDecision: MessageFns<ConsentDecision> = {
@@ -1740,9 +1696,6 @@ export const ConsentDecision: MessageFns<ConsentDecision> = {
     }
     if (message.holds !== false) {
       writer.uint32(64).bool(message.holds);
-    }
-    if (message.waiting !== false) {
-      writer.uint32(72).bool(message.waiting);
     }
     return writer;
   },
@@ -1824,14 +1777,6 @@ export const ConsentDecision: MessageFns<ConsentDecision> = {
             message.holds = reader.bool();
             continue;
           }
-          case 9: {
-            if (tag !== 72) {
-              break;
-            }
-
-            message.waiting = reader.bool();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1862,7 +1807,6 @@ export const ConsentDecision: MessageFns<ConsentDecision> = {
         : "",
       note: isSet(object.note) ? globalThis.String(object.note) : "",
       holds: isSet(object.holds) ? globalThis.Boolean(object.holds) : false,
-      waiting: isSet(object.waiting) ? globalThis.Boolean(object.waiting) : false,
     };
   },
 
@@ -1892,9 +1836,6 @@ export const ConsentDecision: MessageFns<ConsentDecision> = {
     if (message.holds !== false) {
       obj.holds = message.holds;
     }
-    if (message.waiting !== false) {
-      obj.waiting = message.waiting;
-    }
     return obj;
   },
 
@@ -1911,13 +1852,12 @@ export const ConsentDecision: MessageFns<ConsentDecision> = {
     message.enteredBy = object.enteredBy ?? "";
     message.note = object.note ?? "";
     message.holds = object.holds ?? false;
-    message.waiting = object.waiting ?? false;
     return message;
   },
 };
 
 function createBaseMissingConsent(): MissingConsent {
-  return { attachmentId: "", position: 0, studentName: "", audienceName: "" };
+  return { attachmentId: "", position: 0, studentName: "" };
 }
 
 export const MissingConsent: MessageFns<MissingConsent> = {
@@ -1930,9 +1870,6 @@ export const MissingConsent: MessageFns<MissingConsent> = {
     }
     if (message.studentName !== "") {
       writer.uint32(26).string(message.studentName);
-    }
-    if (message.audienceName !== "") {
-      writer.uint32(34).string(message.audienceName);
     }
     return writer;
   },
@@ -1974,14 +1911,6 @@ export const MissingConsent: MessageFns<MissingConsent> = {
             message.studentName = reader.string();
             continue;
           }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.audienceName = reader.string();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2007,11 +1936,6 @@ export const MissingConsent: MessageFns<MissingConsent> = {
         : isSet(object.student_name)
         ? globalThis.String(object.student_name)
         : "",
-      audienceName: isSet(object.audienceName)
-        ? globalThis.String(object.audienceName)
-        : isSet(object.audience_name)
-        ? globalThis.String(object.audience_name)
-        : "",
     };
   },
 
@@ -2026,9 +1950,6 @@ export const MissingConsent: MessageFns<MissingConsent> = {
     if (message.studentName !== "") {
       obj.studentName = message.studentName;
     }
-    if (message.audienceName !== "") {
-      obj.audienceName = message.audienceName;
-    }
     return obj;
   },
 
@@ -2040,7 +1961,6 @@ export const MissingConsent: MessageFns<MissingConsent> = {
     message.attachmentId = object.attachmentId ?? "";
     message.position = object.position ?? 0;
     message.studentName = object.studentName ?? "";
-    message.audienceName = object.audienceName ?? "";
     return message;
   },
 };

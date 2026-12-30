@@ -40,14 +40,14 @@ export class PhotosCard {
   protected readonly search = signal('');
   protected readonly removed = signal('');
 
-  /** The photos that stop the letter: "Alina Tanner auf Foto 3, Publikum «Klasse»". */
+  /** The photos that stop the letter: "Alina Tanner auf Foto 3". */
   protected readonly stops = computed(() =>
     this.photos().flatMap((p, i) => {
       const of = this.missing().filter(
         (m) => m.attachmentId === p.id && p.children.some((c) => c.name === m.studentName),
       );
       if (of.length === 0) return [];
-      return [{ id: p.id, n: i + 1, names: of.map((m) => m.studentName).join(', '), audience: of[0]!.audienceName }];
+      return [{ id: p.id, n: i + 1, names: of.map((m) => m.studentName).join(', ') }];
     }),
   );
   protected readonly found = computed(() => {

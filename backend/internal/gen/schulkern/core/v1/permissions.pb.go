@@ -124,7 +124,7 @@ type PermissionTopic struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Its ID; empty for a new one.
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// The name; that of a photo audience stands in the settings of the messages.
+	// The name.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// What it means, for the family; may be empty.
 	Description string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`

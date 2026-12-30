@@ -238,9 +238,6 @@ func TestCommands_whatIsKeptForARetry(t *testing.T) {
 	twice("reminding", func(id string) (proto.Message, error) {
 		return s.announcements.RemindUnread(s.as(lukas), &commv1.RemindUnreadRequest{IdempotencyKey: id, AnnouncementId: saved.Id})
 	})
-	twice("the consent", func(id string) (proto.Message, error) {
-		return s.consents.SetPhotoConsent(s.as(mirjam), &commv1.SetPhotoConsentRequest{IdempotencyKey: id, StudentId: leo, Reach: forClass, Granted: true, TextVersion: 1})
-	})
 	trip := s.theatre()
 	trip.Audience = s.klasse("3./4. Klasse")
 	form := s.publish(lukas, trip)

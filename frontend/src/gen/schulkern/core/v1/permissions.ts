@@ -43,7 +43,7 @@ export interface PermissionLevel {
 export interface PermissionTopic {
   /** Its ID; empty for a new one. */
   id: string;
-  /** The name; that of a photo audience stands in the settings of the messages. */
+  /** The name. */
   name: string;
   /** What it means, for the family; may be empty. */
   description: string;
@@ -3934,7 +3934,7 @@ export const PermissionServiceDefinition = {
       options: {},
     },
     /**
-     * Adds or changes a topic; for the photos of an audience only its levels. Another text or other answers ask every family again, and until it has answered only
+     * Adds or changes a topic; one about photos keeps its two answers. Another text or other answers ask every family again, and until it has answered only
      * a no holds. INVALID_ARGUMENT "name", "description", "options", "levels"; ALREADY_EXISTS "name"; FAILED_PRECONDITION "ask_again" when families have
      * answered the text that changes, until ask_again is set, "child_no" when the no of
      * a child counts no more because her level does not ask her any longer, until drop_child_no is set; NOT_FOUND "topic"; ABORTED "stale".

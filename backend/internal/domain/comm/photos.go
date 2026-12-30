@@ -115,7 +115,7 @@ func keepsHidden(ctx context.Context, tx pgx.Tx, today time.Time, id string, lis
 	return err
 }
 
-// checkPhotos returns the children on photos without consent for whoever reads the announcement (photo_reach).
+// checkPhotos returns the children on photos without the permission inside the school (photo_children).
 //
 // A photo without a word about who is on it is refused. What was published before with the same children is not asked again: such a photo
 // is hidden, and a change of the text need not name anybody.
@@ -135,9 +135,8 @@ func checkPhotos(ctx context.Context, tx pgx.Tx, now time.Time, id string, befor
 		}
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT f.attachment_id::text, (SELECT count(*) FROM announcement_attachments x WHERE x.announcement_id = f.announcement_id AND x.photo AND x.position <= f.position), s.first_name || ' ' || s.last_name, p.name
+		SELECT f.attachment_id::text, (SELECT count(*) FROM announcement_attachments x WHERE x.announcement_id = f.announcement_id AND x.photo AND x.position <= f.position), s.first_name || ' ' || s.last_name
 		FROM announcements a JOIN announcement_attachments f USING (announcement_id) CROSS JOIN LATERAL photo_children(f.attachment_id, $2::date) t JOIN students s ON s.student_id = t.student
-		JOIN photo_audiences p ON p.reach = t.reach
 		WHERE a.announcement_id = $1::uuid AND t.consent IS NOT TRUE
 		  AND NOT EXISTS (SELECT 1 FROM unnest($3::uuid[], $4::uuid[]) k(photo, student) WHERE k.photo = f.attachment_id AND k.student = t.student)
 		ORDER BY f.position, s.last_name, s.first_name`, id, iso(dayOf(now)), known, whom)
@@ -146,18 +145,18 @@ func checkPhotos(ctx context.Context, tx pgx.Tx, now time.Time, id string, befor
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*commv1.MissingConsent, error) {
 		x := &commv1.MissingConsent{}
-		return x, r.Scan(&x.AttachmentId, &x.Position, &x.StudentName, &x.AudienceName)
+		return x, r.Scan(&x.AttachmentId, &x.Position, &x.StudentName)
 	})
 }
 
 // photosOf reads the photos of an announcement: everybody who reads it gets those that are shown; its author also reads who is on them,
-// which are hidden and why (since when a consent is revoked, or that somebody of another class reads them now), never because of whom.
+// which are hidden and since when a permission is taken back, never because of whom.
 func photosOf(ctx context.Context, tx pgx.Tx, today time.Time, id string, manages bool) ([]*commv1.Photo, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT f.attachment_id::text, a.state <> 'DRAFT' AND coalesce(x.hidden, false), x.since, coalesce(x.wider, false), coalesce(x.ids, '{}'), coalesce(x.names, '{}'), f.nobody
+		SELECT f.attachment_id::text, a.state <> 'DRAFT' AND coalesce(x.hidden, false), x.since, coalesce(x.ids, '{}'), coalesce(x.names, '{}'), f.nobody
 		FROM announcement_attachments f JOIN announcements a USING (announcement_id) CROSS JOIN LATERAL (
-			SELECT bool_or(c.consent IS NOT TRUE) AS hidden, bool_or(c.reach = 'SCHOOL' AND c.consent IS NULL AND photo_consent(c.student, 'CLASS', $2::date)) AS wider,
-			       max((SELECT max(d.decided_at) FROM permission_held d JOIN permission_topics p USING (topic_id) WHERE d.student_id = c.student AND p.reach = c.reach AND d.choice = 0)) AS since,
+			SELECT bool_or(c.consent IS NOT TRUE) AS hidden,
+			       max((SELECT max(d.decided_at) FROM permission_answers d JOIN permission_topics p USING (topic_id) WHERE d.student_id = c.student AND p.reach = 'SCHOOL' AND d.choice = 0)) AS since,
 			       array_agg(s.student_id::text ORDER BY s.last_name, s.first_name) FILTER (WHERE s.student_id IS NOT NULL) AS ids,
 			       array_agg(s.first_name || ' ' || s.last_name ORDER BY s.last_name, s.first_name) FILTER (WHERE s.student_id IS NOT NULL) AS names
 			FROM photo_children(f.attachment_id, $2::date) c LEFT JOIN students s ON s.student_id = c.student) x
@@ -168,8 +167,7 @@ func photosOf(ctx context.Context, tx pgx.Tx, today time.Time, id string, manage
 	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*commv1.Photo, error) {
 		x := &commv1.Photo{}
 		var since *time.Time
-		err := r.Scan(&x.AttachmentId, &x.Hidden, &since, &x.HiddenWider, &x.StudentIds, &x.StudentNames, &x.Nobody)
-		x.HiddenWider = x.Hidden && x.HiddenWider
+		err := r.Scan(&x.AttachmentId, &x.Hidden, &since, &x.StudentIds, &x.StudentNames, &x.Nobody)
 		if x.Hidden && since != nil {
 			x.HiddenSince = timestamppb.New(*since)
 		}

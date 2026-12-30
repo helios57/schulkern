@@ -31,7 +31,7 @@ export function tabsOf(role: Role): PostTab[] {
   const messages: PostTab = { path: 'messages', key: 'comm.msg.title' };
   const phones: PostTab = { path: 'phones', key: 'comm.phones' };
   if (role === Role.ROLE_GUARDIAN) return [announcements, calendar, messages, conferences, phones];
-  // Papers and photos outside Schulkern (UJ-04.S55); a guardian reaches her consents from the account.
+  // Papers and photos outside Schulkern (UJ-04.S55).
   if (officeView(role))
     return [announcements, messages, conferences, { path: 'consents', key: 'comm.consents' }, phones];
   if (staffView(role)) return [announcements, messages, conferences, phones];

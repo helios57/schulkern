@@ -533,9 +533,8 @@ describe('the page of an announcement with hidden photos', () => {
         audience: { kind: AudienceKind.AUDIENCE_KIND_COACHEES },
         photos: [
           { attachmentId: 'p1', hidden: true, hiddenSince: since, studentNames: ['Leo Keller'] },
-          { attachmentId: 'p2', hidden: true, hiddenWider: true, studentNames: ['Mael Wyss'] },
-          { attachmentId: 'p3', hidden: true, studentNames: ['Leo Keller'] },
-          { attachmentId: 'p4' },
+          { attachmentId: 'p2', hidden: true, studentNames: ['Leo Keller'] },
+          { attachmentId: 'p3' },
         ],
       },
     });
@@ -544,12 +543,11 @@ describe('the page of an announcement with hidden photos', () => {
     await settle(f);
     expect(all(f, 'comm.item.hidden').map(words)).toEqual([
       'Foto 1 ist seit 21.09.2026 ausgeblendet: Eine Foto-Einwilligung wurde widerrufen.',
-      'Foto 2 ist ausgeblendet: Die Mitteilung geht jetzt auch an eine Familie aus einer anderen Klasse, und dafür fehlt eine Foto-Einwilligung.',
-      'Foto 3 ist ausgeblendet: Eine Foto-Einwilligung gilt nicht mehr.',
+      'Foto 2 ist ausgeblendet: Eine Foto-Einwilligung gilt nicht mehr.',
     ]);
     expect(words(f.nativeElement as HTMLElement)).not.toContain('Keller');
     // The one that is shown keeps its number.
-    expect(all(f, 'comm.photo.image').map((e) => e.getAttribute('alt'))).toEqual(['Foto 4']);
+    expect(all(f, 'comm.photo.image').map((e) => e.getAttribute('alt'))).toEqual(['Foto 3']);
   });
 
   it('names no household on the questions of a list, whose list knows how they stand', async () => {

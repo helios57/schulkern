@@ -208,10 +208,10 @@ func (s *Service) render(ctx context.Context, now time.Time, userID string, kind
 	return Write(CalendarName, events, now), len(events), nil
 }
 
-// localeOf is the language of the neutral titles: the reader's; a student without an account reads the first one.
+// localeOf is the language of the neutral titles: the reader's.
 func (s *Service) localeOf(ctx context.Context, userID string) (i18n.Locale, error) {
 	var locale string
-	err := s.pool.QueryRow(ctx, `SELECT coalesce((SELECT preferred_locale FROM users WHERE user_id = NULLIF($1, '')::uuid), '')`, userID).Scan(&locale)
+	err := s.pool.QueryRow(ctx, `SELECT preferred_locale FROM users WHERE user_id = $1::uuid`, userID).Scan(&locale)
 	return i18n.Parse(locale), err
 }
 
@@ -419,30 +419,25 @@ func (s *Service) Fetch(ctx context.Context, file string) (body []byte, found bo
 	if !ok || len(token) != tokenLen || !validToken(token) {
 		return nil, false, nil
 	}
-	var userID, studentID, kindText, state string
+	var userID, kindText, state string
 	var roles int32
 	err = s.pool.QueryRow(ctx, `
-		SELECT coalesce(f.user_id::text, ''), coalesce(f.student_id::text, ''), f.kind, coalesce(roles_at(u.user_id, u.roles, $2), 0), coalesce(u.status, '')
-		FROM ical_feeds f LEFT JOIN users u USING (user_id) WHERE f.token_hash = $1`,
-		hashOf(token), s.clock.Now()).Scan(&userID, &studentID, &kindText, &roles, &state)
+		SELECT u.user_id::text, f.kind, roles_at(u.user_id, u.roles, $2), u.status
+		FROM ical_feeds f JOIN users u USING (user_id) WHERE f.token_hash = $1`,
+		hashOf(token), s.clock.Now()).Scan(&userID, &kindText, &roles, &state)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, false, nil
 	}
 	if err != nil {
 		return nil, false, err
 	}
-	// A locked account's link is dead. One that is only not active yet has a link when the office made it (slice 5A.4).
+	// A locked account's link is dead.
 	if state == "LOCKED" {
 		return nil, false, nil
 	}
 	kind := kindOf(kindText)
 	now := s.clock.Now()
-	sc := scope{ok: true, student: studentID} // a student without an account, whose address reads as her family
-	if userID != "" {
-		sc, err = s.scopeOf(ctx, day(now), userID, authz.Role(roles), kind)
-	} else {
-		sc.left, err = s.hasLeft(ctx, day(now), studentID)
-	}
+	sc, err := s.scopeOf(ctx, day(now), userID, authz.Role(roles), kind)
 	if err != nil || !sc.ok || sc.left {
 		return nil, false, err
 	}

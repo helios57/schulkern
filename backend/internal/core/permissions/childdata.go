@@ -24,8 +24,8 @@ const keyPrefix = "permissions."
 // said no. The family answers them on their own page, so no form has them.
 func ChildData(ctx context.Context, tx pgx.Tx) ([]childdata.Field, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT t.topic_id::text, coalesce(t.reach, ''), t.name, coalesce(t.options, '{}') FROM permission_texts t
-		WHERE t.offered OR EXISTS (SELECT 1 FROM permission_held h WHERE h.topic_id = t.topic_id) ORDER BY t.position, t.topic_id`)
+		SELECT t.topic_id::text, coalesce(t.reach, ''), t.name, coalesce(t.options, '{}') FROM permission_topics t
+		WHERE t.offered OR EXISTS (SELECT 1 FROM permission_answers h WHERE h.topic_id = t.topic_id) ORDER BY t.position, t.topic_id`)
 	if err != nil {
 		return nil, err
 	}

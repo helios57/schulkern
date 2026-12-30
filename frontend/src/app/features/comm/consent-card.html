@@ -40,9 +40,6 @@
       </button>
     </div>
     <p class="sk-xs sk-muted sk-m0">{{ i18n.t('comm.consent.later') }}</p>
-    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/post/consents">{{
-      i18n.t('comm.consents')
-    }}</a>
   } @else {
     <button skButton class="sk-self-start" (click)="editing.set(true)" data-e2e="comm.consent.change">
       {{ i18n.t('comm.consent.change') }}

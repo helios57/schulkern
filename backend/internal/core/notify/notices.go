@@ -80,11 +80,6 @@ const (
 	// KindProviderOff: the school switched off the sign-in with a provider account the reader connected (slice 5A.3; the
 	// reader's own account; Params.Subject the provider's name). Its email is its own (auth.JobProviderOff).
 	KindProviderOff = "core.provider_off"
-	// KindCalendarRenewed and KindStudentCalendarRenewed: the office renewed the subscription link of a person's calendar, so
-	// the old one no longer works (slice 5A.4). The first goes to the teacher and is about her own account, the second to a
-	// student and her family, subject the student.
-	KindCalendarRenewed        = "core.calendar_renewed"
-	KindStudentCalendarRenewed = "core.student_calendar_renewed"
 	// KindRecoveryOpened: a recovery of a staff member was opened and waits for the reader, a school admin (slice 5C.2).
 	// KindRecoveryDecided: the opener's recovery was approved, declined (Params.Message the reason) or opened again by
 	// somebody else (Params.After "APPROVED", "DECLINED", "REPLACED"), or ended without a decision ("EXPIRED",
@@ -408,36 +403,34 @@ var topicsMu sync.RWMutex
 
 // topics are the names of the kinds in the neutral email: a topic, never who or which child.
 var topics = map[string]i18n.Key{
-	KindCoachChanged:           i18n.NoticeTopicCoach,
-	KindContactRoleGone:        i18n.NoticeTopicContactRole,
-	KindGuardianLinked:         i18n.NoticeTopicGuardian,
-	KindGuardianFlags:          i18n.NoticeTopicGuardian,
-	KindGuardianUnlinked:       i18n.NoticeTopicGuardian,
-	KindRolesChanged:           i18n.NoticeTopicRoles,
-	KindChoreAssigned:          i18n.NoticeTopicChores,
-	KindChoreRemoved:           i18n.NoticeTopicChores,
-	KindClassTeacherChanged:    i18n.NoticeTopicClassTeacher,
-	KindStudentLevel:           i18n.NoticeTopicLevel,
-	KindStudentClass:           i18n.NoticeTopicClass,
-	KindAPIAccessNarrowed:      i18n.NoticeTopicAPI,
-	KindAPIKeyRevoked:          i18n.NoticeTopicAPI,
-	KindProviderOff:            i18n.NoticeTopicOther,
-	KindCoachDeputy:            i18n.NoticeTopicDeputy,
-	KindCoachDeputyFamily:      i18n.NoticeTopicDeputy,
-	KindCoachDeputyOffice:      i18n.NoticeTopicDeputy,
-	KindRecoveryOpened:         i18n.NoticeTopicRecovery,
-	KindRecoveryDecided:        i18n.NoticeTopicRecovery,
-	KindLanguageOff:            i18n.NoticeTopicLanguage,
-	KindCalendarRenewed:        i18n.NoticeTopicCalendar,
-	KindStudentCalendarRenewed: i18n.NoticeTopicCalendar,
-	KindRecoveryOwn:            i18n.NoticeTopicRecovery,
-	KindStaffExit:              i18n.NoticeTopicExitMail,
-	KindRoleDays:               i18n.NoticeTopicRoles,
-	KindStaffHandover:          i18n.NoticeTopicExitMail,
-	KindStaffPlan:              i18n.NoticeTopicStaff,
-	KindStaffDay:               i18n.NoticeTopicStaff,
-	KindStaffAway:              i18n.NoticeTopicStaff,
-	KindVisit:                  i18n.NoticeTopicVisit,
+	KindCoachChanged:        i18n.NoticeTopicCoach,
+	KindContactRoleGone:     i18n.NoticeTopicContactRole,
+	KindGuardianLinked:      i18n.NoticeTopicGuardian,
+	KindGuardianFlags:       i18n.NoticeTopicGuardian,
+	KindGuardianUnlinked:    i18n.NoticeTopicGuardian,
+	KindRolesChanged:        i18n.NoticeTopicRoles,
+	KindChoreAssigned:       i18n.NoticeTopicChores,
+	KindChoreRemoved:        i18n.NoticeTopicChores,
+	KindClassTeacherChanged: i18n.NoticeTopicClassTeacher,
+	KindStudentLevel:        i18n.NoticeTopicLevel,
+	KindStudentClass:        i18n.NoticeTopicClass,
+	KindAPIAccessNarrowed:   i18n.NoticeTopicAPI,
+	KindAPIKeyRevoked:       i18n.NoticeTopicAPI,
+	KindProviderOff:         i18n.NoticeTopicOther,
+	KindCoachDeputy:         i18n.NoticeTopicDeputy,
+	KindCoachDeputyFamily:   i18n.NoticeTopicDeputy,
+	KindCoachDeputyOffice:   i18n.NoticeTopicDeputy,
+	KindRecoveryOpened:      i18n.NoticeTopicRecovery,
+	KindRecoveryDecided:     i18n.NoticeTopicRecovery,
+	KindLanguageOff:         i18n.NoticeTopicLanguage,
+	KindRecoveryOwn:         i18n.NoticeTopicRecovery,
+	KindStaffExit:           i18n.NoticeTopicExitMail,
+	KindRoleDays:            i18n.NoticeTopicRoles,
+	KindStaffHandover:       i18n.NoticeTopicExitMail,
+	KindStaffPlan:           i18n.NoticeTopicStaff,
+	KindStaffDay:            i18n.NoticeTopicStaff,
+	KindStaffAway:           i18n.NoticeTopicStaff,
+	KindVisit:               i18n.NoticeTopicVisit,
 }
 
 // Sender mails the neutral emails of notices (JobNoticeEmail).

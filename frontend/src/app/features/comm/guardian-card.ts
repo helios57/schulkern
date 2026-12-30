@@ -14,15 +14,13 @@ import { commDictionary } from './comm.i18n';
   imports: [Icon, RouterLink],
   template: `
     @if (ready()) {
-      @for (l of links; track l.id) {
-        <a class="sk-card sk-account-card sk-ac-link" [routerLink]="l.path" [attr.data-e2e]="'account.' + l.id">
-          <span class="sk-grow">
-            <span class="sk-strong sk-block">{{ i18n.t(l.title) }}</span>
-            <span class="sk-sm sk-muted sk-block">{{ i18n.t(l.text) }}</span>
-          </span>
-          <sk-icon name="chevron" />
-        </a>
-      }
+      <a class="sk-card sk-account-card sk-ac-link" routerLink="/post/phones" data-e2e="account.phones">
+        <span class="sk-grow">
+          <span class="sk-strong sk-block">{{ i18n.t('comm.phones.title') }}</span>
+          <span class="sk-sm sk-muted sk-block">{{ i18n.t('comm.phones.card') }}</span>
+        </span>
+        <sk-icon name="chevron" />
+      </a>
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,8 +28,4 @@ import { commDictionary } from './comm.i18n';
 export class CommGuardianCard {
   protected readonly i18n = inject(I18n);
   protected readonly ready = cardTexts(['comm', commDictionary]);
-  protected readonly links = [
-    { id: 'consents', path: '/post/consents', title: 'comm.consents', text: 'comm.consents.card' },
-    { id: 'phones', path: '/post/phones', title: 'comm.phones.title', text: 'comm.phones.card' },
-  ] as const;
 }

@@ -17,7 +17,7 @@ import { EventStream } from '../rpc/events';
 
 const EVENT = 'schulkern.core.v1.PermissionsChanged';
 
-/** What a topic is called on a page that shows more than photos: an audience is called "Klasse" alone. */
+/** What a topic is called on a page that shows more than photos: a question about them is called "Schulintern" alone. */
 export function topicName(
   i18n: Pick<I18n, 't'>,
   topic: { readonly photo: boolean; readonly name: string } | undefined,

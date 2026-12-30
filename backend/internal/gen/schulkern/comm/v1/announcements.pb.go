@@ -559,14 +559,12 @@ type Photo struct {
 	StudentIds []string `protobuf:"bytes,2,rep,name=student_ids,json=studentIds,proto3" json:"student_ids,omitempty"`
 	// Their names, in the same order; ignored on input.
 	StudentNames []string `protobuf:"bytes,3,rep,name=student_names,json=studentNames,proto3" json:"student_names,omitempty"`
-	// It is hidden from everyone, because a child on it has no consent any more; the families get no hidden photo at all. Ignored on input.
+	// It is hidden from everyone, because a child on it has no permission inside the school any more; the families get no hidden photo at all. Ignored on input.
 	Hidden bool `protobuf:"varint,4,opt,name=hidden,proto3" json:"hidden,omitempty"`
-	// Since when a consent is revoked; unset for another reason. Ignored on input.
+	// Since when a permission is taken back; unset for another reason. Ignored on input.
 	HiddenSince *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=hidden_since,json=hiddenSince,proto3" json:"hidden_since,omitempty"`
 	// The author looked, and one recognises nobody. A photo is published only with this or with children.
-	Nobody bool `protobuf:"varint,6,opt,name=nobody,proto3" json:"nobody,omitempty"`
-	// It is hidden because a family of another class reads the announcement now, and the consent for the school is missing. Ignored on input.
-	HiddenWider   bool `protobuf:"varint,7,opt,name=hidden_wider,json=hiddenWider,proto3" json:"hidden_wider,omitempty"`
+	Nobody        bool `protobuf:"varint,6,opt,name=nobody,proto3" json:"nobody,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -643,13 +641,6 @@ func (x *Photo) GetNobody() bool {
 	return false
 }
 
-func (x *Photo) GetHiddenWider() bool {
-	if x != nil {
-		return x.HiddenWider
-	}
-	return false
-}
-
 // What a consent form asks.
 type ConsentDetails struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -714,7 +705,7 @@ func (x *ConsentDetails) GetVersion() int32 {
 	return 0
 }
 
-// What one guardian decided about a consent form or a photo consent.
+// What one guardian decided about a consent form.
 type ConsentDecision struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The guardian.
@@ -732,9 +723,7 @@ type ConsentDecision struct {
 	// The note of the office about the paper.
 	Note string `protobuf:"bytes,7,opt,name=note,proto3" json:"note,omitempty"`
 	// It is about the text that holds now; false for an older one, which decides nothing any more.
-	Holds bool `protobuf:"varint,8,opt,name=holds,proto3" json:"holds,omitempty"`
-	// It waits for the office, and until then what was decided before holds (photo consents).
-	Waiting       bool `protobuf:"varint,9,opt,name=waiting,proto3" json:"waiting,omitempty"`
+	Holds         bool `protobuf:"varint,8,opt,name=holds,proto3" json:"holds,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -825,14 +814,7 @@ func (x *ConsentDecision) GetHolds() bool {
 	return false
 }
 
-func (x *ConsentDecision) GetWaiting() bool {
-	if x != nil {
-		return x.Waiting
-	}
-	return false
-}
-
-// A child on a photo without consent for the audience of the letter.
+// A child on a photo without the permission inside the school.
 type MissingConsent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The photo.
@@ -840,9 +822,7 @@ type MissingConsent struct {
 	// Its place among the photos, from 1.
 	Position int32 `protobuf:"varint,2,opt,name=position,proto3" json:"position,omitempty"`
 	// The child, first and last name.
-	StudentName string `protobuf:"bytes,3,opt,name=student_name,json=studentName,proto3" json:"student_name,omitempty"`
-	// The audience, as the school calls it.
-	AudienceName  string `protobuf:"bytes,4,opt,name=audience_name,json=audienceName,proto3" json:"audience_name,omitempty"`
+	StudentName   string `protobuf:"bytes,3,opt,name=student_name,json=studentName,proto3" json:"student_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -894,13 +874,6 @@ func (x *MissingConsent) GetPosition() int32 {
 func (x *MissingConsent) GetStudentName() string {
 	if x != nil {
 		return x.StudentName
-	}
-	return ""
-}
-
-func (x *MissingConsent) GetAudienceName() string {
-	if x != nil {
-		return x.AudienceName
 	}
 	return ""
 }
@@ -2506,7 +2479,7 @@ type SaveAnnouncementResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The announcement as saved.
 	Announcement *Announcement `protobuf:"bytes,1,opt,name=announcement,proto3" json:"announcement,omitempty"`
-	// Publishing stopped: these children on photos have no consent for the audience. Nothing is stored; only the author reads who it is.
+	// Publishing stopped: these children on photos have no permission inside the school. Nothing is stored; only the author reads who it is.
 	Missing []*MissingConsent `protobuf:"bytes,2,rep,name=missing,proto3" json:"missing,omitempty"`
 	// The change would end the answers for so many children (consent form); nothing is stored until ask_again is set.
 	Answered      int32 `protobuf:"varint,3,opt,name=answered,proto3" json:"answered,omitempty"`
@@ -3900,7 +3873,7 @@ const file_schulkern_comm_v1_announcements_proto_rawDesc = "" +
 	"\x05event\x18\x05 \x01(\v2\x1f.schulkern.comm.v1.EventDetailsR\x05event\x12%\n" +
 	"\x0eattachment_ids\x18\x06 \x03(\tR\rattachmentIds\x120\n" +
 	"\x06photos\x18\a \x03(\v2\x18.schulkern.comm.v1.PhotoR\x06photos\x12;\n" +
-	"\aconsent\x18\b \x01(\v2!.schulkern.comm.v1.ConsentDetailsR\aconsent\"\x84\x02\n" +
+	"\aconsent\x18\b \x01(\v2!.schulkern.comm.v1.ConsentDetailsR\aconsent\"\xe7\x01\n" +
 	"\x05Photo\x12#\n" +
 	"\rattachment_id\x18\x01 \x01(\tR\fattachmentId\x12\x1f\n" +
 	"\vstudent_ids\x18\x02 \x03(\tR\n" +
@@ -3908,12 +3881,11 @@ const file_schulkern_comm_v1_announcements_proto_rawDesc = "" +
 	"\rstudent_names\x18\x03 \x03(\tR\fstudentNames\x12\x16\n" +
 	"\x06hidden\x18\x04 \x01(\bR\x06hidden\x12=\n" +
 	"\fhidden_since\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\vhiddenSince\x12\x16\n" +
-	"\x06nobody\x18\x06 \x01(\bR\x06nobody\x12!\n" +
-	"\fhidden_wider\x18\a \x01(\bR\vhiddenWider\"\x89\x01\n" +
+	"\x06nobody\x18\x06 \x01(\bR\x06nobodyJ\x04\b\a\x10\b\"\x89\x01\n" +
 	"\x0eConsentDetails\x12\x1a\n" +
 	"\bquestion\x18\x01 \x01(\tR\bquestion\x12A\n" +
 	"\fanswer_until\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\vanswerUntil\x12\x18\n" +
-	"\aversion\x18\x03 \x01(\x05R\aversion\"\xf7\x01\n" +
+	"\aversion\x18\x03 \x01(\x05R\aversion\"\xe3\x01\n" +
 	"\x0fConsentDecision\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
@@ -3923,13 +3895,12 @@ const file_schulkern_comm_v1_announcements_proto_rawDesc = "" +
 	"\n" +
 	"entered_by\x18\x06 \x01(\tR\tenteredBy\x12\x12\n" +
 	"\x04note\x18\a \x01(\tR\x04note\x12\x14\n" +
-	"\x05holds\x18\b \x01(\bR\x05holds\x12\x18\n" +
-	"\awaiting\x18\t \x01(\bR\awaiting\"\x99\x01\n" +
+	"\x05holds\x18\b \x01(\bR\x05holdsJ\x04\b\t\x10\n" +
+	"\"z\n" +
 	"\x0eMissingConsent\x12#\n" +
 	"\rattachment_id\x18\x01 \x01(\tR\fattachmentId\x12\x1a\n" +
 	"\bposition\x18\x02 \x01(\x05R\bposition\x12!\n" +
-	"\fstudent_name\x18\x03 \x01(\tR\vstudentName\x12#\n" +
-	"\raudience_name\x18\x04 \x01(\tR\faudienceName\"g\n" +
+	"\fstudent_name\x18\x03 \x01(\tR\vstudentNameJ\x04\b\x04\x10\x05\"g\n" +
 	"\n" +
 	"Attachment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +

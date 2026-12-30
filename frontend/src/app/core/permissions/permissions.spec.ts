@@ -243,12 +243,12 @@ describe('what the school asks a family', () => {
 
 describe('what is allowed', () => {
   const answers = (village: number | undefined, withdrawalReported = false) => [
-    { topicId: 'class', choice: 1 },
+    { topicId: 'school', choice: 1 },
     { topicId: 'village', choice: village, withdrawalReported },
   ];
   const list = ListAllowedResponse.fromPartial({
     topics: [
-      { id: 'class', name: 'Klasse', photo: true },
+      { id: 'school', name: 'Schulintern', photo: true },
       { id: 'village', name: 'Dorf', options: OPTIONS },
     ],
     children: [
@@ -361,9 +361,9 @@ describe('many answers at once', () => {
     const page = await render(AllowedPage, {
       allowed: async () =>
         ListAllowedResponse.fromPartial({
-          topics: [{ id: 'class', name: 'Klasse', photo: true }],
+          topics: [{ id: 'school', name: 'Schulintern', photo: true }],
           children: [
-            { studentId: 'mia', firstName: 'Mia', className: '1. Klasse', comesOn, answers: [{ topicId: 'class' }] },
+            { studentId: 'mia', firstName: 'Mia', className: '1. Klasse', comesOn, answers: [{ topicId: 'school' }] },
           ],
         }),
     });
@@ -375,8 +375,8 @@ describe('the settings of the permissions', () => {
   const settings = GetPermissionSettingsResponse.fromPartial({
     topics: [
       {
-        id: 'class',
-        name: 'Klasse',
+        id: 'school',
+        name: 'Schulintern',
         photo: true,
         offered: true,
         levels: [{ levelId: 'os', name: 'OS', asked: true, childAnswers: true }],
@@ -418,7 +418,7 @@ describe('the settings of the permissions', () => {
   it('says how many permissions are open again before the children answer too', async () => {
     const os = { levelId: 'os', name: 'OS', asked: true, childOpen: 12 };
     const one = { levelId: 'ps', name: 'PS', asked: true, childOpen: 1 };
-    const topics = [{ id: 'class', name: 'Klasse', photo: true, offered: true, levels: [os, one] }];
+    const topics = [{ id: 'school', name: 'Schulintern', photo: true, offered: true, levels: [os, one] }];
     const page = await render(PermissionSettingsPage, {
       settings: async () => GetPermissionSettingsResponse.fromPartial({ topics }),
     });
@@ -439,7 +439,7 @@ describe('the settings of the permissions', () => {
 
   it('asks before the no of the children counts no more', async () => {
     const os = { levelId: 'os', name: 'OS', asked: true, childAnswers: true, childNo: 3 };
-    const topics = [{ id: 'class', name: 'Klasse', photo: true, offered: true, levels: [os] }];
+    const topics = [{ id: 'school', name: 'Schulintern', photo: true, offered: true, levels: [os] }];
     const saved: unknown[][] = [];
     const page = await render(PermissionSettingsPage, {
       settings: async () => GetPermissionSettingsResponse.fromPartial({ topics }),
@@ -463,8 +463,9 @@ describe('the settings of the permissions', () => {
   it('a level that is not asked asks no child either', async () => {
     const page = await render(PermissionSettingsPage, { settings: async () => settings });
     await page.click('permissionSettings.edit', 0);
-    // The text of a photo consent stands in the settings of the messages.
-    expect(page.all('permissionSettings.name')).toHaveLength(0);
+    // A question about photos has its own words, and no other answers than no and yes.
+    expect((page.all('permissionSettings.name')[0] as HTMLInputElement).value).toBe('Schulintern');
+    expect(page.all('permissionSettings.option')).toHaveLength(0);
     const box = () => page.all('permissionSettings.level.child')[0] as HTMLInputElement;
     expect(box().checked).toBe(true);
     await page.click('permissionSettings.level.asked');

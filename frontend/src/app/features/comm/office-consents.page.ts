@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AudienceStudent } from '../../../gen/schulkern/comm/v1/announcements';
-import { ChildConsents, ConsentForm, PhotoConsent, PhotoTakedown } from '../../../gen/schulkern/comm/v1/consents';
+import { ChildConsents, PhotoTakedown } from '../../../gen/schulkern/comm/v1/consents';
 import { I18n } from '../../core/i18n/i18n';
 import { value, zurichDateTime } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
@@ -11,20 +11,12 @@ import { Icon } from '../../ui/icon';
 import { CommApi } from './comm.api';
 import { ConsentsApi } from './consents.api';
 import { Decisions } from './decisions';
-import { CONSENT, PHOTO_CONSENT, isStale, refusal } from './labels';
+import { CONSENT, isStale, refusal } from './labels';
 import { PostTabs } from './post-tabs';
-
-/** What a paper can be about: a photo consent or a form of the school. */
-interface Matter {
-  readonly id: string;
-  readonly name: string;
-  readonly photo?: PhotoConsent;
-  readonly form?: ConsentForm;
-}
 
 /**
  * *Einwilligungen* for the office (board Consents, state *Sekretariat*; UJ-04.S55): the photos to take down outside Schulkern, and for one
- * child what holds, with a form for what a guardian signed on paper.
+ * child her consent forms, with what a guardian signed on paper. A paper about photos is entered with the permissions of the child (core).
  */
 @Component({
   selector: 'sk-office-consents-page',
@@ -39,7 +31,6 @@ export class OfficeConsentsPage {
   protected readonly value = value;
   protected readonly at = zurichDateTime;
   protected readonly states = CONSENT;
-  protected readonly photoStates = PHOTO_CONSENT;
 
   protected readonly takedowns = signal<PhotoTakedown[] | undefined>(undefined);
   private readonly students = signal<readonly AudienceStudent[]>([]);
@@ -65,17 +56,8 @@ export class OfficeConsentsPage {
       .filter((s) => s.name.toLowerCase().includes(q))
       .slice(0, 6);
   });
-  protected readonly matters = computed<Matter[]>(() => {
-    const c = this.child();
-    if (!c) return [];
-    const photos = c.photos.map((photo) => ({
-      id: `photo-${photo.reach}`,
-      name: this.i18n.t('comm.paper.photo', { audience: photo.name }),
-      photo,
-    }));
-    const forms = c.forms.filter((f) => !f.cancelled);
-    return [...photos, ...forms.map((form) => ({ id: form.announcementId, name: form.title, form }))];
-  });
+  /** The forms that take an answer. */
+  protected readonly matters = computed(() => (this.child()?.forms ?? []).filter((f) => !f.cancelled));
 
   constructor() {
     const students = inject(CommApi).form(inject(SessionStore).view());
@@ -96,10 +78,10 @@ export class OfficeConsentsPage {
     const call = ++this.latest;
     const id = this.chosen();
     try {
-      const [takedowns, children] = await Promise.all([this.api.takedowns(), id ? this.api.list(id) : []]);
+      const [takedowns, child] = await Promise.all([this.api.takedowns(), id ? this.api.of(id) : undefined]);
       if (call !== this.latest) return;
       this.takedowns.set(takedowns);
-      this.child.set(children[0]);
+      this.child.set(child);
       this.failed.set(false);
     } catch {
       if (call === this.latest) this.failed.set(true);
@@ -127,14 +109,12 @@ export class OfficeConsentsPage {
     event.preventDefault();
     this.tried.set(true);
     const c = this.child()!;
-    const m = this.matters().find((x) => x.id === this.matter());
+    const form = this.matters().find((f) => f.announcementId === this.matter());
     const who = c.guardians.find((g) => g.userId === this.guardian());
     const [agrees, note] = [this.agrees(), this.note().trim()];
-    if (!m || !who || agrees === undefined || !note) return;
-    const paper = { guardianUserId: who.userId, note };
+    if (!form || !who || agrees === undefined || !note) return;
     await this.run(async () => {
-      if (m.photo) await this.api.setPhoto(c.studentId, m.photo, agrees, paper);
-      else await this.api.enter(c.studentId, m.form!, agrees, paper);
+      await this.api.enter(c.studentId, form, agrees, { guardianUserId: who.userId, note });
       this.clear();
       this.said.set(this.i18n.t('comm.paper.saved', { name: who.name }));
     });

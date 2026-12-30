@@ -478,7 +478,7 @@ func TestReadChildList_withoutTheRight(t *testing.T) {
 				t.Errorf("%s may choose %s", who, f.Key)
 			}
 		}
-		if keys["core.ahv_number"] != may || !keys["core.coach"] || !keys["permissions.class"] || out.MayKeepTemplates != may {
+		if keys["core.ahv_number"] != may || !keys["core.coach"] || !keys["permissions.school"] || out.MayKeepTemplates != may {
 			t.Errorf("%s may choose %v", who, slices.Sorted(maps.Keys(keys)))
 		}
 	}
@@ -496,7 +496,7 @@ func TestReadChildList_ownChild(t *testing.T) {
 	s.exec(`WITH g AS (INSERT INTO guardians (user_id, created_at, updated_at) VALUES ($2::uuid, $3, $3) ON CONFLICT (user_id) DO UPDATE SET updated_at = $3 RETURNING guardian_id)
 		INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period) SELECT $1::uuid, guardian_id, true, true, false, false, true, false, '[2026-08-01,)' FROM g`,
 		mael, s.user(andrea), s.clock.Now())
-	table, rows := s.table(andrea, &def{Columns: []*corev1.ChildListColumn{col("test.n"), col("core.coach"), col("permissions.class"), col("core.birth_date")}, Shows: both})
+	table, rows := s.table(andrea, &def{Columns: []*corev1.ChildListColumn{col("test.n"), col("core.coach"), col("permissions.school"), col("core.birth_date")}, Shows: both})
 	at := slices.IndexFunc(rows, func(r *corev1.ChildListRow) bool { return r.StudentId == mael })
 	if c := rows[at].Cells; c[0].State != noRight || c[1].Text == "" || c[2].State != noRight || c[3].State != noRight {
 		t.Errorf("her own child: %v", c)

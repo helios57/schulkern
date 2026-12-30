@@ -31,7 +31,7 @@ const (
 
 // childNo are the children who have said no themselves, taken over or not.
 const childNo = `
-	SELECT topic_id, student_id FROM permission_held WHERE user_id IS NULL AND choice = 0
+	SELECT topic_id, student_id FROM permission_answers WHERE user_id IS NULL AND choice = 0
 	UNION SELECT topic_id, student_id FROM permission_requests WHERE user_id IS NULL AND choice = 0`
 
 // GetPermissionSettings reads the topics. See the contract in permissions.proto.
@@ -43,8 +43,8 @@ func (s *Service) GetPermissionSettings(ctx context.Context, _ *corev1.GetPermis
 		}
 		rows, err := tx.Query(ctx, `
 			SELECT t.topic_id::text, t.name, t.description, coalesce(t.options, '{}'), t.offered, t.reach IS NOT NULL, t.row_version,
-			       (SELECT count(DISTINCT x.student_id) FROM (SELECT student_id FROM permission_held WHERE topic_id = t.topic_id UNION SELECT student_id FROM permission_requests WHERE topic_id = t.topic_id) x)::int
-			FROM permission_texts t ORDER BY t.position, t.topic_id`)
+			       (SELECT count(DISTINCT x.student_id) FROM (SELECT student_id FROM permission_answers WHERE topic_id = t.topic_id UNION SELECT student_id FROM permission_requests WHERE topic_id = t.topic_id) x)::int
+			FROM permission_topics t ORDER BY t.position, t.topic_id`)
 		if err != nil {
 			return err
 		}
@@ -70,9 +70,9 @@ func (s *Service) GetPermissionSettings(ctx context.Context, _ *corev1.GetPermis
 		if rows, err = tx.Query(ctx, `
 			WITH kids AS MATERIALIZED (SELECT s, permission_level(s, $2::date) AS level_id FROM unnest($1::uuid[]) s),
 			held AS MATERIALIZED (SELECT * FROM permission_choices($1::uuid[], $2::date)),
-			opens AS (SELECT t.topic_id, k.level_id, count(*)::int AS n FROM kids k JOIN held c ON c.student_id = k.s JOIN permission_texts t ON t.topic_id = c.topic_id
-				WHERE EXISTS (SELECT 1 FROM permission_held h WHERE h.topic_id = t.topic_id AND h.student_id = k.s AND h.choice > 0)
-				  AND NOT EXISTS (SELECT 1 FROM permission_held h WHERE h.topic_id = t.topic_id AND h.student_id = k.s AND h.user_id IS NULL AND (h.choice = 0 OR h.text_version = t.text_version))
+			opens AS (SELECT t.topic_id, k.level_id, count(*)::int AS n FROM kids k JOIN held c ON c.student_id = k.s JOIN permission_topics t ON t.topic_id = c.topic_id
+				WHERE EXISTS (SELECT 1 FROM permission_answers h WHERE h.topic_id = t.topic_id AND h.student_id = k.s AND h.choice > 0)
+				  AND NOT EXISTS (SELECT 1 FROM permission_answers h WHERE h.topic_id = t.topic_id AND h.student_id = k.s AND h.user_id IS NULL AND (h.choice = 0 OR h.text_version = t.text_version))
 				  AND c.child IS FALSE AND c.choice > 0
 				GROUP BY t.topic_id, k.level_id),
 			closes AS (SELECT t.topic_id, k.level_id, count(*)::int AS n FROM (`+childNo+`) t JOIN kids k ON k.s = t.student_id
@@ -95,13 +95,16 @@ func (s *Service) GetPermissionSettings(ctx context.Context, _ *corev1.GetPermis
 	})
 }
 
-// parseTopic reads a topic of the school; that of the photos has its levels alone.
-func parseTopic(in *corev1.PermissionTopic) (t topic, description string, err error) {
+// parseTopic reads a topic of the school; the answers to one about photos are no and yes, whatever the school calls the topic.
+func parseTopic(in *corev1.PermissionTopic, photo bool) (t topic, description string, err error) {
 	if t.name, err = command.Name("name", in.GetName(), maxName); err != nil {
 		return t, "", err
 	}
 	if description, err = command.Text("description", in.GetDescription(), maxText); err != nil {
 		return t, "", err
+	}
+	if photo {
+		return t, description, nil
 	}
 	for _, o := range in.GetOptions() {
 		if o, err = command.Name("options", o, maxName); err != nil {
@@ -137,7 +140,7 @@ func (s *Service) SavePermissionTopic(ctx context.Context, req *corev1.SavePermi
 		out.Id = id
 		today := command.ISO(command.Today(now))
 		held, err := column(ctx, tx, `
-			SELECT s::text FROM (SELECT DISTINCT student_id AS s FROM permission_held WHERE topic_id = $1::uuid AND choice > 0) x WHERE permission_choice($1::uuid, s, $2::date) > 0`, id, today)
+			SELECT s::text FROM (SELECT DISTINCT student_id AS s FROM permission_answers WHERE topic_id = $1::uuid AND choice > 0) x WHERE permission_choice($1::uuid, s, $2::date) > 0`, id, today)
 		if err != nil {
 			return err
 		}
@@ -177,7 +180,7 @@ func (s *Service) SavePermissionTopic(ctx context.Context, req *corev1.SavePermi
 		if err := tellAgain(ctx, tx, now, p.UserID, KindChild, id, opened); err != nil {
 			return err
 		}
-		if err := AskChildren(ctx, tx, now, p.UserID, id, slices.Concat(asked, opened)); err != nil {
+		if err := askChildren(ctx, tx, now, p.UserID, id, slices.Concat(asked, opened)); err != nil {
 			return err
 		}
 		if err := s.follow(ctx, tx, now, id); err != nil {
@@ -203,9 +206,9 @@ func stay(ctx context.Context, tx pgx.Tx, now time.Time, students []string) ([]s
 	return slices.DeleteFunc(students, func(id string) bool { _, gone := left[id]; return gone }), err
 }
 
-// Ending are the children for whom an answer other than the no ends when the text of the topic changes: of a guardian or of the child herself, taken over or
+// ending are the children for whom an answer other than the no ends when the text of the topic changes: of a guardian or of the child herself, taken over or
 // not, and also while somebody else has not answered. Whoever has left, or is not asked on her level, is not among them.
-func Ending(ctx context.Context, tx pgx.Tx, now time.Time, topic string) ([]string, error) {
+func ending(ctx context.Context, tx pgx.Tx, now time.Time, topic string) ([]string, error) {
 	list, err := column(ctx, tx, `SELECT s::text FROM permission_ending($1::uuid, $2::date) s ORDER BY s`, topic, command.ISO(command.Today(now)))
 	if err != nil {
 		return nil, err
@@ -234,17 +237,13 @@ func save(ctx context.Context, tx pgx.Tx, now time.Time, id string, in *corev1.P
 			return "", "", nil, err
 		}
 	}
-	if reach != nil {
-		_, err := tx.Exec(ctx, `UPDATE permission_topics SET row_version = row_version + 1 WHERE topic_id = $1::uuid`, id)
-		return id, before, nil, err
-	}
-	t, description, err := parseTopic(in)
+	t, description, err := parseTopic(in, reach != nil)
 	if err != nil {
 		return "", "", nil, err
 	}
 	var taken bool
 	var n int
-	if err := tx.QueryRow(ctx, `SELECT coalesce(bool_or(lower(name) = lower($1) AND topic_id::text <> $2), false), count(*) FROM permission_texts`, t.name, id).Scan(&taken, &n); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT coalesce(bool_or(lower(name) = lower($1) AND topic_id::text <> $2), false), count(*) FROM permission_topics`, t.name, id).Scan(&taken, &n); err != nil {
 		return "", "", nil, err
 	}
 	if taken {
@@ -261,12 +260,12 @@ func save(ctx context.Context, tx pgx.Tx, now time.Time, id string, in *corev1.P
 		return id, "", nil, err
 	}
 	var same bool
-	if err := tx.QueryRow(ctx, `SELECT name = $2 AND description = $3 AND options = $4 FROM permission_topics WHERE topic_id = $1::uuid`, id, t.name, description, t.options).Scan(&same); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT name = $2 AND description = $3 AND options IS NOT DISTINCT FROM $4 FROM permission_topics WHERE topic_id = $1::uuid`, id, t.name, description, t.options).Scan(&same); err != nil {
 		return "", "", nil, err
 	}
 	if !same {
 		// A no holds whatever text it was about; every other answer was to words that are gone.
-		if asked, err = Ending(ctx, tx, now, id); err != nil {
+		if asked, err = ending(ctx, tx, now, id); err != nil {
 			return "", "", nil, err
 		}
 		if len(asked) > 0 && !again {
@@ -311,7 +310,7 @@ func saveLevels(ctx context.Context, tx pgx.Tx, id string, levels []*corev1.Perm
 
 // follow tells the features about every child with an answer to the topic: what holds for her may be another thing now.
 func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, id string) error {
-	students, err := column(ctx, tx, `SELECT DISTINCT student_id::text FROM permission_held WHERE topic_id = $1::uuid ORDER BY 1`, id)
+	students, err := column(ctx, tx, `SELECT DISTINCT student_id::text FROM permission_answers WHERE topic_id = $1::uuid ORDER BY 1`, id)
 	if err != nil || len(students) == 0 {
 		return err
 	}
@@ -324,7 +323,7 @@ func says(ctx context.Context, tx pgx.Tx, id string) (string, error) {
 	err := tx.QueryRow(ctx, `
 		SELECT concat_ws(' · ', t.name, NULLIF(array_to_string(t.options, ' / '), ''), CASE WHEN NOT t.offered THEN '–' END,
 		       (SELECT string_agg(l.name || CASE WHEN p.child_answers THEN ' (+)' ELSE ' –' END, ', ' ORDER BY l.grade_from) FROM permission_levels p JOIN school_levels l USING (level_id) WHERE p.topic_id = t.topic_id))
-		FROM permission_texts t WHERE t.topic_id = $1::uuid`, id).Scan(&out)
+		FROM permission_topics t WHERE t.topic_id = $1::uuid`, id).Scan(&out)
 	return out, err
 }
 
@@ -349,7 +348,7 @@ func (s *Service) RemovePermissionTopic(ctx context.Context, req *corev1.RemoveP
 	out := &corev1.RemovePermissionTopicResponse{}
 	return out, s.run.Change(ctx, p, req.GetIdempotencyKey(), "RemovePermissionTopic", out, func(tx pgx.Tx, now time.Time) error {
 		var used bool
-		// Whoever answers holds the row (Say): the answer is seen here, or the topic is gone there.
+		// Whoever answers holds the row (say): the answer is seen here, or the topic is gone there.
 		if _, err := tx.Exec(ctx, `SELECT 1 FROM permission_topics WHERE topic_id = $1::uuid FOR UPDATE`, id); err != nil {
 			return err
 		}

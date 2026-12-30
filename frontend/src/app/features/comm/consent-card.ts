@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import {
   Announcement,
   AnnouncementState,
@@ -20,7 +19,7 @@ import { CONSENT, isStale, refusal } from './labels';
  */
 @Component({
   selector: 'sk-consent-card',
-  imports: [Button, Chip, Decisions, Icon, RouterLink],
+  imports: [Button, Chip, Decisions, Icon],
   templateUrl: './consent-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

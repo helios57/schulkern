@@ -522,7 +522,6 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	calendar.Add(dates.CalendarSource{Clock: a.clock})
 	calendars := ical.NewService(a.pool, a.clock, a.log, calendar)
 	accountv1.RegisterCalendarServiceServer(rpc, calendars)
-	corev1.RegisterOfficeCalendarServiceServer(rpc, ical.NewOffice(calendars, a.jobs.Wake))
 
 	person := httpapi.PersonOf(sessions, a.log)
 	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.

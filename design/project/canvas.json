@@ -2423,23 +2423,6 @@
       "title": "Requests (phone)",
       "is_interactive": true
     },
-    "PersonCalendars.dc.html": {
-      "x": 0,
-      "y": 142307,
-      "w": 1280,
-      "h": 900,
-      "title": "Calendars of other people",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "PersonCalendarsPhone.dc.html": {
-      "x": 1360,
-      "y": 142307,
-      "w": 390,
-      "h": 844,
-      "title": "Calendars of other people (phone)",
-      "is_interactive": true
-    },
     "Exports.dc.html": {
       "x": 0,
       "y": 91521,
@@ -3705,8 +3688,6 @@
     "AuditTrailPhone.dc.html",
     "Requests.dc.html",
     "RequestsPhone.dc.html",
-    "PersonCalendars.dc.html",
-    "PersonCalendarsPhone.dc.html",
     "Exports.dc.html",
     "ExportsPhone.dc.html",
     "Logins.dc.html",

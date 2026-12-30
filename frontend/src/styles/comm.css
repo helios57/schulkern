@@ -235,13 +235,10 @@
   flex: 1 1 200px;
   min-width: 0;
 }
-/* What one decides and who decided what, under the audience. */
+/* Who decided what, under the form. */
 .sk-cm-decide {
   flex: 1 0 100%;
   min-width: 0;
-}
-.sk-cm-under {
-  padding: 0 12px 10px;
 }
 
 /* The messages (board Messages): the open conversation beside the list on a desktop, in its place on a phone. */

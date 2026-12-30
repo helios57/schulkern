@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-30: two questions about photos, and everybody makes her own calendar link (issue 586)
+
+About photos the school asks two questions, *Schulintern* and *Öffentlich*, and they stand with everything else it asks: the families answer under *Konto → Einwilligungen*, the school admin sets their words under *Einstellungen → Einwilligungen*. The question for the own class is gone, and with it what an announcement worked out about how far a photo goes and the page of the consents for families; a consent form is answered where it was sent. Migration 0734 takes the answers over: a no to the class is a no inside the school, a yes to the class alone leaves the question open.
+
+The office no longer downloads another person's calendar or makes a link for it (*Personen → Kalender*, `OfficeCalendarService`). Everybody does it in her own account, and the calendar of the family holds that of a child without a login. Migration 0735 ends the links the office had made for children without a login.
+
 ## 2026-12-30: one quiet time for the school, and conferences as a round or a single appointment (issue 586)
 
 The quiet hours are one setting of the school for every teacher. A teacher's own hours, the stand-in during an absence, the automatic answer and who else reads a thread are gone (migration 0732, which also deletes the automatic answers); what a colleague wrote in a thread stays hers. A changed quiet time is told to every teacher.

@@ -36,7 +36,7 @@ func TestWriteDemoChildLists(t *testing.T) {
 			FROM child_lists l JOIN child_list_columns c USING (list_id) GROUP BY l.list_id) y`).Scan(&got); err != nil {
 			t.Fatal(err)
 		}
-		if want := "Ausflug am Mittwoch (own) 3 1, Fotos und Videos 3 0, GA oder Halbtax 1 0, Geburtstage 1 0, Handy oder Laptop einziehen 2 0, Klassenliste 3 0, Mein Coach 1 0, Mittags ins Dorf 2 1, Schulfest (own) 4 1"; got != want {
+		if want := "Ausflug am Mittwoch (own) 3 1, Fotos und Videos 2 0, GA oder Halbtax 1 0, Geburtstage 1 0, Handy oder Laptop einziehen 2 0, Klassenliste 3 0, Mein Coach 1 0, Mittags ins Dorf 2 1, Schulfest (own) 4 1"; got != want {
 			t.Errorf("the lists: %s", got)
 		}
 		// Most families have answered, some have not, and the parents have one request.

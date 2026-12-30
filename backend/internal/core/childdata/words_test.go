@@ -50,7 +50,7 @@ func TestWords(t *testing.T) {
 		want string
 	}{
 		{childdata.Field{Key: "core.birth_date", Block: "PERSONAL"}, "Geburtsdatum"}, {childdata.Field{Key: "own", Name: "Kann schwimmen"}, "Kann schwimmen"},
-		{childdata.Field{Key: "own", Title: "Turnen"}, "Turnen"}, {childdata.Field{Key: "permissions.class", Name: "Klasse", Photo: true}, "Fotos und Videos: Klasse"},
+		{childdata.Field{Key: "own", Title: "Turnen"}, "Turnen"}, {childdata.Field{Key: "permissions.school", Name: "Klasse", Photo: true}, "Fotos und Videos: Klasse"},
 		{childdata.Field{Key: "core.contacts", Block: "CONTACTS"}, "Kontakte für den Notfall"},
 	} {
 		if got := w.Heading(c.f); got != c.want {

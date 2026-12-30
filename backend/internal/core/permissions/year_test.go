@@ -57,7 +57,7 @@ func TestPermissions_acrossTheSummer(t *testing.T) {
 		s.eq(day+": her no", s.holds(lukas, s.nora, s.photos), photos)
 		s.eq(day+": the village", s.holds(lukas, s.nora, id), village)
 		s.eq(day+": her brother", s.holds(lukas, s.leo, s.photos), leo)
-		s.eq(day+": the photos ask the same", s.text(`SELECT coalesce(photo_consent($1::uuid, 'CLASS', $2::date)::int::text, 'open')`, s.nora, day), photos)
+		s.eq(day+": the photos ask the same", s.text(`SELECT coalesce(photo_consent($1::uuid, 'SCHOOL', $2::date)::int::text, 'open')`, s.nora, day), photos)
 		at, err := time.Parse(time.DateOnly, day)
 		if err != nil {
 			t.Fatal(err)
@@ -136,13 +136,13 @@ func TestPermissions_paperAndTrail(t *testing.T) {
 	if x := s.mine(mirjam, s.nora, s.photos); len(x.Answers) != 1 || x.Answers[0].Waiting || x.Answers[0].EnteredByName != andrea {
 		t.Errorf("her page: %v", x)
 	}
-	s.eq("with the note", s.text(`SELECT note FROM photo_consents`), "Ordner Einwilligungen")
+	s.eq("with the note", s.text(`SELECT note FROM permission_answers`), "Ordner Einwilligungen")
 	s.eq("the father hears once", s.got(permissions.KindOther, father), "1")
 	const trail = `SELECT coalesce(string_agg(concat_ws('|', actor_user_id, related_id, field, before_value, after_value, reason), ' ' ORDER BY at), '') FROM admin_audit_log WHERE action = 'PERMISSION_ANSWER_TAKEN'`
 	s.eq("nothing was taken over", s.text(trail), "")
 	s.mustAnswer(father, s.nora, s.photos, no)
 	s.take()
-	s.eq("taken over", strings.TrimRight(s.text(trail), "|"), s.user(andrea)+"|"+s.user(father)+"|Klasse")
+	s.eq("taken over", strings.TrimRight(s.text(trail), "|"), s.user(andrea)+"|"+s.user(father)+"|Schulintern")
 }
 
 // UJ-17.E193: an ID with capital letters is the same child, person and topic, and nobody says anything about a child who has left.

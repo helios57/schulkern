@@ -12,12 +12,11 @@ import {
   MissingConsent,
   RegistrationState,
 } from '../../../gen/schulkern/comm/v1/announcements';
-import { ChildConsents, PhotoConsent, PhotoReach, PhotoTakedown } from '../../../gen/schulkern/comm/v1/consents';
+import { ChildConsents, PhotoTakedown } from '../../../gen/schulkern/comm/v1/consents';
 import { I18n } from '../../core/i18n/i18n';
 import { commDictionary } from './comm.i18n';
 import { ConsentCard } from './consent-card';
 import { ConsentsApi } from './consents.api';
-import { ConsentsPage } from './consents.page';
 import { CommApi } from './comm.api';
 import { OfficeConsentsPage } from './office-consents.page';
 import { PhoneApi } from './phone.api';
@@ -57,198 +56,16 @@ async function setUp(api: object, files: object = {}, more: Provider[] = []): Pr
   await i18n.register('comm', commDictionary);
 }
 
-const {
-  REGISTRATION_STATE_OPEN: OPEN,
-  REGISTRATION_STATE_REGISTERED: YES,
-  REGISTRATION_STATE_NOT_COMING: NO,
-} = RegistrationState;
-const { PHOTO_REACH_CLASS: CLASS, PHOTO_REACH_SCHOOL: SCHOOL, PHOTO_REACH_PUBLIC: PUBLIC } = PhotoReach;
+const { REGISTRATION_STATE_OPEN: OPEN, REGISTRATION_STATE_REGISTERED: YES } = RegistrationState;
 const AT = new Date('2026-09-21T08:12:00Z');
 
-const mine = (agrees: boolean, holds = true) =>
-  ConsentDecision.fromPartial({ userId: 'me', name: 'Anna', own: true, agrees, at: AT, holds });
-const his = (agrees: boolean) =>
-  ConsentDecision.fromPartial({ userId: 'he', name: 'Reto Wyss', agrees, at: AT, holds: true });
-
-/** What holds after the decisions, as the server says it. */
-const holding = (list: ConsentDecision[]) => {
-  const now = list.filter((d) => d.holds);
-  return now.length === 0 ? OPEN : now.every((d) => d.agrees) ? YES : NO;
-};
-
-const photo = (reach: PhotoReach, name: string, decisions: ConsentDecision[] = []) =>
-  PhotoConsent.fromPartial({ reach, name, textVersion: 4, state: holding(decisions), decisions });
-
-const child = (id: string, photos: PhotoConsent[]) =>
-  ChildConsents.fromPartial({ studentId: id, firstName: id, name: `${id} Keller`, mayChange: true, photos });
+const mine = (agrees: boolean) =>
+  ConsentDecision.fromPartial({ userId: 'me', name: 'Anna', own: true, agrees, at: AT, holds: true });
 
 const click = async (f: ComponentFixture<unknown>, e2e: string, index = 0) => {
   all(f, e2e)[index]!.click();
   await settle(f);
 };
-const pressed = (f: ComponentFixture<unknown>, e2e: string) => el(f, e2e)!.getAttribute('aria-pressed');
-
-describe('the page of the consents', () => {
-  it('an answer that waits for the office is the one she chose, and the page says that it does not hold yet', async () => {
-    const waits = ConsentDecision.fromPartial({
-      userId: 'me',
-      name: 'Anna',
-      own: true,
-      agrees: false,
-      at: AT,
-      waiting: true,
-    });
-    let decisions = [mine(true)];
-    await setUp({
-      list: () => Promise.resolve([child('Leo', [photo(CLASS, 'Klasse', decisions)])]),
-      setPhoto: (id: string) => {
-        decisions = [mine(true), waits];
-        return Promise.resolve(child(id, [photo(CLASS, 'Klasse', decisions)]));
-      },
-    });
-    const f = TestBed.createComponent(ConsentsPage);
-    await settle(f);
-    await click(f, 'consents.photo.no');
-    expect(words(el(f, 'consents.ask'))).toContain('sobald das Sekretariat deine Antwort übernommen hat');
-    await click(f, 'consents.revoke');
-    expect(pressed(f, 'consents.photo.no')).toBe('true');
-    expect(words(el(f, 'consents.said'))).toContain('sobald das Sekretariat sie übernommen hat');
-  });
-
-  it('takes a no at once after the child has left, and offers no yes any more', async () => {
-    let list = [mine(true)];
-    const leo = () => ({ ...child('Leo', [photo(CLASS, 'Klasse', list)]), left: true });
-    await setUp({
-      list: () => Promise.resolve([leo()]),
-      setPhoto: (_: string, __: PhotoConsent, granted: boolean) => {
-        list = [mine(granted)];
-        return Promise.resolve(leo());
-      },
-    });
-    const f = TestBed.createComponent(ConsentsPage);
-    await settle(f);
-    expect(words(f.nativeElement as HTMLElement)).toContain('Leo ist nicht mehr an der Schule.');
-    expect(el(f, 'consents.photo.yes')).toBeNull();
-    await click(f, 'consents.photo.no');
-    expect(words(el(f, 'consents.ask'))).not.toContain('Sekretariat');
-    await click(f, 'consents.revoke');
-    expect(pressed(f, 'consents.photo.no')).toBe('true');
-  });
-
-  it('tells nobody who may not decide that she can take something back', async () => {
-    const leo = { ...child('Leo', [photo(CLASS, 'Klasse', [his(true)])]), left: true, mayChange: false };
-    await setUp({ list: () => Promise.resolve([leo]) });
-    const f = TestBed.createComponent(ConsentsPage);
-    await settle(f);
-    expect(words(f.nativeElement as HTMLElement)).toContain('Was für Leo gilt.');
-    expect(words(f.nativeElement as HTMLElement)).not.toContain('widerrufen');
-  });
-
-  it('asks before a no that hides photos, keeps on request, and shows what holds when a change fails', async () => {
-    const sent: [string, boolean, number][] = [];
-    let fail: Error | undefined;
-    await setUp({
-      list: () =>
-        Promise.resolve([
-          child('Leo', [photo(CLASS, 'Klasse', [mine(true)])]),
-          child('Nora', [photo(CLASS, 'Klasse')]),
-        ]),
-      setPhoto: (id: string, p: PhotoConsent, granted: boolean) => {
-        sent.push([id, granted, p.textVersion]);
-        return fail ? Promise.reject(fail) : Promise.resolve(child(id, [photo(CLASS, 'Klasse', [mine(granted)])]));
-      },
-    });
-    const f = TestBed.createComponent(ConsentsPage);
-    await settle(f);
-    expect([pressed(f, 'consents.photo.yes'), pressed(f, 'consents.photo.no')]).toEqual(['true', 'false']);
-    await click(f, 'consents.photo.no');
-    expect(words(el(f, 'consents.ask'))).toContain('Einwilligung für «Klasse» widerrufen?');
-    await click(f, 'consents.keep');
-    expect(el(f, 'consents.ask')).toBeNull();
-    expect(sent).toEqual([]);
-
-    await click(f, 'consents.photo.no');
-    fail = new Error('lost');
-    await click(f, 'consents.revoke');
-    expect(words(el(f, 'consents.error'))).not.toBe('');
-    expect(pressed(f, 'consents.photo.yes')).toBe('true');
-    fail = undefined;
-    await click(f, 'consents.revoke');
-    expect(pressed(f, 'consents.photo.no')).toBe('true');
-    expect(el(f, 'consents.error')).toBeNull();
-
-    // Another child has her own; giving needs no question, and what was said about Leo is gone.
-    await click(f, 'consents.child', 1);
-    expect(words(el(f, 'consents.said'))).toBe('');
-    await click(f, 'consents.photo.yes');
-    expect(pressed(f, 'consents.photo.yes')).toBe('true');
-    expect(sent).toEqual([
-      ['Leo', false, 4],
-      ['Leo', false, 4],
-      ['Nora', true, 4],
-    ]);
-  });
-
-  it('says for each audience what a no changes, and what stays', async () => {
-    let photos = [
-      photo(CLASS, 'Klasse', [mine(true)]),
-      photo(SCHOOL, 'Schule', [mine(true)]),
-      photo(PUBLIC, 'Öffentlich', [mine(true)]),
-    ];
-    const changes = signal(0);
-    await setUp({ changes, list: () => Promise.resolve([child('Leo', photos)]) });
-    const f = TestBed.createComponent(ConsentsPage);
-    await settle(f);
-    const asked = async (index: number) => {
-      await click(f, 'consents.photo.no', index);
-      return words(el(f, 'consents.ask'));
-    };
-    expect(await asked(0)).toContain('Fotos in Mitteilungen an die Klasse, auf denen Leo markiert ist');
-    expect(await asked(1)).toContain('Fotos in Mitteilungen an die Klasse bleiben: Dafür gilt «Klasse» weiter.');
-    expect(await asked(2)).toContain('Das Sekretariat bekommt die Aufgabe');
-    photos = [photo(CLASS, 'Klasse', [mine(false)]), photo(SCHOOL, 'Schule', [mine(true)])];
-    changes.set(1);
-    await settle(f);
-    expect(await asked(1)).not.toContain('bleiben');
-  });
-
-  it('shows who said no against her yes, and lets her say no to what nobody allowed without a question', async () => {
-    const sent: boolean[] = [];
-    let list = [his(false)];
-    await setUp({
-      list: () => Promise.resolve([child('Leo', [photo(CLASS, 'Klasse', list)])]),
-      setPhoto: (_: string, __: PhotoConsent, granted: boolean) => {
-        sent.push(granted);
-        list = [his(false), mine(granted)];
-        return Promise.resolve(child('Leo', [photo(CLASS, 'Klasse', list)]));
-      },
-    });
-    const f = TestBed.createComponent(ConsentsPage);
-    await settle(f);
-    await click(f, 'consents.photo.yes');
-    expect(words(el(f, 'consents.said'))).toContain('trotzdem nicht, solange jemand anderes Nein sagt');
-    expect(words(el(f, 'consents.photo.state'))).toBe('Nicht eingewilligt');
-    expect(words(el(f, 'consents.against'))).toBe('Es gilt Nein, bis Reto Wyss es ändert.');
-    await click(f, 'consents.photo.no');
-    expect(el(f, 'consents.ask')).toBeNull();
-    expect(sent).toEqual([true, false]);
-  });
-
-  it('reads the new text when the school changed it, and does not decide about the old one', async () => {
-    let reads = 0;
-    await setUp({
-      list: () =>
-        Promise.resolve([child('Leo', [photo(CLASS, ++reads > 1 ? 'Lerngruppe' : 'Klasse', [mine(true, false)])])]),
-      setPhoto: () => Promise.reject(new GrpcError(GrpcStatus.ABORTED, 'stale')),
-    });
-    const f = TestBed.createComponent(ConsentsPage);
-    await settle(f);
-    expect(words(el(f, 'consents.photo.again'))).toContain('Bitte entscheide neu');
-    await click(f, 'consents.photo.yes');
-    expect(words(el(f, 'consents.photo'))).toContain('Lerngruppe');
-    expect(words(el(f, 'consents.error'))).toContain('Lies ihn bitte noch einmal');
-  });
-});
 
 describe('the answer to a consent form', () => {
   const form = (version: number, state = AnnouncementState.ANNOUNCEMENT_STATE_PUBLISHED) =>
@@ -308,16 +125,21 @@ describe('the consents for the office', () => {
   it('keeps what she typed when the text changed, and says when a colleague was faster', async () => {
     let error = new GrpcError(GrpcStatus.ABORTED, 'stale');
     const leo = ChildConsents.fromPartial({
-      ...child('Leo', [photo(CLASS, 'Klasse')]),
+      studentId: 'Leo',
+      name: 'Leo Keller',
+      forms: [
+        { announcementId: 'theatre', title: 'Theaterbesuch', state: OPEN },
+        { announcementId: 'gone', title: 'Schwimmen', state: OPEN, cancelled: true },
+      ],
       guardians: [{ userId: 'he', name: 'Reto Wyss' }],
     });
     const students = [{ id: 'Leo', name: 'Leo Keller', className: '' }];
     await setUp(
       {
-        list: () => Promise.resolve([leo]),
+        of: () => Promise.resolve(leo),
         takedowns: () =>
           Promise.resolve([PhotoTakedown.fromPartial({ takedownId: 't', studentName: 'Leo Keller', askedAt: AT })]),
-        setPhoto: () => Promise.reject(error),
+        enter: () => Promise.reject(error),
         settle: () => Promise.reject(error),
       },
       {},
@@ -339,7 +161,9 @@ describe('the consents for the office', () => {
     await click(f, 'consents.found');
     await click(f, 'consents.paper.save');
     expect(words(f.nativeElement as HTMLElement)).toContain('Wähle, wer unterschrieben hat.');
-    await type('consents.paper.what', `photo-${CLASS}`, 'change');
+    // A form the school took back takes no paper.
+    expect(words(el(f, 'consents.paper.what'))).toBe('Theaterbesuch');
+    await type('consents.paper.what', 'theatre', 'change');
     await type('consents.paper.who', 'he', 'change');
     await click(f, 'consents.paper.no');
     await type('consents.paper.note', 'Ordner 3');
@@ -385,14 +209,13 @@ describe('the photos of a letter', () => {
         attachmentId: 'p2',
         position: 2,
         studentName: 'Alina Tanner',
-        audienceName: 'Klasse',
       }),
     ]);
     await settle(f);
     // The first photo is taken out: the warning follows the photo to its new number.
     all(f, 'comm.photos.remove')[0]!.click();
     await settle(f);
-    expect(words(el(f, 'comm.photos.missing'))).toBe('Alina Tanner auf Foto 1, Publikum «Klasse»');
+    expect(words(el(f, 'comm.photos.missing'))).toBe('Alina Tanner auf Foto 1');
     // She was tagged by mistake: without her nothing stops the letter.
     el(f, 'comm.photos.mark')!.click();
     await settle(f);

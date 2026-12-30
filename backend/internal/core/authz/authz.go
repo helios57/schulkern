@@ -253,10 +253,6 @@ const ActionPickupList Action = "pickup.list"
 // import/sync, exports, pupil lists", secretary and school admin.
 const ActionRosterSync Action = "adapters.roster"
 
-// ActionOthersCalendars is the calendar of another person as a file or a subscription link (OfficeCalendarService, slice 5A.4):
-// the PROFILES §3 row "Calendar links of other people", secretary and school admin.
-const ActionOthersCalendars Action = "calendars.others"
-
 // ActionStaffPlan is keeping the staff plan of everybody (StaffPlanService, slice 7B.2): the PROFILES §3 row "Staff plan", ✓ secretary and
 // school admin.
 const ActionStaffPlan Action = "staff.plan"
@@ -533,13 +529,11 @@ const (
 	ActionConferenceNotesShared Action = "comm.conferences.notes.shared"
 )
 
-// ActionConsentsRead and ActionConsentsAnswer are the photo consent and the consent forms (feature comm, ConsentService, slice 8A.8): the
-// PROFILES §3 row "Photo consent and consent forms", ◐ guardians for their own children (the service asks for consent authority), and the
-// office, which reads them and enters what a guardian signed on paper. ActionTakedowns is the list of the photos the office takes down
-// outside Schulkern.
+// ActionConsentsAnswer is answering a consent form (feature comm, ConsentService, slice 8A.8), ActionConsentsDesk what the office reads there and the photos it
+// takes down outside Schulkern: the PROFILES §3 row "Consent forms, and photos to take down", ◐ guardians for their own children (the service asks for consent
+// authority), and the office, which enters what a guardian signed on paper.
 const (
-	ActionTakedowns      Action = "comm.consents.takedowns"
-	ActionConsentsRead   Action = "comm.consents.read"
+	ActionConsentsDesk   Action = "comm.consents.desk"
 	ActionConsentsAnswer Action = "comm.consents.answer"
 )
 
@@ -883,7 +877,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|RoleCareStaff|RoleSecretary|RoleSchoolAdmin) != 0
 	case ActionStaffOwn, ActionTeamDay, ActionModuleCheckIn:
 		return s.Roles&(staffRoles&^RoleDPOAuditor) != 0
-	case ActionPeople, ActionEvacuationLog, ActionRollCallExport, ActionContactRoles, ActionRosterSync, ActionStaffPlan, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters, ActionHolidayFile, ActionNoHandover, ActionYearPrepare:
+	case ActionPeople, ActionEvacuationLog, ActionRollCallExport, ActionContactRoles, ActionRosterSync, ActionStaffPlan, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters, ActionHolidayFile, ActionNoHandover, ActionYearPrepare:
 		return s.Roles&Office != 0
 	case ActionPickupList:
 		return s.Roles&(Office|RoleCareStaff) != 0
@@ -957,13 +951,13 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|RoleCareStaff|Office) != 0
 	case ActionAnnouncementsWrite, ActionConferenceKeep, ActionConferenceManage:
 		return s.Roles&(RoleTeacher|Office) != 0
-	case ActionConsentsRead, ActionConsentsAnswer:
+	case ActionConsentsAnswer:
 		return s.Roles&(RoleGuardian|Office) != 0
 	case ActionMessages:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleFinanceAdmin|RoleCareStaff|Office) != 0
 	case ActionChildCalendar:
 		return s.Roles&(RoleGuardian|RoleStudentOS) != 0
-	case ActionTakedowns:
+	case ActionConsentsDesk:
 		return s.Roles&Office != 0
 	case ActionEventRegister, ActionConferenceBook, ActionConferenceNotesShared, ActionPhoneList, ActionScheduleRequest:
 		return s.Roles.Has(RoleGuardian)

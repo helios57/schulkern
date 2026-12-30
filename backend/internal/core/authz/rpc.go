@@ -114,10 +114,6 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.GovernanceService/ListSchoolApiKeys":  ActionSettings,
 	"/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey": ActionSettings,
 	// The calendars of other people (slice 5A.4): the secretary and the school admin.
-	"/schulkern.core.v1.OfficeCalendarService/ListPersonCalendars":      ActionOthersCalendars,
-	"/schulkern.core.v1.OfficeCalendarService/ExportPersonCalendar":     ActionOthersCalendars,
-	"/schulkern.core.v1.OfficeCalendarService/CreatePersonCalendarFeed": ActionOthersCalendars,
-	"/schulkern.core.v1.OfficeCalendarService/RenewPersonCalendarFeed":  ActionOthersCalendars,
 	// The school settings (slice 1B.1): everyone signed in reads them, the school admin saves them.
 	"/schulkern.core.v1.SettingsService/GetSchoolSettings":  ActionSettingsRead,
 	"/schulkern.core.v1.SettingsService/SaveSchoolSettings": ActionSettings,
@@ -533,11 +529,10 @@ var rpcRules = map[string]Action{
 	"/schulkern.comm.v1.ConferenceNoteService/RemoveShortTalk":           ActionConferenceNotes,
 	"/schulkern.comm.v1.ConferenceNoteService/ListSharedConferenceNotes": ActionConferenceNotesShared,
 	// The consents (slice 8A.8): guardians answer, the office reads.
-	"/schulkern.comm.v1.ConsentService/ListConsents":    ActionConsentsRead,
-	"/schulkern.comm.v1.ConsentService/SetPhotoConsent": ActionConsentsAnswer,
-	"/schulkern.comm.v1.ConsentService/AnswerConsent":   ActionConsentsAnswer,
-	"/schulkern.comm.v1.ConsentService/ListTakedowns":   ActionTakedowns,
-	"/schulkern.comm.v1.ConsentService/SettleTakedown":  ActionTakedowns,
+	"/schulkern.comm.v1.ConsentService/ListConsents":   ActionConsentsDesk,
+	"/schulkern.comm.v1.ConsentService/AnswerConsent":  ActionConsentsAnswer,
+	"/schulkern.comm.v1.ConsentService/ListTakedowns":  ActionConsentsDesk,
+	"/schulkern.comm.v1.ConsentService/SettleTakedown": ActionConsentsDesk,
 	// The messages between a family and the school (slice 8A.3): the service decides which conversation.
 	"/schulkern.comm.v1.ChildCalendarService/GetChildCalendar": ActionChildCalendar,
 	"/schulkern.comm.v1.MessageService/ListThreads":            ActionMessages,

@@ -16,11 +16,7 @@ import {
   RemindUnreadResponse,
   SaveAnnouncementResponse,
 } from '../../../gen/schulkern/comm/v1/announcements';
-import {
-  CommSettings,
-  CommSettingsServiceDefinition,
-  SaveCommSettingsResponse,
-} from '../../../gen/schulkern/comm/v1/settings';
+import { CommSettings, CommSettingsServiceDefinition } from '../../../gen/schulkern/comm/v1/settings';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Commands } from '../../core/rpc/attempt';
 import { EventStream } from '../../core/rpc/events';
@@ -172,10 +168,10 @@ export class CommApi {
       .settings!;
   }
 
-  /** Nothing was stored when `ending` photo consents would end with another text and she does not know it yet (`endConsents`). */
-  saveSettings(settings: CommSettings, endConsents: boolean): Promise<SaveCommSettingsResponse> {
-    return this.commands.send('settings', { settings, endConsents }, (r) =>
+  async saveSettings(settings: CommSettings): Promise<CommSettings> {
+    const answer = await this.commands.send('settings', { settings }, (r) =>
       this.transport.request(this.config, this.config.methods.saveCommSettings, r),
     );
+    return answer.settings!;
   }
 }

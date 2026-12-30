@@ -49,7 +49,10 @@
     }
   </section>
   <section class="sk-card sk-vstack sk-cm-col" aria-labelledby="oc-child">
-    <h2 class="sk-h3" id="oc-child">{{ i18n.t('comm.paper.child') }}</h2>
+    <div>
+      <h2 class="sk-h3" id="oc-child">{{ i18n.t('comm.paper.child') }}</h2>
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('comm.paper.photos') }}</p>
+    </div>
     <sk-field [label]="i18n.t('comm.photos.search')">
       <input
         skInput
@@ -70,15 +73,6 @@
     @if (child(); as c) {
       <h3 class="sk-h3" data-e2e="consents.of">{{ c.name }}</h3>
       <ul class="sk-cm-consents">
-        @for (p of c.photos; track p.reach) {
-          <li data-e2e="consents.photo">
-            <span class="sk-grow">{{ i18n.t('comm.paper.photo', { audience: p.name }) }}</span>
-            <span skChip [tone]="photoStates[p.state]!.tone" data-e2e="consents.photo.state"
-              ><sk-icon [name]="photoStates[p.state]!.icon" />{{ i18n.t(photoStates[p.state]!.key) }}</span
-            >
-            <sk-decisions class="sk-cm-decide" [decisions]="p.decisions" />
-          </li>
-        }
         @for (f of c.forms; track f.announcementId) {
           <li data-e2e="consents.form">
             <span class="sk-grow">{{ f.title }}</span>
@@ -89,9 +83,11 @@
             >
             <sk-decisions class="sk-cm-decide" [decisions]="f.decisions" />
           </li>
+        } @empty {
+          <li class="sk-muted" data-e2e="consents.form.none">{{ i18n.t('comm.consents.forms.none') }}</li>
         }
       </ul>
-      @if (c.guardians.length > 0) {
+      @if (matters().length > 0 && c.guardians.length > 0) {
         <form class="sk-form" novalidate aria-labelledby="oc-paper" (submit)="enter($event)">
           <h3 class="sk-h3" id="oc-paper">{{ i18n.t('comm.paper') }}</h3>
           <sk-field
@@ -100,8 +96,8 @@
           >
             <select skInput (change)="matter.set(value($event))" data-e2e="consents.paper.what">
               <option value="" [selected]="matter() === ''"></option>
-              @for (m of matters(); track m.id) {
-                <option [value]="m.id" [selected]="m.id === matter()">{{ m.name }}</option>
+              @for (f of matters(); track f.announcementId) {
+                <option [value]="f.announcementId" [selected]="f.announcementId === matter()">{{ f.title }}</option>
               }
             </select>
           </sk-field>
@@ -164,7 +160,7 @@
             </button>
           </div>
         </form>
-      } @else {
+      } @else if (c.guardians.length === 0) {
         <p class="sk-m0" data-e2e="consents.paper.nobody">{{ i18n.t('comm.paper.nobody') }}</p>
       }
     }

@@ -1,10 +1,9 @@
-// CommSettingsService: the settings of the communication (feature comm; REQ-CUST-COMM-004, -007, -013, -014, -017; board SettingsSchool, card
+// CommSettingsService: the settings of the communication (feature comm; REQ-CUST-COMM-004, -007, -014, -017; board SettingsSchool, card
 // *Kommunikation*). Each slice of milestone 8A adds its own.
 syntax = "proto3";
 
 package schulkern.comm.v1;
 
-import "schulkern/comm/v1/consents.proto";
 import "schulkern/comm/v1/messages.proto";
 import "schulkern/comm/v1/phone_list.proto";
 
@@ -17,13 +16,12 @@ service CommSettingsService {
   rpc GetCommSettings(GetCommSettingsRequest) returns (GetCommSettingsResponse);
   // Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field ("attachment_types",
   // "attachment_max_mb", "quiet_hours"); other quiet hours are told to the teachers; ABORTED "stale" when someone else saved since the version was read; PERMISSION_DENIED.
-  // Another name or description of a photo audience answers with ending and stores nothing until end_consents, while consents hold.
   rpc SaveCommSettings(SaveCommSettingsRequest) returns (SaveCommSettingsResponse);
 }
 
 // The settings of the communication.
 message CommSettings {
-  reserved 4, 8;
+  reserved 4, 6, 8;
   // The version to send with a change.
   int64 version = 1;
   // The media types of the files the school allows, among "application/pdf", "image/jpeg" and "image/png"; at least one.
@@ -32,8 +30,6 @@ message CommSettings {
   int32 attachment_max_mb = 3;
   // *Telefonnummern zum Abmachen* are offered. Switching it off ends every entry, and the parents are told.
   bool phone_list = 5;
-  // The audiences of the photo consent, one for each reach.
-  repeated PhotoAudience photo_audiences = 6;
   // When messages to a teacher wait.
   QuietHours quiet_hours = 7;
   // Whom a list of the numbers is for; unspecified leaves it and phone_list_entries as they are. Another value ends every entry, because other
@@ -44,20 +40,6 @@ message CommSettings {
   // *Betreuungspersonen einer Stufe lesen die Gesprächsnotizen ihrer Stufe*: the care who works at a level reads the notes and short talks of its children like
   // a teacher there. Off, she reads those of the conferences she was at and the talks she wrote herself. Unset leaves it as it is.
   optional bool care_notes = 11;
-}
-
-// An audience the families consent to for photos.
-message PhotoAudience {
-  // How far a photo goes.
-  PhotoReach reach = 1;
-  // Its name, 1 to 40 characters, another one for each audience.
-  string name = 2;
-  // Who that is, at most 120 characters.
-  string description = 3;
-  // The school asks for it. A consent that was given for one it no longer asks for holds until it is revoked.
-  bool offered = 4;
-  // The version of the name and the description: another text ends the consents to the old one. Ignored on input.
-  int32 text_version = 5;
 }
 
 // Asks for the settings.
@@ -71,20 +53,18 @@ message GetCommSettingsResponse {
 
 // Saves the settings.
 message SaveCommSettingsRequest {
+  reserved 3;
   // A UUID made by the client: the same key runs the command once.
   string idempotency_key = 1;
   // The settings with the version they were read with.
   CommSettings settings = 2;
-  // End the photo consents to a text that changes and ask the families again.
-  bool end_consents = 3;
 }
 
 // The saved settings.
 message SaveCommSettingsResponse {
+  reserved 2;
   // The settings.
   CommSettings settings = 1;
-  // The change of an audience would end the photo consents of so many children; nothing is stored until end_consents is set.
-  int32 ending = 2;
 }
 
 // Live event: the settings of the communication were saved.

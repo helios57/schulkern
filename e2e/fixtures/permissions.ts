@@ -14,7 +14,10 @@ import { seed } from './seed';
 
 export const permissions = PermissionServiceDefinition;
 export const LEVEL = 'Orientierungsschule';
-export const PHOTOS = 'Fotos und Videos: Klasse';
+/** The two questions about photos, as their calls name them, and the first one as the pages do. */
+export const SCHOOL = 'Schulintern';
+export const PUBLIC = 'Öffentlich';
+export const PHOTOS = `Fotos und Videos: ${SCHOOL}`;
 export const VILLAGE = {
   name: 'Dorf am Mittag',
   text: 'Darf dein Kind über Mittag ins Dorf gehen?',
@@ -32,7 +35,7 @@ export async function noraSignsIn(admin: Page, page: Page, server: Server, mail:
   await acceptInvitation(page, server, mail, seed.people.nora.email);
 }
 
-/** The school asks on Nora's level alone about the village, and the children there about the photos for the class too. */
+/** The school asks on Nora's level alone about the village, and the children there about the photos inside the school too. */
 export async function schoolAsks(admin: Page, server: Server): Promise<void> {
   const { topics } = await call(admin, server, permissions, 'getPermissionSettings', {});
   const photos = topics.find((t) => t.photo)!;

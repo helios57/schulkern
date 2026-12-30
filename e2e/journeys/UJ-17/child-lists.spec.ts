@@ -92,7 +92,7 @@ test('Lukas counts what the parents allow, without a name, on a list of his own 
   ]);
   await openList(page, 'Fotos und Videos');
   await page.getByTestId('lists.filter.level').selectOption({ label: 'Alle Stufen' });
-  await expect(rowOf(page, 'Leo Keller').getByTestId('childlists.cell')).toHaveCount(3);
+  await expect(rowOf(page, 'Leo Keller').getByTestId('childlists.cell')).toHaveCount(2);
   await expect(page.getByTestId('childlists.count').last()).toContainText(`Gesamttotal: ${count}`);
   await page.getByTestId('childlists.edit').click();
   await page.getByTestId('childlists.group').selectOption({ label: 'Klasse' });

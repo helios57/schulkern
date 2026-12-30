@@ -181,20 +181,19 @@ message AnnouncementContent {
 
 // A photo with the children one recognises.
 message Photo {
+  reserved 7;
   // The uploaded file, a JPEG or PNG.
   string attachment_id = 1;
   // The children on it; read by the author and the school admin alone.
   repeated string student_ids = 2;
   // Their names, in the same order; ignored on input.
   repeated string student_names = 3;
-  // It is hidden from everyone, because a child on it has no consent any more; the families get no hidden photo at all. Ignored on input.
+  // It is hidden from everyone, because a child on it has no permission inside the school any more; the families get no hidden photo at all. Ignored on input.
   bool hidden = 4;
-  // Since when a consent is revoked; unset for another reason. Ignored on input.
+  // Since when a permission is taken back; unset for another reason. Ignored on input.
   google.protobuf.Timestamp hidden_since = 5;
   // The author looked, and one recognises nobody. A photo is published only with this or with children.
   bool nobody = 6;
-  // It is hidden because a family of another class reads the announcement now, and the consent for the school is missing. Ignored on input.
-  bool hidden_wider = 7;
 }
 
 // What a consent form asks.
@@ -207,8 +206,9 @@ message ConsentDetails {
   int32 version = 3;
 }
 
-// What one guardian decided about a consent form or a photo consent.
+// What one guardian decided about a consent form.
 message ConsentDecision {
+  reserved 9;
   // The guardian.
   string user_id = 1;
   // Her name.
@@ -225,20 +225,17 @@ message ConsentDecision {
   string note = 7;
   // It is about the text that holds now; false for an older one, which decides nothing any more.
   bool holds = 8;
-  // It waits for the office, and until then what was decided before holds (photo consents).
-  bool waiting = 9;
 }
 
-// A child on a photo without consent for the audience of the letter.
+// A child on a photo without the permission inside the school.
 message MissingConsent {
+  reserved 4;
   // The photo.
   string attachment_id = 1;
   // Its place among the photos, from 1.
   int32 position = 2;
   // The child, first and last name.
   string student_name = 3;
-  // The audience, as the school calls it.
-  string audience_name = 4;
 }
 
 // A file of an announcement, served by GET /api/comm/attachments/{id}.
@@ -526,7 +523,7 @@ message SaveAnnouncementRequest {
 message SaveAnnouncementResponse {
   // The announcement as saved.
   Announcement announcement = 1;
-  // Publishing stopped: these children on photos have no consent for the audience. Nothing is stored; only the author reads who it is.
+  // Publishing stopped: these children on photos have no permission inside the school. Nothing is stored; only the author reads who it is.
   repeated MissingConsent missing = 2;
   // The change would end the answers for so many children (consent form); nothing is stored until ask_again is set.
   int32 answered = 3;

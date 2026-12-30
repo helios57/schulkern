@@ -74,7 +74,7 @@ func newSite(t *testing.T) *site {
 	s.svc = s.on(s.pool, hooks)
 	s.nora = s.text(`SELECT student_id::text FROM students WHERE user_id = $1::uuid`, s.user("Nora Keller"))
 	s.leo = s.text(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
-	s.photos = s.text(`SELECT topic_id::text FROM permission_topics WHERE reach = 'CLASS'`)
+	s.photos = s.text(`SELECT topic_id::text FROM permission_topics WHERE reach = 'SCHOOL'`)
 	s.exec(`UPDATE student_guardians SET consent_authority = true WHERE NOT info_only`)
 	s.exec(`UPDATE users SET status = 'ACTIVE' WHERE user_id = $1::uuid`, s.user("Nora Keller"))
 	return s
@@ -206,7 +206,7 @@ func (s *site) levelOf(topic, student string, asked, child bool) {
 
 func (s *site) version(topic string) (v int32) {
 	s.t.Helper()
-	if err := s.pool.QueryRow(context.Background(), `SELECT text_version FROM permission_texts WHERE topic_id = $1::uuid`, topic).Scan(&v); err != nil {
+	if err := s.pool.QueryRow(context.Background(), `SELECT text_version FROM permission_topics WHERE topic_id = $1::uuid`, topic).Scan(&v); err != nil {
 		s.t.Fatal(err)
 	}
 	return v
@@ -363,7 +363,7 @@ func TestPermissions_everyCombination(t *testing.T) {
 		for _, a := range []int32{unsaid, no, yes} {
 			for _, b := range []int32{unsaid, no, yes} {
 				for _, c := range []int32{unsaid, no, yes} {
-					s.exec(`DELETE FROM photo_consents`)
+					s.exec(`DELETE FROM permission_answers`)
 					s.exec(`DELETE FROM permission_answers`)
 					for who, says := range map[string]int32{mirjam: a, father: b, "Nora Keller": c} {
 						if says == unsaid || who == "Nora Keller" && !child {
@@ -383,7 +383,7 @@ func TestPermissions_everyCombination(t *testing.T) {
 						says = "open"
 					}
 					s.eq(fmt.Sprintf("mother %d, father %d, child %d (asked %v)", a, b, c, child), s.holds(lukas, s.nora, s.photos), says)
-					s.eq("the photos ask the same", s.text(`SELECT coalesce(photo_consent($1::uuid, 'CLASS', '2027-01-11')::text, 'open')`, s.nora), map[string]string{"1": "true", "0": "false", "open": "open"}[says])
+					s.eq("the photos ask the same", s.text(`SELECT coalesce(photo_consent($1::uuid, 'SCHOOL', '2027-01-11')::text, 'open')`, s.nora), map[string]string{"1": "true", "0": "false", "open": "open"}[says])
 				}
 			}
 		}
@@ -522,7 +522,7 @@ func TestMaintain_afterTheChildHasLeft(t *testing.T) {
 		{time.Date(2027, 1, 20, 4, 0, 0, 0, clock.Zurich), "3", "2", "1", "2 open"},
 		{time.Date(2027, 2, 10, 4, 0, 0, 0, clock.Zurich), "0", "0", "1", "1 open"},
 		{time.Date(2028, 1, 15, 4, 0, 0, 0, clock.Zurich), "0", "0", "1", "1 open"},
-		{time.Date(2028, 2, 10, 4, 0, 0, 0, clock.Zurich), "0", "open", "1", "open open"},
+		{time.Date(2028, 2, 10, 4, 0, 0, 0, clock.Zurich), "0", "open", "open", "open open"},
 	} {
 		s.clock.Set(x.at)
 		s.changed = nil
@@ -620,7 +620,7 @@ func TestPermissions_afterTheChildHasLeft(t *testing.T) {
 	_, err = s.svc.TakeOverPermissions(s.as(andrea), &corev1.TakeOverPermissionsRequest{IdempotencyKey: key(), RequestIds: []string{request}})
 	want(t, "the office takes over nothing more", err, codes.PermissionDenied, "student")
 	s.mustAnswer(mirjam, s.leo, s.photos, no)
-	s.eq("it holds", s.text(`SELECT photo_consent($1::uuid, 'CLASS', '2027-01-11')::text`, s.leo), "false")
+	s.eq("it holds", s.text(`SELECT photo_consent($1::uuid, 'SCHOOL', '2027-01-11')::text`, s.leo), "false")
 }
 
 // UJ-17.E192: about a child who has left the office alone finds a notice, only the one of what is allowed.
@@ -939,11 +939,11 @@ func TestPermissions_notices(t *testing.T) {
 		p              notify.Params
 		says, saysNone string
 	}{
-		{"photos refused", permissions.KindTeam, notify.Params{Subject: "Klasse", Before: "photo", After: "refused"}, "Fotos und Videos: Klasse|nicht erlaubt|" + out, "refused"},
-		{"photos no longer answered", permissions.KindTeam, notify.Params{Subject: "Klasse", Before: "photo", After: "open"}, out, "erlaubt"},
-		{"photos allowed", permissions.KindTeam, notify.Params{Subject: "Klasse", Before: "photo", After: "given"}, "jetzt: erlaubt", out},
+		{"photos refused", permissions.KindTeam, notify.Params{Subject: "Schulintern", Before: "photo", After: "refused"}, "Fotos und Videos: Schulintern|nicht erlaubt|" + out, "refused"},
+		{"photos no longer answered", permissions.KindTeam, notify.Params{Subject: "Schulintern", Before: "photo", After: "open"}, out, "erlaubt"},
+		{"photos allowed", permissions.KindTeam, notify.Params{Subject: "Schulintern", Before: "photo", After: "given"}, "jetzt: erlaubt", out},
 		{"the village", permissions.KindTeam, notify.Params{Subject: "Dorf", After: "Nur im Einzelfall"}, "Dorf|Nur im Einzelfall", out},
-		{"her answer", permissions.KindHolds, notify.Params{Subject: "Klasse", Before: "photo", After: "refused"}, "nicht erlaubt", out},
+		{"her answer", permissions.KindHolds, notify.Params{Subject: "Schulintern", Before: "photo", After: "refused"}, "nicht erlaubt", out},
 	} {
 		got, ok := reg.Render(i18n.DeCH, notify.View{Kind: c.kind, Params: c.p, Student: &notify.Student{FirstName: "Nora", LastName: "Keller"}})
 		for _, part := range strings.Split(c.says, "|") {
@@ -968,7 +968,7 @@ func TestChildData(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		i := slices.IndexFunc(fields, func(f childdata.Field) bool { return f.Key == "permissions.class" })
+		i := slices.IndexFunc(fields, func(f childdata.Field) bool { return f.Key == "permissions.school" })
 		f := fields[i]
 		if !f.Photo || !f.Listed || len(f.Options) != 2 {
 			t.Errorf("the photos of the class: %+v", f)

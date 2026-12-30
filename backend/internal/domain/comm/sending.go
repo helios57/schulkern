@@ -148,10 +148,6 @@ func stillTold(ctx context.Context, tx pgx.Tx, now time.Time, kind, related stri
 		teachers, err := column(ctx, tx, `SELECT user_id::text FROM conference_people($1::uuid)`, related)
 		return slices.DeleteFunc(list, func(r recipient) bool { return !slices.Contains(family, r) && !slices.Contains(teachers, r.user) }), err
 	}
-	if kind == KindPhotoAsk {
-		may, err := consenting(ctx, tx, now, students)
-		return slices.DeleteFunc(list, func(r recipient) bool { return !slices.Contains(may, r) }), err
-	}
 	if kind == KindPhoneEntry {
 		return slices.DeleteFunc(list, func(r recipient) bool { return !slices.Contains(family, r) }), nil
 	}

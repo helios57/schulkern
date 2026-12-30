@@ -162,22 +162,20 @@ func TestOffering_whatTheProgramSendsByItself(t *testing.T) {
 	}
 }
 
-// UJ-04.S5: a co-teacher, whose class none of the children is in, tags the participants on a photo. They are of two classes, so it goes further
-// than either class and needs the consent for the school.
+// UJ-04.S5: a co-teacher, whose class none of the children is in, tags the participants on a photo.
 func TestPhotos_ofAnOffering(t *testing.T) {
 	s := newSite(t)
 	s.authority()
 	leo, ben, mael := s.student("Leo", "Keller"), s.student("Ben", "Aeschlimann"), s.student("Mael", "Wyss")
 	wood := people.TaughtGroup{ID: key(), Name: "Holzwerkstatt, E1", Students: []string{leo, ben}}
 	s.groups = map[string][]people.TaughtGroup{s.user("daniel.ryser@example.ch"): {wood}, s.user(petra): {wood}}
-	s.mustConsent(mirjam, leo, forClass, true)
-	s.mustConsent(marco, ben, forSchool, true)
+	s.allows(marco, ben, inSchool, true)
 	c := letter("Unsere Stühle", &commv1.Audience{Kind: offering, Ids: []string{wood.ID}})
 	c.Photos = []*commv1.Photo{s.taken(petra, leo, ben)}
-	if _, missing := s.try(petra, "", 0, c); !slices.Equal(missing, []string{"Leo Keller 1 Schule"}) {
+	if _, missing := s.try(petra, "", 0, c); !slices.Equal(missing, []string{"Leo Keller 1"}) {
 		t.Fatalf("missing: %v", missing)
 	}
-	s.mustConsent(mirjam, leo, forSchool, true)
+	s.allows(mirjam, leo, inSchool, true)
 	a, missing := s.try(petra, "", 0, c)
 	if a == nil {
 		t.Fatalf("both families agree: %v", missing)

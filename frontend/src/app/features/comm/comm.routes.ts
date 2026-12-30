@@ -5,15 +5,7 @@ import listsCss from '../../../styles/lists.css' with { loader: 'file' };
 import calendarsCss from '../../../styles/calendars-and-colours.css' with { loader: 'file' };
 import { afterLoading } from '../../core/after-loading';
 import { I18n } from '../../core/i18n/i18n';
-import {
-  asGuardian,
-  guardianOnly,
-  officeOnly,
-  officeOrTeacher,
-  officeView,
-  viewFor,
-  viewIs,
-} from '../../core/people/office';
+import { asGuardian, officeOnly, officeOrTeacher, viewFor, viewIs } from '../../core/people/office';
 import { ListsApi } from '../../core/lists/lists.api';
 import { listsDictionary } from '../../core/lists/lists.i18n';
 import { SessionStore } from '../../core/rpc/session.store';
@@ -156,18 +148,6 @@ export const commRoutes: Routes = [
         providers: [ConferencesApi],
         resolve: roundTexts,
         loadComponent: () => import('./family-conferences.page').then((m) => m.FamilyConferencesPage),
-      },
-      // The consents are two pages: the office's in its view, a guardian's in every other view of hers, the teacher's too.
-      {
-        path: 'consents',
-        canMatch: [viewIs(officeView)],
-        loadComponent: () => import('./office-consents.page').then((m) => m.OfficeConsentsPage),
-      },
-      {
-        // Reached from the account (board Consents).
-        path: 'consents',
-        canMatch: [guardianOnly],
-        loadComponent: () => import('./consents.page').then((m) => m.ConsentsPage),
       },
       {
         path: 'consents',

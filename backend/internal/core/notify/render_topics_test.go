@@ -7,8 +7,8 @@ import (
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
-// A role that the office took away names the role and the child, never the contact; a renewed calendar link names the child to her family alone.
-func TestRender_contactRoleAndCalendar(t *testing.T) {
+// A role that the office took away names the role and the child, never the contact.
+func TestRender_contactRole(t *testing.T) {
 	leo := func(s authz.StudentSight) *Student { return &Student{ID: "leo", FirstName: "Leo", Sight: s} }
 	mother := View{Student: leo(authz.StudentSight{Guardian: true}), Params: Params{Before: "Grossmutter"}}
 	role := renderContactRole(i18n.DeCH, mother)
@@ -17,11 +17,6 @@ func TestRender_contactRoleAndCalendar(t *testing.T) {
 	}
 	if got := renderContactRole(i18n.DeCH, View{}); got.What != "" || got.Topic != role.Topic {
 		t.Errorf("without the child: %+v", got)
-	}
-	for want, v := range map[string]View{"Leo · Kalender-Link": mother, "Kalender-Link": {Student: leo(authz.StudentSight{Own: true})}} {
-		if got := renderCalendar(i18n.DeCH, v); got.Topic != want || got.Link != "/account" || got.What != "Wurde erneuert. Der alte Link funktioniert nicht mehr." {
-			t.Errorf("%s: %+v", want, got)
-		}
 	}
 }
 

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { SingleFlight } from '../../core/rpc/single-flight';
-import { CommSettings, PhotoAudience } from '../../../gen/schulkern/comm/v1/settings';
+import { CommSettings } from '../../../gen/schulkern/comm/v1/settings';
 import { I18n } from '../../core/i18n/i18n';
 import { cardTexts } from '../../core/lazy-card';
 import { checked, value } from '../../core/people/labels';
@@ -27,13 +27,12 @@ interface Draft {
   quietFrom: string;
   quietUntil: string;
   quietWeekend: boolean;
-  audiences: readonly PhotoAudience[];
   careNotes: boolean;
 }
 
 /**
- * *Kommunikation* in the school settings (board SettingsSchool; REQ-CUST-COMM-004, -013, -014, -017, -028): the quiet hours of the teachers, the files the school allows, whether the care of a level reads its notes, the phone lists and the audiences of the photos. The settings page loads this card
- * only while the feature is on.
+ * *Kommunikation* in the school settings (board SettingsSchool; REQ-CUST-COMM-004, -014, -017, -028): the quiet hours of the teachers, the files the school allows, whether the care of a level reads its notes, and
+ * the phone lists. The settings page loads this card only while the feature is on.
  */
 @Component({
   selector: 'sk-comm-settings-card',
@@ -57,8 +56,6 @@ export class CommSettingsCard {
   protected readonly error = signal('');
   protected readonly saved = signal('');
   protected readonly stale = signal(false);
-  /** Another name or description of an audience would end the consents of so many children. */
-  protected readonly ending = signal(0);
   /** The version the open form was filled from: a live change moves the card, never the form. */
   private version = 0n;
 
@@ -72,17 +69,6 @@ export class CommSettingsCard {
     const d = this.draft();
     return this.tried() && !!d && !d.pdf && !d.images;
   });
-  protected readonly badAudiences = computed(() => {
-    const names = (this.draft()?.audiences ?? []).map((a) => a.name.trim());
-    return this.tried() && (names.includes('') || new Set(names).size < names.length);
-  });
-  /** The audiences the school asks for: "Klasse, Schule". */
-  protected readonly offered = computed(() =>
-    (this.settings()?.photoAudiences ?? [])
-      .filter((a) => a.offered)
-      .map((a) => a.name)
-      .join(', '),
-  );
   private readonly quiet = computed(() => {
     const d = this.draft();
     return d && parseQuiet(d.quietFrom, d.quietUntil, d.quietWeekend);
@@ -152,13 +138,11 @@ export class CommSettingsCard {
       quietFrom: s.quietHours!.from,
       quietUntil: s.quietHours!.until,
       quietWeekend: s.quietHours!.weekend,
-      audiences: s.photoAudiences,
       careNotes: s.careNotes ?? false,
     });
   }
 
   protected close(): void {
-    this.ending.set(0);
     this.draft.set(undefined);
     this.stale.set(false);
     this.error.set('');
@@ -171,23 +155,16 @@ export class CommSettingsCard {
   }
 
   protected set(change: Partial<Draft>): void {
-    this.ending.set(0);
     this.draft.update((d) => d && { ...d, ...change });
   }
 
-  protected audience(index: number, change: Partial<PhotoAudience>): void {
-    this.set({ audiences: this.draft()!.audiences.map((a, i) => (i === index ? { ...a, ...change } : a)) });
-  }
-
-  protected async save(event?: Event): Promise<void> {
-    event?.preventDefault();
-    // Set: she read how many consents end, and confirms.
-    const endConsents = !event;
+  protected async save(event: Event): Promise<void> {
+    event.preventDefault();
     const d = this.draft();
     if (!d || this.saving()) return;
     this.tried.set(true);
     const [attachmentMaxMb, quietHours] = [this.megabytes(), this.quiet()];
-    if (this.badTypes() || this.badAudiences() || attachmentMaxMb === undefined || !quietHours) return;
+    if (this.badTypes() || attachmentMaxMb === undefined || !quietHours) return;
     this.saving.set(true);
     this.error.set('');
     try {
@@ -199,14 +176,10 @@ export class CommSettingsCard {
         phoneList: d.phoneList,
         phoneListPer: d.phoneListPer,
         phoneListEntries: d.phoneListEntries,
-        photoAudiences: [...d.audiences],
         quietHours,
         careNotes: d.careNotes,
       };
-      const { settings, ending } = await this.api.saveSettings(next, endConsents);
-      this.ending.set(ending);
-      if (!settings) return;
-      this.settings.set(settings);
+      this.settings.set(await this.api.saveSettings(next));
       this.draft.set(undefined);
       this.saved.set(this.i18n.t('comm.saved'));
     } catch (error) {

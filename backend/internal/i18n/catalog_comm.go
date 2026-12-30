@@ -21,14 +21,7 @@ const (
 	NoticeLateDeclined Key = "notice.event.late_declined"
 
 	// NoticeTopicConsent is the topic of the consents. The others take {student}, {child}, {audience} or {title}, {name} and {until}.
-	NoticeTopicConsent       Key = "notice.topic.consent"
-	NoticePhotoOffClass      Key = "notice.consent.off.class"
-	NoticePhotoOffSchool     Key = "notice.consent.off.school"
-	NoticePhotoOffSchoolOnly Key = "notice.consent.off.school_only"
-	NoticePhotoOffPublic     Key = "notice.consent.off.public"
-	NoticePhotoYes           Key = "notice.consent.photo.yes"
-	NoticePhotoNo            Key = "notice.consent.photo.no"
-	NoticePhotoAsk           Key = "notice.consent.photo.ask"
+	NoticeTopicConsent Key = "notice.topic.consent"
 	// NoticePhoneEntry*: an entry of the phone list of the parents, for a child ({student}).
 	NoticeTopicPhones       Key = "notice.topic.phones"
 	NoticePhoneEntryNew     Key = "notice.phone_entry.new"
@@ -107,13 +100,6 @@ func commCatalogs() map[Locale]map[Key]string {
 			NoticeRequestHint:          "«{title}»: Bis {until} fehlen noch Antworten ({n}).",
 			NoticeRequestHintPlain:     "«{title}»: Bis {until} fehlen noch Antworten.",
 			NoticeTopicRequestHint:     "Eigene Listen",
-			NoticePhotoOffClass:        "Foto-Einwilligung für {student} («{audience}») gilt nicht: Fotos mit {student} in Mitteilungen an die Klasse sind in Schulkern ausgeblendet.",
-			NoticePhotoOffSchool:       "Foto-Einwilligung für {student} («{audience}») gilt nicht: Fotos mit {student} in Mitteilungen an die Schule sind in Schulkern ausgeblendet.",
-			NoticePhotoOffSchoolOnly:   "Foto-Einwilligung für {student} («{audience}») gilt nicht: Fotos mit {student} in Mitteilungen an die Schule sind in Schulkern ausgeblendet. Fotos in Mitteilungen an die Klasse bleiben, bis du auch diese Einwilligung widerrufst.",
-			NoticePhotoOffPublic:       "Foto-Einwilligung für {student} («{audience}») gilt nicht: Die Schule veröffentlicht keine neuen Fotos und nimmt weg, was sie ausserhalb von Schulkern wegnehmen kann.",
-			NoticePhotoYes:             "{name} hat für {student} in Fotos eingewilligt («{audience}»).",
-			NoticePhotoNo:              "{name} hat für {student} nicht in Fotos eingewilligt («{audience}»). Das gilt, bis {name} es ändert.",
-			NoticePhotoAsk:             "Die Schule hat geändert, wofür die Foto-Einwilligung gilt. Bitte entscheide für {student} neu.",
 			NoticeTopicPhones:          "Telefonnummern zum Abmachen",
 			NoticePhoneEntryNew:        "Für {student} steht eine neue Telefonnummer auf der Liste zum Abmachen. Du kannst sie jederzeit zurückziehen.",
 			NoticePhoneEntryChanged:    "Eine Telefonnummer von {student} auf der Liste zum Abmachen wurde geändert.",
@@ -168,13 +154,6 @@ func commCatalogs() map[Locale]map[Key]string {
 			NoticeRequestHint:          "« {title} » : des réponses manquent encore jusqu'au {until} ({n}).",
 			NoticeRequestHintPlain:     "« {title} » : des réponses manquent encore jusqu'au {until}.",
 			NoticeTopicRequestHint:     "Listes personnelles",
-			NoticePhotoOffClass:        "Le consentement photo pour {student} (« {audience} ») n'est pas valable : les photos avec {student} dans les messages à la classe sont masquées dans Schulkern.",
-			NoticePhotoOffSchool:       "Le consentement photo pour {student} (« {audience} ») n'est pas valable : les photos avec {student} dans les messages à l'école sont masquées dans Schulkern.",
-			NoticePhotoOffSchoolOnly:   "Le consentement photo pour {student} (« {audience} ») n'est pas valable : les photos avec {student} dans les messages à l'école sont masquées dans Schulkern. Celles des messages à la classe restent tant que tu ne révoques pas aussi ce consentement.",
-			NoticePhotoOffPublic:       "Le consentement photo pour {student} (« {audience} ») n'est pas valable : l'école ne publie plus de nouvelles photos et retire ce qu'elle peut retirer hors de Schulkern.",
-			NoticePhotoYes:             "{name} a consenti aux photos pour {student} (« {audience} »).",
-			NoticePhotoNo:              "{name} n'a pas consenti aux photos pour {student} (« {audience} »). Cela vaut jusqu'à ce que {name} le modifie.",
-			NoticePhotoAsk:             "L'école a modifié ce que couvre le consentement photo. Décide à nouveau pour {student}.",
 			NoticeTopicPhones:          "Numéros pour se donner rendez-vous",
 			NoticePhoneEntryNew:        "Un nouveau numéro de téléphone figure sur la liste pour {student}. Tu peux le retirer en tout temps.",
 			NoticePhoneEntryChanged:    "Un numéro de téléphone de {student} sur la liste a été modifié.",
@@ -229,13 +208,6 @@ func commCatalogs() map[Locale]map[Key]string {
 			NoticeRequestHint:          "«{title}»: entro il {until} mancano ancora risposte ({n}).",
 			NoticeRequestHintPlain:     "«{title}»: entro il {until} mancano ancora risposte.",
 			NoticeTopicRequestHint:     "Liste proprie",
-			NoticePhotoOffClass:        "Il consenso foto per {student} («{audience}») non vale: le foto con {student} nelle comunicazioni alla classe sono nascoste in Schulkern.",
-			NoticePhotoOffSchool:       "Il consenso foto per {student} («{audience}») non vale: le foto con {student} nelle comunicazioni alla scuola sono nascoste in Schulkern.",
-			NoticePhotoOffSchoolOnly:   "Il consenso foto per {student} («{audience}») non vale: le foto con {student} nelle comunicazioni alla scuola sono nascoste in Schulkern. Quelle nelle comunicazioni alla classe restano finché non revochi anche quel consenso.",
-			NoticePhotoOffPublic:       "Il consenso foto per {student} («{audience}») non vale: la scuola non pubblica nuove foto e toglie ciò che può togliere fuori da Schulkern.",
-			NoticePhotoYes:             "{name} ha acconsentito alle foto per {student} («{audience}»).",
-			NoticePhotoNo:              "{name} non ha acconsentito alle foto per {student} («{audience}»). Vale finché {name} non lo cambia.",
-			NoticePhotoAsk:             "La scuola ha cambiato ciò per cui vale il consenso foto. Decidi di nuovo per {student}.",
 			NoticeTopicPhones:          "Numeri per mettersi d'accordo",
 			NoticePhoneEntryNew:        "Un nuovo numero di telefono figura sull'elenco per {student}. Puoi ritirarlo in ogni momento.",
 			NoticePhoneEntryChanged:    "Un numero di telefono di {student} sull'elenco è stato modificato.",
@@ -290,13 +262,6 @@ func commCatalogs() map[Locale]map[Key]string {
 			NoticeRequestHint:          "“{title}”: answers are still missing until {until} ({n}).",
 			NoticeRequestHintPlain:     "“{title}”: answers are still missing until {until}.",
 			NoticeTopicRequestHint:     "Own lists",
-			NoticePhotoOffClass:        "The photo consent for {student} (“{audience}”) does not hold: photos with {student} in messages to the class are hidden in Schulkern.",
-			NoticePhotoOffSchool:       "The photo consent for {student} (“{audience}”) does not hold: photos with {student} in messages to the school are hidden in Schulkern.",
-			NoticePhotoOffSchoolOnly:   "The photo consent for {student} (“{audience}”) does not hold: photos with {student} in messages to the school are hidden in Schulkern. Those in messages to the class stay until you revoke that consent too.",
-			NoticePhotoOffPublic:       "The photo consent for {student} (“{audience}”) does not hold: the school publishes no new photos and takes down what it can outside Schulkern.",
-			NoticePhotoYes:             "{name} agreed to photos of {student} (“{audience}”).",
-			NoticePhotoNo:              "{name} did not agree to photos of {student} (“{audience}”). This holds until {name} changes it.",
-			NoticePhotoAsk:             "The school changed what the photo consent is for. Please decide for {student} again.",
 			NoticeTopicPhones:          "Phone numbers to arrange to meet",
 			NoticePhoneEntryNew:        "A new phone number is on the list for {student}. You can withdraw it at any time.",
 			NoticePhoneEntryChanged:    "A phone number of {student} on the list was changed.",

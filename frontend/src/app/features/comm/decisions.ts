@@ -4,7 +4,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { zurichDateTime } from '../../core/people/labels';
 
 /**
- * Who decided what about a consent (boards Consents and AnnouncementDetail; UJ-04.S5, E54): every guardian who may consent with her yes or
+ * Who decided what about a consent (boards Consents and AnnouncementDetail; UJ-04.E3, E54): every guardian who may consent with her yes or
  * no, and whose no holds against the yes of another.
  */
 @Component({
@@ -43,15 +43,13 @@ export class Decisions {
       const paper = this.i18n.t('comm.decisions.paper', { name: d.enteredBy });
       parts.push(d.note ? `${paper} («${d.note}»)` : paper);
     }
-    if (d.waiting) parts.push(this.i18n.t('comm.decisions.waiting'));
-    else if (!d.holds) parts.push(this.i18n.t('comm.decisions.old'));
+    if (!d.holds) parts.push(this.i18n.t('comm.decisions.old'));
     return parts.join(' · ');
   }
 }
 
-/** What the caller herself decided about the text that holds now: first what waits for the office, then what holds. */
-export const ownDecision = (list: readonly ConsentDecision[]) =>
-  list.find((d) => d.own && d.waiting) ?? list.find((d) => d.own && d.holds);
+/** What the caller herself decided about the text that holds now. */
+export const ownDecision = (list: readonly ConsentDecision[]) => list.find((d) => d.own && d.holds);
 
 /** Her answer was for an older text, and she has not decided about this one. */
 export const askedAgain = (list: readonly ConsentDecision[]) =>

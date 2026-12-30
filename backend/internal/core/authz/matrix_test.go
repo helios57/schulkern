@@ -397,10 +397,6 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.account.v1.CalendarService/CreateCalendarFeed": everyone,
 	"/schulkern.account.v1.CalendarService/RenewCalendarFeed":  everyone,
 	// The calendars of other people (slice 5A.4), the row "Calendar links of other people": ✓ secretary and school admin, – everyone else.
-	"/schulkern.core.v1.OfficeCalendarService/ListPersonCalendars":      office,
-	"/schulkern.core.v1.OfficeCalendarService/ExportPersonCalendar":     office,
-	"/schulkern.core.v1.OfficeCalendarService/CreatePersonCalendarFeed": office,
-	"/schulkern.core.v1.OfficeCalendarService/RenewPersonCalendarFeed":  office,
 	// API access of the school and every key of the school (slice 1D.20): ✓ school admin, – everyone else.
 	"/schulkern.core.v1.GovernanceService/ListSchoolApiKeys":  schoolAdmin,
 	"/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey": schoolAdmin,
@@ -829,11 +825,10 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.comm.v1.ConferenceNoteService/RemoveShortTalk":           yearReportListers,
 	"/schulkern.comm.v1.ConferenceNoteService/ListSharedConferenceNotes": guardians,
 	// The consents (slice 8A.8): ◐ guardians answer, the office reads and enters a paper; the list of the public photos is the office's.
-	"/schulkern.comm.v1.ConsentService/ListConsents":    consentReaders,
-	"/schulkern.comm.v1.ConsentService/SetPhotoConsent": consentReaders,
-	"/schulkern.comm.v1.ConsentService/AnswerConsent":   consentReaders,
-	"/schulkern.comm.v1.ConsentService/ListTakedowns":   office,
-	"/schulkern.comm.v1.ConsentService/SettleTakedown":  office,
+	"/schulkern.comm.v1.ConsentService/ListConsents":   office,
+	"/schulkern.comm.v1.ConsentService/AnswerConsent":  consentReaders,
+	"/schulkern.comm.v1.ConsentService/ListTakedowns":  office,
+	"/schulkern.comm.v1.ConsentService/SettleTakedown": office,
 	// The phone list (slice 8A.10): ◐ guardians alone.
 	"/schulkern.comm.v1.ChildCalendarService/GetChildCalendar": calendarReaders,
 	"/schulkern.comm.v1.MessageService/ListThreads":            messageWriters,

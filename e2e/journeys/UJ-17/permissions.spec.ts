@@ -6,6 +6,7 @@ import { signIn, useSession } from '../../fixtures/login';
 import {
   LEVEL,
   PHOTOS,
+  SCHOOL,
   VILLAGE,
   answer,
   childCard,
@@ -39,7 +40,7 @@ test('the school admin says what the families are asked, and on which level @UJ-
   await signIn(mother, server, mail, mirjam.email);
   await openPermissions(mother);
   await expect(mother.getByTestId('permissions.child')).toHaveCount(2);
-  await answer(mother, server, NORAH.name, 'Klasse', 1);
+  await answer(mother, server, NORAH.name, SCHOOL, 1);
   await takeOver(page, server);
 
   await page.goto('/settings');
@@ -83,7 +84,7 @@ test('the school admin says what the families are asked, and on which level @UJ-
 
   const photos = page
     .getByTestId('permissionSettings.topic')
-    .filter({ has: page.getByTestId('permissionSettings.topic.name').getByText('Klasse', { exact: true }) });
+    .filter({ has: page.getByTestId('permissionSettings.topic.name').getByText(SCHOOL, { exact: true }) });
   await photos.getByTestId('permissionSettings.edit').click();
   // What she allowed is open again once Nora is asked too: the school admin reads it before, the mother afterwards.
   await expect(topic(mother, PHOTOS, nora!).getByTestId('permissions.topic.holds')).toHaveText('Erlaubt');
@@ -103,7 +104,7 @@ test('the school admin says what the families are asked, and on which level @UJ-
   // Nora says no. When the children answer no more, her no would fall away: the page says so and asks first.
   const child = await newPage();
   await noraSignsIn(page, child, server, mail);
-  await answer(child, server, NORAH.name, 'Klasse', 0);
+  await answer(child, server, NORAH.name, SCHOOL, 0);
   await takeOver(page, server);
   await page.reload();
   await photos.getByTestId('permissionSettings.edit').click();
@@ -211,7 +212,7 @@ test('the team reads what is allowed, and prints it @UJ-17.S196 @phone', async (
   await schoolAsks(office, server);
   const mother = await newPage();
   await signIn(mother, server, mail, mirjam.email);
-  await answer(mother, server, NORAH.name, 'Klasse', 0);
+  await answer(mother, server, NORAH.name, SCHOOL, 0);
   await takeOver(office, server);
 
   await useSession(page, 'lukas');

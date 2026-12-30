@@ -6,18 +6,16 @@ import {
   ChildConsents,
   ConsentForm,
   ConsentServiceDefinition,
-  PhotoConsent,
   PhotoTakedown,
 } from '../../../gen/schulkern/comm/v1/consents';
 import { Commands } from '../../core/rpc/attempt';
 import { EventStream } from '../../core/rpc/events';
 
-/** The live events that change the page: a consent of a child, what the office took over about her photos (core), a consent form, and the audiences of the school. */
+/** The live events that change the page: an answer to a form, a permission of a child (core), which can end public photos, and the forms themselves. */
 const EVENTS = [
   'schulkern.comm.v1.ConsentsChanged',
   'schulkern.core.v1.PermissionsChanged',
   'schulkern.comm.v1.AnnouncementChanged',
-  'schulkern.comm.v1.CommSettingsChanged',
 ];
 
 /** What a guardian signed on paper, as the office enters it: whose it is and where it lies. */
@@ -32,7 +30,7 @@ const NO_PAPER: Paper = { guardianUserId: '', note: '' };
 const before = (c: { decisions: ConsentDecision[] }) =>
   c.decisions.map((d) => `${d.userId} ${d.agrees} ${d.at?.getTime()}`).join();
 
-/** The photo consent and the consent forms (ConsentService, slice 8A.8); `changes` moves with every live change. */
+/** The consent forms and the photos to take down (ConsentService, slice 8A.8); `changes` moves with every live change. */
 @Injectable()
 export class ConsentsApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
@@ -47,21 +45,10 @@ export class ConsentsApi {
     inject(DestroyRef).onDestroy(() => subs.forEach((s) => s?.unsubscribe()));
   }
 
-  /** The consents of the caller's children, or for the office those of one student. */
-  async list(studentId = ''): Promise<ChildConsents[]> {
+  /** The consent forms of a student, for the office. */
+  async of(studentId: string): Promise<ChildConsents> {
     const answer = this.transport.request(this.service, this.service.methods.listConsents, { studentId });
-    return (await firstValueFrom(answer)).children;
-  }
-
-  /** Decides about a photo consent, for the text the page shows. */
-  async setPhoto(studentId: string, c: PhotoConsent, granted: boolean, paper = NO_PAPER): Promise<ChildConsents> {
-    const answer = await this.commands.send(
-      'setPhotoConsent',
-      { studentId, reach: c.reach, granted, textVersion: c.textVersion, ...paper },
-      (r) => this.transport.request(this.service, this.service.methods.setPhotoConsent, r),
-      before(c),
-    );
-    return answer.child!;
+    return (await firstValueFrom(answer)).child!;
   }
 
   /** Answers a consent form in the version the page shows. */

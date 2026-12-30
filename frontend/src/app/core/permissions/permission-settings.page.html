@@ -35,7 +35,6 @@
 
   <section class="sk-card sk-vstack" aria-labelledby="ps-topics">
     <h2 class="sk-h3 sk-m0" id="ps-topics">{{ i18n.t('permissions.settings.topics') }}</h2>
-    <p class="sk-help sk-m0">{{ i18n.t('permissions.settings.topics.help') }}</p>
     <ul class="sk-ff-list">
       @for (t of topics(); track t.topic.id) {
         <li class="sk-ff-block sk-ff-block--own" data-e2e="permissionSettings.topic">
@@ -103,33 +102,30 @@
         (submit)="$event.preventDefault(); save()"
         data-e2e="permissionSettings.form"
       >
-        @if (x.topic.photo) {
-          <p class="sk-strong sk-m0">{{ x.topic.name }}</p>
-          <p class="sk-help sk-m0">{{ i18n.t('permissions.settings.photo.help') }}</p>
-        } @else {
-          <sk-field [label]="i18n.t('permissions.settings.name')">
-            <input
-              skInput
-              type="text"
-              maxlength="80"
-              autocomplete="off"
-              [readOnly]="busy()"
-              [value]="x.topic.name"
-              (input)="type({ name: value($event) })"
-              data-e2e="permissionSettings.name"
-            />
-          </sk-field>
-          <sk-field [label]="i18n.t('permissions.settings.description')">
-            <textarea
-              skInput
-              rows="3"
-              maxlength="600"
-              [readOnly]="busy()"
-              [value]="x.topic.description"
-              (input)="type({ description: value($event) })"
-              data-e2e="permissionSettings.description"
-            ></textarea>
-          </sk-field>
+        <sk-field [label]="i18n.t('permissions.settings.name')">
+          <input
+            skInput
+            type="text"
+            maxlength="80"
+            autocomplete="off"
+            [readOnly]="busy()"
+            [value]="x.topic.name"
+            (input)="type({ name: value($event) })"
+            data-e2e="permissionSettings.name"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('permissions.settings.description')">
+          <textarea
+            skInput
+            rows="3"
+            maxlength="600"
+            [readOnly]="busy()"
+            [value]="x.topic.description"
+            (input)="type({ description: value($event) })"
+            data-e2e="permissionSettings.description"
+          ></textarea>
+        </sk-field>
+        @if (!x.topic.photo) {
           <h3 class="sk-label sk-m0">{{ i18n.t('permissions.settings.options') }}</h3>
           <p class="sk-help sk-m0">{{ i18n.t('permissions.settings.options.help') }}</p>
           @for (o of x.topic.options; track $index) {
@@ -168,16 +164,16 @@
               <sk-icon name="plus" />{{ i18n.t('permissions.settings.option.add') }}
             </button>
           }
-          <label class="sk-check">
-            <input
-              type="checkbox"
-              [checked]="x.topic.offered"
-              [disabled]="busy()"
-              (change)="type({ offered: !x.topic.offered })"
-              data-e2e="permissionSettings.offered"
-            /><span>{{ i18n.t('permissions.settings.offered') }}</span>
-          </label>
         }
+        <label class="sk-check">
+          <input
+            type="checkbox"
+            [checked]="x.topic.offered"
+            [disabled]="busy()"
+            (change)="type({ offered: !x.topic.offered })"
+            data-e2e="permissionSettings.offered"
+          /><span>{{ i18n.t('permissions.settings.offered') }}</span>
+        </label>
         <h3 class="sk-label sk-m0">{{ i18n.t('permissions.settings.levels') }}</h3>
         @for (l of x.topic.levels; track l.levelId) {
           <fieldset class="sk-ff-person" [disabled]="busy()" data-e2e="permissionSettings.level">

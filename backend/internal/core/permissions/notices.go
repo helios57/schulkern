@@ -210,14 +210,14 @@ func tellAgain(ctx context.Context, tx pgx.Tx, now time.Time, actor, kind, topic
 // missing is what a notice says about a topic that has no answer.
 func missing(ctx context.Context, tx pgx.Tx, topicID string) (notify.Params, error) {
 	var t topic
-	err := tx.QueryRow(ctx, `SELECT name, coalesce(reach, '') FROM permission_texts WHERE topic_id = $1::uuid`, topicID).Scan(&t.name, &t.reach)
+	err := tx.QueryRow(ctx, `SELECT name, coalesce(reach, '') FROM permission_topics WHERE topic_id = $1::uuid`, topicID).Scan(&t.name, &t.reach)
 	params := t.about(nil)
 	params.After = ""
 	return params, err
 }
 
-// AskChildren tells those of the children who answer the topic themselves, and have not answered the text that holds now, that their answer is missing.
-func AskChildren(ctx context.Context, tx pgx.Tx, now time.Time, actor, topicID string, students []string) error {
+// askChildren tells those of the children who answer the topic themselves, and have not answered the text that holds now, that their answer is missing.
+func askChildren(ctx context.Context, tx pgx.Tx, now time.Time, actor, topicID string, students []string) error {
 	if len(students) == 0 {
 		return nil
 	}
@@ -226,9 +226,9 @@ func AskChildren(ctx context.Context, tx pgx.Tx, now time.Time, actor, topicID s
 		return err
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT s.student_id::text, s.user_id::text FROM students s JOIN permission_texts t ON t.topic_id = $1::uuid
+		SELECT s.student_id::text, s.user_id::text FROM students s JOIN permission_topics t ON t.topic_id = $1::uuid
 		WHERE s.student_id = ANY($2::uuid[]) AND s.user_id IS NOT NULL AND permission_asked(t.topic_id, s.student_id, $3::date) AND permission_child(t.topic_id, s.student_id, $3::date)
-		  AND NOT EXISTS (SELECT 1 FROM permission_held h WHERE h.topic_id = t.topic_id AND h.student_id = s.student_id AND h.user_id IS NULL AND (h.choice = 0 OR h.text_version = t.text_version))
+		  AND NOT EXISTS (SELECT 1 FROM permission_answers h WHERE h.topic_id = t.topic_id AND h.student_id = s.student_id AND h.user_id IS NULL AND (h.choice = 0 OR h.text_version = t.text_version))
 		  AND NOT EXISTS (SELECT 1 FROM permission_waiting($3::date) q WHERE q.topic_id = t.topic_id AND q.student_id = s.student_id AND q.user_id IS NULL)
 		ORDER BY s.student_id`, topicID, students, command.ISO(command.Today(now)))
 	if err != nil {

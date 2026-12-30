@@ -1,6 +1,5 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
-import calendarsCss from '../../../styles/calendars-and-colours.css' with { loader: 'file' };
 import classesCss from '../../../styles/classes.css' with { loader: 'file' };
 import datesCss from '../../../styles/dates.css' with { loader: 'file' };
 import invitationsCss from '../../../styles/invitations.css' with { loader: 'file' };
@@ -66,12 +65,6 @@ export const peopleRoutes: Routes = [
         path: 'invitations',
         resolve: { styles: () => loadStyles(invitationsCss) },
         loadComponent: () => import('./invitations.page').then((m) => m.InvitationsPage),
-      },
-      // The calendars of other people (slice 5A.4, board PersonCalendars).
-      {
-        path: 'calendars',
-        resolve: { styles: () => loadStyles(calendarsCss) },
-        loadComponent: () => import('./person-calendars').then((m) => m.PersonCalendars),
       },
       // The staff plan (slice 7B.2, board StaffPlan).
       { path: 'staff-plan', loadChildren: () => import('../staff/staff.routes').then((m) => m.staffPlanRoutes) },

@@ -20,7 +20,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/people"
-	"github.com/helios57/schulkern/backend/internal/core/permissions"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 )
@@ -28,7 +27,6 @@ import (
 // Service holds what the services of the feature share: the parts of core.
 type Service struct {
 	feature.Deps
-	permissions *permissions.Service
 	// tx is the one transaction everything runs in, for the seed of the demo; nil otherwise.
 	tx pgx.Tx
 }

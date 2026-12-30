@@ -6,7 +6,6 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
-import { PhotoReach, photoReachFromJSON, photoReachToJSON } from "./consents";
 import { QuietHours } from "./messages";
 import { PhoneListPer, phoneListPerFromJSON, phoneListPerToJSON } from "./phone_list";
 
@@ -15,7 +14,7 @@ export const protobufPackage = "schulkern.comm.v1";
 export const protobufFileName = "schulkern/comm/v1/settings.proto";
 
 /**
- * CommSettingsService: the settings of the communication (feature comm; REQ-CUST-COMM-004, -007, -013, -014, -017; board SettingsSchool, card
+ * CommSettingsService: the settings of the communication (feature comm; REQ-CUST-COMM-004, -007, -014, -017; board SettingsSchool, card
  * *Kommunikation*). Each slice of milestone 8A adds its own.
  */
 
@@ -29,8 +28,6 @@ export interface CommSettings {
   attachmentMaxMb: number;
   /** Telefonnummern zum Abmachen* are offered. Switching it off ends every entry, and the parents are told. */
   phoneList: boolean;
-  /** The audiences of the photo consent, one for each reach. */
-  photoAudiences: PhotoAudience[];
   /** When messages to a teacher wait. */
   quietHours:
     | QuietHours
@@ -49,20 +46,6 @@ export interface CommSettings {
   careNotes?: boolean | undefined;
 }
 
-/** An audience the families consent to for photos. */
-export interface PhotoAudience {
-  /** How far a photo goes. */
-  reach: PhotoReach;
-  /** Its name, 1 to 40 characters, another one for each audience. */
-  name: string;
-  /** Who that is, at most 120 characters. */
-  description: string;
-  /** The school asks for it. A consent that was given for one it no longer asks for holds until it is revoked. */
-  offered: boolean;
-  /** The version of the name and the description: another text ends the consents to the old one. Ignored on input. */
-  textVersion: number;
-}
-
 /** Asks for the settings. */
 export interface GetCommSettingsRequest {
 }
@@ -78,21 +61,13 @@ export interface SaveCommSettingsRequest {
   /** A UUID made by the client: the same key runs the command once. */
   idempotencyKey: string;
   /** The settings with the version they were read with. */
-  settings:
-    | CommSettings
-    | undefined;
-  /** End the photo consents to a text that changes and ask the families again. */
-  endConsents: boolean;
+  settings: CommSettings | undefined;
 }
 
 /** The saved settings. */
 export interface SaveCommSettingsResponse {
   /** The settings. */
-  settings:
-    | CommSettings
-    | undefined;
-  /** The change of an audience would end the photo consents of so many children; nothing is stored until end_consents is set. */
-  ending: number;
+  settings: CommSettings | undefined;
 }
 
 /** Live event: the settings of the communication were saved. */
@@ -105,7 +80,6 @@ function createBaseCommSettings(): CommSettings {
     attachmentTypes: [],
     attachmentMaxMb: 0,
     phoneList: false,
-    photoAudiences: [],
     quietHours: undefined,
     phoneListPer: 0,
     phoneListEntries: 0,
@@ -129,9 +103,6 @@ export const CommSettings: MessageFns<CommSettings> = {
     }
     if (message.phoneList !== false) {
       writer.uint32(40).bool(message.phoneList);
-    }
-    for (const v of message.photoAudiences) {
-      PhotoAudience.encode(v!, writer.uint32(50).fork()).join();
     }
     if (message.quietHours !== undefined) {
       QuietHours.encode(message.quietHours, writer.uint32(58).fork()).join();
@@ -191,14 +162,6 @@ export const CommSettings: MessageFns<CommSettings> = {
             }
 
             message.phoneList = reader.bool();
-            continue;
-          }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.photoAudiences.push(PhotoAudience.decode(reader, reader.uint32()));
             continue;
           }
           case 7: {
@@ -263,11 +226,6 @@ export const CommSettings: MessageFns<CommSettings> = {
         : isSet(object.phone_list)
         ? globalThis.Boolean(object.phone_list)
         : false,
-      photoAudiences: globalThis.Array.isArray(object?.photoAudiences)
-        ? object.photoAudiences.map((e: any) => PhotoAudience.fromJSON(e))
-        : globalThis.Array.isArray(object?.photo_audiences)
-        ? object.photo_audiences.map((e: any) => PhotoAudience.fromJSON(e))
-        : [],
       quietHours: isSet(object.quietHours)
         ? QuietHours.fromJSON(object.quietHours)
         : isSet(object.quiet_hours)
@@ -305,9 +263,6 @@ export const CommSettings: MessageFns<CommSettings> = {
     if (message.phoneList !== false) {
       obj.phoneList = message.phoneList;
     }
-    if (message.photoAudiences?.length) {
-      obj.photoAudiences = message.photoAudiences.map((e) => PhotoAudience.toJSON(e));
-    }
     if (message.quietHours !== undefined) {
       obj.quietHours = QuietHours.toJSON(message.quietHours);
     }
@@ -332,150 +287,12 @@ export const CommSettings: MessageFns<CommSettings> = {
     message.attachmentTypes = object.attachmentTypes?.map((e) => e) || [];
     message.attachmentMaxMb = object.attachmentMaxMb ?? 0;
     message.phoneList = object.phoneList ?? false;
-    message.photoAudiences = object.photoAudiences?.map((e) => PhotoAudience.fromPartial(e)) || [];
     message.quietHours = (object.quietHours !== undefined && object.quietHours !== null)
       ? QuietHours.fromPartial(object.quietHours)
       : undefined;
     message.phoneListPer = object.phoneListPer ?? 0;
     message.phoneListEntries = object.phoneListEntries ?? 0;
     message.careNotes = object.careNotes ?? undefined;
-    return message;
-  },
-};
-
-function createBasePhotoAudience(): PhotoAudience {
-  return { reach: 0, name: "", description: "", offered: false, textVersion: 0 };
-}
-
-export const PhotoAudience: MessageFns<PhotoAudience> = {
-  encode(message: PhotoAudience, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.reach !== 0) {
-      writer.uint32(8).int32(message.reach);
-    }
-    if (message.name !== "") {
-      writer.uint32(18).string(message.name);
-    }
-    if (message.description !== "") {
-      writer.uint32(26).string(message.description);
-    }
-    if (message.offered !== false) {
-      writer.uint32(32).bool(message.offered);
-    }
-    if (message.textVersion !== 0) {
-      writer.uint32(40).int32(message.textVersion);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): PhotoAudience {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBasePhotoAudience();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 8) {
-              break;
-            }
-
-            message.reach = reader.int32() as any;
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.name = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.description = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.offered = reader.bool();
-            continue;
-          }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.textVersion = reader.int32();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): PhotoAudience {
-    return {
-      reach: isSet(object.reach) ? photoReachFromJSON(object.reach) : 0,
-      name: isSet(object.name) ? globalThis.String(object.name) : "",
-      description: isSet(object.description) ? globalThis.String(object.description) : "",
-      offered: isSet(object.offered) ? globalThis.Boolean(object.offered) : false,
-      textVersion: isSet(object.textVersion)
-        ? globalThis.Number(object.textVersion)
-        : isSet(object.text_version)
-        ? globalThis.Number(object.text_version)
-        : 0,
-    };
-  },
-
-  toJSON(message: PhotoAudience): unknown {
-    const obj: any = {};
-    if (message.reach !== 0) {
-      obj.reach = photoReachToJSON(message.reach);
-    }
-    if (message.name !== "") {
-      obj.name = message.name;
-    }
-    if (message.description !== "") {
-      obj.description = message.description;
-    }
-    if (message.offered !== false) {
-      obj.offered = message.offered;
-    }
-    if (message.textVersion !== 0) {
-      obj.textVersion = Math.round(message.textVersion);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<PhotoAudience>): PhotoAudience {
-    return PhotoAudience.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<PhotoAudience>): PhotoAudience {
-    const message = createBasePhotoAudience();
-    message.reach = object.reach ?? 0;
-    message.name = object.name ?? "";
-    message.description = object.description ?? "";
-    message.offered = object.offered ?? false;
-    message.textVersion = object.textVersion ?? 0;
     return message;
   },
 };
@@ -602,7 +419,7 @@ export const GetCommSettingsResponse: MessageFns<GetCommSettingsResponse> = {
 };
 
 function createBaseSaveCommSettingsRequest(): SaveCommSettingsRequest {
-  return { idempotencyKey: "", settings: undefined, endConsents: false };
+  return { idempotencyKey: "", settings: undefined };
 }
 
 export const SaveCommSettingsRequest: MessageFns<SaveCommSettingsRequest> = {
@@ -612,9 +429,6 @@ export const SaveCommSettingsRequest: MessageFns<SaveCommSettingsRequest> = {
     }
     if (message.settings !== undefined) {
       CommSettings.encode(message.settings, writer.uint32(18).fork()).join();
-    }
-    if (message.endConsents !== false) {
-      writer.uint32(24).bool(message.endConsents);
     }
     return writer;
   },
@@ -648,14 +462,6 @@ export const SaveCommSettingsRequest: MessageFns<SaveCommSettingsRequest> = {
             message.settings = CommSettings.decode(reader, reader.uint32());
             continue;
           }
-          case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.endConsents = reader.bool();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -676,11 +482,6 @@ export const SaveCommSettingsRequest: MessageFns<SaveCommSettingsRequest> = {
         ? globalThis.String(object.idempotency_key)
         : "",
       settings: isSet(object.settings) ? CommSettings.fromJSON(object.settings) : undefined,
-      endConsents: isSet(object.endConsents)
-        ? globalThis.Boolean(object.endConsents)
-        : isSet(object.end_consents)
-        ? globalThis.Boolean(object.end_consents)
-        : false,
     };
   },
 
@@ -691,9 +492,6 @@ export const SaveCommSettingsRequest: MessageFns<SaveCommSettingsRequest> = {
     }
     if (message.settings !== undefined) {
       obj.settings = CommSettings.toJSON(message.settings);
-    }
-    if (message.endConsents !== false) {
-      obj.endConsents = message.endConsents;
     }
     return obj;
   },
@@ -707,22 +505,18 @@ export const SaveCommSettingsRequest: MessageFns<SaveCommSettingsRequest> = {
     message.settings = (object.settings !== undefined && object.settings !== null)
       ? CommSettings.fromPartial(object.settings)
       : undefined;
-    message.endConsents = object.endConsents ?? false;
     return message;
   },
 };
 
 function createBaseSaveCommSettingsResponse(): SaveCommSettingsResponse {
-  return { settings: undefined, ending: 0 };
+  return { settings: undefined };
 }
 
 export const SaveCommSettingsResponse: MessageFns<SaveCommSettingsResponse> = {
   encode(message: SaveCommSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.settings !== undefined) {
       CommSettings.encode(message.settings, writer.uint32(10).fork()).join();
-    }
-    if (message.ending !== 0) {
-      writer.uint32(16).int32(message.ending);
     }
     return writer;
   },
@@ -748,14 +542,6 @@ export const SaveCommSettingsResponse: MessageFns<SaveCommSettingsResponse> = {
             message.settings = CommSettings.decode(reader, reader.uint32());
             continue;
           }
-          case 2: {
-            if (tag !== 16) {
-              break;
-            }
-
-            message.ending = reader.int32();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -769,19 +555,13 @@ export const SaveCommSettingsResponse: MessageFns<SaveCommSettingsResponse> = {
   },
 
   fromJSON(object: any): SaveCommSettingsResponse {
-    return {
-      settings: isSet(object.settings) ? CommSettings.fromJSON(object.settings) : undefined,
-      ending: isSet(object.ending) ? globalThis.Number(object.ending) : 0,
-    };
+    return { settings: isSet(object.settings) ? CommSettings.fromJSON(object.settings) : undefined };
   },
 
   toJSON(message: SaveCommSettingsResponse): unknown {
     const obj: any = {};
     if (message.settings !== undefined) {
       obj.settings = CommSettings.toJSON(message.settings);
-    }
-    if (message.ending !== 0) {
-      obj.ending = Math.round(message.ending);
     }
     return obj;
   },
@@ -794,7 +574,6 @@ export const SaveCommSettingsResponse: MessageFns<SaveCommSettingsResponse> = {
     message.settings = (object.settings !== undefined && object.settings !== null)
       ? CommSettings.fromPartial(object.settings)
       : undefined;
-    message.ending = object.ending ?? 0;
     return message;
   },
 };
@@ -872,7 +651,6 @@ export const CommSettingsServiceDefinition = {
     /**
      * Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field ("attachment_types",
      * "attachment_max_mb", "quiet_hours"); other quiet hours are told to the teachers; ABORTED "stale" when someone else saved since the version was read; PERMISSION_DENIED.
-     * Another name or description of a photo audience answers with ending and stores nothing until end_consents, while consents hold.
      */
     saveCommSettings: {
       name: "SaveCommSettings",

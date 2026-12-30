@@ -19,7 +19,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/override"
-	"github.com/helios57/schulkern/backend/internal/core/permissions"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -93,24 +92,6 @@ func Renderers() map[string]notify.Renderer {
 		}}
 	}
 	out := map[string]notify.Renderer{
-		KindPhotoConsentOff: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			key := i18n.NoticePhotoOffClass
-			switch {
-			case v.Params.Before == reachPublic:
-				key = i18n.NoticePhotoOffPublic
-			case v.Params.After == "class":
-				key = i18n.NoticePhotoOffSchoolOnly
-			case v.Params.Before == reachSchool:
-				key = i18n.NoticePhotoOffSchool
-			}
-			return consentText(l, v, key, ConsentsPath)
-		}},
-		KindPhotoConsent: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			return consentText(l, v, yesNo(v, i18n.NoticePhotoYes, i18n.NoticePhotoNo), ConsentsPath)
-		}},
-		KindPhotoAsk: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			return consentText(l, v, i18n.NoticePhotoAsk, ConsentsPath)
-		}},
 		KindFormConsent: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return consentText(l, v, yesNo(v, i18n.NoticeFormYes, i18n.NoticeFormNo), announcementPath(v.RelatedID))
 		}},
@@ -255,7 +236,7 @@ func RegisterTopics() {
 	for _, kind := range []string{KindLateAsked, KindLateDecided, KindLateClosed} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicRequest)
 	}
-	for _, kind := range []string{KindPhotoConsentOff, KindPhotoConsent, KindPhotoAsk, KindFormConsent, KindFormAgain, KindFormLate, KindTakedown} {
+	for _, kind := range []string{KindFormConsent, KindFormAgain, KindFormLate, KindTakedown} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicConsent)
 	}
 	for _, kind := range []string{KindConferencesOpen, KindConferenceBooked, KindConferenceJoined, KindConferenceLeft, KindConferenceMoved, KindConferenceOff, KindConferenceEntered,
@@ -395,7 +376,7 @@ func Retention(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 
 // NewService returns the shared part of the feature's services.
 func NewService(d feature.Deps) *Service {
-	return &Service{Deps: d, permissions: permissions.NewService(d.Pool, d.Clock, d.Log, d.People, d.Wake)}
+	return &Service{Deps: d}
 }
 
 // dayOf is the date of an instant in Zurich, as UTC midnight.

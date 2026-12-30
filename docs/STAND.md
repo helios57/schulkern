@@ -20,7 +20,6 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Protokoll aller Änderungen für die Schulleitung.
 - Deutsch, Französisch, Italienisch und Englisch; heller und dunkler Modus; auf dem Handy und am Computer.
 - **Eigenes Erscheinungsbild:** Die Schulleitung wählt Farbe, Ecken, Schrift und Logo der Schule, die angebotenen Sprachen und die Anmeldearten. Auf der Demo geht alles ausser dem Hochladen eines Logos.
-- Das Sekretariat gibt den Kalender einer Lehrperson oder eines Kindes heraus, als Datei oder als Link zum Abonnieren.
 - **Halbtage:** Eltern sehen, welche Halbtage ihr Kind besucht, und fragen mit einer Vorschau eine Änderung an; die Schulleitung nimmt an oder lehnt mit Begründung ab, und beide Haushalte sehen es sofort. Die Schule legt die Regeln fest (Minimum pro Woche, Pflichthalbtage pro Stufe, Frist, Beginn mit einer Epoche); sie warnen und sperren nie.
 - **Telefonliste und Klassenliste:** Lehrpersonen und das Büro finden unter *Personen* die Kontaktpersonen jedes Kindes mit Rolle und Nummer, auch über die Nummer, die gerade anruft. Die Klassenliste zeigt die Kinder nach Stufe und Klasse mit ihrem Coach, auch für ein anderes Schuljahr. Beide lassen sich nach Standort und Stufe filtern und als PDF drucken. Die Rollen (zum Beispiel Mutter oder Grossvater) legt die Schule selbst fest.
 - **Mein Coach ist:** Unter *Personen* › *Coaches* stehen die Kinder unter ihrem Coach, auch für die Betreuung und als PDF zum Aufhängen. Das Büro wechselt den Coach direkt in der Zeile, und alle Betroffenen werden sofort informiert. Die Schule stellt ein, ob jede Lehrperson Coach sein kann oder nur Personen mit der Rolle *Coach*.
@@ -110,7 +109,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 
 - Als PDF drucken: Kontrollblatt eines Angebots (aus seiner Teilnehmerliste), Epochenplan einer Schüler:in, Wochenübersicht des Coachs und Modulkatalog einer Epoche, jeweils A4 hochkant mit dem Zeichen der Schule.
 - *Tagblatt*: Es zeigt pro Zeitfenster, wer wo ist, mit dem Schalter *nicht da* für das Sekretariat und für Lehrpersonen (für die Kinder ihres Standorts und ihrer Stufe, ihre Teilnehmenden und Coachees, auch wenn jemand anderes markiert hat); auch als PDF zum Drucken.
-- Der Kalender einer Schüler:in oder Familie lässt sich als Datei laden oder auf dem Handy abonnieren. Das Büro holt den Kalender oder Abo-Link einer anderen Person unter *Personen → Kalender*.
+- Der Kalender einer Schüler:in oder Familie lässt sich als Datei laden oder auf dem Handy abonnieren. Den Link erstellt jede Person selbst in ihrem Konto.
 - Jede Person wählt, ob sie Benachrichtigungen einzeln oder als tägliche Zusammenfassung bekommt.
 - Der Modulkatalog lässt sich bei der Einrichtung mit einem Befehl auf dem Server aus einer Datei einlesen, zuerst als Probelauf.
 - Module und Angebote lassen sich auf eine Stufe an einem Standort eingrenzen; vorgewählt ist die Stufe der eigenen Klasse.
@@ -142,7 +141,7 @@ Auf der Demo ist dieser Teil eingeschaltet.
 - **Kalender des Kindes:** als Liste, Woche und Monat, mit Halbtagen, Modulen, Mittagessen, Anlässen, Gesprächen und Ferien; die gleichen Einträge kommen in den abonnierten Kalender.
 - **Mitteilungen aufs Handy (Push):** jede Person schaltet sie pro Gerät ein; sie nennen nie einen Namen. Auf der Demo gibt es sie nicht.
 - **Elterngespräche:** Die Schule plant sie als Runde; daneben bietet eine Lehrperson einer Familie einen einzelnen Termin an. Eltern buchen selbst, getrennte Eltern je einen eigenen.
-- **Einwilligungen:** Eltern entscheiden, wer Fotos ihres Kindes sehen darf, und beantworten Einwilligungen zu Anlässen. Ein Nein genügt. Das Büro trägt Einwilligungen auf Papier ein.
+- **Einwilligungen:** Zu Fotos fragt die Schule zweierlei: schulintern (Klassenfotos, Unterricht und Anlässe) und öffentlich (Website, Flyer, Zeitung, Internet). Ohne Ja erscheint kein Foto des Kindes. Eltern beantworten auch Einwilligungen zu Anlässen; ein Nein genügt. Das Büro trägt Einwilligungen auf Papier ein.
 
 ### Gesundheit und Notfall
 

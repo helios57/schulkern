@@ -22,7 +22,7 @@ func clearChildLists(ctx context.Context, tx pgx.Tx) error {
 		('GA oder Halbtax', '', '', 'BOTH'), ('Fotos und Videos', '', '', 'BOTH')`, `INSERT INTO child_list_columns (list_id, place, field_key)
 		SELECT l.list_id, c.place, c.field_key FROM child_lists l JOIN (VALUES ('Klassenliste', 0, 'core.class'), ('Klassenliste', 1, 'core.level'), ('Klassenliste', 2, 'core.coach'),
 			('Mein Coach', 0, 'core.coach'), ('Geburtstage', 0, 'core.birth_date'), ('GA oder Halbtax', 0, 'form.travelcard'),
-			('Fotos und Videos', 0, 'permissions.class'), ('Fotos und Videos', 1, 'permissions.school'), ('Fotos und Videos', 2, 'permissions.public')) AS c (title, place, field_key) USING (title)`} {
+			('Fotos und Videos', 0, 'permissions.school'), ('Fotos und Videos', 1, 'permissions.public')) AS c (title, place, field_key) USING (title)`} {
 		if _, err := tx.Exec(ctx, sql); err != nil {
 			return err
 		}

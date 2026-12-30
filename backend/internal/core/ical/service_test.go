@@ -451,3 +451,45 @@ func TestFetch_afterTheLastDayOfTheRole(t *testing.T) {
 		t.Fatalf("after it: %t, %v", found, err)
 	}
 }
+
+// On 5 July the school year is over and nobody is enrolled: the link of a student answers an empty calendar, never 404, because nobody has left. A month after
+// the first enrolment of the next year whoever is not in it has left: her link is dead, and her own page says so.
+func TestStudent_betweenTwoSchoolYears(t *testing.T) {
+	s := newSite(t, false) // no feature has a date in the summer
+	own := s.as(s.id(`SELECT s.user_id::text FROM students s JOIN users u USING (user_id) JOIN student_enrollments e USING (student_id)
+		WHERE u.status = 'ACTIVE' AND e.active_period @> '2026-10-06'::date ORDER BY s.student_id LIMIT 1`))
+	other := s.id(`SELECT student_id::text FROM students WHERE user_id IS NULL ORDER BY student_id LIMIT 1`)
+	const kind = accountv1.CalendarKind_CALENDAR_KIND_STUDENT
+	made, err := s.svc.CreateCalendarFeed(own, &accountv1.CreateCalendarFeedRequest{Kind: kind})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.exec(`UPDATE academic_years SET period = daterange(lower(period), '2027-07-03') WHERE period @> '2026-10-06'::date`)
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-07-03') WHERE active_period @> '2026-10-06'::date`)
+	works := func(when string, on time.Time, want bool) {
+		t.Helper()
+		s.clk.Set(on)
+		body, found, err := s.svc.Fetch(context.Background(), fileOf(made.GetPath()))
+		if err != nil || found != want || found && (!strings.Contains(string(body), "END:VCALENDAR") || strings.Contains(string(body), "BEGIN:VEVENT")) {
+			t.Errorf("%s: %t %v %q", when, found, err, body)
+		}
+		if f := s.feeds(own); len(f) != 1 || f[0].GetLeft() == want || !f[0].GetActive() {
+			t.Errorf("%s on the account page: %v", when, f)
+		}
+	}
+	works("5 July", time.Date(2027, time.July, 5, 9, 0, 0, 0, clock.Zurich), true)
+	s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', daterange('2027-08-16', '2028-07-08'), '2026-08-17')`)
+	works("in the summer", time.Date(2027, time.July, 20, 9, 0, 0, 0, clock.Zurich), true)
+	works("without a class", time.Date(2027, time.August, 20, 9, 0, 0, 0, clock.Zurich), true)
+	s.exec(`WITH c AS (INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neu' FROM academic_years WHERE name = '2027/28' RETURNING class_id)
+		INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, '[2027-08-20,2028-07-08)', 4, class_id FROM c`, other)
+	works("half imported", time.Date(2027, time.September, 18, 9, 0, 0, 0, clock.Zurich), true)
+	works("once the year is settled", time.Date(2027, time.September, 19, 9, 0, 0, 0, clock.Zurich), false)
+	if _, err := s.svc.RenewCalendarFeed(own, &accountv1.RenewCalendarFeedRequest{Kind: kind}); err != nil {
+		t.Errorf("her old link cannot be ended: %v", err)
+	}
+	s.exec(`DELETE FROM ical_feeds`)
+	if _, err := s.svc.CreateCalendarFeed(own, &accountv1.CreateCalendarFeedRequest{Kind: kind}); code(err) != codes.FailedPrecondition {
+		t.Errorf("a new link of a student who left: %v", err)
+	}
+}

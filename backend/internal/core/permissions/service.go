@@ -116,8 +116,8 @@ func (s *Service) settle(ctx context.Context, tx pgx.Tx, now time.Time, student 
 	}
 	today := command.ISO(command.Today(now))
 	ids, err := column(ctx, tx, `
-		SELECT q.request_id::text FROM permission_waiting($2::date) q JOIN permission_texts t ON t.topic_id = q.topic_id
-		LEFT JOIN permission_held h ON h.topic_id = q.topic_id AND h.student_id = q.student_id AND h.user_id IS NOT DISTINCT FROM q.user_id AND h.text_version = t.text_version
+		SELECT q.request_id::text FROM permission_waiting($2::date) q JOIN permission_topics t ON t.topic_id = q.topic_id
+		LEFT JOIN permission_answers h ON h.topic_id = q.topic_id AND h.student_id = q.student_id AND h.user_id IS NOT DISTINCT FROM q.user_id AND h.text_version = t.text_version
 		WHERE q.student_id = $1::uuid AND (q.choice = 0 OR q.choice < h.choice)`, student, today)
 	if err != nil {
 		return err

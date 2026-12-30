@@ -162,10 +162,6 @@ func (s *site) every(ctx context.Context, id string) map[string]func() error {
 			return err
 		},
 		"ListConsents": func() error { _, err := s.consents.ListConsents(ctx, &commv1.ListConsentsRequest{}); return err },
-		"SetPhotoConsent": func() error {
-			_, err := s.consents.SetPhotoConsent(ctx, &commv1.SetPhotoConsentRequest{IdempotencyKey: key(), StudentId: id, Reach: forClass})
-			return err
-		},
 		"AnswerConsent": func() error {
 			_, err := s.consents.AnswerConsent(ctx, &commv1.AnswerConsentRequest{IdempotencyKey: key(), AnnouncementId: id, StudentId: id})
 			return err
@@ -226,7 +222,7 @@ const state = `SELECT concat_ws('|', (SELECT count(*) FROM announcements), (SELE
 	(SELECT count(*) FROM announcement_responses), (SELECT count(*) FROM announcement_changes), (SELECT count(*) FROM comm_sendings), (SELECT count(*) FROM read_receipts), (SELECT count(*) FROM override_requests WHERE status = 'PENDING'),
 	(SELECT count(*) FROM processed_commands), (SELECT count(*) FROM domain_events), (SELECT count(*) FROM notifications), (SELECT count(*) FROM admin_audit_log), (SELECT row_version FROM comm_settings),
 	(SELECT count(*) FROM comm_sending_recipients WHERE sent_at IS NOT NULL), (SELECT count(*) FROM conference_series), (SELECT count(*) FROM conference_slots WHERE NOT removed),
-	(SELECT count(*) FROM conference_bookings WHERE status = 'CONFIRMED'), (SELECT count(*) FROM conference_booking_attendees), (SELECT count(*) FROM phone_entries), (SELECT count(*) FROM phone_entry_log), (SELECT count(*) FROM phone_entry_seen), (SELECT count(*) FROM photo_consents WHERE granted), (SELECT count(*) FROM photo_tags),
+	(SELECT count(*) FROM conference_bookings WHERE status = 'CONFIRMED'), (SELECT count(*) FROM conference_booking_attendees), (SELECT count(*) FROM phone_entries), (SELECT count(*) FROM phone_entry_log), (SELECT count(*) FROM phone_entry_seen), (SELECT count(*) FROM photo_tags),
 	(SELECT count(*) FROM threads), (SELECT count(*) FROM messages), (SELECT count(*) FROM message_deliveries WHERE told_at IS NOT NULL), (SELECT count(*) FROM thread_reads),
 	(SELECT count(*) FROM background_jobs))`
 
@@ -504,14 +500,7 @@ func TestCommands_areWholeOrNothing(t *testing.T) {
 	try("the look at the entries", func() error { return comm.PhonesJob(pool, s.clock) })
 	s.exec(`UPDATE student_guardians SET valid_period = daterange(lower(valid_period), NULL) WHERE guardian_id = $1::uuid`, s.guardian(sandra)) // her link again
 	s.authority()
-	agree := func(granted bool) func() error {
-		return func() error {
-			_, err := x.consents.SetPhotoConsent(guardian, &commv1.SetPhotoConsentRequest{IdempotencyKey: key(), StudentId: mael, Reach: forClass, Granted: granted, TextVersion: 1})
-			return err
-		}
-	}
-	try("the photo consent", agree(true))
-	s.takeOver()
+	s.allows(sandra, mael, inSchool, true)
 	pictures := letter("Fotos", s.klasse("3./4. Klasse"))
 	pictures.Photos = []*commv1.Photo{s.taken(lukas, mael)}
 	var album *commv1.Announcement
@@ -524,8 +513,9 @@ func TestCommands_areWholeOrNothing(t *testing.T) {
 		_, err := x.announcements.GetAnnouncement(guardian, &commv1.GetAnnouncementRequest{AnnouncementId: album.Id})
 		return err
 	})
-	try("revoking the consent", agree(false))
-	s.takeOver()
+	s.allows(sandra, mael, inSchool, false)
+	s.allows(sandra, mael, inPublic, true)
+	s.allows(sandra, mael, inPublic, false)
 	trip := s.theatre()
 	trip.Audience, trip.Consent.AnswerUntil = s.klasse("3./4. Klasse"), day(2026, 12, 1)
 	form := s.publish(lukas, trip)
@@ -533,7 +523,10 @@ func TestCommands_areWholeOrNothing(t *testing.T) {
 		_, err := x.consents.AnswerConsent(guardian, &commv1.AnswerConsentRequest{IdempotencyKey: key(), AnnouncementId: form.Id, StudentId: mael, Agrees: true, Version: 1})
 		return err
 	})
-	try("the consents", func() error { _, err := x.consents.ListConsents(guardian, &commv1.ListConsentsRequest{}); return err })
+	try("the consents", func() error {
+		_, err := x.consents.ListConsents(admin, &commv1.ListConsentsRequest{StudentId: mael})
+		return err
+	})
 	try("changing the form", func() error {
 		trip.Title = "Theaterbesuch in Bern"
 		_, err := x.announcements.SaveAnnouncement(teacher, &commv1.SaveAnnouncementRequest{IdempotencyKey: key(), AnnouncementId: form.Id, Version: form.Version, Content: trip, Publish: true, AskAgain: true})
@@ -543,13 +536,10 @@ func TestCommands_areWholeOrNothing(t *testing.T) {
 		_, err := x.announcements.RemindUnread(teacher, &commv1.RemindUnreadRequest{IdempotencyKey: key(), AnnouncementId: form.Id})
 		return err
 	})
-	paper := s.photoRequest(mael, forPublic, true)
-	paper.GuardianUserId, paper.Note = s.user(sandra), "Ordner 3"
-	enter := func() error { _, err := x.consents.SetPhotoConsent(admin, paper); return err }
-	try("a paper", enter)
-	paper = s.photoRequest(mael, forPublic, false)
-	paper.GuardianUserId, paper.Note = s.user(sandra), "Telefon"
-	try("another paper", enter)
+	try("a paper", func() error {
+		_, err := x.consents.AnswerConsent(admin, &commv1.AnswerConsentRequest{IdempotencyKey: key(), AnnouncementId: form.Id, StudentId: mael, Agrees: false, Version: 2, GuardianUserId: s.user(sandra), Note: "Ordner 3"})
+		return err
+	})
 	var open []*commv1.PhotoTakedown
 	try("the public photos", func() error {
 		out, err := x.consents.ListTakedowns(admin, &commv1.ListTakedownsRequest{})
@@ -560,16 +550,8 @@ func TestCommands_areWholeOrNothing(t *testing.T) {
 		_, err := x.consents.SettleTakedown(admin, &commv1.SettleTakedownRequest{IdempotencyKey: key(), TakedownId: open[0].TakedownId})
 		return err
 	})
-	s.mustConsent(sandra, mael, forSchool, true)
-	config2, err := s.settings.GetCommSettings(admin, &commv1.GetCommSettingsRequest{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	version := int64(1)
-	config2.Settings.PhotoAudiences[1].Description = "Alle"
 	try("the settings", func() error {
-		_, err := x.settings.SaveCommSettings(admin, &commv1.SaveCommSettingsRequest{IdempotencyKey: key(), Settings: &commv1.CommSettings{Version: version, AttachmentTypes: []string{"image/png"}, AttachmentMaxMb: 5,
-			PhotoAudiences: config2.Settings.PhotoAudiences}, EndConsents: true})
+		_, err := x.settings.SaveCommSettings(admin, &commv1.SaveCommSettingsRequest{IdempotencyKey: key(), Settings: &commv1.CommSettings{Version: 1, AttachmentTypes: []string{"image/png"}, AttachmentMaxMb: 5}})
 		return err
 	})
 }

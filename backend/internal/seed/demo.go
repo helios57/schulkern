@@ -167,7 +167,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := blob.MarkUnused(ctx, tx, now, files); err != nil {
 			return err
 		}
-		for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_talks", "conference_series", "conference_rounds", "conference_plans", "conference_list_views", "conference_busy", "photo_consents", "photo_takedowns",
+		for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_talks", "conference_series", "conference_rounds", "conference_plans", "conference_list_views", "conference_busy", "photo_takedowns",
 			"threads", "message_attachments"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 				return err
@@ -227,12 +227,6 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			if _, err := tx.Exec(ctx, sql); err != nil {
 				return err
 			}
-		}
-		if _, err := tx.Exec(ctx, `
-			UPDATE photo_audiences a SET name = d.name, description = d.description, offered = true, text_version = 1
-			FROM (VALUES ('CLASS', 'Klasse', 'Familien und Lehrpersonen der eigenen Klasse'), ('SCHOOL', 'Schule', 'Alle Familien und Mitarbeitenden'),
-			             ('PUBLIC', 'Öffentlich', 'Website, Flyer und Zeitung')) d (reach, name, description) WHERE a.reach = d.reach`); err != nil {
-			return err
 		}
 		if err := clearReports(ctx, tx, now); err != nil {
 			return err

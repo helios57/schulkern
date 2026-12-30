@@ -44,7 +44,7 @@ const (
 type PermissionServiceClient interface {
 	// Reads the topics with their levels and the rules.
 	GetPermissionSettings(ctx context.Context, in *GetPermissionSettingsRequest, opts ...grpc.CallOption) (*GetPermissionSettingsResponse, error)
-	// Adds or changes a topic; for the photos of an audience only its levels. Another text or other answers ask every family again, and until it has answered only
+	// Adds or changes a topic; one about photos keeps its two answers. Another text or other answers ask every family again, and until it has answered only
 	// a no holds. INVALID_ARGUMENT "name", "description", "options", "levels"; ALREADY_EXISTS "name"; FAILED_PRECONDITION "ask_again" when families have
 	// answered the text that changes, until ask_again is set, "child_no" when the no of
 	// a child counts no more because her level does not ask her any longer, until drop_child_no is set; NOT_FOUND "topic"; ABORTED "stale".
@@ -187,7 +187,7 @@ type PermissionService_ExportAllowedClient = grpc.ServerStreamingClient[ExportAl
 type PermissionServiceServer interface {
 	// Reads the topics with their levels and the rules.
 	GetPermissionSettings(context.Context, *GetPermissionSettingsRequest) (*GetPermissionSettingsResponse, error)
-	// Adds or changes a topic; for the photos of an audience only its levels. Another text or other answers ask every family again, and until it has answered only
+	// Adds or changes a topic; one about photos keeps its two answers. Another text or other answers ask every family again, and until it has answered only
 	// a no holds. INVALID_ARGUMENT "name", "description", "options", "levels"; ALREADY_EXISTS "name"; FAILED_PRECONDITION "ask_again" when families have
 	// answered the text that changes, until ask_again is set, "child_no" when the no of
 	// a child counts no more because her level does not ask her any longer, until drop_child_no is set; NOT_FOUND "topic"; ABORTED "stale".

@@ -1,16 +1,15 @@
 import { AnnouncementServiceDefinition } from '../../../frontend/src/gen/schulkern/comm/v1/announcements';
-import { ConsentServiceDefinition, PhotoReach } from '../../../frontend/src/gen/schulkern/comm/v1/consents';
-import { MasterDataServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/people';
-import { FULL, LEO, at, call, day, key, refusal, rights } from '../../fixtures/comm';
+import { ConsentServiceDefinition } from '../../../frontend/src/gen/schulkern/comm/v1/consents';
+import { MasterDataServiceDefinition, PersonKind } from '../../../frontend/src/gen/schulkern/core/v1/people';
+import { FULL, LEO, at, call, day, key, personId, refusal, rights } from '../../fixtures/comm';
 import { expect, test } from '../../fixtures';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
-import { takeOver } from '../../fixtures/permissions';
 import { seed } from '../../fixtures/seed';
 import { noticeList } from '../../fixtures/unlock';
 import { guardianAccepts } from '../../fixtures/week';
 
 // UJ-04.E3 and E55 (slice 8A.8): a consent form is answered by whoever may consent for the child, the others read it, and an answer holds for
-// the text it was given to. Boards AnnouncementEdit, AnnouncementDetail, Consents and SettingsSchool.
+// the text it was given to. Boards AnnouncementEdit and AnnouncementDetail.
 
 const { mirjam } = seed.people;
 const { lina, anna, daniel } = seed.roster.additions;
@@ -82,14 +81,6 @@ test.describe('UJ-04 consent forms', () => {
     await shot('UJ-04.E3', 'AnnouncementDetail', father);
     const answer = { idempotencyKey: key(), announcementId, studentId, agrees: true, version: 1 };
     expect(await refusal(call(father, server, ConsentServiceDefinition, 'answerConsent', answer))).toBe('7:student');
-    const photo = {
-      idempotencyKey: key(),
-      studentId,
-      reach: PhotoReach.PHOTO_REACH_CLASS,
-      granted: true,
-      textVersion: 1,
-    };
-    expect(await refusal(call(father, server, ConsentServiceDefinition, 'setPhotoConsent', photo))).toBe('7:student');
 
     // Anna finds it under what is to do, and her answer counts; the teacher sees it live.
     await page.goto('/post');
@@ -101,14 +92,11 @@ test.describe('UJ-04 consent forms', () => {
     await expect(row).toContainText('Eingewilligt');
     await expect(row).toContainText(anna.name);
 
-    // His page of the consents shows what holds, without any control.
-    await father.goto('/post/consents');
-    await expect(father.getByTestId('consents.read')).toBeVisible();
-    await expect(father.getByTestId('consents.photo')).toHaveCount(3);
-    await expect(father.getByTestId('consents.photo.yes')).toHaveCount(0);
-    await expect(father.getByTestId('consents.form')).toContainText('Eingewilligt');
+    // His page shows what holds, without any control and without who decided it.
+    await expect(father.getByTestId('comm.consent.state')).toHaveText('Eingewilligt');
+    await expect(father.getByTestId('comm.consent.change')).toHaveCount(0);
     await expect(father.locator('main')).not.toContainText(anna.name);
-    await shot('UJ-04.E3', 'Consents', father);
+    await shot('UJ-04.E3', 'AnnouncementDetail', father);
 
     // The visit is off: the teacher takes the form back, and Anna's open page needs no answer any more.
     await teacher.getByTestId('comm.item.edit').click();
@@ -120,14 +108,7 @@ test.describe('UJ-04 consent forms', () => {
     await expect(page.getByTestId('comm.consent.change')).toHaveCount(0);
   });
 
-  test('an answer holds for the text it was given to @UJ-04.E55', async ({
-    page,
-    server,
-    mail,
-    newPage,
-    newTab,
-    shot,
-  }) => {
+  test('an answer holds for the text it was given to @UJ-04.E55', async ({ page, server, mail, newPage, shot }) => {
     await at(server, '2026-09-21T10:12:00+02:00');
     const admin = await newPage();
     await useSession(admin, 'karin');
@@ -163,38 +144,10 @@ test.describe('UJ-04 consent forms', () => {
     await expect(page.getByTestId('comm.consent.again')).toContainText('Deine Antwort galt für die alte Fassung');
     await expect(page.getByTestId('consents.decision')).toContainText('galt für die alte Fassung');
     await shot('UJ-04.E55', 'AnnouncementDetail');
-    const child = await call(page, server, ConsentServiceDefinition, 'listConsents', {});
-    const studentId = child.children.find((c) => c.name === LEO.name)!.studentId;
+    const studentId = await personId(admin, server, PersonKind.PERSON_KIND_STUDENT, LEO.name);
     const old = { idempotencyKey: key(), announcementId, studentId, agrees: true, version: 1 };
     expect(await refusal(call(page, server, ConsentServiceDefinition, 'answerConsent', old))).toBe('10:stale');
     await server.quiesce();
     expect((await noticeList(page))[0]).toContain(`«${TITLE}» wurde geändert. Bitte antworte nochmals`);
-
-    // The same for the photos: the school says something else about an audience, after it read how many consents that ends.
-    const mine = await newTab();
-    await mine.goto('/post/consents');
-    await mine.getByTestId('consents.child').filter({ hasText: LEO.firstName }).click();
-    const row = mine.getByTestId('consents.photo').filter({ hasText: 'Klasse' });
-    await row.getByTestId('consents.photo.yes').click();
-    await expect(row.getByTestId('consents.decision')).toBeVisible();
-    await takeOver(admin, server);
-    await expect(row.getByTestId('consents.photo.state')).toHaveText('Eingewilligt');
-    await admin.goto('/settings');
-    await admin.getByTestId('settings.comm.edit').click();
-    await admin.getByTestId('settings.comm.audience.name').first().fill('Klasse und Hort');
-    await admin.getByTestId('settings.comm.save').click();
-    await expect(admin.getByTestId('settings.comm.ending')).toContainText(
-      'Damit enden Foto-Einwilligungen. Betroffene Kinder: 1.',
-    );
-    await shot('UJ-04.E55', 'SettingsSchool', admin);
-    await admin.getByTestId('settings.comm.end').click();
-    await expect(admin.getByTestId('settings.comm.audiences.value')).toContainText('Klasse und Hort');
-    await expect(row.getByTestId('consents.photo.state')).toHaveText('Keine Einwilligung');
-    await expect(row.getByTestId('consents.photo.again')).toHaveText(
-      'Die Schule hat geändert, wofür das gilt. Bitte entscheide neu.',
-    );
-    // What the page said about her yes to the old text is gone.
-    await expect(mine.getByTestId('consents.said')).toHaveText('');
-    await shot('UJ-04.E55', 'Consents', mine);
   });
 });
