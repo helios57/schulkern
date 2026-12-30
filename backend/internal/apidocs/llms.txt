@@ -79,20 +79,6 @@
 - /api/v1/schulkern.account.v1.DeviceService/RevokeDevice  [browser only]: Ends a pairing; the tablet's sockets close at once (1008).
 - /api/v1/schulkern.account.v1.DeviceService/SetDeviceDays  [browser only]: Sets after how many days without use a pairing ends.
 
-### BusRouteService
-
-- /api/v1/schulkern.bus.v1.BusRouteService/ListBusRiders  [read only; roles SECRETARY,SCHOOL_ADMIN]: Every child of the school with her rides from today on, by name, for the office: who rides, and on which line.
-- /api/v1/schulkern.bus.v1.BusRouteService/ListBusRoutes  [read only; roles SECRETARY,SCHOOL_ADMIN]: The lines in use with their timetables from today on, and how many children ride on each today or later.
-- /api/v1/schulkern.bus.v1.BusRouteService/RemoveBusRoute  [roles SCHOOL_ADMIN]: Ends a line on a day (unset: today, from the next trip that has not left yet), also earlier or later than it was to end; the past stays.
-- /api/v1/schulkern.bus.v1.BusRouteService/SaveBusRoute  [roles SCHOOL_ADMIN]: Creates a line (empty id) or saves its name, seats, driver and site at once and its stops and times as the timetable that holds from the day in `route.timetables[0].from_day` on (unset: today).
-- /api/v1/schulkern.bus.v1.BusRouteService/SetStudentRides  [roles SECRETARY,SCHOOL_ADMIN]: Sets the whole week of one child from a day on, until `last_day`, or until the next week that is entered already.
-
-### CareOfferService
-
-- /api/v1/schulkern.care.v1.CareOfferService/ListCareOffers  [read only; roles SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: The groups in use, the holiday blocks after the groups of the school weeks, and the sites of the school when it has two or more.
-- /api/v1/schulkern.care.v1.CareOfferService/RemoveCareOffer  [roles SCHOOL_ADMIN]: Takes a group out of use; it stays stored.
-- /api/v1/schulkern.care.v1.CareOfferService/SaveCareOffer  [roles SCHOOL_ADMIN]: Creates a group (empty id) or saves it.
-
 ### AnnouncementService
 
 - /api/v1/schulkern.comm.v1.AnnouncementService/CancelAnnouncement  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Cancels a published event or consent form: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.
@@ -184,14 +170,14 @@
 
 - /api/v1/schulkern.comm.v1.MessageService/GetOutOfOffice  [read only; roles TEACHER]: The caller's absences that run or come, and the teachers who can stand in for her.
 - /api/v1/schulkern.comm.v1.MessageService/GetQuietHours  [read only; roles TEACHER]: The quiet hours of the caller, who is a teacher, and those of the school.
-- /api/v1/schulkern.comm.v1.MessageService/GetThread  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: A conversation with its newest messages.
-- /api/v1/schulkern.comm.v1.MessageService/GetThreadForm  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Whom the caller can write to about a child, with when a message would arrive.
-- /api/v1/schulkern.comm.v1.MessageService/ListThreads  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: The caller's conversations, those with the newest message first.
-- /api/v1/schulkern.comm.v1.MessageService/MarkThreadRead  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Notes that the caller has read a conversation up to a message; an earlier one changes nothing.
-- /api/v1/schulkern.comm.v1.MessageService/SendMessage  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Writes in a conversation.
+- /api/v1/schulkern.comm.v1.MessageService/GetThread  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: A conversation with its newest messages.
+- /api/v1/schulkern.comm.v1.MessageService/GetThreadForm  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Whom the caller can write to about a child, with when a message would arrive.
+- /api/v1/schulkern.comm.v1.MessageService/ListThreads  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: The caller's conversations, those with the newest message first.
+- /api/v1/schulkern.comm.v1.MessageService/MarkThreadRead  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Notes that the caller has read a conversation up to a message; an earlier one changes nothing.
+- /api/v1/schulkern.comm.v1.MessageService/SendMessage  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Writes in a conversation.
 - /api/v1/schulkern.comm.v1.MessageService/SetOutOfOffice  [roles TEACHER]: Enters or changes an absence of the caller, or takes it back; the delegate is told.
 - /api/v1/schulkern.comm.v1.MessageService/SetQuietHours  [roles TEACHER]: Sets the caller's own quiet hours, or takes those of the school again; messages that wait already keep their time.
-- /api/v1/schulkern.comm.v1.MessageService/StartThread  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Begins a conversation with its first message.
+- /api/v1/schulkern.comm.v1.MessageService/StartThread  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Begins a conversation with its first message.
 
 ### PhoneListService
 
@@ -402,7 +388,7 @@
 
 ### SchoolDatesService
 
-- /api/v1/schulkern.core.v1.SchoolDatesService/ChangeDateTeam  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN,DPO_AUDITOR]: Enters members of the team as there on a date, or takes them off (*Vom Team dabei*).
+- /api/v1/schulkern.core.v1.SchoolDatesService/ChangeDateTeam  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN,DPO_AUDITOR]: Enters members of the team as there on a date, or takes them off (*Vom Team dabei*).
 - /api/v1/schulkern.core.v1.SchoolDatesService/CopySchoolDates  [roles SCHOOL_ADMIN]: Copies one date or every date of a school year into the next one, 52 weeks later on the same weekday, as drafts.
 - /api/v1/schulkern.core.v1.SchoolDatesService/GetDateLetter  [roles SECRETARY,SCHOOL_ADMIN]: Reads the letter with the dates as a family gets it, or for a site and a level: the text of the school year and the released dates for the parents.
 - /api/v1/schulkern.core.v1.SchoolDatesService/GetStaffPlaces  [roles SECRETARY,SCHOOL_ADMIN]: Reads where a member of the staff works.
@@ -451,11 +437,11 @@
 
 ### StaffPlanService
 
-- /api/v1/schulkern.core.v1.StaffPlanService/GetMyStaffWeek  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: The caller's own week, with her absences from that week on.
+- /api/v1/schulkern.core.v1.StaffPlanService/GetMyStaffWeek  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: The caller's own week, with her absences from that week on.
 - /api/v1/schulkern.core.v1.StaffPlanService/ListStaffPlans  [read only; roles SECRETARY,SCHOOL_ADMIN]: A week of all sites: everybody with a plan, a day or an absence in it, who has no plan, and who without a login has ended.
-- /api/v1/schulkern.core.v1.StaffPlanService/RemoveStaffAbsence  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Removes an absence; one that began before today ends yesterday instead, and one that is over stays.
-- /api/v1/schulkern.core.v1.StaffPlanService/SaveStaffAbsence  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Enters that a person is away, or changes the days of an absence.
-- /api/v1/schulkern.core.v1.StaffPlanService/SaveStaffDay  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: One part of one day is different: at another site or with another level, or not there; or as planned again.
+- /api/v1/schulkern.core.v1.StaffPlanService/RemoveStaffAbsence  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Removes an absence; one that began before today ends yesterday instead, and one that is over stays.
+- /api/v1/schulkern.core.v1.StaffPlanService/SaveStaffAbsence  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Enters that a person is away, or changes the days of an absence.
+- /api/v1/schulkern.core.v1.StaffPlanService/SaveStaffDay  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: One part of one day is different: at another site or with another level, or not there; or as planned again.
 - /api/v1/schulkern.core.v1.StaffPlanService/SaveStaffMember  [roles SECRETARY,SCHOOL_ADMIN]: Adds somebody without a login, or changes her name, site or last day (also after it: she is in the plan again).
 - /api/v1/schulkern.core.v1.StaffPlanService/SaveStaffPlan  [roles SECRETARY,SCHOOL_ADMIN]: Enters the week of a person from a day on, until the next one that is entered later; what was planned from that day on is replaced, never a day before it.
 
@@ -480,9 +466,9 @@
 
 ### YearPartService
 
-- /api/v1/schulkern.core.v1.YearPartService/AddYearPartFeedback  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN,DPO_AUDITOR]: Writes back about an entry or the whole part; only the school admins read it, and they get a notice.
-- /api/v1/schulkern.core.v1.YearPartService/ConfirmYearPart  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN,DPO_AUDITOR]: Confirms the part as the caller has it on the page.
-- /api/v1/schulkern.core.v1.YearPartService/GetYearPart  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN,DPO_AUDITOR]: Reads a part of a school year: for a school admin the audience, the changes the team has not been told of, who has confirmed and what came back; for whoever has the part what she still owes and what she wrote.
+- /api/v1/schulkern.core.v1.YearPartService/AddYearPartFeedback  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN,DPO_AUDITOR]: Writes back about an entry or the whole part; only the school admins read it, and they get a notice.
+- /api/v1/schulkern.core.v1.YearPartService/ConfirmYearPart  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN,DPO_AUDITOR]: Confirms the part as the caller has it on the page.
+- /api/v1/schulkern.core.v1.YearPartService/GetYearPart  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN,DPO_AUDITOR]: Reads a part of a school year: for a school admin the audience, the changes the team has not been told of, who has confirmed and what came back; for whoever has the part what she still owes and what she wrote.
 - /api/v1/schulkern.core.v1.YearPartService/SaveYearPart  [roles SCHOOL_ADMIN]: Releases a part for an audience, or changes the audience or the deadline.
 - /api/v1/schulkern.core.v1.YearPartService/SendYearPartNews  [roles SCHOOL_ADMIN]: Tells whoever has the part what is another one since she was told last, each what she may see, in the words of the school admin; from now on the changed entries are to be confirmed again.
 - /api/v1/schulkern.core.v1.YearPartService/SettleYearPartFeedback  [roles SCHOOL_ADMIN]: Marks what came back as settled, or opens it again; for a school admin.
@@ -553,13 +539,13 @@
 ### DaySheetService
 
 - /api/v1/schulkern.epochs.v1.DaySheetService/ClearNotThere  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Removes a mark, whoever set it: the row is deleted and nothing remains of it.
-- /api/v1/schulkern.epochs.v1.DaySheetService/FinishModule  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: *Fertig*: whoever is not ticked and not reported absent is missing.
+- /api/v1/schulkern.epochs.v1.DaySheetService/FinishModule  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: *Fertig*: whoever is not ticked and not reported absent is missing.
 - /api/v1/schulkern.epochs.v1.DaySheetService/GetDaySheet  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The screen *Tagblatt*: the epochs of the school year, the epoch asked for (empty: the one that holds today, else the one being planned), the time grids when the school has more than one, the MODULE windows and fixed b...
 - /api/v1/schulkern.epochs.v1.DaySheetService/GetDaySheetPdf  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The day sheet as an A4 portrait PDF in the caller's language: one row per person, first the staff who teach a released offering that weekday (by last name), then every active student by class and name, one column per ...
-- /api/v1/schulkern.epochs.v1.DaySheetService/ListModuleCheckIns  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: The modules of a date in the windows of a grid, each with its teachers and the number of its children, and for whoever checks in (the module's teachers and the office) or coaches a child who is there and who is missin...
+- /api/v1/schulkern.epochs.v1.DaySheetService/ListModuleCheckIns  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: The modules of a date in the windows of a grid, each with its teachers and the number of its children, and for whoever checks in (the module's teachers and the office) or coaches a child who is there and who is missin...
 - /api/v1/schulkern.epochs.v1.DaySheetService/ListNotThere  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The marks of one date, by window and name, with who set each and when.
 - /api/v1/schulkern.epochs.v1.DaySheetService/SetNotThere  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Marks a student *nicht da* on a date in a time window (once per idempotency key; marking again changes nothing).
-- /api/v1/schulkern.epochs.v1.DaySheetService/TickModule  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Ticks a child of a module of today, or takes the tick back; a child who was missing is there, which her teachers and her coach learn.
+- /api/v1/schulkern.epochs.v1.DaySheetService/TickModule  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Ticks a child of a module of today, or takes the tick back; a child who was missing is there, which her teachers and her coach learn.
 
 ### EnrolmentAdminService
 
@@ -709,14 +695,14 @@
 
 ### TeamDayService
 
-- /api/v1/schulkern.epochs.v1.TeamDayService/GetOfferingTimeWarnings  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: What does not fit about the time of an offering, asked before it is saved: a teacher of it has another offering or a coaching then, or does not work then by the staff plan on any of the days left in the epoch.
-- /api/v1/schulkern.epochs.v1.TeamDayService/GetTeamDay  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: The team of a day at a site with a level: everybody who works there by the staff plan, with an offering or not, and whoever has something to do there besides, by name.
-- /api/v1/schulkern.epochs.v1.TeamDayService/GetTeamDayPdf  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: The same as an A4 portrait PDF in the caller's language, for the team alone.
-- /api/v1/schulkern.epochs.v1.TeamDayService/RemoveTeamMeeting  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Removes a meeting and tells the others.
-- /api/v1/schulkern.epochs.v1.TeamDayService/SaveSubstitute  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Enters who stands in for one person at a lesson on one day, or nobody.
-- /api/v1/schulkern.epochs.v1.TeamDayService/SaveTeamMeeting  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Enters or changes a meeting with its people: a date for the team alone, which stands under *Termine* and in the calendars of those who take part.
-- /api/v1/schulkern.epochs.v1.TeamDayService/SaveTeamNote  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Saves a note: the one of a person in her row, at most 120 characters, by herself or the office; or the one of the day at a site with a level, at most 500, by the office.
-- /api/v1/schulkern.epochs.v1.TeamDayService/SetTeamAway  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Marks at which times of a day a person is *nicht da*, in place of what was marked.
+- /api/v1/schulkern.epochs.v1.TeamDayService/GetOfferingTimeWarnings  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: What does not fit about the time of an offering, asked before it is saved: a teacher of it has another offering or a coaching then, or does not work then by the staff plan on any of the days left in the epoch.
+- /api/v1/schulkern.epochs.v1.TeamDayService/GetTeamDay  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: The team of a day at a site with a level: everybody who works there by the staff plan, with an offering or not, and whoever has something to do there besides, by name.
+- /api/v1/schulkern.epochs.v1.TeamDayService/GetTeamDayPdf  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: The same as an A4 portrait PDF in the caller's language, for the team alone.
+- /api/v1/schulkern.epochs.v1.TeamDayService/RemoveTeamMeeting  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Removes a meeting and tells the others.
+- /api/v1/schulkern.epochs.v1.TeamDayService/SaveSubstitute  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Enters who stands in for one person at a lesson on one day, or nobody.
+- /api/v1/schulkern.epochs.v1.TeamDayService/SaveTeamMeeting  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Enters or changes a meeting with its people: a date for the team alone, which stands under *Termine* and in the calendars of those who take part.
+- /api/v1/schulkern.epochs.v1.TeamDayService/SaveTeamNote  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Saves a note: the one of a person in her row, at most 120 characters, by herself or the office; or the one of the day at a site with a level, at most 500, by the office.
+- /api/v1/schulkern.epochs.v1.TeamDayService/SetTeamAway  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Marks at which times of a day a person is *nicht da*, in place of what was marked.
 
 ### TimetableService
 
@@ -879,11 +865,11 @@
 
 ### StaffMealService
 
-- /api/v1/schulkern.meals.v1.StaffMealService/BookStaffMeals  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Books a meal for the caller, for a guest, or both, on one day.
-- /api/v1/schulkern.meals.v1.StaffMealService/CancelStaffMeal  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Cancels one of the caller's bookings, or a day of her weekly lunch: before the cutoff its line goes, after it the line stays.
-- /api/v1/schulkern.meals.v1.StaffMealService/GetMyStaffMeals  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: The caller's own coming bookings, hers and her guests', her weekly lunch and what the form needs.
+- /api/v1/schulkern.meals.v1.StaffMealService/BookStaffMeals  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Books a meal for the caller, for a guest, or both, on one day.
+- /api/v1/schulkern.meals.v1.StaffMealService/CancelStaffMeal  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Cancels one of the caller's bookings, or a day of her weekly lunch: before the cutoff its line goes, after it the line stays.
+- /api/v1/schulkern.meals.v1.StaffMealService/GetMyStaffMeals  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: The caller's own coming bookings, hers and her guests', her weekly lunch and what the form needs.
 - /api/v1/schulkern.meals.v1.StaffMealService/GetStaffMealOverview  [read only; roles SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: The staff and guest meals of a month that are billed, by date, limited to a site or not.
-- /api/v1/schulkern.meals.v1.StaffMealService/SaveStaffSubscription  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Enters the weekly lunch of a person from a day on: the weekdays, the menu and the site; what was planned for later goes, and no weekday ends it.
+- /api/v1/schulkern.meals.v1.StaffMealService/SaveStaffSubscription  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,FINANCE_ADMIN,SCHOOL_ADMIN]: Enters the weekly lunch of a person from a day on: the weekdays, the menu and the site; what was planned for later goes, and no weekday ends it.
 
 ### AttendanceService
 

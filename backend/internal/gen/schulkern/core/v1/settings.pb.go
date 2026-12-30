@@ -1633,7 +1633,7 @@ func (x *SchoolStart) GetAge() int32 {
 // The school's own name of a role: plain text, the same in every language.
 type RoleName struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The role, as TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN or DPO_AUDITOR.
+	// The role, as TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, FINANCE_ADMIN, SCHOOL_ADMIN or DPO_AUDITOR.
 	Role string `protobuf:"bytes,1,opt,name=role,proto3" json:"role,omitempty"`
 	// At most 40 characters.
 	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`

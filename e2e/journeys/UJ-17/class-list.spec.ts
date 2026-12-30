@@ -260,12 +260,12 @@ test.describe('UJ-17 the class list', () => {
   }) => {
     const admin = await newPage();
     await useSession(admin, 'karin');
-    const { mirjam, nora, elena, beat, claudia, thomas, marc } = seed.people;
+    const { mirjam, nora, elena, claudia, thomas, marc } = seed.people;
     const leo = await withRpc(admin, server, async (rpc) => {
       await invite(rpc, [await childId(rpc, NORAH.name)]);
       return childId(rpc, LEO);
     });
-    for (const person of [mirjam, nora, elena, beat, claudia, thomas, marc]) {
+    for (const person of [mirjam, nora, elena, claudia, thomas, marc]) {
       const who = await newPage();
       if (person === nora) await acceptInvitation(who, server, mail, nora.email);
       else await signIn(who, server, mail, person.email);

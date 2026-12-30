@@ -459,7 +459,7 @@ func renderRoles(l i18n.Locale, v View) Text {
 // rolePriority orders the roles by the one a person is named with ("Karin Tobler (Schulleitung)").
 var rolePriority = []authz.Role{
 	authz.RoleSchoolAdmin, authz.RoleSecretary, authz.RoleFinanceAdmin, authz.RoleDPOAuditor, authz.RoleTeacher,
-	authz.RoleCareStaff, authz.RoleKitchenStaff, authz.RoleBusDriver, authz.RoleStudentOS, authz.RoleGuardian,
+	authz.RoleCareStaff, authz.RoleKitchenStaff, authz.RoleStudentOS, authz.RoleGuardian,
 }
 
 // By is who made a change, with the role she is named with ("Karin Tobler (Schulleitung)"); the school for none.

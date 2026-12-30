@@ -243,7 +243,7 @@ func TestMissing(t *testing.T) {
 			return s.close(who, c.Id)
 		}(), codes.NotFound, "case")
 	}
-	for _, who := range []string{"elena.rossi@example.ch", "beat.zimmermann@example.ch"} {
+	for _, who := range []string{"elena.rossi@example.ch"} {
 		if s.text(`SELECT count(*)::text FROM users WHERE email = $1`, who) != "0" {
 			want(t, who, second(s.read(who, c.Id)), codes.PermissionDenied, "case")
 		}

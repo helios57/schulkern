@@ -993,7 +993,7 @@ plant_tests
 # carries the feature in its name, and the feature is a line of e2e/features.txt. In the copy the slice
 # 3A.1 is finished and holds this one step; the journey's real tests, once there are any, are set aside.
 MEALS_SPEC=e2e/journeys/planted.meals.spec.ts
-MEALS_JOURNEY=docs/user-journeys/UJ-03-absence-cascade-meals-bus-care.md
+MEALS_JOURNEY=docs/user-journeys/UJ-03-absences-lunch-and-pickup.md
 steps_check() { steps_node "$T/ci/steps.mjs" check --root="$T"; }
 rm -rf "$T/e2e/journeys/UJ-03" && find "$T/e2e/journeys" -name '*.meals.spec.ts' -exec rm -f {} +
 finished_slices 'K1–K3, 3A.1'

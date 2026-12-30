@@ -47,8 +47,7 @@ interface Held {
 export const CHECK_MS = 15_000;
 
 /**
- * The offline vault (REQ-TECH-RPC-010, REQ-TECH-SEC-007, ADR-13), one for the page: the trip of the school bus, the list of an alarm, the list of
- * the kitchen. Everything lives in the memory of this page. A closed or reloaded page has lost it, so the page of the feature says that it has to
+ * The offline vault (REQ-TECH-RPC-010, REQ-TECH-SEC-007, ADR-13), one for the page: the list of an alarm, the list of the kitchen. Everything lives in the memory of this page. A closed or reloaded page has lost it, so the page of the feature says that it has to
  * stay open (*Lass diese Seite offen*) and how many entries wait, and a browser that can asks before it closes. The one exception is the running
  * alarm, which has a store of its own below it (keptBelow, features/safety/alarm-store.ts).
  *

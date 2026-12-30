@@ -154,16 +154,10 @@
       ></textarea>
     </sk-field>
     @if (preview(); as p) {
-      @if (tells().length > 0) {
-        <section class="sk-vstack" aria-labelledby="absences-tells" data-e2e="absences.tells">
-          <h2 class="sk-h3 sk-m0" id="absences-tells">{{ i18n.t('absences.tells') }}</h2>
-          <ng-container [ngTemplateOutlet]="effects" [ngTemplateOutletContext]="{ $implicit: tells() }" />
-        </section>
-      }
-      @if (follows().length > 0) {
+      @if (p.effects.length > 0) {
         <section class="sk-vstack" [attr.aria-label]="i18n.t('absences.effects')" data-e2e="absences.effects">
           <h2 class="sk-h3 sk-m0">{{ i18n.t('absences.effects') }}</h2>
-          <ng-container [ngTemplateOutlet]="effects" [ngTemplateOutletContext]="{ $implicit: follows() }" />
+          <ng-container [ngTemplateOutlet]="effects" [ngTemplateOutletContext]="{ $implicit: p.effects }" />
         </section>
       }
       @if (p.informed.length > 0) {
@@ -197,19 +191,6 @@
   }
 }
 <sk-save-note okId="absences.saved" badId="absences.notSaved" [saved]="saved()" [failed]="notTaken()" />
-@if (todo().length > 0) {
-  <h2 class="sk-h3 sk-m0" data-e2e="absences.todo.title">{{ i18n.t('absences.tells') }}</h2>
-  <div class="sk-banner" role="alert" data-e2e="absences.todo">
-    <sk-icon name="alert" />
-    <ul class="sk-list" [attr.aria-label]="i18n.t('absences.tells')">
-      @for (e of todo(); track $index) {
-        <li>
-          <strong>{{ e.title }}</strong> {{ e.text }} {{ e.warning }}
-        </li>
-      }
-    </ul>
-  </div>
-}
 @if (followed().length > 0) {
   <section class="sk-vstack" aria-labelledby="absences-followed" data-e2e="absences.followed">
     <h2 class="sk-h3 sk-m0" id="absences-followed">{{ i18n.t('absences.effects') }}</h2>

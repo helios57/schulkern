@@ -214,7 +214,7 @@ func TestEvacuation(t *testing.T) {
 	}
 	// Leo came over from Spielhausen, Ruth from nowhere.
 	guest := &safetyv1.EvacuationMark{Id: key(), PersonId: key(), State: there, FirstName: " Ruth ", LastName: "Keller"}
-	s.ticks(claudia, svc, id, tick(leo, there, 0), guest, tick(s.id("Beat Zimmermann"), there, 0))
+	s.ticks(claudia, svc, id, tick(leo, there, 0), guest, tick(s.id("Elena Rossi"), there, 0))
 	l = s.list(claudia, svc, id)
 	if p := of(l, "Leo Keller"); p == nil || p.Group != safetyv1.EvacuationGroup_EVACUATION_GROUP_ADDED || p.State != there {
 		t.Fatalf("Leo: %v", p)
@@ -222,8 +222,8 @@ func TestEvacuation(t *testing.T) {
 	if p := of(l, "Ruth K."); p == nil || p.Who != safetyv1.EvacuationWho_EVACUATION_WHO_VISITOR {
 		t.Errorf("Ruth: %v", p)
 	}
-	if p := of(l, "Beat Zimmermann"); p == nil || p.Who != safetyv1.EvacuationWho_EVACUATION_WHO_ADULT || !l.Counting {
-		t.Errorf("Beat: %v", p)
+	if p := of(l, "Elena Rossi"); p == nil || p.Who != safetyv1.EvacuationWho_EVACUATION_WHO_ADULT || !l.Counting {
+		t.Errorf("Elena: %v", p)
 	}
 	s.ticks(claudia, svc, id, tick(leo, open, 0, of(l, "Leo Keller").Ticks[0].Id))
 	if of(s.list(claudia, svc, id), "Leo Keller") != nil {
@@ -552,7 +552,7 @@ func TestEvacuation_everyOrder(t *testing.T) {
 			return second(svc.ListEvacuations(ctx, &safetyv1.ListEvacuationsRequest{}))
 		},
 	}
-	for _, address := range []string{"mirjam@example.ch", "elena.rossi@example.ch", "beat.frei@example.ch", "thomas.graf@example.ch", "nora@example.ch"} {
+	for _, address := range []string{"mirjam@example.ch", "elena.rossi@example.ch", "thomas.graf@example.ch", "nora@example.ch"} {
 		if s.text(`SELECT count(*)::text FROM users WHERE email = $1`, address) == "0" {
 			continue
 		}
@@ -773,7 +773,7 @@ func TestEvacuation_startedWithoutANetwork(t *testing.T) {
 	for _, p := range kept.People {
 		all[p.FullName] = true
 	}
-	if !all["Leo Keller"] || !all["Beat Zimmermann"] || !all["Emma Vogel"] {
+	if !all["Leo Keller"] || !all["Elena Rossi"] || !all["Emma Vogel"] {
 		t.Errorf("everybody: %v", slices.Sorted(maps.Keys(all)))
 	}
 	for _, seat := range kept.Moments[0].Seats {

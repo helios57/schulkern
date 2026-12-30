@@ -109,7 +109,6 @@ describe('feature routes', () => {
       'absences',
       'attendance',
       'missing',
-      'bus',
     ]);
     expect(featureCatalog['half-days']?.feature).toBe('schedules');
     expect(featureCatalog['year-reports']?.feature).toBe('learning');
@@ -138,7 +137,6 @@ describe('feature routes', () => {
       'absences',
       'attendance',
       'missing',
-      'bus',
     ]);
   });
 

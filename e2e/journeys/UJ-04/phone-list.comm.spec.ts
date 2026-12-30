@@ -231,8 +231,8 @@ test.describe('UJ-04 phone numbers to arrange to meet', () => {
     expect(await refusal(call(other, server, service, 'savePhoneEntry', { ...entry, idempotencyKey: key() }))).toBe(
       '7:student',
     );
-    const { nora, elena, beat, claudia, thomas, marc } = seed.people;
-    for (const person of [nora, elena, beat, claudia, thomas, marc]) {
+    const { nora, elena, claudia, thomas, marc } = seed.people;
+    for (const person of [nora, elena, claudia, thomas, marc]) {
       const who = await newPage();
       if (person === nora) await acceptInvitation(who, server, mail, nora.email);
       else await signIn(who, server, mail, person.email);

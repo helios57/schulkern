@@ -1,8 +1,8 @@
 package seed
 
-// The daily life of the public demo (features absences, bus, care and safety, who is there, and whom a child is not handed to; REQ-TECH-QA-012, REQ-CUST-OPS-001, -006, -010,
+// The daily life of the public demo (features absences and safety, who is there, and whom a child is not handed to; REQ-TECH-QA-012, REQ-CUST-OPS-001,
 // REQ-CUST-SAFE-012): a few invented examples for each page, written with the commands of the features. The tables exist whether a feature is on or
-// not, and with it off nobody sees them. In the summer, without a school day ahead, there are the lines and the groups alone.
+// not, and with it off nobody sees them.
 
 import (
 	"context"
@@ -28,21 +28,17 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/domain/absences"
-	"github.com/helios57/schulkern/backend/internal/domain/bus"
-	"github.com/helios57/schulkern/backend/internal/domain/care"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/special"
 	"github.com/helios57/schulkern/backend/internal/domain/meals"
 	"github.com/helios57/schulkern/backend/internal/domain/safety"
 	absencesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/absences/v1"
-	busv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/bus/v1"
-	carev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/care/v1"
 )
 
 const (
 	// demoPhone is the invented number of the school's office.
 	demoPhone = "+41440003344"
-	// riderEvery: every n-th child of the roster takes the bus; the children of the demo's parent always do.
-	riderEvery = 9
+	// absentEvery: every n-th child of the roster may be reported absent; the children of the demo's parent always.
+	absentEvery = 11
 	// demoAbsent is how many other children are reported absent on the first school day.
 	demoAbsent = 3
 )
@@ -79,7 +75,7 @@ func WriteDemoDaily(ctx context.Context, conn *pgx.Conn, keys *crypto.Keys, now 
 		for _, x := range []struct {
 			what  string
 			write func() error
-		}{{"the care", d.care}, {"the bus", d.bus}, {"the absences", d.absences}, {"who is there", d.onsite}, {"the assembly point", d.alarm}, {"the conferences", d.conferences}, {"the notes", d.conferenceNotes}, {"the check-in", d.checkIn}, {"the special week", d.special}, {"the day sheet of the team", d.teamDay}} {
+		}{{"the absences", d.absences}, {"who is there", d.onsite}, {"the assembly point", d.alarm}, {"the conferences", d.conferences}, {"the notes", d.conferenceNotes}, {"the check-in", d.checkIn}, {"the special week", d.special}, {"the day sheet of the team", d.teamDay}} {
 			if err := x.write(); err != nil {
 				return fmt.Errorf("%s: %w", x.what, err)
 			}
@@ -94,34 +90,6 @@ func (d *daily) as(p Person) context.Context {
 
 func (d *daily) key() string { return uuid.New().String() }
 
-func (d *daily) care() error {
-	svc := care.NewService(d.run(care.Name))
-	groups := []*carev1.CareOffer{
-		{Name: "Morgenhort", Weekdays: []int32{1, 2, 3, 4, 5}, StartsAt: "06:45", EndsAt: "08:00", Places: 12, PriceRappen: 800},
-		{Name: "Nachmittagshort", Weekdays: []int32{1, 2, 4, 5}, StartsAt: "15:30", EndsAt: "18:00", Places: 20, PriceRappen: 2200},
-		{Name: "Mittwochnachmittag", Weekdays: []int32{3}, StartsAt: "12:00", EndsAt: "18:00", Places: 16, PriceRappen: 4500},
-	}
-	for _, g := range groups {
-		g.Kind = carev1.CareOfferKind_CARE_OFFER_KIND_TERM
-	}
-	// A block in the next holidays that have five days or more.
-	var first, last time.Time
-	err := d.tx.QueryRow(d.ctx, `SELECT first_day, first_day + 4 FROM school_holidays WHERE first_day > $1::date AND last_day - first_day >= 4 ORDER BY first_day LIMIT 1`, d.today).Scan(&first, &last)
-	switch {
-	case err == nil:
-		groups = append(groups, &carev1.CareOffer{Name: "Ferienhort", Kind: carev1.CareOfferKind_CARE_OFFER_KIND_HOLIDAY, Weekdays: []int32{1, 2, 3, 4, 5}, StartsAt: "08:00", EndsAt: "17:30",
-			Places: 15, PriceRappen: 7500, FirstDay: localDate(first), LastDay: localDate(last)})
-	case !errors.Is(err, pgx.ErrNoRows):
-		return err
-	}
-	for _, g := range groups {
-		if _, err := svc.SaveCareOffer(d.as(Karin), &carev1.SaveCareOfferRequest{IdempotencyKey: d.key(), Offer: g}); err != nil {
-			return fmt.Errorf("%s: %w", g.Name, err)
-		}
-	}
-	return nil
-}
-
 // children are the children of the demo's parent and every n-th other one, in the order of the roster.
 func (d *daily) children(every int) ([]string, error) {
 	rows, err := d.tx.Query(d.ctx, `
@@ -133,48 +101,6 @@ func (d *daily) children(every int) ([]string, error) {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, pgx.RowTo[string])
-}
-
-func (d *daily) bus() error {
-	svc := bus.NewService(d.run(bus.Name))
-	week, short := []int32{1, 2, 3, 4, 5}, []int32{1, 2, 4, 5}
-	var stops [][]*busv1.BusStop
-	for _, r := range []*busv1.BusRoute{
-		{Name: "Route Nord", Seats: 16, DriverUserId: d.users[Beat.Persona], Timetables: []*busv1.BusTimetable{{OutWeekdays: week, ArrivesAt: "07:50", HomeWeekdays: short, DepartsAt: "15:50",
-			Stops: []*busv1.BusStop{{Name: "Hofmatt Abzweigung", OutTime: "07:20", HomeTime: "16:18"}, {Name: "Dorfplatz", OutTime: "07:28", HomeTime: "16:10"}, {Name: "Bahnhof", OutTime: "07:35", HomeTime: "16:02"}}}}},
-		{Name: "Route Süd", Seats: 8, Timetables: []*busv1.BusTimetable{{OutWeekdays: week, ArrivesAt: "07:55", HomeWeekdays: short, DepartsAt: "15:50",
-			Stops: []*busv1.BusStop{{Name: "Waldegg", OutTime: "07:25", HomeTime: "16:15"}, {Name: "Sonnenrain", OutTime: "07:38", HomeTime: "16:04"}}}}},
-	} {
-		res, err := svc.SaveBusRoute(d.as(Karin), &busv1.SaveBusRouteRequest{IdempotencyKey: d.key(), Route: r})
-		if err != nil {
-			return fmt.Errorf("%s: %w", r.Name, err)
-		}
-		stops = append(stops, res.Route.Timetables[0].Stops)
-	}
-	day, ok, err := presence.NextSchoolDay(d.ctx, d.tx, d.now)
-	if err != nil || !ok {
-		return err
-	}
-	riders, err := d.children(riderEvery)
-	if err != nil {
-		return err
-	}
-	for i, id := range riders {
-		line := stops[0]
-		if i%3 == 2 {
-			line = stops[1]
-		}
-		stop := line[i%len(line)].Id
-		req := &busv1.SetStudentRidesRequest{IdempotencyKey: d.key(), StudentId: id, FromDay: localDate(day)}
-		for _, wd := range [][]int32{{1, 2, 4, 5}, {1, 4}, {2, 5}}[i%3] {
-			req.Rides = append(req.Rides, &busv1.StudentRide{Weekday: wd, Direction: busv1.BusDirection_BUS_DIRECTION_OUT, StopId: stop},
-				&busv1.StudentRide{Weekday: wd, Direction: busv1.BusDirection_BUS_DIRECTION_HOME, StopId: stop})
-		}
-		if _, err := svc.SetStudentRides(d.as(Andrea), req); err != nil {
-			return fmt.Errorf("a child on the bus: %w", err)
-		}
-	}
-	return nil
 }
 
 // absences are reported by the guardians for the next school day; the demo's parent reports one child for a day after it and asks for one that is over, so the
@@ -223,7 +149,7 @@ func (d *daily) absences() error {
 	if err != nil {
 		return err
 	}
-	children, err := d.children(riderEvery + 2)
+	children, err := d.children(absentEvery)
 	if err != nil {
 		return err
 	}
@@ -280,8 +206,8 @@ func (d *daily) noHandover() error {
 // silent takes back what the commands would tell: the notices, their neutral emails and the live events. The trail begins empty, as after Reset.
 func (d *daily) silent() error {
 	for _, sql := range []string{
-		`DELETE FROM notifications WHERE kind LIKE 'safety.%' OR created_at = $1 AND (kind LIKE 'absences.%' OR kind LIKE 'bus.%' OR kind LIKE 'meals.%' OR kind LIKE 'comm.%' OR kind LIKE 'core.staff\_%' OR kind LIKE 'epochs.special\_%' OR kind IN ('core.visit', 'epochs.substitute', 'dates.entered'))`,
-		`DELETE FROM domain_events WHERE created_at = $1 AND type ~ '^schulkern\.(absences|bus|care|comm|meals|core)\.|^schulkern\.epochs\.v1\.TeamDay' OR type = '` + special.EventType + `' AND created_at = $1 OR type LIKE 'schulkern.safety.%' AND created_at <= $1`,
+		`DELETE FROM notifications WHERE kind LIKE 'safety.%' OR created_at = $1 AND (kind LIKE 'absences.%' OR kind LIKE 'meals.%' OR kind LIKE 'comm.%' OR kind LIKE 'core.staff\_%' OR kind LIKE 'epochs.special\_%' OR kind IN ('core.visit', 'epochs.substitute', 'dates.entered'))`,
+		`DELETE FROM domain_events WHERE created_at = $1 AND type ~ '^schulkern\.(absences|care|comm|meals|core)\.|^schulkern\.epochs\.v1\.TeamDay' OR type = '` + special.EventType + `' AND created_at = $1 OR type LIKE 'schulkern.safety.%' AND created_at <= $1`,
 	} {
 		if _, err := d.tx.Exec(d.ctx, sql, d.now); err != nil {
 			return err
@@ -292,7 +218,7 @@ func (d *daily) silent() error {
 	}
 	// The reminders and emails of the drill were due on its day.
 	_, err := d.tx.Exec(d.ctx, `DELETE FROM background_jobs WHERE status = 'QUEUED' AND (feature = $4 OR feature = $1 AND kind = $2 AND
-		(encode(payload, 'escape') ~ 'safety\.' OR created_at = $3 AND encode(payload, 'escape') ~ '(absences|bus|comm|meals)\.|core\.(staff_|visit)|epochs\.(special_|substitute)|dates\.entered'))`,
+		(encode(payload, 'escape') ~ 'safety\.' OR created_at = $3 AND encode(payload, 'escape') ~ '(absences|comm|meals)\.|core\.(staff_|visit)|epochs\.(special_|substitute)|dates\.entered'))`,
 		jobs.FeatureCore, notify.JobNoticeEmail, d.now, safety.Name)
 	return err
 }

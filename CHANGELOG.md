@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-30: no school bus and no booked after-school care (issue 586)
+
+The school of the partner runs no bus of its own and books no after-school care in the program, and nobody had ordered either. Both features go completely: the lines with stops and timetables, who rides when, the groups of the care with places and price, their settings, notices, calls, tables and example data (migrations 0720 and 0721), and everything planned on top of them: the trip with the list in the bus, delays, the alarms of a trip, booking and waitlist of the care. The slices 6C.0, 6C.3, 6C.4 and 6C.12 are dropped, 6C.5 keeps the settings of daily operation. The role *Betreuung* stays with the check-in, the attendance, the lists and what is planned for picking up a child; the transport passes stay too.
+
+The role *Busfahrdienst* goes with it, because nothing else hung on it (migration 0722): whoever has other roles keeps them, an account with this role alone is locked.
+
 ## 2026-12-30: the pickup restriction shrinks to a hint (issue 587)
 
 Nobody had ordered the pickup restriction (owner, 2026-12-30). What stays: the office notes at a child whom she is not handed over to, one of her guardians or a name, and removes the note again. Whoever hands her over reads *Nicht an … übergeben* in red, without a reason. It blocks nothing and tells nobody. The person stands on no telephone or emergency list of the child; as a guardian she sees no list of the parents' phone numbers with the child on it, enters nothing there for her, and her number is not on it; and she sees no logins of the child, as the head of the partner school answered.

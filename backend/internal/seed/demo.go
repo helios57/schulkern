@@ -264,11 +264,10 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		// The towns' time grids (demo_towns.go) go with their windows, after everything that names a grid (the offerings, and the self
 		// modules with the students and school years that hold them); the default grid stays. Only then the sites can go.
 		// A visitor's saved level and site (the personas keep their accounts, so the rows would outlive the reset).
-		// The lines of the bus with their riders and the groups of the care of the visitors (features bus, care and
+		// The absences and the groups of the care of the visitors (features absences, care and
 		// safety: the tables exist whether they are on or not).
 		for _, sql := range []string{`DELETE FROM absences`, `DELETE FROM absence_categories WHERE builtin IS NULL`,
 			`UPDATE absence_categories SET label = NULL, archived_at = NULL, position = array_position(ARRAY['ILLNESS', 'APPOINTMENT', 'FAMILY'], builtin)`,
-			`DELETE FROM bus_subscriptions`, `DELETE FROM bus_riders`, `DELETE FROM bus_routes`, `DELETE FROM care_offers`,
 			`DELETE FROM missing_child_cases`, `DELETE FROM missing_child_words`, `DELETE FROM evacuation_events`, `DELETE FROM roll_calls`, `DELETE FROM roll_call_marks`, `DELETE FROM roll_call_results`,
 			`DELETE FROM roll_call_rules WHERE NOT school`, `UPDATE roll_call_rules SET ticking = DEFAULT, parents_wait = DEFAULT, morning_due = DEFAULT, afternoon_due = DEFAULT`,
 			`UPDATE roll_call_settings SET window_minutes = DEFAULT, tells_info_only = DEFAULT, late_count = DEFAULT, late_weeks = DEFAULT, row_version = row_version + 1`,

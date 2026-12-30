@@ -309,7 +309,7 @@ func (x *ScheduleWarning) GetEarliest() *v1.LocalDate {
 // What a change touches in another feature that is on: one line in the caller's language.
 type ScheduleEffect struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// What it is about, for the icon: "modules", later "tuition", "bus", "meals".
+	// What it is about, for the icon: "modules", later "tuition", "meals".
 	Kind string `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
 	// The short name of the line.
 	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`

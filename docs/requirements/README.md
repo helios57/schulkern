@@ -2,12 +2,12 @@
 
 **Customer requirements** (`REQ-CUST-*`) say what the school needs; **technical requirements** (`REQ-TECH-*`) say how the system behaves. Each is traced to personas, journey steps and tests in the [traceability matrix](../user-journeys/00-TRACEABILITY-MATRIX.md); trade-offs are in [DECISIONS.md](../DECISIONS.md).
 
-## Catalogue: 362 Requirements (328 MUST · 29 SHOULD · 5 COULD)
+## Catalogue: 355 Requirements (323 MUST · 27 SHOULD · 5 COULD)
 
 | Area | Prefix | File | # |
 | :--- | :--- | :--- | ---: |
-| Academics, half-days, epoch modules | `REQ-CUST-ACAD` | [customer/01](customer/01-core-academics-and-schedules.md) | 98 |
-| Absences, meals, bus, care | `REQ-CUST-OPS` | [customer/02](customer/02-daily-operations-meals-bus-care.md) | 26 |
+| Academics, half-days, epoch modules | `REQ-CUST-ACAD` | [customer/01](customer/01-core-academics-and-schedules.md) | 93 |
+| Absences, meals, pickup, lists | `REQ-CUST-OPS` | [customer/02](customer/02-daily-operations-absences-lunch-pickup.md) | 19 |
 | Communication, conferences, calendar | `REQ-CUST-COMM` | [customer/03](customer/03-communication-and-calendar.md) | 39 |
 | Tuition, QR-bills, accounting | `REQ-CUST-FIN` | [customer/04](customer/04-tuition-billing-and-accounting.md) | 21 |
 | Governance, privacy, accounts, people, settings, theme, M365 | `REQ-CUST-GOV` | [customer/05](customer/05-governance-privacy-and-m365.md) | 80 |

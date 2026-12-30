@@ -125,24 +125,18 @@ describe('the absences of a family', () => {
     expect(await left).toBe(true);
   });
 
-  it('keeps what she still has to do apart from what follows by itself, also when that has a warning', async () => {
-    const lunch = { title: 'Mittagstisch', text: 'Abgemeldet.', warning: 'Der Annahmeschluss ist vorbei.' };
-    const bus = { title: 'Schulbus', text: '', warning: 'Bitte sag dem Bus ab.', toDo: true };
-    const effects = [lunch, bus];
+  it('says what follows by itself with its warning, before and after the report', async () => {
+    const effects = [{ title: 'Mittagstisch', text: 'Abgemeldet.', warning: 'Der Annahmeschluss ist vorbei.' }];
     const page = await render({
       preview: vi.fn(() => Promise.resolve(PreviewAbsenceResponse.fromPartial({ days: [day(12)], effects }))),
       report: vi.fn(() =>
         Promise.resolve(ReportAbsenceResponse.fromPartial({ absence: absence(), reported: [one(12)], effects })),
       ),
     });
-    expect(page.text('absences.effects')).toContain('Mittagstisch');
-    expect(page.text('absences.effects')).not.toContain('Schulbus');
-    expect(page.text('absences.tells')).toMatch(/^Das musst du noch tun ?Schulbus ?Bitte sag dem Bus ab\.$/);
+    const told = /^Das folgt von selbst ?Mittagstisch ?Abgemeldet\. ?Der Annahmeschluss ist vorbei\.$/;
+    expect(page.text('absences.effects')).toMatch(told);
     await page.click('absences.send');
-    expect(page.text('absences.todo')).toBe('Schulbus Bitte sag dem Bus ab.');
-    expect(page.text('absences.followed')).toMatch(
-      /^Das folgt von selbst ?Mittagstisch ?Abgemeldet\. ?Der Annahmeschluss ist vorbei\.$/,
-    );
+    expect(page.text('absences.followed')).toMatch(told);
   });
 
   it('says that the lunch of today follows by itself also when yesterday waits for the office', async () => {
@@ -161,46 +155,43 @@ describe('the absences of a family', () => {
     expect(page.text('absences.followed')).toMatch(/^Das folgt von selbst ?Mittagstisch/);
   });
 
-  it('names what does not follow by itself also when the check of the days failed', async () => {
+  it('names what follows also when the check of the days failed', async () => {
+    const effects = [{ title: 'Mittagstisch', text: 'Abgemeldet.' }];
     const page = await render({
       preview: vi.fn(failing),
       report: vi.fn(() =>
-        Promise.resolve(
-          ReportAbsenceResponse.fromPartial({
-            absence: absence(),
-            reported: [one(12)],
-            effects: [{ title: 'Schulbus', text: '', warning: 'Bitte sag dem Bus ab.', toDo: true }],
-          }),
-        ),
+        Promise.resolve(ReportAbsenceResponse.fromPartial({ absence: absence(), reported: [one(12)], effects })),
       ),
     });
     await page.click('absences.send');
-    expect(page.text('absences.todo')).toBe('Schulbus Bitte sag dem Bus ab.');
+    expect(page.text('absences.followed')).toMatch(/^Das folgt von selbst ?Mittagstisch ?Abgemeldet\.$/);
   });
 
   it('opens on the next school day, waits for the check of the days, and offers the same days for the next child', async () => {
     let answer: (p: PreviewAbsenceResponse) => void = () => undefined;
-    const bus = { title: 'Schulbus', text: 'Fahrten: Route Nord.', warning: 'Bitte sag dem Bus ab.', toDo: true };
+    const lunch = { title: 'Mittagstisch', text: 'Abgemeldet.' };
     const page = await render({
       preview: vi.fn(() => new Promise<PreviewAbsenceResponse>((resolve) => (answer = resolve))),
       report: vi.fn(() =>
-        Promise.resolve(ReportAbsenceResponse.fromPartial({ absence: absence(), reported: [one(12)], effects: [bus] })),
+        Promise.resolve(
+          ReportAbsenceResponse.fromPartial({ absence: absence(), reported: [one(12)], effects: [lunch] }),
+        ),
       ),
     });
     expect((page.at('absences.first') as HTMLInputElement).value).toBe('12.01.2027');
     await page.click('absences.send');
     expect(page.api.report).not.toHaveBeenCalled();
     answer(
-      PreviewAbsenceResponse.fromPartial({ days: [day(12)], effects: [bus], informed: ['Sandra Wyss', 'Ana Wyss'] }),
+      PreviewAbsenceResponse.fromPartial({ days: [day(12)], effects: [lunch], informed: ['Sandra Wyss', 'Ana Wyss'] }),
     );
     await page.settle();
     expect(page.api.report).toHaveBeenCalledTimes(1);
     expect(page.text('absences.saved')).toBe('Mael ist abgemeldet: Di, 12.01.2027.');
-    expect(page.text('absences.todo')).toBe('Schulbus Fahrten: Route Nord. Bitte sag dem Bus ab.');
+    expect(page.text('absences.followed')).toContain('Mittagstisch');
     expect(document.activeElement).toBe(page.at('absences.also'));
 
     await page.click('absences.also');
-    expect(page.at('absences.todo')).toBeNull();
+    expect(page.at('absences.followed')).toBeNull();
     expect(page.at('absences.child')!.getAttribute('aria-pressed')).toBe('false');
     expect((page.at('absences.first') as HTMLInputElement).value).toBe('12.01.2027');
   });

@@ -11,7 +11,7 @@ import (
 )
 
 // Role is one bit of users.roles. A person may hold several. The bit values are
-// stored and never change; a new role takes the next free bit.
+// stored and never change; a new role takes the next free bit after the last one.
 type Role int32
 
 // The roles of AUTH-AND-SECURITY §3, in its order.
@@ -22,23 +22,24 @@ const (
 	RoleSecretary
 	RoleKitchenStaff
 	RoleCareStaff
-	RoleBusDriver
+	_ // 64 was the driver of the school bus
 	RoleFinanceAdmin
 	RoleSchoolAdmin
 	RoleDPOAuditor
 
-	allRoles = RoleDPOAuditor<<1 - 1
+	allRoles = RoleGuardian | RoleStudentOS | staffRoles
 )
 
-// roleNames are the names of the roles as AUTH-AND-SECURITY §3 writes them, in bit order. They
+// roleNames are the names of the roles as AUTH-AND-SECURITY §3 writes them, in bit order
+// ("" for a bit that is no role). They
 // travel in WebSocket tickets and match the Role enum of schulkern.core.v1 (ROLE_<name>).
 var roleNames = [...]string{
 	"GUARDIAN", "STUDENT_OS", "TEACHER", "SECRETARY", "KITCHEN_STAFF",
-	"CARE_STAFF", "BUS_DRIVER", "FINANCE_ADMIN", "SCHOOL_ADMIN", "DPO_AUDITOR",
+	"CARE_STAFF", "", "FINANCE_ADMIN", "SCHOOL_ADMIN", "DPO_AUDITOR",
 }
 
 // staffRoles must use a second factor on personal sessions (AUTH-AND-SECURITY §1).
-const staffRoles = RoleTeacher | RoleSecretary | RoleKitchenStaff | RoleCareStaff | RoleBusDriver |
+const staffRoles = RoleTeacher | RoleSecretary | RoleKitchenStaff | RoleCareStaff |
 	RoleFinanceAdmin | RoleSchoolAdmin | RoleDPOAuditor
 
 // Valid reports whether r names at least one role and no unknown bit.
@@ -57,7 +58,7 @@ func (r Role) Staff() bool { return r&staffRoles != 0 }
 func (r Role) Each() []Role {
 	var out []Role
 	for bit := RoleGuardian; bit <= RoleDPOAuditor; bit <<= 1 {
-		if r&bit != 0 {
+		if r&bit&allRoles != 0 {
 			out = append(out, bit)
 		}
 	}
@@ -76,7 +77,7 @@ func (r Role) Names() []string {
 // String is the name of a single role ("TEACHER"); a mask of several is its names joined by "|".
 func (r Role) String() string {
 	for i := range roleNames {
-		if r == 1<<i {
+		if r == 1<<i && r.Valid() {
 			return roleNames[i]
 		}
 	}
@@ -92,7 +93,7 @@ func ParseRoles(names []string) Role {
 	for _, name := range names {
 		found := false
 		for i, known := range roleNames {
-			if name == known {
+			if name == known && name != "" {
 				r |= 1 << i
 				found = true
 				break
@@ -493,7 +494,7 @@ const ActionSurveyResults Action = "epochs.surveys.results"
 
 // ActionAnnouncementsRead is reading the announcements of the school (feature comm, AnnouncementService, slice 8A.1): the PROFILES §3
 // row "Announcements", R guardians (information-only ones included), students and the staff who send. Which ones a person reads is
-// decided in the service from her relations. The kitchen, the bus, care, finance and the DPO are denied.
+// decided in the service from her relations. The kitchen, care, finance and the DPO are denied.
 const ActionAnnouncementsRead Action = "comm.announcements.read"
 
 // ActionAnnouncementsWrite is writing, changing and cancelling announcements and reading their registrations (slice 8A.1): the same row,
@@ -568,7 +569,7 @@ const (
 	ActionPhoneEntries Action = "comm.phones.entries"
 )
 
-// ActionMealsBook is keeping the lunch of the pupils (feature meals, MealService, slice 3A.1): the PROFILES §3 row "Meal / bus / care
+// ActionMealsBook is keeping the lunch of the pupils (feature meals, MealService, slice 3A.1): the PROFILES §3 row "Meal
 // bookings", ◐ own children for a guardian (the service checks the child), ✓ finance, secretary and school admin. Students, teachers and
 // the kitchen are denied.
 const ActionMealsBook Action = "meals.book"
@@ -619,7 +620,7 @@ const ActionBillingExport Action = "billing.export"
 // list, revoke (step-up to pair)", ✓ school admin.
 const ActionDevices Action = "devices"
 
-// ActionKitchen is reading the kitchen list (MealService.GetKitchenDay, slice 3A.1): the row "Meal / bus / care bookings", R count for
+// ActionKitchen is reading the kitchen list (MealService.GetKitchenDay, slice 3A.1): the row "Meal bookings", R count for
 // the kitchen, ✓ school admin. It holds names, menus and consented tags only.
 const ActionKitchen Action = "meals.kitchen"
 
@@ -801,20 +802,9 @@ const (
 // together": ✓ teachers, care staff and the office, each with the fields she reads of a child; a template is the office's to keep.
 const ActionChildLists Action = "childlists.use"
 
-// ActionDailySettings is keeping the lines of the bus and the groups of the care (slice 6C.0): the PROFILES §3
-// row "Settings of absences, bus, care and roll call", the school admin alone.
+// ActionDailySettings is keeping how the check-in, a missing child and the chores work: the PROFILES §3
+// row "Settings of absences and roll call", the school admin alone.
 const ActionDailySettings Action = "daily.settings"
-
-// ActionBusRoutesRead is reading the lines of the bus (BusRouteService.ListBusRoutes, slice 6C.0): the secretary, who keeps the rides, and
-// the school admin.
-const ActionBusRoutesRead Action = "bus.routes.read"
-
-// ActionBusRides is keeping which child rides when (slice 6C.0): the PROFILES §3 row "Meal / bus / care bookings", ✓ secretary and school
-// admin. A guardian's ride exceptions are actions of their own (slice 6C.4).
-const ActionBusRides Action = "bus.rides"
-
-// ActionCareOffersRead is reading the groups of the care (slice 6C.0): the same row, ✓ secretary and school admin, ◐ care.
-const ActionCareOffersRead Action = "care.offers.read"
 
 // ActionAbsencesFamily is a guardian's reports for her children (AbsenceService GetFamilyAbsences, PreviewAbsence, ReportAbsence, TakeBackReport; slice
 // 6C.1): the PROFILES §3 row "Report / cancel absence", ◐ own children with custody (the service decides). Students, info-only guardians
@@ -826,7 +816,7 @@ const ActionAbsencesFamily Action = "absences.family"
 const ActionAbsencesChange Action = "absences.change"
 
 // ActionAbsencesRead is the list of the absences of a day with category and note (ListAbsences, slice 6C.2): the same row, R every teacher,
-// ✓ secretary and school admin. Guardians, students, kitchen, bus and care are denied.
+// ✓ secretary and school admin. Guardians, students, kitchen and care are denied.
 const ActionAbsencesRead Action = "absences.read"
 
 // NotThereFacts are the relationship facts that decide whether a teacher marks one student: she teaches an offering the student
@@ -982,7 +972,7 @@ func Allow(s Subject, action Action) bool {
 	case ActionConsentsRead, ActionConsentsAnswer:
 		return s.Roles&(RoleGuardian|Office) != 0
 	case ActionMessages:
-		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleFinanceAdmin|RoleCareStaff|RoleBusDriver|Office) != 0
+		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleFinanceAdmin|RoleCareStaff|Office) != 0
 	case ActionChildCalendar:
 		return s.Roles&(RoleGuardian|RoleStudentOS) != 0
 	case ActionQuietHours:
@@ -1093,14 +1083,10 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles.Has(RoleStudentOS)
 	case ActionLoginLog:
 		return s.Roles&(RoleSchoolAdmin|RoleDPOAuditor) != 0
-	case ActionBusRoutesRead, ActionBusRides:
-		return s.Roles&Office != 0
 	case ActionAbsencesFamily:
 		return s.Roles.Has(RoleGuardian)
 	case ActionAbsencesChange:
 		return s.Roles&(RoleGuardian|Office) != 0
-	case ActionCareOffersRead:
-		return s.Roles&(RoleCareStaff|Office) != 0
 	}
 	return false
 }

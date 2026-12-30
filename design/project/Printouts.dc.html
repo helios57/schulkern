@@ -74,10 +74,9 @@ class Component extends DCLogic {
         ['Klassenliste', 'Wer heute erwartet wird, mit einem Feld zum Abhaken.', 'Klasse', ['Alle Klassen', '3./4. Klasse', 'Basisstufe'], 'RosterPdf'],
         ['Küchenliste', 'Anzahl Mahlzeiten, Namen und Menü.', 'Standort', ['Alle Standorte', 'Lernwil', 'Spielhausen'], 'KitchenListPdf'],
         ['Hortliste', 'Wer da ist, wer abholen darf, Allergien. Für den Hort ohne Netz oder Strom.', 'Tag', ['Heute', 'Morgen'], 'RosterPdf'],
-        ['Busliste', 'Kinder pro Halt für Hin- und Rückfahrt, mit Dienstnummer, ohne Nummern der Eltern.', 'Route', ['Route Nord', 'Route Süd'], 'BusManifestPdf'],
         ['Notfallkarten', 'Allergien, Medikamente und Kontakte. Bitte einschliessen und danach vernichten.', 'Klasse', ['3./4. Klasse', 'Basisstufe'], 'EmergencyCardsPdf']
-      ].map((p, i) => ({ id: 'po-' + i, name: p[0], text: p[1], pick: p[2], opts: p[3], href: p[4] + '.dc.html', health: i === 4, btn: p[0] + ' drucken', cls: 'sk-btn sk-btn--block' })),
-      log: [{ what: 'Klassenliste, alle Klassen', who: 'Andrea Brunner, 06:58' }, { what: 'Busliste Route Nord', who: 'Andrea Brunner, 06:59' }].concat(V === 'Gedruckt' ? [{ what: 'Notfallkarten, 3./4. Klasse', who: 'Andrea Brunner, 07:00' }] : [])
+      ].map((p, i) => ({ id: 'po-' + i, name: p[0], text: p[1], pick: p[2], opts: p[3], href: p[4] + '.dc.html', health: i === 3, btn: p[0] + ' drucken', cls: 'sk-btn sk-btn--block' })),
+      log: [{ what: 'Klassenliste, alle Klassen', who: 'Andrea Brunner, 06:58' }].concat(V === 'Gedruckt' ? [{ what: 'Notfallkarten, 3./4. Klasse', who: 'Andrea Brunner, 07:00' }] : [])
     };
   }
 }

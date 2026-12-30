@@ -16,7 +16,6 @@ const ROLES = [
   'SECRETARY',
   'CARE_STAFF',
   'KITCHEN_STAFF',
-  'BUS_DRIVER',
   'FINANCE_ADMIN',
   'DPO_AUDITOR',
 ] as const;

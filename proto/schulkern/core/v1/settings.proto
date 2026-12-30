@@ -390,7 +390,7 @@ message SchoolStart {
 
 // The school's own name of a role: plain text, the same in every language.
 message RoleName {
-  // The role, as TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN or DPO_AUDITOR.
+  // The role, as TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, FINANCE_ADMIN, SCHOOL_ADMIN or DPO_AUDITOR.
   string role = 1;
   // At most 40 characters.
   string name = 2;

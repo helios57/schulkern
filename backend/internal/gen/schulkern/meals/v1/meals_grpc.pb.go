@@ -44,7 +44,7 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// The school lunch (*Mittagstisch*). Authorization rows (PROFILES §3): "Meal / bus / care bookings" ◐ a guardian for the children she
+// The school lunch (*Mittagstisch*). Authorization rows (PROFILES §3): "Meal bookings" ◐ a guardian for the children she
 // acts for (custody or academic view), ✓ finance, secretary and school admin; "Meals: percentage reduction, *Kulanz*" ✓ finance and
 // school admin; the kitchen reads the count. Amounts are Rappen. A child is named by her student ID; an ID the caller has no right to
 // answers PERMISSION_DENIED "student", whether it exists or not.
@@ -286,7 +286,7 @@ func (c *mealServiceClient) SaveMealSettings(ctx context.Context, in *SaveMealSe
 // All implementations must embed UnimplementedMealServiceServer
 // for forward compatibility.
 //
-// The school lunch (*Mittagstisch*). Authorization rows (PROFILES §3): "Meal / bus / care bookings" ◐ a guardian for the children she
+// The school lunch (*Mittagstisch*). Authorization rows (PROFILES §3): "Meal bookings" ◐ a guardian for the children she
 // acts for (custody or academic view), ✓ finance, secretary and school admin; "Meals: percentage reduction, *Kulanz*" ✓ finance and
 // school admin; the kitchen reads the count. Amounts are Rappen. A child is named by her student ID; an ID the caller has no right to
 // answers PERMISSION_DENIED "student", whether it exists or not.

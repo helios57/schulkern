@@ -17,7 +17,7 @@ export const protobufFileName = "schulkern/absences/v1/absences.proto";
 
 /**
  * AbsenceService: absences reported by the family, seen by the school (REQ-CUST-OPS-001, -002; slices 6C.1 and 6C.2, UJ-03.S73, E8, E15,
- * E73). An absence counts for school days; what else it changes (the lunch, the bus, the care) is done by the features that own it, in the
+ * E73). An absence counts for school days; what else it changes (the lunch) is done by the feature that owns it, in the
  * same transaction. The category and the note are read by whoever reported it, by every teacher and by the office, never by anybody else.
  */
 
@@ -238,8 +238,6 @@ export interface AbsenceEffect {
   text: string;
   /** What to know before reporting; empty for none. */
   warning: string;
-  /** The family still has to do something herself, which `warning` says: nothing follows by itself here. */
-  toDo: boolean;
 }
 
 /** What a report would mean. */
@@ -292,7 +290,7 @@ export interface ReportAbsenceResponse {
   already: boolean;
   /** The days and half-days on which she is absent now and was not before. */
   reported: AbsenceDays[];
-  /** What follows by itself from it and, as a warning, what the caller still has to do herself (the bus has to be told). */
+  /** What follows by itself from it. */
   effects: AbsenceEffect[];
 }
 
@@ -1456,7 +1454,7 @@ export const PreviewAbsenceRequest: MessageFns<PreviewAbsenceRequest> = {
 };
 
 function createBaseAbsenceEffect(): AbsenceEffect {
-  return { title: "", text: "", warning: "", toDo: false };
+  return { title: "", text: "", warning: "" };
 }
 
 export const AbsenceEffect: MessageFns<AbsenceEffect> = {
@@ -1469,9 +1467,6 @@ export const AbsenceEffect: MessageFns<AbsenceEffect> = {
     }
     if (message.warning !== "") {
       writer.uint32(26).string(message.warning);
-    }
-    if (message.toDo !== false) {
-      writer.uint32(32).bool(message.toDo);
     }
     return writer;
   },
@@ -1513,14 +1508,6 @@ export const AbsenceEffect: MessageFns<AbsenceEffect> = {
             message.warning = reader.string();
             continue;
           }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.toDo = reader.bool();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1538,11 +1525,6 @@ export const AbsenceEffect: MessageFns<AbsenceEffect> = {
       title: isSet(object.title) ? globalThis.String(object.title) : "",
       text: isSet(object.text) ? globalThis.String(object.text) : "",
       warning: isSet(object.warning) ? globalThis.String(object.warning) : "",
-      toDo: isSet(object.toDo)
-        ? globalThis.Boolean(object.toDo)
-        : isSet(object.to_do)
-        ? globalThis.Boolean(object.to_do)
-        : false,
     };
   },
 
@@ -1557,9 +1539,6 @@ export const AbsenceEffect: MessageFns<AbsenceEffect> = {
     if (message.warning !== "") {
       obj.warning = message.warning;
     }
-    if (message.toDo !== false) {
-      obj.toDo = message.toDo;
-    }
     return obj;
   },
 
@@ -1571,7 +1550,6 @@ export const AbsenceEffect: MessageFns<AbsenceEffect> = {
     message.title = object.title ?? "";
     message.text = object.text ?? "";
     message.warning = object.warning ?? "";
-    message.toDo = object.toDo ?? false;
     return message;
   },
 };

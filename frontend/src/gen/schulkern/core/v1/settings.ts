@@ -434,7 +434,7 @@ export interface SchoolStart {
 
 /** The school's own name of a role: plain text, the same in every language. */
 export interface RoleName {
-  /** The role, as TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN or DPO_AUDITOR. */
+  /** The role, as TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, FINANCE_ADMIN, SCHOOL_ADMIN or DPO_AUDITOR. */
   role: string;
   /** At most 40 characters. */
   name: string;

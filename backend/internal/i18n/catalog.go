@@ -89,16 +89,16 @@ var flagKeys = [6]string{"custody", "academic_view", "billing", "pickup", "conse
 // RoleKey is the key of a role's name ("role.TEACHER"), as the role switcher shows it.
 func RoleKey(name string) Key { return Key("role." + name) }
 
-// The role names of the emails (internal/core/authz order).
-var roleNames = map[Locale][10]string{
-	DeCH: {"Elternteil", "Schülerin oder Schüler", "Lehrperson", "Sekretariat", "Küche", "Betreuung", "Busfahrdienst", "Finanzen", "Schulleitung", "Datenschutz"},
-	FrCH: {"Parent", "Élève", "Enseignant·e", "Secrétariat", "Cuisine", "Accueil extrascolaire", "Transport scolaire", "Finances", "Direction", "Protection des données"},
-	ItCH: {"Genitore", "Allieva o allievo", "Docente", "Segreteria", "Cucina", "Accoglienza", "Trasporto scolastico", "Finanze", "Direzione", "Protezione dei dati"},
-	En:   {"Parent", "Student", "Teacher", "Office", "Kitchen", "Care", "School bus", "Finance", "School leadership", "Data protection"},
+// The role names of the emails (the order of roleKeys).
+var roleNames = map[Locale][9]string{
+	DeCH: {"Elternteil", "Schülerin oder Schüler", "Lehrperson", "Sekretariat", "Küche", "Betreuung", "Finanzen", "Schulleitung", "Datenschutz"},
+	FrCH: {"Parent", "Élève", "Enseignant·e", "Secrétariat", "Cuisine", "Accueil extrascolaire", "Finances", "Direction", "Protection des données"},
+	ItCH: {"Genitore", "Allieva o allievo", "Docente", "Segreteria", "Cucina", "Accoglienza", "Finanze", "Direzione", "Protezione dei dati"},
+	En:   {"Parent", "Student", "Teacher", "Office", "Kitchen", "Care", "Finance", "School leadership", "Data protection"},
 }
 
-// roleKeys are the names of the roles in bit order (internal/core/authz).
-var roleKeys = [10]string{"GUARDIAN", "STUDENT_OS", "TEACHER", "SECRETARY", "KITCHEN_STAFF", "CARE_STAFF", "BUS_DRIVER", "FINANCE_ADMIN", "SCHOOL_ADMIN", "DPO_AUDITOR"}
+// roleKeys are the names of the roles (internal/core/authz).
+var roleKeys = [9]string{"GUARDIAN", "STUDENT_OS", "TEACHER", "SECRETARY", "KITCHEN_STAFF", "CARE_STAFF", "FINANCE_ADMIN", "SCHOOL_ADMIN", "DPO_AUDITOR"}
 
 // ownNames are the names of the roles and of a guardian's rights.
 func ownNames() map[Locale]map[Key]string {

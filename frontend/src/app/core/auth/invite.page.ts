@@ -29,7 +29,6 @@ const ROLE_ORDER = [
   'DPO_AUDITOR',
   'KITCHEN_STAFF',
   'CARE_STAFF',
-  'BUS_DRIVER',
   'STUDENT_OS',
   'GUARDIAN',
 ] as const;

@@ -49,11 +49,11 @@ SECTIONS = [
         ('Documents', 'Documents of a child'), ('LearningReport', 'Learning report'), ('LearningReportPdf', 'PDF: learning report (A4)'),
         ('SupportPlan', 'Support plan'), ('YearReportTemplate', 'Year report: template'), ('YearReport', 'Year report of a child'), ('YearReportTodo', 'Year reports: still open'),
         ('YearReports', 'Year reports by stage, printing'), ('YearReportFamily', 'Year report for the family'), ('YearReportPdf', 'PDF: year report (A4)')]),
-    ('Daily life: absences, bus, care, substitutes', [
-        ('AbsenceReport', 'Report an absence'), ('Absences', 'Absences of a day'), ('BusTrip', 'Bus trip (tablet)'), ('BusRides', 'Rides of a child'),
-        ('CareBooking', 'Book care'), ('CareRoster', 'Care group and check-out (tablet)'), ('PickupList', 'Pickup list'), ('PickupRelease', 'Authorize a pickup'),
-        ('Substitutions', 'Substitutions'), ('SettingsDaily', 'Daily settings'), ('BusRoutes', 'Bus lines'), ('BusRiders', 'Bus riders'), ('CareOffers', 'Care groups'), ('Printouts', 'Outage printouts'), ('RosterPdf', 'PDF: class list (A4)'),
-        ('KitchenListPdf', 'PDF: kitchen list (A4)'), ('BusManifestPdf', 'PDF: bus manifest (A4)'), ('EmergencyCardsPdf', 'PDF: emergency cards (A4)')]),
+    ('Daily life: absences, care, substitutes', [
+        ('AbsenceReport', 'Report an absence'), ('Absences', 'Absences of a day'),
+        ('CareRoster', 'Care group and check-out (tablet)'), ('PickupList', 'Pickup list'), ('PickupRelease', 'Authorize a pickup'),
+        ('Substitutions', 'Substitutions'), ('SettingsDaily', 'Daily settings'), ('Printouts', 'Outage printouts'), ('RosterPdf', 'PDF: class list (A4)'),
+        ('KitchenListPdf', 'PDF: kitchen list (A4)'), ('EmergencyCardsPdf', 'PDF: emergency cards (A4)')]),
     ('Safety: roll call, missing child, emergencies', [
         ('AttendanceList', 'Who is here'), ('AttendanceWeekPdf', 'PDF: week overview for the emergency folder (A4)'), ('AssemblyPoint', 'Assembly point'), ('StaffPlan', 'Staff plan'), ('Visits', 'Announced visits'),
         ('RollCall', 'Roll call'), ('MissingCase', 'Missing child'), ('AttendanceOverview', 'Attendance overview'), ('PickupAnnounce', 'Early pickup'),

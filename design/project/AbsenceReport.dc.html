@@ -52,7 +52,7 @@ a{color:inherit}
   <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">RW</span><span><strong>Reto Wyss</strong><span class="sk-xs sk-muted">Vater von Mael</span></span></div>
 </sc-if>
   <main class="sk-main">
-<header class="sk-pagehead"><div><div class="sk-over">{{today}}</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">{{title}}</h1></div></header><nav class="sk-tabs" aria-label="Bereich"><a class="sk-btn sk-btn--soft" href="#absencereport" aria-current="page">Absenz</a><a class="sk-btn sk-btn--ghost" href="MealSubscription.dc.html">Mittagstisch</a><a class="sk-btn sk-btn--ghost" href="BusRides.dc.html">Bus</a><a class="sk-btn sk-btn--ghost" href="CareBooking.dc.html">Hort</a><a class="sk-btn sk-btn--ghost" href="PickupList.dc.html">Abholung</a></nav><sc-if value="{{onMeldenOrNachAnnahmeschlussOrMehrereTageOrVergangenesDatum}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><div class="sk-over">{{today}}</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">{{title}}</h1></div></header><nav class="sk-tabs" aria-label="Bereich"><a class="sk-btn sk-btn--soft" href="#absencereport" aria-current="page">Absenz</a><a class="sk-btn sk-btn--ghost" href="MealSubscription.dc.html">Mittagstisch</a><a class="sk-btn sk-btn--ghost" href="PickupList.dc.html">Abholung</a></nav><sc-if value="{{onMeldenOrNachAnnahmeschlussOrMehrereTageOrVergangenesDatum}}" hint-placeholder-val="{{ true }}">
 <div class="sk-cols"><form class="sk-form" style="flex: 2 1 340px; min-width: 0; max-width: 680px">
  <sc-if value="{{hasKids}}" hint-placeholder-val="{{ true }}">
 <div class="sk-field"><span class="sk-label" id="ab-kid">Kind</span><div class="sk-seg" role="group" aria-labelledby="ab-kid" style="display: flex"><sc-for list="{{kids}}" as="k" hint-placeholder-count="2">
@@ -97,7 +97,6 @@ a{color:inherit}
 <li><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-ok)"><path d="M5 12l5 5 9-10"/></svg><span class="sk-list-main"><span class="sk-list-title">{{e.what}}</span><span class="sk-list-meta">{{e.then}}</span></span></li>
 </sc-for></ul>
  <sc-if value="{{onAbgemeldet}}" hint-placeholder-val="{{ true }}">
-<div class="sk-banner" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span><span class="sk-strong">Schulbus</span> Der Bus erfährt noch nichts von selbst. Bitte sag ihm ab.</span></div>
 <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn">Auch Nora abmelden</button><button type="button" class="sk-btn" onClick="{{goKurzen}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Ändern</button></div>
 </sc-if>
  <sc-if value="{{onGekurzt}}" hint-placeholder-val="{{ true }}">
@@ -122,7 +121,7 @@ a{color:inherit}
  <h3 class="sk-h3">Das folgt von selbst</h3><ul class="sk-list" aria-label="Was danach gilt"><sc-for list="{{effects}}" as="e" hint-placeholder-count="4">
 <li><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-ok)"><path d="M5 12l5 5 9-10"/></svg><span class="sk-list-main"><span class="sk-list-title">{{e.what}}</span><span class="sk-list-meta">{{e.then}}</span></span></li>
 </sc-for></ul>
- <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Lehrpersonen, Bus und Hort sehen die Änderung sofort.</span></div>
+ <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Lehrpersonen und Küche sehen die Änderung sofort.</span></div>
  <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goAbgemeldet}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goGekurzt}}">Speichern</button></div></section>
 </sc-if>
   </main>
@@ -148,9 +147,9 @@ class Component extends DCLogic {
     const all = { am: 'Vormittag', pm: 'Nachmittag', day: 'Ganzer Tag' };
     const am = st.dur === 'am', pm = st.dur === 'pm';
     const report = range
-      ? fx([['Mittagstisch', 'abgemeldet am Fr, 14.05. und Di, 18.05., bleibt verrechnet'], ['Schulbus', 'Hin- und Rückfahrt an beiden Tagen abgemeldet'], ['Präsenzkontrolle', 'Mael steht an beiden Tagen als abgemeldet']])
-      : fx([['Mittagstisch', am || pm || st.dur === 'day' ? (V === 'Nach Annahmeschluss' ? 'isst nicht mit, bleibt verrechnet' : 'isst nicht mit; die Mahlzeit ist mit dem Abo bezahlt') : ''], ['Schulbus Route Nord', am ? 'Hinfahrt abgemeldet' : pm ? 'Rückfahrt abgemeldet' : 'Hin- und Rückfahrt abgemeldet'], ['Hort 15:30–17:30', am ? 'bleibt angemeldet' : 'abgemeldet'], ['Präsenzkontrolle', 'Leo steht als abgemeldet, ohne Anruf der Schule']]);
-    const back = fx([['Unterricht am Nachmittag', 'Leo wird wieder erwartet'], ['Schulbus Route Nord', 'Rückfahrt wieder angemeldet'], ['Hort 15:30–17:30', 'wieder angemeldet'], ['Mittagstisch', 'bleibt abgemeldet, Annahmeschluss war 08:00']]);
+      ? fx([['Mittagstisch', 'abgemeldet am Fr, 14.05. und Di, 18.05., bleibt verrechnet'], ['Präsenzkontrolle', 'Mael steht an beiden Tagen als abgemeldet']])
+      : fx([['Mittagstisch', am || pm || st.dur === 'day' ? (V === 'Nach Annahmeschluss' ? 'isst nicht mit, bleibt verrechnet' : 'isst nicht mit; die Mahlzeit ist mit dem Abo bezahlt') : ''], ['Präsenzkontrolle', 'Leo steht als abgemeldet, ohne Anruf der Schule']]);
+    const back = fx([['Unterricht am Nachmittag', 'Leo wird wieder erwartet'], ['Mittagstisch', 'bleibt abgemeldet, Annahmeschluss war 08:00']]);
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
@@ -159,7 +158,7 @@ class Component extends DCLogic {
       onVergangenesDatum: is("Vergangenes Datum"),
       onNachAnnahmeschluss: is("Nach Annahmeschluss"),
       onMehrereTage: is("Mehrere Tage"),
-      onMeldenOrNachAnnahmeschlussOrMehrereTageOrVergangenesDatum: is("Melden", "Nach Annahmeschluss", "Mehrere Tage", "Vergangenes Datum"), noteMore: " Küche, Bus und Hort sehen nur, dass " + (range ? "Mael" : st.kid) + " fehlt.",
+      onMeldenOrNachAnnahmeschlussOrMehrereTageOrVergangenesDatum: is("Melden", "Nach Annahmeschluss", "Mehrere Tage", "Vergangenes Datum"), noteMore: " Die Küche sieht nur, dass " + (range ? "Mael" : st.kid) + " fehlt.",
       goKurzen: go("Kürzen"),
       onAbgemeldet: is("Abgemeldet"),
       onGekurzt: is("Gekürzt"),

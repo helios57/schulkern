@@ -32,7 +32,7 @@ var speedKeys = "v1:" + strings.Repeat("0", 64)
 // speedOnce are the tables of which a school has one set, however many children it has, and those of the machinery.
 var speedOnce = []string{"academic_years", "epochs", "time_grids", "time_windows", "school_levels", "sites", "rooms", "subjects", "offering_types", "school_holidays", "school_dates", "school_settings",
 	"demo_personas", "demo_seed", "demo_seed_stamp", "domain_events", "background_jobs", "processed_commands", "schema_migrations", "mail_outbox", "unused_files",
-	"family_form_blocks", "document_kinds", "letter_templates", "year_report_templates", "permission_topics", "surveys", "communes", "bus_routes", "care_services"}
+	"family_form_blocks", "document_kinds", "letter_templates", "year_report_templates", "permission_topics", "surveys", "communes", "care_services"}
 
 // speedSchool is the template of the school. Its name holds everything it depends on but the code of the services, so that a run before a change and one
 // after it measure the same school.

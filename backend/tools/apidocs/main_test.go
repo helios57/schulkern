@@ -229,7 +229,7 @@ func TestSamplesAndMarks(t *testing.T) {
 	if got := marksOf(Rights{BrowserOnly: true, Roles: []string{"A"}}); got != " [browser only]" {
 		t.Errorf("marks = %q", got)
 	}
-	if got := marksOf(Rights{Roles: make([]string, 10), StepUp: true, ReadOnly: true}); got != " [read only; step-up; every role]" {
+	if got := marksOf(Rights{Roles: make([]string, roleCount), StepUp: true, ReadOnly: true}); got != " [read only; step-up; every role]" {
 		t.Errorf("marks = %q", got)
 	}
 	if got := marksOf(Rights{}); got != "" {

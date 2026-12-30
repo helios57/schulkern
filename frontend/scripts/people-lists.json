@@ -96,9 +96,6 @@
     "features/absences/week.page": {
       "path": "/absences/week"
     },
-    "features/bus/riders.page": {
-      "path": "/bus"
-    },
     "features/comm/detail.page": {
       "path": "/post/announcements/:id"
     },
@@ -302,8 +299,6 @@
       "core/chores/chore-items",
       "core/chores/chore-rules.page",
       "core/visits/visit-settings.page",
-      "features/bus/routes.page",
-      "features/care/offers.page",
       "features/comm/edit.page",
       "features/comm/list.page",
       "features/comm/messages.page",

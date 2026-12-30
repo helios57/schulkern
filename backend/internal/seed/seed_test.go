@@ -47,8 +47,8 @@ func TestFill_theTemplateHoldsTheSeed(t *testing.T) {
 		Scan(&users, &students, &guardians, &links, &staff); err != nil {
 		t.Fatal(err)
 	}
-	if users != len(seed.People())+5+26+84 || students != 55 || guardians != 85 || links != 88 || staff != 13 {
-		t.Fatalf("%d users, %d students (want 55), %d guardians (85), %d links (88), %d staff (13)", users, students, guardians, links, staff)
+	if users != len(seed.People())+5+26+84 || students != 55 || guardians != 85 || links != 88 || staff != 12 {
+		t.Fatalf("%d users, %d students (want 55), %d guardians (85), %d links (88), %d staff (12)", users, students, guardians, links, staff)
 	}
 	// An allergy tag stands for a consent to the health data by a guardian of the pupil, and nobody else has one.
 	var tagged, consented int

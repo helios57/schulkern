@@ -270,7 +270,7 @@ test.describe('UJ-17 the coach list', () => {
   }) => {
     const admin = await newPage();
     await useSession(admin, 'karin');
-    const { mirjam, nora, elena, beat, claudia, thomas, marc } = seed.people;
+    const { mirjam, nora, elena, claudia, thomas, marc } = seed.people;
     const leo = await withRpc(admin, server, async (rpc) => {
       await invite(rpc, [await childId(rpc, NORAH.name)]);
       return childId(rpc, LEO);
@@ -278,7 +278,7 @@ test.describe('UJ-17 the coach list', () => {
     const read = (rpc: RawRpc) =>
       refusal(firstValueFrom(rpc.transport.request(lists, lists.methods.getCoachList, { yearId: '' }).pipe(toArray())));
     const change = (rpc: RawRpc) => refusal(move(rpc, PETRA.name));
-    for (const person of [mirjam, nora, elena, beat, thomas, marc]) {
+    for (const person of [mirjam, nora, elena, thomas, marc]) {
       const who = await newPage();
       if (person === nora) await acceptInvitation(who, server, mail, nora.email);
       else await signIn(who, server, mail, person.email);

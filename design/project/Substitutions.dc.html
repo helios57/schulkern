@@ -63,15 +63,12 @@ a{color:inherit}
 <div class="sk-card sk-empty"><span>Zurzeit ist keine Vertretung eingesetzt.</span></div>
 </sc-if></section>
   <section aria-labelledby="sb-t-old" class="sk-vstack"><h2 class="sk-h3" id="sb-t-old">Abgelaufen</h2><ul class="sk-list"><li><span class="sk-list-main"><span class="sk-list-title">Sarah Kunz für Miriam Hofer</span><span class="sk-list-meta sk-num">Basisstufe · 21.09.2026 bis 23.09.2026 · eingesetzt von Karin Tobler</span></span><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Abgelaufen</span></li></ul></section>
-</sc-if><sc-if value="{{onVertretungEinsetzenOrVertretungImBus}}" hint-placeholder-val="{{ true }}">
+</sc-if><sc-if value="{{onVertretungEinsetzenForm}}" hint-placeholder-val="{{ true }}">
 <form class="sk-form" style="max-width: 720px"><h2 class="sk-h2">Vertretung einsetzen</h2><div class="sk-field"><span class="sk-label" id="sb-kind">Was wird vertreten?</span><div class="sk-seg" role="group" aria-labelledby="sb-kind" style="display: flex; flex-wrap: wrap"><sc-for list="{{kinds}}" as="o" hint-placeholder-count="2">
 <button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.name}}</button>
 </sc-for></div></div>
   <sc-if value="{{onVertretungEinsetzen}}" hint-placeholder-val="{{ true }}">
 <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="sb-who">Wer fehlt?</label><select class="sk-input" id="sb-who"><option selected>Lukas Meier, 3./4. Klasse</option><option>Miriam Hofer, Basisstufe</option></select></div><div class="sk-field"><label class="sk-label" for="sb-sub">Wer vertritt?</label><select class="sk-input" id="sb-sub"><option selected>Sarah Kunz</option><option>Ruth Ammann</option></select></div></div><div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="sb-from">Erster Tag</label><input class="sk-input sk-num" id="sb-from" type="text" inputmode="numeric" autocomplete="off" value="04.11.2026"></div><div class="sk-field"><label class="sk-label" for="sb-to">Letzter Tag</label><input class="sk-input sk-num" id="sb-to" type="text" inputmode="numeric" autocomplete="off" value="05.11.2026"><div class="sk-help">Das Recht endet am 05.11.2026 um 24:00 von selbst.</div></div></div><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Sarah Kunz sieht in dieser Zeit: Klassenliste, Allergien, Notfallkarten, Präsenzkontrolle und Abholliste der 3./4. Klasse. Rechnungen sieht sie nicht, andere Klassen nur im Notfall (Notfallkarte). Lukas Meier bleibt verantwortlich.</span></div><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Sarah Kunz und Lukas Meier werden informiert, auch am Ende.</span></div>
-</sc-if>
-  <sc-if value="{{onVertretungImBus}}" hint-placeholder-val="{{ true }}">
-<div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="sb-route">Welche Route?</label><select class="sk-input" id="sb-route"><option selected>Route Nord, Beat Zimmermann</option><option>Route Süd</option></select></div><div class="sk-field"><label class="sk-label" for="sb-sub2">Wer fährt?</label><select class="sk-input" id="sb-sub2"><option selected>Sarah Kunz</option></select></div></div><div class="sk-field"><label class="sk-label" for="sb-day">Tag</label><input class="sk-input sk-num" id="sb-day" type="text" inputmode="numeric" autocomplete="off" value="04.11.2026"></div><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Sarah Kunz sieht die Kinder pro Halt und die Notfallnummern nur während der Fahrten an diesem Tag, auf ihrem eigenen Gerät oder am Bustablet.</span></div><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Sarah Kunz und Beat Zimmermann werden informiert.</span></div>
 </sc-if>
   <div class="sk-field"><label class="sk-label" for="sb-msg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="sb-msg" style="min-height: 64px"></textarea></div><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goUbersicht}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goEingesetzt}}">Vertretung einsetzen</button></div></form>
 </sc-if>
@@ -88,7 +85,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Übersicht","options":["Übersicht","Vertretung einsetzen","Vertretung im Bus","Eingesetzt","Klasse in Vertretung","Abgelaufen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":960}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Übersicht","options":["Übersicht","Vertretung einsetzen","Eingesetzt","Klasse in Vertretung","Abgelaufen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":960}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
@@ -100,7 +97,7 @@ class Component extends DCLogic {
     const V = st.view;
     const is = (...v) => v.includes(V);
     const go = (v) => () => this.setState({ view: v });
-    const role = ({"Übersicht":"admin","Vertretung einsetzen":"admin","Vertretung im Bus":"admin","Eingesetzt":"admin","Klasse in Vertretung":"sub","Abgelaufen":"sub"})[V];
+    const role = ({"Übersicht":"admin","Vertretung einsetzen":"admin","Eingesetzt":"admin","Klasse in Vertretung":"sub","Abgelaufen":"sub"})[V];
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
@@ -110,15 +107,14 @@ class Component extends DCLogic {
       goVertretungEinsetzen: go("Vertretung einsetzen"),
       onUbersichtOrEingesetzt: is("Übersicht", "Eingesetzt"),
       onVertretungEinsetzen: is("Vertretung einsetzen"),
-      onVertretungImBus: is("Vertretung im Bus"),
       goUbersicht: go("Übersicht"),
       goEingesetzt: go("Eingesetzt"),
-      onVertretungEinsetzenOrVertretungImBus: is("Vertretung einsetzen", "Vertretung im Bus"),
+      onVertretungEinsetzenForm: is("Vertretung einsetzen"),
       onKlasseInVertretung: is("Klasse in Vertretung"),
       onAbgelaufen: is("Abgelaufen"),
       asAdmin: role === 'admin',
       asSub: role === 'sub',
-      kinds: [['Vertretung einsetzen', 'Klasse'], ['Vertretung im Bus', 'Busroute']].map((k) => ({ name: k[1], on: V === k[0], pick: go(k[0]) })),
+      kinds: [['Vertretung einsetzen', 'Klasse']].map((k) => ({ name: k[1], on: V === k[0], pick: go(k[0]) })),
       hasNow: V === 'Eingesetzt', noNow: V !== 'Eingesetzt', now: [{ who: 'Sarah Kunz für Lukas Meier', name: 'Sarah Kunz', what: '3./4. Klasse · seit 04.11.2026 · eingesetzt von Karin Tobler', until: '05.11.2026' }],
       pupils: ['Leo Keller|3. Klasse', 'Anna Nussbaum|3. Klasse', 'Rafael Oberli|4. Klasse', 'Lea Pfister|3. Klasse', 'Samuel Rüegg|4. Klasse', 'Nina Schär|3. Klasse', 'Tobias Suter|4. Klasse', 'Alina Tanner|3. Klasse', 'Mael Wyss|4. Klasse'].map((p) => ({ name: p.split('|')[0], meta: p.split('|')[1], tag: p.indexOf('Leo') === 0 }))
     };

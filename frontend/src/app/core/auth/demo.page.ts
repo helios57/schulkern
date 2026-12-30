@@ -18,7 +18,6 @@ const ROLE_LABELS: Readonly<Record<string, I18nKey>> = {
   SECRETARY: 'shell.role.SECRETARY',
   KITCHEN_STAFF: 'shell.role.KITCHEN_STAFF',
   CARE_STAFF: 'shell.role.CARE_STAFF',
-  BUS_DRIVER: 'shell.role.BUS_DRIVER',
   FINANCE_ADMIN: 'shell.role.FINANCE_ADMIN',
   SCHOOL_ADMIN: 'shell.role.SCHOOL_ADMIN',
   DPO_AUDITOR: 'shell.role.DPO_AUDITOR',

@@ -130,7 +130,7 @@ func TestDemoReset_restoresTheSeedAndKeepsFeedbackAndTesters(t *testing.T) {
 
 	// The first run seeds the test instance's empty database.
 	first := schulkern(t, bin, resetEnv(db, testers, blobs), "demo-reset")
-	if first.code != 0 || !strings.Contains(first.stdout, "the demo seed is restored (10 personas, 1 bound to testers)") {
+	if first.code != 0 || !strings.Contains(first.stdout, "the demo seed is restored (9 personas, 1 bound to testers)") {
 		t.Fatalf("demo-reset: %d\n%s", first.code, first.output())
 	}
 	s := demoServer(t, bin, db, tagged("betrieb@demo.schulkern.test", mine), map[string]string{"SCHULKERN_BLOB_DIR": blobs})
@@ -244,8 +244,8 @@ func TestDemoReset_restoresTheSeedAndKeepsFeedbackAndTesters(t *testing.T) {
 	if n := count(t, pool, `SELECT count(*) FROM guardians`); n != 85+1 {
 		t.Fatalf("%d guardians after the reset, want 86", n)
 	}
-	if n := count(t, pool, `SELECT count(*) FROM users WHERE roles & ~3 <> 0`); n != 13 {
-		t.Fatalf("%d staff after the reset, want 13", n)
+	if n := count(t, pool, `SELECT count(*) FROM users WHERE roles & ~3 <> 0`); n != 12 {
+		t.Fatalf("%d staff after the reset, want 12", n)
 	}
 	if n := count(t, pool, `SELECT count(*) FROM users`); n != len(seed.People())+rosterAccounts {
 		t.Fatalf("%d accounts after the reset, want %d", n, len(seed.People())+rosterAccounts)
@@ -608,7 +608,7 @@ func TestDemo_roleAddressesOnTheDemoDomainAndNoTesterAddress(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := "UP-01 eltern@" + domain + ", UP-03 schueler@" + domain + ", UP-04 lehrperson@" + domain + ", UP-05 kueche@" + domain +
-		", UP-06 bus@" + domain + ", UP-07 betreuung@" + domain + ", UP-08 finanzen@" + domain + ", UP-09 schulleitung@" + domain +
+		", UP-07 betreuung@" + domain + ", UP-08 finanzen@" + domain + ", UP-09 schulleitung@" + domain +
 		", UP-10 datenschutz@" + domain + ", UP-12 sekretariat@" + domain
 	if personas != want {
 		t.Fatalf("personas:\n%s\nwant:\n%s", personas, want)
@@ -648,8 +648,8 @@ func TestDemo_roleAddressesOnTheDemoDomainAndNoTesterAddress(t *testing.T) {
 		}
 	}
 	// The roster, and UP-04 as a guardian with his daughter.
-	if len(ids) != 55+85+13+2 {
-		t.Fatalf("%d people listed, want %d", len(ids), 55+85+13+2)
+	if len(ids) != 55+85+12+2 {
+		t.Fatalf("%d people listed, want %d", len(ids), 55+85+12+2)
 	}
 	for _, id := range ids {
 		var page corev1.GetPersonResponse

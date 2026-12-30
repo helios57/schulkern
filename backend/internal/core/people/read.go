@@ -34,7 +34,7 @@ const StatusLeft Status = "LEFT"
 
 // staffMask selects the accounts of the staff list: every staff role (authz).
 const staffMask = authz.RoleTeacher | authz.RoleSecretary | authz.RoleKitchenStaff | authz.RoleCareStaff |
-	authz.RoleBusDriver | authz.RoleFinanceAdmin | authz.RoleSchoolAdmin | authz.RoleDPOAuditor
+	authz.RoleFinanceAdmin | authz.RoleSchoolAdmin | authz.RoleDPOAuditor
 
 // The SQL of the status of an account (users u) and of a student, who has an account only from her
 // invitation on: without one she is NOT_INVITED from the login grade on and has no login below it.

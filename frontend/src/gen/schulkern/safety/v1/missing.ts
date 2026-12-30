@@ -17,8 +17,7 @@ export const protobufFileName = "schulkern/safety/v1/missing.proto";
 /**
  * MissingCaseService: a child who is missing after an alarm (REQ-CUST-SAFE-002, -008, -015; slice 7B.5, UJ-09.S89, S91, E86, E91). The end of an alarm opens
  * the case; who is told at once, and whether the parents wait until a school admin decides it, is the school's setting. The parents read nothing of a
- * case of which they were not told. The check-in of a half-day opens one too (roll_call.proto; UJ-09.S1, S11, S50, S98, E3, E30, E42); cases from the bus and
- * the care follow with their pages.
+ * case of which they were not told. The check-in of a half-day opens one too (roll_call.proto; UJ-09.S1, S11, S50, S98, E3, E30, E42).
  */
 
 /** Where a case comes from. */
@@ -3524,7 +3523,7 @@ export const MissingCaseChanged: MessageFns<MissingCaseChanged> = {
  * Authorization (PROFILES §3, "Case of a child missing after an alarm"): the school admin and the secretary for every case, the coach who was told of it and
  * whoever ended the alarm for theirs, the team of the level for one from its check-in, a guardian for the case of which she was told; NOT_FOUND "case" for
  * everybody else. Telling the parents is the school admin's, and for a case from the check-in also the team's. The settings are the row
- * "Settings of absences, bus, care and roll call", the school admin alone.
+ * "Settings of absences and roll call", the school admin alone.
  */
 export type MissingCaseServiceDefinition = typeof MissingCaseServiceDefinition;
 export const MissingCaseServiceDefinition = {

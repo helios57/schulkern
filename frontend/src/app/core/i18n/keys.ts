@@ -9,8 +9,6 @@ import type dates from '../../../i18n/de-CH/dates.json';
 import type documents from '../../../i18n/de-CH/documents.json';
 import type devices from '../../../i18n/de-CH/devices.json';
 import type absences from '../../../i18n/de-CH/absences.json';
-import type bus from '../../../i18n/de-CH/bus.json';
-import type care from '../../../i18n/de-CH/care.json';
 import type epochs from '../../../i18n/de-CH/epochs.json';
 import type family from '../../../i18n/de-CH/family.json';
 import type form from '../../../i18n/de-CH/form.json';
@@ -58,8 +56,6 @@ interface Dictionaries {
   devices: typeof devices;
   documents: typeof documents;
   absences: typeof absences;
-  bus: typeof bus;
-  care: typeof care;
   communes: typeof communes;
   epochs: typeof epochs;
   family: typeof family;

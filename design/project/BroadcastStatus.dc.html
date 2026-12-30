@@ -94,7 +94,7 @@ class Component extends DCLogic {
       onEMailVerzogert: is("E-Mail verzögert"),
       asSec: role === 'sec',
       asAdmin: role === 'admin',
-      staffDone: two ? '12' : V === 'Gesendet' ? '0' : '10', staffLeft: !two && V !== 'Gesendet', staffOpen: 'Beat Zimmermann (Bus), Elena Rossi (Küche)',
+      staffDone: two ? '12' : V === 'Gesendet' ? '0' : '10', staffLeft: !two && V !== 'Gesendet', staffOpen: 'Claudia Schmid (Hort), Elena Rossi (Küche)',
       done: String(done), pct: Math.round(done / 55 * 100) + '%', left: done === 0 ? 'Noch niemand hat quittiert' : (55 - done) + ' Haushalte haben nicht quittiert',
       open: [['Familie Oberli', 'Rafael, 3./4. Klasse', '079 000 29 30'], ['Familie Tanner', 'Alina, 3./4. Klasse', '079 000 27 28'], ['Familie Jost', 'Nils, Basisstufe', '079 000 25 26'], ['Familie Sommer', 'Yara, OS 8/9', '079 000 51 52']].slice(0, two ? 2 : 4).map((o) => ({ name: o[0], kids: o[1], num: o[2], late: V === 'E-Mail verzögert' })),
       hasMore: !two, more: 'und ' + (55 - done - 4) + ' weitere, sortiert nach Klasse'

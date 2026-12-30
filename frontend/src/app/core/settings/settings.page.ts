@@ -115,22 +115,6 @@ const DAILY_LINKS: readonly {
   hint: I18nKey;
 }[] = [
   {
-    feature: 'bus',
-    id: 'settings.bus',
-    path: '/settings/bus',
-    icon: 'clock',
-    title: 'settings.bus.title',
-    hint: 'settings.bus.hint',
-  },
-  {
-    feature: 'care',
-    id: 'settings.care',
-    path: '/settings/care',
-    icon: 'home',
-    title: 'settings.care.title',
-    hint: 'settings.care.hint',
-  },
-  {
     feature: 'safety',
     id: 'settings.checkIn',
     path: '/settings/check-in',

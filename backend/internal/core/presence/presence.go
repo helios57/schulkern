@@ -1,5 +1,5 @@
 // Package presence answers one question for every feature: is a child expected at the school on this day and half-day, or not, and since when
-// does the school know (ADR-24, synchronous needs; REQ-CUST-OPS-002, REQ-CUST-SAFE-001). The roll call, the care, the bus, the evacuation
+// does the school know (ADR-24, synchronous needs; REQ-CUST-OPS-002, REQ-CUST-SAFE-001). The roll call, the care, the evacuation
 // list and the day sheet ask here, so none of them reads another feature's tables and all of them agree.
 //
 // Core knows the school days (Monday to Friday inside a school year, without the holidays) and who is enrolled. What takes a child away comes
@@ -520,8 +520,6 @@ type Effect struct {
 	Title, Text string
 	// Warning is what she should know before she reports (the cutoff of the lunch has passed); "" for none.
 	Warning string
-	// ToDo tells that nothing follows by itself: the Warning is what the family still has to do (telling the bus).
-	ToDo bool
 }
 
 // Effects is a feature that an absence touches.

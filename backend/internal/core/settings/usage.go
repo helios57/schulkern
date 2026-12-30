@@ -24,7 +24,7 @@ type Uses struct {
 	Rooms, Subjects, Windows map[string]int
 	// Grids counts the offerings and self modules of each time grid (slice 2D.10).
 	Grids map[string]int
-	// Sites counts what a feature keeps for a site (a line of the bus, a group of the care): such a site is not removed.
+	// Sites counts what a feature keeps for a site (a chore, the staff plan): such a site is not removed.
 	Sites map[string]int
 	// Levels counts what the staff plan keeps for a level from today on (slice 7B.2): such a level is not removed.
 	Levels map[string]int

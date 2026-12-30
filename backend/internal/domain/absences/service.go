@@ -194,7 +194,7 @@ func (s *Service) PreviewAbsence(ctx context.Context, req *absencesv1.PreviewAbs
 	return out, nil
 }
 
-// effects are what follows by itself from an absence on these days, and what does not, in the caller's language.
+// effects are what follows by itself from an absence on these days, in the caller's language.
 func (s *Service) effects(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string, plan []presence.DayChange) (out []*absencesv1.AbsenceEffect, err error) {
 	l, err := localeOf(ctx, tx, p.UserID)
 	if err != nil {
@@ -202,7 +202,7 @@ func (s *Service) effects(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	}
 	lines, err := s.Presence.AbsenceEffects(ctx, tx, now, presence.AbsencePlan{StudentID: student, Days: plan, Locale: l})
 	for _, e := range lines {
-		out = append(out, &absencesv1.AbsenceEffect{Title: e.Title, Text: e.Text, Warning: e.Warning, ToDo: e.ToDo})
+		out = append(out, &absencesv1.AbsenceEffect{Title: e.Title, Text: e.Text, Warning: e.Warning})
 	}
 	return out, err
 }

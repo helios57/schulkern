@@ -28,7 +28,7 @@ describe('OfflineVault', () => {
   const closes = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
   /** A trip with a list and three ticks. */
   const filled = async (vault: OfflineVault) => {
-    const safe = await vault.open('bus-trip:t1', HOUR);
+    const safe = await vault.open('list:t1', HOUR);
     await safe.put('trip', bytes('Leo'));
     for (const id of ['1', '2', '3']) await safe.add(tick(id));
     return safe;
@@ -42,15 +42,15 @@ describe('OfflineVault', () => {
   it('gives back what it holds, in any page of the app, and nothing of another safe', async () => {
     const { vault } = setUp();
     const value = bytes('Leo');
-    const safe = await vault.open('bus-trip:t1', HOUR);
+    const safe = await vault.open('list:t1', HOUR);
     await safe.put('trip', value);
     value.fill(0);
-    expect(text(await (await vault.open('bus-trip:t1', 0)).get('trip'))).toBe('Leo');
-    expect(await (await vault.open('bus-trip:t2', HOUR)).get('trip')).toBeUndefined();
-    expect(await vault.ids('bus-trip:')).toEqual(['bus-trip:t1', 'bus-trip:t2']);
+    expect(text(await (await vault.open('list:t1', 0)).get('trip'))).toBe('Leo');
+    expect(await (await vault.open('list:t2', HOUR)).get('trip')).toBeUndefined();
+    expect(await vault.ids('list:')).toEqual(['list:t1', 'list:t2']);
     expect(await vault.ids('alarm:')).toEqual([]);
-    await vault.destroy('bus-trip:t1');
-    expect(await vault.has('bus-trip:t1')).toBe(false);
+    await vault.destroy('list:t1');
+    expect(await vault.has('list:t1')).toBe(false);
     // A handle from before is dead, and says so instead of losing a tick in silence.
     expect(await safe.add(tick('1'))).toBe(false);
     expect(vault.waiting()).toBe(0);
@@ -82,9 +82,9 @@ describe('OfflineVault', () => {
     // Another tick after the end of the list still counts.
     expect(await safe.add(tick('4'))).toBe(true);
     expect(vault.waiting()).toBe(4);
-    expect(await vault.ids('bus-trip:')).toEqual(['bus-trip:t1']);
+    expect(await vault.ids('list:')).toEqual(['list:t1']);
     await safe.remove(['1', '2', '3', '4']);
-    expect(await vault.has('bus-trip:t1')).toBe(false);
+    expect(await vault.has('list:t1')).toBe(false);
   });
 
   it('ends the list of a device that slept: the elapsed time stood still, its clock went on', async () => {
@@ -95,7 +95,7 @@ describe('OfflineVault', () => {
     expect(safe.listed()).toBe(false);
     expect((await safe.waiting()).length).toBe(3);
     // Also when the screen was on all the time and nobody asks.
-    const other = await vault.open('bus-trip:t2', HOUR);
+    const other = await vault.open('list:t2', HOUR);
     vi.setSystemTime(new Date('2027-01-12T12:00:00Z'));
     await vi.advanceTimersByTimeAsync(CHECK_MS);
     expect(other.listed()).toBe(false);
@@ -104,13 +104,13 @@ describe('OfflineVault', () => {
   it('goes on until a later end, never ends earlier than it was opened for, and begins empty after its end', async () => {
     const { vault } = setUp();
     const safe = await filled(vault);
-    await vault.open('bus-trip:t1', 2 * HOUR);
-    await vault.open('bus-trip:t1', 0);
+    await vault.open('list:t1', 2 * HOUR);
+    await vault.open('list:t1', 0);
     await vi.advanceTimersByTimeAsync(2 * HOUR - 1);
     expect(text(await safe.get('trip'))).toBe('Leo');
     await vi.advanceTimersByTimeAsync(1);
     expect(safe.listed()).toBe(false);
-    const again = await vault.open('bus-trip:t1', HOUR);
+    const again = await vault.open('list:t1', HOUR);
     expect(await again.get('trip')).toBeUndefined();
     expect((await again.waiting()).length).toBe(3);
     expect(await again.put('trip', bytes('Mael'))).toBe(true);
@@ -139,24 +139,24 @@ describe('OfflineVault', () => {
       await session.end(reason);
       expect(await before.put('trip', bytes('Leo'))).toBe(false);
       expect(await before.add(tick('9'))).toBe(false);
-      for (const id of ['bus-trip:t1', 'bus-trip:late']) {
+      for (const id of ['list:t1', 'list:late']) {
         const late = await vault.open(id, HOUR);
         expect(await late.put('trip', bytes('Leo'))).toBe(false);
         expect(late.listed()).toBe(false);
       }
-      expect(await vault.ids('')).toEqual(reason === 'ended' ? ['bus-trip:t1'] : []);
+      expect(await vault.ids('')).toEqual(reason === 'ended' ? ['list:t1'] : []);
     }
     session.began();
-    expect(await (await vault.open('bus-trip:t1', HOUR)).put('trip', bytes('Leo'))).toBe(true);
+    expect(await (await vault.open('list:t1', HOUR)).put('trip', bytes('Leo'))).toBe(true);
   });
 
   it('shows one person nothing of another, and her entries never count for the other', async () => {
     const { vault } = setUp();
     const safe = await filled(vault);
     person = 'sandra';
-    expect(await vault.has('bus-trip:t1')).toBe(false);
+    expect(await vault.has('list:t1')).toBe(false);
     expect(await vault.ids('')).toEqual([]);
-    const hers = await vault.open('bus-trip:t1', HOUR);
+    const hers = await vault.open('list:t1', HOUR);
     expect(await hers.get('trip')).toBeUndefined();
     expect(await hers.waiting()).toEqual([]);
     expect(await safe.add(tick('4'))).toBe(false);
@@ -166,7 +166,7 @@ describe('OfflineVault', () => {
   it('drops the list alone when a right is gone', async () => {
     const { vault } = setUp();
     const safe = await filled(vault);
-    await vault.dropList('bus-trip:t1');
+    await vault.dropList('list:t1');
     expect(safe.listed()).toBe(false);
     expect(vault.waiting()).toBe(3);
   });

@@ -1641,56 +1641,6 @@
       "title": "Absences of a day (phone)",
       "is_interactive": true
     },
-    "BusTrip.dc.html": {
-      "x": 3900,
-      "y": 61476,
-      "w": 1024,
-      "h": 1160,
-      "title": "Bus trip (tablet)",
-      "is_interactive": true
-    },
-    "BusTripPhone.dc.html": {
-      "x": 5004,
-      "y": 61476,
-      "w": 390,
-      "h": 844,
-      "title": "Bus trip (tablet) (phone)",
-      "is_interactive": true
-    },
-    "BusRides.dc.html": {
-      "x": 5594,
-      "y": 61476,
-      "w": 1280,
-      "h": 900,
-      "title": "Rides of a child",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "BusRidesPhone.dc.html": {
-      "x": 6954,
-      "y": 61476,
-      "w": 390,
-      "h": 844,
-      "title": "Rides of a child (phone)",
-      "is_interactive": true
-    },
-    "CareBooking.dc.html": {
-      "x": 0,
-      "y": 62816,
-      "w": 1280,
-      "h": 960,
-      "title": "Book care",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "CareBookingPhone.dc.html": {
-      "x": 1360,
-      "y": 62816,
-      "w": 390,
-      "h": 844,
-      "title": "Book care (phone)",
-      "is_interactive": true
-    },
     "CareRoster.dc.html": {
       "x": 1950,
       "y": 62816,
@@ -1775,57 +1725,6 @@
       "title": "Daily settings (phone)",
       "is_interactive": true
     },
-    "BusRoutes.dc.html": {
-      "x": 3900,
-      "y": 64116,
-      "w": 1280,
-      "h": 1420,
-      "title": "Bus lines",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "BusRoutesPhone.dc.html": {
-      "x": 5260,
-      "y": 64116,
-      "w": 390,
-      "h": 844,
-      "title": "Bus lines (phone)",
-      "is_interactive": true
-    },
-    "BusRiders.dc.html": {
-      "x": 5850,
-      "y": 64116,
-      "w": 1280,
-      "h": 1560,
-      "title": "Bus riders",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "BusRidersPhone.dc.html": {
-      "x": 7210,
-      "y": 64116,
-      "w": 390,
-      "h": 844,
-      "title": "Bus riders (phone)",
-      "is_interactive": true
-    },
-    "CareOffers.dc.html": {
-      "x": 0,
-      "y": 66596,
-      "w": 1280,
-      "h": 1120,
-      "title": "Care groups",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "CareOffersPhone.dc.html": {
-      "x": 1360,
-      "y": 66596,
-      "w": 390,
-      "h": 844,
-      "title": "Care groups (phone)",
-      "is_interactive": true
-    },
     "Printouts.dc.html": {
       "x": 3900,
       "y": 66596,
@@ -1855,14 +1754,6 @@
       "w": 794,
       "h": 1123,
       "title": "PDF: kitchen list (A4)",
-      "paper": "a4"
-    },
-    "BusManifestPdf.dc.html": {
-      "x": 1074,
-      "y": 68196,
-      "w": 794,
-      "h": 1123,
-      "title": "PDF: bus manifest (A4)",
       "paper": "a4"
     },
     "EmergencyCardsPdf.dc.html": {
@@ -3752,12 +3643,6 @@
     "AbsenceReportPhone.dc.html",
     "Absences.dc.html",
     "AbsencesPhone.dc.html",
-    "BusTrip.dc.html",
-    "BusTripPhone.dc.html",
-    "BusRides.dc.html",
-    "BusRidesPhone.dc.html",
-    "CareBooking.dc.html",
-    "CareBookingPhone.dc.html",
     "CareRoster.dc.html",
     "CareRosterPhone.dc.html",
     "PickupList.dc.html",
@@ -3768,17 +3653,10 @@
     "SubstitutionsPhone.dc.html",
     "SettingsDaily.dc.html",
     "SettingsDailyPhone.dc.html",
-    "BusRoutes.dc.html",
-    "BusRoutesPhone.dc.html",
-    "BusRiders.dc.html",
-    "BusRidersPhone.dc.html",
-    "CareOffers.dc.html",
-    "CareOffersPhone.dc.html",
     "Printouts.dc.html",
     "PrintoutsPhone.dc.html",
     "RosterPdf.dc.html",
     "KitchenListPdf.dc.html",
-    "BusManifestPdf.dc.html",
     "EmergencyCardsPdf.dc.html",
     "AttendanceList.dc.html",
     "AttendanceListPhone.dc.html",
@@ -4023,7 +3901,7 @@
     "t12": {
       "x": 0,
       "y": 61176,
-      "text": "Daily life: absences, bus, care, substitutes",
+      "text": "Daily life: absences, care, substitutes",
       "kind": "title1",
       "maxW": 7600
     },

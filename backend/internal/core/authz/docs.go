@@ -92,8 +92,8 @@ var actionRows = map[Action]string{
 	ActionPhoneEntries:          "Phone numbers of the parents: enter and withdraw",
 	ActionMessages:              "1:1 threads",
 	ActionQuietHours:            "Quiet hours and out-of-office",
-	ActionMealsBook:             "Meal / bus / care bookings",
-	ActionMealsOverview:         "Meal / bus / care bookings",
+	ActionMealsBook:             "Meal bookings",
+	ActionMealsOverview:         "Meal bookings",
 	ActionMealsWaive:            "Meals: percentage reduction, Kulanz",
 	ActionMealsSettings:         "Meals: settings (prices, cutoff, periods, meal weekdays, who enters the weekdays, how the lunch is billed), one-time import",
 	ActionMenuRead:              "Meals: weekly menu",
@@ -103,7 +103,7 @@ var actionRows = map[Action]string{
 	ActionLunchHints:            "Lunch list, week and day",
 	ActionStaffMealsKeep:        "Lunch subscription of the staff: weekdays / single days",
 	ActionStaffMealsOverview:    "Meals: staff and guest overview",
-	ActionKitchen:               "Meal / bus / care bookings",
+	ActionKitchen:               "Meal bookings",
 	ActionYearReportTemplates:   "Year report: templates, sentence lists, text suggestions, people, reading pairs, timeline, guide",
 	ActionYearReportList:        "Year report, a draft",
 	ActionYearReportWrite:       "Year report, a draft",
@@ -175,10 +175,7 @@ var actionRows = map[Action]string{
 	ActionAbsencesFamily:        "Report / cancel absence",
 	ActionAbsencesChange:        "Report / cancel absence",
 	ActionAbsencesRead:          "Report / cancel absence",
-	ActionDailySettings:         "Settings of absences, bus, care and roll call",
-	ActionBusRoutesRead:         "Settings of absences, bus, care and roll call",
-	ActionBusRides:              "Meal / bus / care bookings",
-	ActionCareOffersRead:        "Meal / bus / care bookings",
+	ActionDailySettings:         "Settings of absences and roll call",
 }
 
 // rowOf are the RPCs whose row of PROFILES §3 is another than the one of their action.
@@ -328,4 +325,4 @@ func AllowedRoles(fullMethod string) []string {
 }
 
 // RoleNames are the names of every role, in the order of the roles.
-func RoleNames() []string { return append([]string(nil), roleNames[:]...) }
+func RoleNames() []string { return allRoles.Names() }

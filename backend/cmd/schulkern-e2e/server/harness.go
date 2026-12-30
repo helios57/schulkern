@@ -538,4 +538,4 @@ const settingsService = "/schulkern.core.v1.SettingsService/"
 
 var linkToken = regexp.MustCompile(`/login/confirm#([A-Za-z0-9_-]{43})(\s|$)`)
 
-const allFeatures = "epochs,schedules,comm,meals,learning,health,logins,absences,bus,care,safety,weekplans"
+const allFeatures = "epochs,schedules,comm,meals,learning,health,logins,absences,safety,weekplans"

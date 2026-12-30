@@ -40,7 +40,6 @@ const (
 	NoticeToPermissions        Key = "notice.to.permissions"
 	NoticeToAllowed            Key = "notice.to.allowed"
 	NoticeToAbsences           Key = "notice.to.absences"
-	NoticeToBus                Key = "notice.to.bus"
 	NoticeToMessage            Key = "notice.to.message"
 	NoticeToMessages           Key = "notice.to.messages"
 	NoticeToAnnouncement       Key = "notice.to.announcement"
@@ -124,7 +123,6 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToPermissions:        "Zu den Einwilligungen",
 			NoticeToAllowed:            "Zur Liste «Was ist erlaubt»",
 			NoticeToAbsences:           "Zu den Absenzen",
-			NoticeToBus:                "Zum Schulbus",
 			NoticeToMessage:            "Zur Nachricht",
 			NoticeToMessages:           "Zu den Nachrichten",
 			NoticeToAnnouncement:       "Zum Beitrag",
@@ -204,7 +202,6 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToPermissions:        "Vers les autorisations",
 			NoticeToAllowed:            "Vers la liste « Ce qui est permis »",
 			NoticeToAbsences:           "Vers les absences",
-			NoticeToBus:                "Vers le bus scolaire",
 			NoticeToMessage:            "Vers le message",
 			NoticeToMessages:           "Vers les messages",
 			NoticeToAnnouncement:       "Vers l'annonce",
@@ -284,7 +281,6 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToPermissions:        "Vai alle autorizzazioni",
 			NoticeToAllowed:            "Vai alla lista «Che cosa è permesso»",
 			NoticeToAbsences:           "Vai alle assenze",
-			NoticeToBus:                "Vai allo scuolabus",
 			NoticeToMessage:            "Vai al messaggio",
 			NoticeToMessages:           "Vai ai messaggi",
 			NoticeToAnnouncement:       "Vai all'annuncio",
@@ -364,7 +360,6 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToPermissions:        "Go to the permissions",
 			NoticeToAllowed:            "Go to the list “What is allowed”",
 			NoticeToAbsences:           "Go to the absences",
-			NoticeToBus:                "Go to the school bus",
 			NoticeToMessage:            "Go to the message",
 			NoticeToMessages:           "Go to the messages",
 			NoticeToAnnouncement:       "Go to the announcement",

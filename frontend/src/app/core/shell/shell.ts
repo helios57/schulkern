@@ -68,7 +68,6 @@ export const ROLE_KEYS: Readonly<Record<Role, I18nKey | undefined>> = {
   [Role.ROLE_SECRETARY]: 'shell.role.SECRETARY',
   [Role.ROLE_KITCHEN_STAFF]: 'shell.role.KITCHEN_STAFF',
   [Role.ROLE_CARE_STAFF]: 'shell.role.CARE_STAFF',
-  [Role.ROLE_BUS_DRIVER]: 'shell.role.BUS_DRIVER',
   [Role.ROLE_FINANCE_ADMIN]: 'shell.role.FINANCE_ADMIN',
   [Role.ROLE_SCHOOL_ADMIN]: 'shell.role.SCHOOL_ADMIN',
   [Role.ROLE_DPO_AUDITOR]: 'shell.role.DPO_AUDITOR',
@@ -309,7 +308,7 @@ export class Shell {
         this.teacher() ||
         mealStaffView(this.session.view())),
   );
-  /** *Mein Essen* in the account menu (slice 3A.4): the kitchen, the bus and the care, whose menus have no *Mittagstisch*. */
+  /** *Mein Essen* in the account menu (slice 3A.4): the kitchen and the care, whose menus have no *Mittagstisch*. */
   protected readonly ownMeal = computed(
     () => this.session.features().includes('meals') && !this.meals() && staffMealView(this.session.view()),
   );
@@ -338,7 +337,7 @@ export class Shell {
     () =>
       this.session.features().includes('logins') && (this.planner() || this.teacher() || this.office() || this.dpo()),
   );
-  /** *Wochenplan* (issue 518): the server says who makes, reads or has one; the secretary, finance, the kitchen and the bus never do. */
+  /** *Wochenplan* (issue 518): the server says who makes, reads or has one; the secretary, finance and the kitchen never do. */
   protected readonly weekTasks = computed(
     () => this.session.weekPlans() && (this.planner() || this.teacher() || this.admin() || this.care()),
   );

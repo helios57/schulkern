@@ -180,8 +180,8 @@ func (s *Service) roleNames(ctx context.Context) (map[authz.Role]string, error) 
 		return nil, err
 	}
 	out := map[authz.Role]string{}
-	for i, name := range authz.RoleNames() {
-		out[1<<i] = own.Of(i18n.Parse(locale), name)
+	for _, name := range authz.RoleNames() {
+		out[authz.ParseRoles([]string{name})] = own.Of(i18n.Parse(locale), name)
 	}
 	return out, nil
 }

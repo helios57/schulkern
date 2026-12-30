@@ -2,10 +2,10 @@
 
 - **Actors:** `UP-08` (Finance Thomas), `UP-04` (Teacher Lukas), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-09` (School Admin Karin), `UP-14` (Anna & Daniel Graf)
 - **Requirements:** `REQ-CUST-COMM-005`, `REQ-CUST-COMM-010`, `REQ-CUST-FIN-001`–`REQ-CUST-FIN-010`, `REQ-CUST-FIN-012`–`REQ-CUST-FIN-021`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-CUST-GOV-028`, `REQ-CUST-OPS-014`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-006`, `REQ-TECH-SYS-011`, `REQ-TECH-SYS-009`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-010`
-- **Features:** `finance` for every step (Phase 3, together with `meals`); meal, bus and care lines come from core `billable_lines` and appear only if those features are on. `finance` + `meals`: S1, S19, S41, E41. E13 follows with the withdrawal in Phase 9. S7 is Phase 3: the care share of the tuition; paid *Hort* and holiday care join once `care` is on (Phase 6).
+- **Features:** `finance` for every step (Phase 3, together with `meals`); the meal lines come from core `billable_lines` and appear only if `meals` is on. `finance` + `meals`: S1, S19, S41, E41. E13 follows with the withdrawal in Phase 9. S7 is Phase 3: the care share of the tuition.
 - **Preconditions:**
   1. Creditor QR-IBAN `CH44 3199 9123 0008 8901 2`, 6-digit participant prefix, Type S address.
-  2. Keller (`UP-01`): single debtor (*Seefeldstrasse 42, 8008 Zürich*), 10 % sibling discount, monthly instalments plus meal lines (bus and care lines once those features are on).
+  2. Keller (`UP-01`): single debtor (*Seefeldstrasse 42, 8008 Zürich*), 10 % sibling discount, monthly instalments plus meal lines.
   3. Wyss: 50/50 contract for Mael. Reto: `Hofmatt` (no building number), `3550 Langnau im Emmental`. Sandra: `Bernstrasse 8`, `3600 Thun`.
   4. Reto Wyss has accepted his wave-1 invitation (as in `UJ-01.S2`) before the journey starts; his language is `fr-CH`, Sandra's `de-CH`.
   5. The payment term is 30 days: the October run of `2026-09-01` is due on `2026-10-01`. Dunning days after the due date: reminder 10, 1st dunning 40, 2nd dunning 70 (settings of the school).
@@ -42,7 +42,7 @@ A step without `(screens: …)` is a Go integration test on the real binary.
 
 ### `UJ-05.S7` — Annual Childcare Cost Certificate
 1. **Action:** `UP-08` has set the care share on Leo's contract (*Betreuungsanteil pro Monat*) to `CHF 240.00` and the age limit to the 14th birthday; the setting for meals is off, the default. In 2026 Leo's tuition for August to December and his 14 meals of November and December (`CHF 9.50` each) were paid, his tuition for January on `2027-01-04`. On `2027-01-10`, `UP-01` downloads the 2026 childcare certificate from the card *Betreuungskosten 2026* of her finance view (screens: `ChildcareCertificatePdf`, `FinanceSettings`, `FamilyFinance`, `Tariffs`).
-2. **Expected:** For Leo in 2026, only what was paid in that year: the care share of his tuition, 5 × `CHF 240.00`, total `CHF 1'200.00` (paid *Hort* and holiday care are added once `care` is on); it is in her language. The meals are neither in the total nor listed, because they cannot be deducted (`REQ-CUST-FIN-016`), and January is not on it. There is no certificate for Nora, because she is above the age limit that finance set.
+2. **Expected:** For Leo in 2026, only what was paid in that year: the care share of his tuition, 5 × `CHF 240.00`, total `CHF 1'200.00`; it is in her language. The meals are neither in the total nor listed, because they cannot be deducted (`REQ-CUST-FIN-016`), and January is not on it. There is no certificate for Nora, because she is above the age limit that finance set.
 
 ### `UJ-05.S8` — Overpayment Credit & `pain.001` Refund
 1. **Action:** A `camt.054` pays `CHF 1'250.00` on a `CHF 1'200.00` invoice; `UP-01` asks for a payout to her IBAN; `UP-08` approves (step-up) (screens: `FamilyFinance`, `Payments`, `CreditNotePdf`, `Totp`).

@@ -200,7 +200,7 @@ export interface ScheduleWarning {
 
 /** What a change touches in another feature that is on: one line in the caller's language. */
 export interface ScheduleEffect {
-  /** What it is about, for the icon: "modules", later "tuition", "bus", "meals". */
+  /** What it is about, for the icon: "modules", later "tuition", "meals". */
   kind: string;
   /** The short name of the line. */
   title: string;

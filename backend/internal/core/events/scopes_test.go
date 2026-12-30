@@ -22,7 +22,7 @@ func TestScopes_officeOnlyForTheOffice(t *testing.T) {
 	}{
 		{seed.Karin, true, true}, {seed.Andrea, true, false},
 		{seed.Lukas, false, true}, {seed.Mirjam, false, false}, {seed.Nora, false, false}, {seed.Marc, false, false},
-		{seed.Elena, false, false}, {seed.Beat, false, false}, {seed.Claudia, false, false}, {seed.Thomas, false, false},
+		{seed.Elena, false, false}, {seed.Claudia, false, false}, {seed.Thomas, false, false},
 	} {
 		p := session.Principal{UserID: "u-" + c.persona.Persona, SessionID: "s-" + c.persona.Persona, Roles: c.persona.Roles}
 		got := events.Scopes(p)
@@ -53,8 +53,8 @@ func TestScopes_officeOnlyForTheOffice(t *testing.T) {
 		slices.Contains(events.Scopes(session.Principal{Roles: authz.RoleTeacher | authz.RoleGuardian}), events.ScopeOffice) {
 		t.Error("the office scope does not follow the roles")
 	}
-	// Kitchen, care, bus and finance staff and the secretary are no teachers.
-	for _, r := range []authz.Role{authz.RoleKitchenStaff, authz.RoleCareStaff, authz.RoleBusDriver, authz.RoleFinanceAdmin, authz.RoleSecretary, authz.RoleGuardian, authz.RoleStudentOS} {
+	// Kitchen, care and finance staff and the secretary are no teachers.
+	for _, r := range []authz.Role{authz.RoleKitchenStaff, authz.RoleCareStaff, authz.RoleFinanceAdmin, authz.RoleSecretary, authz.RoleGuardian, authz.RoleStudentOS} {
 		if slices.Contains(events.Scopes(session.Principal{Roles: r}), events.ScopeTeachers) {
 			t.Errorf("%s reaches the teachers scope", r)
 		}

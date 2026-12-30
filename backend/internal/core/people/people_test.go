@@ -105,7 +105,7 @@ func TestListPeople(t *testing.T) {
 		return out
 	}
 	students := list(&corev1.ListPeopleRequest{Kind: corev1.PersonKind_PERSON_KIND_STUDENT, Limit: 10})
-	if students.GetStudents() != 55 || students.GetGuardians() != 85 || students.GetStaff() != 13 || students.GetMatched() != 55 {
+	if students.GetStudents() != 55 || students.GetGuardians() != 85 || students.GetStaff() != 12 || students.GetMatched() != 55 {
 		t.Fatalf("counts %d · %d · %d, matched %d", students.GetStudents(), students.GetGuardians(), students.GetStaff(), students.GetMatched())
 	}
 	want := []string{"Tim Aebi", "Ben Aeschlimann", "Lia Bachmann", "Sofia Berisha", "Luca Bianchi", "Marco Bieri", "Elin Bucher",
@@ -193,7 +193,7 @@ func TestListPeople(t *testing.T) {
 		t.Errorf("a long search: %v", err)
 	}
 	all := list(&corev1.ListPeopleRequest{Kind: corev1.PersonKind_PERSON_KIND_STAFF, Limit: 0})
-	if all.GetMatched() != 13 || len(all.GetRows()) != 13 {
+	if all.GetMatched() != 12 || len(all.GetRows()) != 12 {
 		t.Fatalf("staff: %d of %d", len(all.GetRows()), all.GetMatched())
 	}
 

@@ -37,7 +37,7 @@ func (u byName) ListUses(ctx context.Context, db settings.Querier, _ time.Time) 
 	return out, nil
 }
 
-// bySite is a feature that uses one site (the lines of the bus name the site they drive to).
+// bySite is a feature that uses one site (a chore names its site).
 type bySite string
 
 func (id bySite) ListUses(context.Context, settings.Querier, time.Time) (settings.Uses, error) {

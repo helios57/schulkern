@@ -5,12 +5,12 @@ const ids = (view: Role, ...features: string[]) => dailyTabs(view, features).map
 
 describe('the daily area of the menu', () => {
   it('shows each view the pages of the enabled features only', () => {
-    const all = ['epochs', 'bus', 'absences', 'care'];
-    expect(ids(Role.ROLE_SECRETARY, ...all)).toEqual(['absences', 'daysheet', 'bus', 'visits', 'chores']);
+    const all = ['epochs', 'absences'];
+    expect(ids(Role.ROLE_SECRETARY, ...all)).toEqual(['absences', 'daysheet', 'visits', 'chores']);
     expect(ids(Role.ROLE_TEACHER, ...all)).toEqual(['absences', 'daysheet', 'visits', 'chores']);
     expect(ids(Role.ROLE_GUARDIAN, ...all)).toEqual(['absences']);
     // The rest of the team has the view *Team* of the day sheet (issue 565).
-    for (const view of [Role.ROLE_KITCHEN_STAFF, Role.ROLE_BUS_DRIVER, Role.ROLE_FINANCE_ADMIN])
+    for (const view of [Role.ROLE_KITCHEN_STAFF, Role.ROLE_FINANCE_ADMIN])
       expect(dailyTabs(view, all)).toEqual([
         { id: 'daysheet', path: '/modules/daysheet/team', label: 'shell.nav.daysheet' },
       ]);
@@ -38,17 +38,16 @@ describe('the daily area of the menu', () => {
 
   it('has one entry, and the day sheet or the lunch alone keeps its own', () => {
     expect(dailyEntry(Role.ROLE_SECRETARY, ['epochs'])).toBeUndefined();
-    expect(dailyEntry(Role.ROLE_SECRETARY, ['epochs', 'bus'])).toEqual({
-      path: '/modules/daysheet',
+    expect(dailyEntry(Role.ROLE_SECRETARY, ['epochs', 'absences'])).toEqual({
+      path: '/absences',
       label: 'shell.nav.daily',
     });
-    expect(dailyEntry(Role.ROLE_SCHOOL_ADMIN, ['bus'])?.label).toBe('shell.nav.daily');
     // The visits and the chores are there without any feature.
     for (const role of [Role.ROLE_SCHOOL_ADMIN, Role.ROLE_TEACHER, Role.ROLE_CARE_STAFF])
       expect(dailyEntry(role, [])).toEqual({ path: '/visits', label: 'shell.nav.daily' });
     expect(dailyEntry(Role.ROLE_TEACHER, ['absences'])?.label).toBe('shell.nav.presence');
     expect(dailyEntry(Role.ROLE_GUARDIAN, ['absences', 'epochs'])?.label).toBe('shell.daily.absences');
-    expect(dailyEntry(Role.ROLE_GUARDIAN, ['bus'])).toBeUndefined();
+    expect(dailyEntry(Role.ROLE_GUARDIAN, ['epochs'])).toBeUndefined();
     // A family has the chores only while it has some to see; the lunch keeps its own entry beside them.
     for (const role of [Role.ROLE_GUARDIAN, Role.ROLE_STUDENT_OS])
       expect(dailyEntry(role, [], true)).toEqual({ path: '/chores/mine', label: 'shell.daily.chores' });

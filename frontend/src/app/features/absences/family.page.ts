@@ -86,9 +86,6 @@ export class FamilyAbsencesPage {
   protected readonly failed = signal(false);
   protected readonly form = new EditState<ReportDraft>();
   protected readonly preview = signal<PreviewAbsenceResponse | undefined>(undefined);
-  /** What follows by itself, apart from what the family still has to do. */
-  protected readonly follows = computed(() => (this.preview()?.effects ?? []).filter((e) => !e.toDo));
-  protected readonly tells = computed(() => (this.preview()?.effects ?? []).filter((e) => e.toDo));
   protected readonly asEffects = (list: unknown) => list as readonly AbsenceEffect[];
   /** The days hold no school day of the child. */
   protected readonly noSchool = signal(false);
@@ -103,10 +100,9 @@ export class FamilyAbsencesPage {
   protected readonly changing = signal<{ absence: Absence; at: number } | undefined>(undefined);
   protected readonly saved = signal('');
   protected readonly notTaken = signal('');
-  /** After a report: what does not follow by itself (the bus still has to be told), and the other children for the same days. */
-  protected readonly todo = signal<readonly AbsenceEffect[]>([]);
   /** What followed by itself from the report just sent, with what to know about it (the missed deadline of the lunch). */
   protected readonly followed = signal<readonly AbsenceEffect[]>([]);
+  /** After a report: the other children, for the same days. */
   protected readonly others = signal<readonly AbsenceChild[]>([]);
   private last: ReportDraft | undefined;
 
@@ -237,7 +233,6 @@ export class FamilyAbsencesPage {
   private said(text: string): void {
     this.saved.set(text);
     this.notTaken.set('');
-    this.todo.set([]);
     this.followed.set([]);
     this.others.set([]);
   }
@@ -337,8 +332,7 @@ export class FamilyAbsencesPage {
     this.last = draft;
     this.form.close();
     this.said(this.result(answer, child?.firstName ?? ''));
-    this.todo.set(answer.effects.filter((e) => e.toDo));
-    this.followed.set(answer.effects.filter((e) => !e.toDo));
+    this.followed.set(answer.effects);
     this.others.set(this.children()?.filter((c) => c.studentId !== draft.studentId) ?? []);
     this.focus('[data-e2e="absences.also"]', '[data-e2e="absences.new"]');
     await this.load();

@@ -42,8 +42,6 @@ const (
 	Role_ROLE_KITCHEN_STAFF Role = 5
 	// Care staff (Betreuung).
 	Role_ROLE_CARE_STAFF Role = 6
-	// A bus driver.
-	Role_ROLE_BUS_DRIVER Role = 7
 	// Finance administration of the school.
 	Role_ROLE_FINANCE_ADMIN Role = 8
 	// The school administrator, who has the school-wide settings.
@@ -62,7 +60,6 @@ var (
 		4:  "ROLE_SECRETARY",
 		5:  "ROLE_KITCHEN_STAFF",
 		6:  "ROLE_CARE_STAFF",
-		7:  "ROLE_BUS_DRIVER",
 		8:  "ROLE_FINANCE_ADMIN",
 		9:  "ROLE_SCHOOL_ADMIN",
 		10: "ROLE_DPO_AUDITOR",
@@ -75,7 +72,6 @@ var (
 		"ROLE_SECRETARY":     4,
 		"ROLE_KITCHEN_STAFF": 5,
 		"ROLE_CARE_STAFF":    6,
-		"ROLE_BUS_DRIVER":    7,
 		"ROLE_FINANCE_ADMIN": 8,
 		"ROLE_SCHOOL_ADMIN":  9,
 		"ROLE_DPO_AUDITOR":   10,
@@ -571,7 +567,7 @@ const file_schulkern_core_v1_session_proto_rawDesc = "" +
 	"Appearance\x121\n" +
 	"\x06scheme\x18\x01 \x01(\x0e2\x19.schulkern.core.v1.SchemeR\x06scheme\x127\n" +
 	"\bcontrast\x18\x02 \x01(\x0e2\x1b.schulkern.core.v1.ContrastR\bcontrast\x12\x1b\n" +
-	"\ttext_size\x18\x03 \x01(\x05R\btextSize*\xf1\x01\n" +
+	"\ttext_size\x18\x03 \x01(\x05R\btextSize*\xf3\x01\n" +
 	"\x04Role\x12\x14\n" +
 	"\x10ROLE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rROLE_GUARDIAN\x10\x01\x12\x13\n" +
@@ -579,12 +575,11 @@ const file_schulkern_core_v1_session_proto_rawDesc = "" +
 	"\fROLE_TEACHER\x10\x03\x12\x12\n" +
 	"\x0eROLE_SECRETARY\x10\x04\x12\x16\n" +
 	"\x12ROLE_KITCHEN_STAFF\x10\x05\x12\x13\n" +
-	"\x0fROLE_CARE_STAFF\x10\x06\x12\x13\n" +
-	"\x0fROLE_BUS_DRIVER\x10\a\x12\x16\n" +
+	"\x0fROLE_CARE_STAFF\x10\x06\x12\x16\n" +
 	"\x12ROLE_FINANCE_ADMIN\x10\b\x12\x15\n" +
 	"\x11ROLE_SCHOOL_ADMIN\x10\t\x12\x14\n" +
 	"\x10ROLE_DPO_AUDITOR\x10\n" +
-	"*V\n" +
+	"\"\x04\b\a\x10\a*\x0fROLE_BUS_DRIVER*V\n" +
 	"\x06Scheme\x12\x16\n" +
 	"\x12SCHEME_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rSCHEME_DEVICE\x10\x01\x12\x10\n" +

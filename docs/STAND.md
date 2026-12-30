@@ -36,7 +36,6 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - **Mittag:** Die Schule stellt ein, von wann bis wann der Mittag dauert und wann der Schultag beginnt und endet. In der Wochenübersicht eines Kindes lässt sich der Mittag dazunehmen.
 - **Einsatzplan:** Das Büro trägt ein, wer vom Team wann an welchem Standort und mit welcher Stufe arbeitet, auch für Personen ohne Login. Unter *Mein Einsatz* sieht jede Person ihre Woche und meldet andere Tage und Abwesenheiten, ohne Grund.
 - **Besuche:** Wer zum Beispiel zum Schnuppern kommt, wird unter *Besuche* angemeldet. Das Team wird am Schultag vorher erinnert, und nach dem Tag wird der Name gelöscht.
-- **Schulbus und Hort:** Die Schulleitung erfasst die Linien mit Haltestellen und Zeiten sowie die Hortgruppen mit Plätzen und Preisen. Das Büro trägt ein, welches Kind wann mitfährt; die Eltern und die Fahrerin oder der Fahrer erfahren es. Die Fahrt selbst mit der Liste im Bus und das Buchen im Hort kommen später.
 - **Neue Bezugsperson und Sorgerecht:** Eine neue Person bekommt nur die Rechte, die man ihr gibt, auf Wunsch erst ab einem Datum. Eine Änderung gilt sofort, auch auf offenen Seiten.
 - **Nicht übergeben an:** Das Büro trägt bei einem Kind ein, wem es nicht übergeben wird. Wer das Kind übergibt, sieht es rot, ohne Grund. Die Person steht auf keiner Telefonliste des Kindes, sieht keine Abmachliste mit ihm und nicht seine Zugangsdaten.
 - **Schuljahr geändert:** Verschiebt die Schulleitung den ersten oder letzten Schultag, passen sich Einschreibungen, Halbtage und Mittagessen an.
@@ -207,7 +206,7 @@ Eine Aufgabe kann ein Bild haben, aus der Sammlung der Schule oder vom Coach, un
 
 ## Was als Nächstes kommt
 
-Die erste Testversion mit den Epochen ist damit vollständig, und die Demo hat die Grösse einer echten Schule: Vergangene Epochen haben bestätigte Pläne, Abschlüsse und Rückmeldungen. Als Nächstes kommen die Lernberichte und Förderangaben, danach die Fahrten mit dem Bus und das Buchen im Hort, die Löhne und die Rechnungen.
+Die erste Testversion mit den Epochen ist damit vollständig, und die Demo hat die Grösse einer echten Schule: Vergangene Epochen haben bestätigte Pläne, Abschlüsse und Rückmeldungen. Als Nächstes kommen die Lernberichte und Förderangaben, danach die Rechnungen.
 
 ### Weitere Funktionen der Grundlagen
 
@@ -223,7 +222,7 @@ Diese kleineren Funktionen werden nach Absprache eingeschoben:
 
 1. **Phase 3, Rechnungen und Verpflegung:** Schulgeld mit Aufteilung auf mehrere Zahlende, QR-Rechnungen, Abgleich mit dem Bankkonto, Mahnungen, Gutschriften, Bescheinigung der Betreuungskosten; vom Mittagstisch noch der Menüplan mit den Essen für Mitarbeitende und Gäste. Abos, einzelne Tage und das Küchentablet sind gebaut.
 2. **Phase 5, weitere Anmeldung:** Klassenliste jede Nacht automatisch von einer Adresse der Schule abholen statt hochladen.
-3. **Phase 6, Absenzen, Bus, Betreuung und Berichte:** Lernberichte, Förderangaben, eine Absenz meldet das Kind in einem Schritt auch bei Küche, Bus und Betreuung ab; Stellvertretungen bei Krankheit.
+3. **Phase 6, Absenzen, Betreuung und Berichte:** Lernberichte, Förderangaben, Abholen im Hort mit der Abholliste; Stellvertretungen bei Krankheit.
 4. **Phase 7, Sicherheit:** Anwesenheitskontrolle, Alarm wenn ein Kind fehlt, spätes Kommen und frühes Abholen, Urlaubsgesuche, Notfallmeldung, Evakuation mit Zählung, Ausflugsmodus, Abholberechtigungen.
 5. **Phase 8, Kommunikation:** es fehlen noch die Helferdienste.
 6. **Phase 9, Aufnahme und Austritt:** Anfragen, Schnuppertage, Warteliste und digitale Anmeldung neuer Kinder; Adress- und Sorgerechtsänderungen; Austritt während des Jahres.

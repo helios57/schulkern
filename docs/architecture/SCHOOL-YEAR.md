@@ -17,7 +17,7 @@ How a school prepares the next school year over weeks while the current one runs
 - **The first school year** of an installation has no year before it: there is nothing to prepare from and nobody to keep it from, so it counts as released. A school that starts with Schulkern in June either imports the current year and prepares the next one, or begins with the next year as its first; its families read nothing before their invitation in either case.
 - **A school that wants no preparation** does the same in one sitting: create the year, look at the proposal, release. There is no second way.
 - **Nothing runs on the first school day.** Facts have days: on the first day the new enrolments hold and the old ones have ended. No job moves a child.
-- **Not released in time.** Every school admin is told 21, 7 and 1 days before the first day, and the overview shows it in red. A release on or after the first day still works; the facts then hold from the first day of the year. Until then nobody is enrolled, `Current` (§2) stays with the year before, also on and after the first day, and the pages of the day (roll call, kitchen, bus, attendance list) say *Das Schuljahr 2027/28 ist noch nicht freigegeben* with the way there for a school admin. Schulkern never releases by itself: it would tell every family something that nobody has checked.
+- **Not released in time.** Every school admin is told 21, 7 and 1 days before the first day, and the overview shows it in red. A release on or after the first day still works; the facts then hold from the first day of the year. Until then nobody is enrolled, `Current` (§2) stays with the year before, also on and after the first day, and the pages of the day (roll call, kitchen, attendance list) say *Das Schuljahr 2027/28 ist noch nicht freigegeben* with the way there for a school admin. Schulkern never releases by itself: it would tell every family something that nobody has checked.
 
 ## 2. Which Year Does a Reader See?
 
@@ -41,7 +41,7 @@ What this means page by page:
 
 | Where | Before the release |
 | :--- | :--- |
-| Start page, *Meine Woche*, timetable, planner, search, lunch, bus, documents of a family or a student | The current year. Nothing says that a preparation exists |
+| Start page, *Meine Woche*, timetable, planner, search, lunch, documents of a family or a student | The current year. Nothing says that a preparation exists |
 | Calls with a `year_id`, epoch, offering or class of that year, also with an API key | `NOT_FOUND`, like an unknown ID |
 | Live events | `schulkern.core.v1.YearPreparationChanged`: the year's ID and nothing else, to the scope `office`. `YearPartChanged` and `SchoolDatesChanged` about that year: without any content, to everybody of the staff on her own scope, whether she reads the part or not, never to the scope of the school. `SchoolSettingsChanged` goes to the scope `office` when only the calendar of that year changed (its days, a holiday) |
 | Notices, emails, push | None about the preparation, to nobody, also not to a new coach; only the reminders of §1 to the school admins, and to the staff what concerns a part released for them ([PROFILES §3](../user-profiles/PROFILES.md)) |
@@ -183,7 +183,6 @@ A feature that is switched off is not asked; what it had prepared stays, and *Re
 | `schedules` | The week of half-days (and the midday); without an entry the week of the last school day goes on. A week below the rules of the new level is kept and is an open point; the reason of the release counts for it | A row for the year for every child with a week of her own; the followers of a changed week (`halfdays.Follower`) are not called, because each feature writes its own part |
 | `meals` | The weekdays and the menu; without an entry a subscription that runs to the end of the school year goes on, one until Christmas or Easter does not; days on which she is not there fall away | A subscription from the first day; a guardian ends or changes it free of charge until then |
 | `epochs` | Epochs and the date of the year planning, as in the current year; offerings from slice 11A.2h on | The windows open (§7); before 11A.2h as today, after the last day of the current year |
-| `bus`, `care` | Go on as they are on the days on which the child is there; own entries when these features are built | Rows for the year |
 | `finance` | Contracts run until further notice and need nothing; a point for each contract that ends, and for each whose tariff belongs to the old grade | The new tariff from the first billable month, for finance to check before the first billing run |
 | `m365` | — | The consent is asked on the page of the family, not in a notice of its own; nobody is provisioned before it |
 | `learning` | The template of the year report is copied when the school admin wants it (`REQ-CUST-ACAD-069`) | Nothing |

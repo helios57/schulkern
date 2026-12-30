@@ -79,7 +79,7 @@ func TestDevices_pairListAndRevoke(t *testing.T) {
 	step()
 	_, err = pair(code, " ", "kitchen")
 	refused(t, "no name", err, codes.InvalidArgument, "name")
-	_, err = pair(code, "Bus", "bus_route")
+	_, err = pair(code, "Aufnahme", "check_in")
 	refused(t, "a view that is not on offer", err, codes.InvalidArgument, "scope")
 	_, err = pair("K7Q-4MXB", "Küchentablet", "kitchen")
 	refused(t, "a wrong code", err, codes.InvalidArgument, "code")

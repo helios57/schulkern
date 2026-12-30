@@ -29,7 +29,6 @@
   "past.text": "For days that are over, your report goes to the office as a request. You see here as soon as it is decided.",
   "past.office": "These days are over. The change needs a reason, which is kept in the log.",
   "effects": "What follows by itself",
-  "tells": "What you still have to do",
   "informed": "{names} is told, without the reason and the note.",
   "informed.other": "{names} are told, without the reason and the note.",
   "send": "Report {name} absent",

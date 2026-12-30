@@ -29,7 +29,6 @@
   "past.text": "Pour les jours passés, ton annonce est transmise comme demande au secrétariat. Tu verras la décision ici.",
   "past.office": "Ces jours sont passés. La modification demande un motif, qui figure dans le journal.",
   "effects": "Ce qui suit automatiquement",
-  "tells": "Ce qu’il te reste à faire",
   "informed": "{names} en est informé·e, sans le motif ni la remarque.",
   "informed.other": "{names} en sont informés, sans le motif ni la remarque.",
   "send": "Annoncer l'absence de {name}",

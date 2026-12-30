@@ -579,6 +579,25 @@ func TestMigration0703And0704_onlyWhatIsGone(t *testing.T) {
 	}
 }
 
+// 0722: whoever drove the bus and does something else keeps the rest, whoever only drove is locked and signed out.
+func TestMigration0722_theDriverIsGone(t *testing.T) {
+	o := old{t, testfx.NewPool(t)}
+	o.exec(`ALTER TABLE role_terms DROP CONSTRAINT role_terms_role_check, ADD CONSTRAINT role_terms_role_check CHECK (role > 0);
+		ALTER TABLE role_names DROP CONSTRAINT role_names_role_check, ADD CONSTRAINT role_names_role_check CHECK (role <> '');
+		INSERT INTO role_names (role, name) VALUES ('BUS_DRIVER', 'Chauffeur');
+		UPDATE users SET roles = 64 WHERE first_name = 'Elena' AND last_name = 'Rossi';
+		UPDATE users SET roles = roles | 64 WHERE first_name = 'Claudia' AND last_name = 'Schmid';
+		INSERT INTO role_terms (user_id, role, valid_from, given_at) SELECT user_id, 64, '2026-08-01', '2026-08-01' FROM users WHERE first_name = 'Claudia' AND last_name = 'Schmid'`)
+	if err := o.run("0722_core_no_bus_driver.sql"); err != nil {
+		t.Fatal(err)
+	}
+	got := o.get(`SELECT string_agg(first_name || ' ' || roles || ' ' || status, ', ' ORDER BY first_name) || ' ' || (SELECT count(*) FROM role_names WHERE role = 'BUS_DRIVER')
+		|| ' ' || (SELECT count(*) FROM role_terms WHERE role = 64) FROM users WHERE (first_name, last_name) IN (('Elena', 'Rossi'), ('Claudia', 'Schmid'))`)
+	if got != "Claudia 32 ACTIVE, Elena 64 LOCKED 0 0" {
+		t.Errorf("left: %s", got)
+	}
+}
+
 // before0706 is a school year of its own with epochs of these numbers and days, saved with a reason where they overlap.
 func before0706(t *testing.T, epochs string) old {
 	o := old{t, testfx.NewPool(t)}

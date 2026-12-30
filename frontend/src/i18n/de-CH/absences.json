@@ -29,7 +29,6 @@
   "past.text": "Für vergangene Tage geht deine Meldung als Gesuch an das Sekretariat. Du siehst hier, sobald entschieden ist.",
   "past.office": "Diese Tage sind vorbei. Die Änderung braucht eine Begründung; sie steht im Protokoll.",
   "effects": "Das folgt von selbst",
-  "tells": "Das musst du noch tun",
   "informed": "{names} wird informiert, ohne Grund und ohne Notiz.",
   "informed.other": "{names} werden informiert, ohne Grund und ohne Notiz.",
   "send": "{name} abmelden",

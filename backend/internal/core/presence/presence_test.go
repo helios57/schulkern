@@ -309,10 +309,10 @@ func TestHooks_errorsAndEffects(t *testing.T) {
 		t.Errorf("broken half-days: %v", err)
 	}
 	h.AddEffects(line("meals"))
-	h.AddEffects(line("bus"))
+	h.AddEffects(line("safety"))
 	mael := student(t, pool, "Mael", "Wyss")
 	plan := presence.AbsencePlan{StudentID: mael, Days: []presence.DayChange{{Day: monday, After: presence.Whole}, {Day: date(2027, 1, 12), After: presence.Whole}}}
-	if got, err := h.AbsenceEffects(ctx, pool, monday, plan); err != nil || len(got) != 2 || got[0].Title+got[1].Title != "mealsbus" {
+	if got, err := h.AbsenceEffects(ctx, pool, monday, plan); err != nil || len(got) != 2 || got[0].Title+got[1].Title != "mealssafety" {
 		t.Errorf("the effects: %v, %v", got, err)
 	}
 	if got, err := h.AbsenceEffects(ctx, pool, monday, presence.AbsencePlan{}); err != nil || got != nil {
@@ -354,7 +354,7 @@ func (w weeks) Attended(_ context.Context, _ halfdays.Querier, students []string
 	return map[string][]halfdays.Period{students[0]: {{From: from, To: time.Date(2026, 11, 19, 0, 0, 0, 0, time.UTC), Attends: mornings}}}, w.err
 }
 
-// The half-days of the timetable and what an absence, the bus and the lists ask are one source.
+// The half-days of the timetable and what an absence and the lists ask are one source.
 func TestByWeek(t *testing.T) {
 	hooks := &halfdays.Hooks{}
 	monday := time.Date(2026, 11, 16, 0, 0, 0, 0, time.UTC)

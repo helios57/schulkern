@@ -94,4 +94,4 @@ func oneLine(s string) string {
 }
 
 // roleCount is how many roles there are: a method that every role passes reads "every role". main sets it from authz.
-var roleCount = 10
+var roleCount = 9

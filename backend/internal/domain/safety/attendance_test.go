@@ -195,7 +195,7 @@ func TestAttendance(t *testing.T) {
 	} {
 		want(t, c.want, second(svc.GetAttendance(admin, c.req)), codes.InvalidArgument, c.want)
 	}
-	for _, who := range []string{"mirjam@example.ch", "elena.rossi@example.ch", "beat.frei@example.ch", "thomas.graf@example.ch", "nora@example.ch"} {
+	for _, who := range []string{"mirjam@example.ch", "elena.rossi@example.ch", "thomas.graf@example.ch", "nora@example.ch"} {
 		if s.text(`SELECT count(*)::text FROM users WHERE email = $1`, who) == "0" {
 			continue
 		}

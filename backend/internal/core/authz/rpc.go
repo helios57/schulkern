@@ -822,14 +822,6 @@ var rpcRules = map[string]Action{
 	"/schulkern.absences.v1.AbsenceService/GetAbsenceWeek":    ActionAbsencesRead,
 	// The master data of the daily features (slice 6C.0): the school admin keeps the lines and the groups, the
 	// office the rides of the children.
-	"/schulkern.bus.v1.BusRouteService/ListBusRoutes":               ActionBusRoutesRead,
-	"/schulkern.bus.v1.BusRouteService/SaveBusRoute":                ActionDailySettings,
-	"/schulkern.bus.v1.BusRouteService/RemoveBusRoute":              ActionDailySettings,
-	"/schulkern.bus.v1.BusRouteService/ListBusRiders":               ActionBusRides,
-	"/schulkern.bus.v1.BusRouteService/SetStudentRides":             ActionBusRides,
-	"/schulkern.care.v1.CareOfferService/ListCareOffers":            ActionCareOffersRead,
-	"/schulkern.care.v1.CareOfferService/SaveCareOffer":             ActionDailySettings,
-	"/schulkern.care.v1.CareOfferService/RemoveCareOffer":           ActionDailySettings,
 	"/schulkern.core.v1.VisitService/ListVisits":                    ActionVisits,
 	"/schulkern.core.v1.VisitService/SaveVisit":                     ActionVisits,
 	"/schulkern.core.v1.VisitService/CancelVisit":                   ActionVisits,

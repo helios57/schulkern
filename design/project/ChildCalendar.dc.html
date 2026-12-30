@@ -151,14 +151,14 @@ class Component extends DCLogic {
     const span = isMonth ? 'Oktober 2026' : isAgenda ? 'ab 05.10.2026' : view === 'none' ? '12.–16.10.2026' : '05.–09.10.2026';
     const KIND = {
       half: ['Module', 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2'], mod: ['Modul', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
-      meal: ['Mittagstisch', 'M7 3v7a2 2 0 0 1-4 0V3M5 12v9M5 3v5M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z'], bus: ['Bus', 'M5 5h14v12H5zM5 12h14M8 20v-3M16 20v-3'],
-      care: ['Hort', 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z'], gone: ['Absenz', 'M6 12h12'], event: ['Anlass', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
+      meal: ['Mittagstisch', 'M7 3v7a2 2 0 0 1-4 0V3M5 12v9M5 3v5M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z'], 
+      gone: ['Absenz', 'M6 12h12'], event: ['Anlass', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
       talk: ['Elterngespräch', 'M4 5h16v11H10l-5 4v-4H4z'], free: ['Ferien', 'M12 3v2M12 19v2M3 12h2M19 12h2M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z']
     };
     const LOUD = { gone: 'var(--sk-warn-soft)', event: 'var(--sk-accent-soft)', talk: 'var(--sk-accent-soft)', free: 'var(--sk-sunken)' };
     const ev = (k, title, time) => ({ kind: KIND[k][0] === title ? '' : KIND[k][0], icon: KIND[k][1], title: title, time: time, box: 'padding: 6px 8px; border-radius: var(--sk-r); background: ' + (LOUD[k] || 'var(--sk-primary-soft)') });
-    const monday = [ev('bus', 'Bus Route Nord', '07:35'), ev('half', 'Unterricht', '08:30–12:00'), ev('mod', 'Werken', '09:45–10:45'), ev('meal', 'Mittagstisch', '12:00–13:15')];
-    const tuesday = [ev('bus', 'Bus Route Nord', '07:35'), ev('event', 'Herbstwald­ausflug', '08:30–15:30'), ev('care', 'Hort', '15:30–18:00')];
+    const monday = [ev('half', 'Unterricht', '08:30–12:00'), ev('mod', 'Werken', '09:45–10:45'), ev('meal', 'Mittagstisch', '12:00–13:15')];
+    const tuesday = [ev('event', 'Herbstwald­ausflug', '08:30–15:30')];
     const day = (name, long, items, why, today) => ({ name: name, long: long, items: items, empty: !items.length, why: why || 'Keine Einträge', box: 'padding: 10px; display: flex; flex-direction: column; gap: 8px' + (today ? '; box-shadow: inset 0 0 0 2px var(--sk-primary)' : '') });
     const school = [
       day('Mo 05.10.', 'Montag, 05.10.2026', monday, '', true), day('Di 06.10.', 'Dienstag, 06.10.2026', tuesday),
@@ -171,7 +171,7 @@ class Component extends DCLogic {
     const days = view === 'info' ? lina : view === 'none' ? ['Mo 12.10.', 'Di 13.10.', 'Mi 14.10.', 'Do 15.10.', 'Fr 16.10.'].map((n) => day(n, n + '2026', holiday)) : school;
     const agendaDays = school.slice(0, 4).concat([day('', 'Montag, 12.10.2026', [ev('free', 'Herbstferien', 'bis 23.10.')])]);
     const heads = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
-    const MARK = { 1: ['Unterricht'], 5: ['Unterricht', 'Werken', 'Mittagstisch'], 6: ['Herbstwald­ausflug', 'Hort'], 7: ['Unterricht', 'Elterngespräch'], 8: ['Abgemeldet'], 26: ['Unterricht'], 27: ['Unterricht'], 28: ['Unterricht'], 29: ['Unterricht'] };
+    const MARK = { 1: ['Unterricht'], 5: ['Unterricht', 'Werken', 'Mittagstisch'], 6: ['Herbstwald­ausflug'], 7: ['Unterricht', 'Elterngespräch'], 8: ['Abgemeldet'], 26: ['Unterricht'], 27: ['Unterricht'], 28: ['Unterricht'], 29: ['Unterricht'] };
     const cell = (n) => {
       const off = n >= 12 && n <= 23; const inMonth = n > 0; const names = off ? ['Ferien'] : inMonth ? MARK[n] || [] : [];
       return { n: String(inMonth ? n : 30 + n), names: names, count: off ? 'Ferien' : names.length ? '•'.repeat(names.length) : '', on: n === 6, label: (inMonth ? n + '. Oktober 2026' : (30 + n) + '. September 2026') + (names.length ? ': ' + names.join(', ') : ''),

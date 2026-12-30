@@ -409,10 +409,6 @@ const (
 	// persons, the deadline; empty for none).
 	YearPartChanged Action = "YEAR_PART_CHANGED"
 
-	// BusRidesSet: the office set which bus a child takes (slice 6C.0, UJ-03.S71; subject the student, field "rides", before and after
-	// "2026-11-02: 1O Dorfplatz (Route Nord), 1H …"; reason and override when a trip has more children than seats).
-	BusRidesSet Action = "BUS_RIDES_SET"
-
 	// AbsenceConfirmed: the office confirmed a report about days that were over, or one that waited for a call (slice 6C.1, UJ-03.E8; subject
 	// the student, field "absence", after the days "2026-11-16|2026-11-16|PM"; reason the required reason; override). AbsenceChanged: the office
 	// changed or withdrew an absence (before and after the days; a reason for days that were over). Never the category or the note.

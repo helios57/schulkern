@@ -65,16 +65,6 @@ export const settingsRoutes: Routes = [
       },
       // The master data of the daily features (slice 6C.0), each only while its feature is on.
       {
-        path: 'bus',
-        canMatch: [featureOn('bus')],
-        loadChildren: () => import('../../features/bus/bus.routes').then((m) => m.busSettingsRoutes),
-      },
-      {
-        path: 'care',
-        canMatch: [featureOn('care')],
-        loadChildren: () => import('../../features/care/care.routes').then((m) => m.careSettingsRoutes),
-      },
-      {
         path: 'missing',
         canMatch: [featureOn('safety')],
         loadChildren: () => import('../../features/safety/safety.routes').then((m) => m.missingSettingsRoutes),

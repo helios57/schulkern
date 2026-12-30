@@ -16,8 +16,6 @@ import (
 	// TestMatrix_seesEveryProtoFile fails until it is.
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/absences/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
-	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/bus/v1"
-	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/care/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -55,17 +53,17 @@ func TestMatrix_seesEveryProtoFile(t *testing.T) {
 // everyone is the row of an RPC every signed-in person may call: one column per persona of the seed
 // (one per role since slice K10, the demo profiles) and nobody.
 var everyone = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": true, "UP-06": true,
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": true,
 	"UP-07": true, "UP-08": true, "UP-09": true, "UP-10": true, "UP-12": true,
 }
 
 // Who reads, lists, makes and ticks off week plans, and who adds a task of her own.
 var (
-	weekPlanRead  = map[string]bool{"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false, "UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false}
-	weekPlanList  = map[string]bool{"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false, "UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false}
-	weekPlanWrite = map[string]bool{"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false, "UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false}
-	weekPlanTick  = map[string]bool{"nobody": false, "UP-01": false, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false, "UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false}
-	weekPlanOwn   = map[string]bool{"nobody": false, "UP-01": false, "UP-03": true, "UP-04": false, "UP-05": false, "UP-06": false, "UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false}
+	weekPlanRead  = map[string]bool{"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false}
+	weekPlanList  = map[string]bool{"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false}
+	weekPlanWrite = map[string]bool{"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false}
+	weekPlanTick  = map[string]bool{"nobody": false, "UP-01": false, "UP-03": true, "UP-04": true, "UP-05": false, "UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false}
+	weekPlanOwn   = map[string]bool{"nobody": false, "UP-01": false, "UP-03": true, "UP-04": false, "UP-05": false, "UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false}
 )
 
 // The authorization matrix (REQ-TECH-QA-008, AGENTS.md §6.7): every RPC × persona, with the
@@ -154,7 +152,7 @@ var matrix = map[string]map[string]bool{
 	// A guardian's own children (start page): every signed-in person, the own links only.
 	"/schulkern.core.v1.FamilyService/ListMyChildren": everyone,
 	// The telephone list (slice 9B.5; UJ-17.E122), "Telephone list and class list": R UP-04, UP-09 and UP-12; a guardian, a student, the
-	// kitchen, bus, care, finance and the DPO nothing. "Roles of the contact persons": UP-09 and UP-12. Who sees which children: UP-09.
+	// kitchen, care, finance and the DPO nothing. "Roles of the contact persons": UP-09 and UP-12. Who sees which children: UP-09.
 	"/schulkern.core.v1.ContactListService/GetPhoneList":            personReaders,
 	"/schulkern.core.v1.ContactListService/SetListScope":            everyone, // whoever may read the list: lists.ScopeLists
 	"/schulkern.core.v1.ContactListService/ExportPhoneList":         personReaders,
@@ -176,7 +174,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.EmergencyContactService/MoveEmergencyContact":   guardianOnly,
 	"/schulkern.core.v1.EmergencyContactService/RemoveEmergencyContact": guardianOnly,
 	// The health data (slice 6A.1), "Full health profile" and "Emergency card": ◐ UP-01 and UP-03 their own, ◐ UP-04 the card and the note of
-	// her class and coachees, ◐ UP-09 a single case; UP-05, UP-06, UP-07, UP-08, UP-10 and UP-12 nothing (UJ-06.E20). "Diet/allergen tags"
+	// her class and coachees, ◐ UP-09 a single case; UP-05, UP-07, UP-08, UP-10 and UP-12 nothing (UJ-06.E20). "Diet/allergen tags"
 	// on the student's page: ◐ UP-04, ✓ UP-09 and UP-12. "Close the to-do …": UP-09 alone. "Health-data access log": UP-10 alone, UP-09
 	// denied. Who may what for which student: domain/health.
 	"/schulkern.health.v1.HealthService/GetHealthProfile":             familyOnly,
@@ -863,7 +861,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.comm.v1.PhoneListService/ConfirmPhoneEntries":  guardians,
 	"/schulkern.comm.v1.CommSettingsService/GetCommSettings":   schoolAdmin,
 	"/schulkern.comm.v1.CommSettingsService/SaveCommSettings":  schoolAdmin,
-	// The lunch (slice 3A.1): "Meal / bus / care bookings" ◐ guardian (the service checks the child), ✓ finance, secretary, school admin;
+	// The lunch (slice 3A.1): "Meal bookings" ◐ guardian (the service checks the child), ✓ finance, secretary, school admin;
 	// the count R kitchen, ✓ school admin; "Meals: percentage reduction, *Kulanz*" ✓ finance and school admin.
 	"/schulkern.meals.v1.MealService/GetFamilyMeals":             mealBookers,
 	"/schulkern.meals.v1.MealService/GetStudentMeals":            mealBookers,
@@ -893,7 +891,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.meals.v1.MealImportService/DryRunMealImport":     schoolAdmin,
 	"/schulkern.meals.v1.MealImportService/ApplyMealImport":      schoolAdmin,
 	"/schulkern.meals.v1.MealService/GetKitchenDay":              kitchenReaders,
-	// Report / cancel absence (slices 6C.1, 6C.2): ◐ guardian; R teacher, ✓ office; a student, the kitchen, the bus and the care are denied.
+	// Report / cancel absence (slices 6C.1, 6C.2): ◐ guardian; R teacher, ✓ office; a student, the kitchen and the care are denied.
 	"/schulkern.absences.v1.AbsenceService/GetFamilyAbsences": guardians,
 	"/schulkern.absences.v1.AbsenceService/PreviewAbsence":    guardians,
 	"/schulkern.absences.v1.AbsenceService/ReportAbsence":     guardians,
@@ -902,80 +900,70 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.absences.v1.AbsenceService/CancelAbsence":     guardiansAndOffice,
 	"/schulkern.absences.v1.AbsenceService/ListAbsences":      personReaders,
 	"/schulkern.absences.v1.AbsenceService/GetAbsenceWeek":    personReaders,
-	// The master data of the daily features (slice 6C.0): the school admin keeps it, the secretary reads the lines and keeps the rides,
-	// the care reads its groups.
-	"/schulkern.bus.v1.BusRouteService/ListBusRoutes":     office,
-	"/schulkern.bus.v1.BusRouteService/SaveBusRoute":      schoolAdmin,
-	"/schulkern.bus.v1.BusRouteService/RemoveBusRoute":    schoolAdmin,
-	"/schulkern.bus.v1.BusRouteService/ListBusRiders":     office,
-	"/schulkern.bus.v1.BusRouteService/SetStudentRides":   office,
-	"/schulkern.care.v1.CareOfferService/ListCareOffers":  careReaders,
-	"/schulkern.care.v1.CareOfferService/SaveCareOffer":   schoolAdmin,
-	"/schulkern.care.v1.CareOfferService/RemoveCareOffer": schoolAdmin,
 }
 
 // reportReaders is the row "Epoch and year reports": the family, every teacher and the school admin; the secretary has none.
 var reportReaders = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
 }
 
 // announcementReaders read announcements: the families and the staff who write some.
 var announcementReaders = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // consentReaders read consents: guardians and the office.
 var consentReaders = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // messageWriters write messages: the families, teachers, the office, finance, and the care and the drivers for their duty (the service decides which).
 var messageWriters = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": true,
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false,
 	"UP-07": true, "UP-08": true, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // teachersOnly is what only a teacher has: her quiet hours.
 var teachersOnly = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
 }
 
 // conferenceCancellers cancel a conference: its guardian, its teacher and the office (the service decides which).
 var conferenceCancellers = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": true, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // missingReaders is the row "Case of a child missing after an alarm": the parents (UP-01) of a child of whom they were told, the coach and whoever ended the
 // alarm (UP-04, UP-07), UP-12 (secretary) and UP-09 (school admin); missingStaff are who informs the police and closes it, missingParents who answers an alert.
 var missingReaders = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": true, "UP-05": false,
 	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 var missingStaff = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false,
 	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // parentTellers decide about the parents: the school admin, and for a child missing at the check-in the team of her level (UP-04, UP-07).
 var parentTellers = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false,
 	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
 }
 
 var missingParents = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
 }
 
 // yearReportListers is the row of the list of the year reports: UP-04 (teacher), UP-07 (care), UP-12 (secretary) and UP-09 (school admin).
 var yearReportListers = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false,
 	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
@@ -984,110 +972,110 @@ var ownSigners = yearReportFinishers
 
 // yearReportFinishers is the row "Year report: hand on for reading, finish, correct": UP-04 (own coachees) and UP-09.
 var yearReportFinishers = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
 }
 
 // yearReportReaders is the row "Year report, finished": the family, every teacher, care staff of the team, the office.
 var yearReportReaders = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false,
 	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // yearReportFamily is the family's part of that row.
 var yearReportFamily = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": false, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": false, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
 }
 
 // yearReportWriters is the row "Year report, a draft": UP-04, UP-07 and UP-09; the secretary (UP-12) and the families are denied.
 var yearReportWriters = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false,
 	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
 }
 
 // guardians is the row of what only a guardian does (the service checks custody of the child).
 var guardians = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
 }
 
 // calendarReaders read the calendar of a child: her guardians and she herself.
 var calendarReaders = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": false, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": false, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
 }
 
 // mealBookers keep the lunch of a child: a guardian (own children), finance, the secretary and the school admin.
 var mealBookers = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false,
 	"UP-07": false, "UP-08": true, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // mealStaff keep the lunch of every child: finance, the secretary and the school admin.
 var mealStaff = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false,
 	"UP-07": false, "UP-08": true, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // staffMealBookers book a meal for themselves and a guest: every staff role but the DPO, never a guardian or a student.
 var staffMealBookers = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": true, "UP-06": true,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": true,
 	"UP-07": true, "UP-08": true, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // financeAndAdmin is the row of *Kulanz* and the reductions: finance and the school admin, never the secretary.
 var financeAndAdmin = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false,
 	"UP-07": false, "UP-08": true, "UP-09": true, "UP-10": false, "UP-12": false,
 }
 
 // kitchenReaders read the kitchen list: the kitchen and the school admin.
 var kitchenReaders = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": true, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": true,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
 }
 
 // surveyAnswerers is the row of answering a survey: UP-01 (guardian) and UP-03 (student); the staff never answers.
 var surveyAnswerers = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": false, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": false, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
 }
 
 // The rows of the health data: the family, a guardian, a teacher and the DPO each alone.
 var (
 	familyOnly = map[string]bool{
-		"nobody": false, "UP-01": true, "UP-03": true, "UP-04": false, "UP-05": false, "UP-06": false,
+		"nobody": false, "UP-01": true, "UP-03": true, "UP-04": false, "UP-05": false,
 		"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
 	}
 	guardianOnly = map[string]bool{
-		"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+		"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false,
 		"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
 	}
 	teacherOnly = map[string]bool{
-		"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+		"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false,
 		"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
 	}
 	// importantReaders: a guardian with custody, the coach, the office; listReaders: the teachers, the care staff, the office.
 	importantReaders = map[string]bool{
-		"nobody": false, "UP-01": true, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+		"nobody": false, "UP-01": true, "UP-03": false, "UP-04": true, "UP-05": false,
 		"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 	}
 	// diagnosisReaders: a guardian with custody, the teachers and the care staff of the level, the office; diagnosisSenders: a guardian and the office.
 	diagnosisReaders = map[string]bool{
-		"nobody": false, "UP-01": true, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+		"nobody": false, "UP-01": true, "UP-03": false, "UP-04": true, "UP-05": false,
 		"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 	}
 	diagnosisSenders = map[string]bool{
-		"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+		"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false,
 		"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 	}
 	listReaders = map[string]bool{
-		"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+		"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false,
 		"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 	}
 	dpoOnly = map[string]bool{
-		"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+		"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false,
 		"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": true, "UP-12": false,
 	}
 )
@@ -1095,39 +1083,39 @@ var (
 // offeringReaders is the row of reading one offering: UP-01 (guardian) and UP-03 (student) read
 // released ones, UP-04 (teacher), UP-12 (secretary) and UP-09 (school admin) also drafts.
 var offeringReaders = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // choreReaders is the row of the chore lists' reads: UP-01 (guardian), UP-03 (student), UP-04
 // (teacher), UP-07 (care, owner 2026-12-18), UP-12 (secretary) and UP-09 (school admin).
 var choreReaders = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false,
 	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // choreWriters is the row of the chore lists' changes: UP-04 (class teacher) and UP-09 (school admin).
 var choreWriters = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
 }
 
 // moduleReaders is the row of the module catalog's reads: UP-04 (teacher), UP-12 (secretary) and
 // UP-09 (school admin).
 var moduleReaders = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // moduleWriters is the row of creating and editing modules: UP-04 (teacher, own) and UP-09 (school admin).
 var moduleWriters = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
 }
 
 // gridUnlockers is who shows another level's offerings to a student: UP-04 (a teacher, own coachees), UP-09 and UP-12.
 var gridUnlockers = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
@@ -1144,80 +1132,74 @@ func either(a, b map[string]bool) map[string]bool {
 
 // lunchListReaders is the row "Lunch list, week and day" (slice 7B.7): the teachers, the kitchen, the care staff and the office.
 var lunchListReaders = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": true, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": true,
 	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // personReaders is who reads a student's person page (slice 2D.16): every teacher and the office; the service answers a
 // teacher for students only.
 var personReaders = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // planReaders is the row "Plan of any student, read-only, in any epoch": UP-04 (teacher) and UP-09 (school admin).
 var planReaders = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
 }
 
 // guardianOrStaff is everybody but a student: a guardian for her children, everybody of the staff for herself.
 var guardianOrStaff = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": true, "UP-05": true, "UP-06": true,
+	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": true, "UP-05": true,
 	"UP-07": true, "UP-08": true, "UP-09": true, "UP-10": true, "UP-12": true,
 }
 
 // staffOnly is everybody of the staff, whatever the role.
 var staffOnly = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": true, "UP-06": true,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": true,
 	"UP-07": true, "UP-08": true, "UP-09": true, "UP-10": true, "UP-12": true,
 }
 
 // office is the row of the office's people RPCs: UP-12 (secretary) and UP-09 (school admin).
 var office = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // pickupReaders is the row "Who may collect a child": the care staff and the office.
 var pickupReaders = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false,
 	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // permissionAnswerers answer what the school asks about a child: a guardian, the child herself, and the office from paper.
 var permissionAnswerers = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": false, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": false, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // formFillers fill in the form of the families: a guardian her own, the office that of a guardian from paper.
 var formFillers = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // schoolAdmin is the row of an RPC of the school admin alone.
 var schoolAdmin = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
 }
 
 // guardiansAndOffice adds UP-12 (secretary) and UP-09 (school admin).
 var guardiansAndOffice = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
-}
-
-// careReaders is who reads the groups of the care: UP-07 (care), UP-12 (secretary) and UP-09 (school admin).
-var careReaders = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
-	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // auditReaders is the row "Administrative audit trail": UP-09 (school admin) and UP-10 (DPO) read it.
 var auditReaders = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": true, "UP-12": false,
 }
 
@@ -1296,13 +1278,13 @@ func TestMatrix_everyRPCTimesEveryPersona(t *testing.T) {
 // planBuilders is the row "Epoch plan: build and submit" for the planner's RPCs: UP-01 (guardian) and
 // UP-03 (student); on a student's behalf UP-04 (own coachees, the service decides), UP-09 and UP-12.
 var planBuilders = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // deviceAdmins pair and revoke the shared tablets: the school admin alone.
 var deviceAdmins = map[string]bool{
-	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
 }
 

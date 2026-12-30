@@ -4,7 +4,7 @@ import { Attempt, contentOf } from '../rpc/attempt';
 import { StaleSave } from './stale';
 
 /**
- * The open form of a list of settings that are saved one by one (a line of the bus, a group of the care): the draft as
+ * The open form of a list of settings that are saved one by one (a chore, a visit): the draft as
  * typed, what a save answered, and the key that makes a repeated save the same one. A live event reloads the list, never the draft.
  */
 export class EditState<D extends object> {

@@ -348,16 +348,6 @@
       "locale": "de-CH",
       "demoMailbox": "kueche"
     },
-    "beat": {
-      "persona": "UP-06",
-      "email": "beat.zimmermann@example.ch",
-      "firstName": "Beat",
-      "lastName": "Zimmermann",
-      "name": "Beat Zimmermann",
-      "status": "ACTIVE",
-      "locale": "de-CH",
-      "demoMailbox": "bus"
-    },
     "claudia": {
       "persona": "UP-07",
       "email": "claudia.schmid@example.ch",
@@ -1783,11 +1773,6 @@
       {
         "name": "Elena Rossi",
         "email": "elena.rossi@example.ch",
-        "imported": false
-      },
-      {
-        "name": "Beat Zimmermann",
-        "email": "beat.zimmermann@example.ch",
         "imported": false
       },
       {

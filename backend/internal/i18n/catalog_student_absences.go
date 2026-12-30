@@ -1,5 +1,7 @@
 package i18n
 
+import "strconv"
+
 // The texts of the notices of the absences (slice 6C.1; REQ-CUST-OPS-001, REQ-CUST-COMM-005): never the category or the note. {student} is the
 // child's first name, {name} her full name, {days} and {before} the days ("Mo 16.11.2026, Nachmittag"), {actor} who reported it.
 const (
@@ -32,7 +34,7 @@ func WeekdayShort(day int) Key {
 	case 7:
 		return weekdaySunday
 	}
-	return BusDay(day)
+	return Key("exports.day." + strconv.Itoa(day))
 }
 
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).

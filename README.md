@@ -5,7 +5,7 @@
 ### The calm, real-time operating system for Swiss private schools
 
 **One report. Every screen updated. Zero reloads.**<br>
-Epoch modules, half-day schedules, absences, lunch, school bus, after-school care, parent communication,<br>
+Epoch modules, half-day schedules, absences, lunch, parent communication,<br>
 QR-bills and privacy — one installation per school, a single Go binary on a 1 GB server.<br>
 **Use only what you need:** every feature works on its own and connects to the systems you already run.
 
@@ -31,7 +31,7 @@ QR-bills and privacy — one installation per school, a single Go binary on a 1 
 
 It's 07:12 on a Tuesday. Leo has a fever.
 
-Today his mother writes a message to the teacher, a second one to the lunch kitchen, calls the bus driver, and hopes someone tells after-school care. At 08:40 the kitchen still cooks his meal, the bus still waits at the village square, and at 16:00 nobody knows whether he was picked up.
+Today his mother writes a message to the teacher, a second one to the lunch kitchen, and hopes someone tells the team of the afternoon. At 08:40 the kitchen still cooks his meal, and at 16:00 nobody knows whether he was picked up.
 
 **With Schulkern she taps once.**
 
@@ -39,8 +39,6 @@ Today his mother writes a message to the teacher, a second one to the lunch kitc
 07:12:04  Mirjam taps "Leo absent today — illness"
 07:12:04  ├─ Teacher's roll call        Leo → Absent (reason visible to teacher only)
 07:12:04  ├─ Kitchen tablet             Vegetarian 41 → 40   (no medical details, ever)
-07:12:04  ├─ Bus driver manifest        Leo struck from "Dorfplatz" stop
-07:12:04  ├─ After-school care roster   Leo → Excused
 07:12:04  └─ Family calendar            Tuesday overlaid "Abgemeldet"
                                          one database transaction · instant · no reload
 ```
@@ -56,12 +54,12 @@ And if a child is expected but **doesn't arrive and nobody reported it**, Schulk
 <td width="50%" valign="top">
 
 **👨‍👩‍👧 For families**
-- One-tap absences with a 5-way live cascade
+- One-tap absences that reach everybody live
 - Child switcher, half-day schedule & change requests
 - Epoch plan: search the released modules or pick them per time window in the week planner, see the workload in weekly hours, propose self modules
 - Completion overview per epoch: which modules are done, how many weekly hours count
 - Epoch and year reports per child, exportable as PDF
-- Lunch, bus and after-school care bookings with fair cutoffs
+- Lunch subscriptions with a fair cutoff
 - One calendar per child + private `.ics` feed
 - Transparent invoices with Swiss QR-bills, split between separated parents
 - Magic link, passkey, password, Google or Microsoft login
@@ -92,11 +90,9 @@ And if a child is expected but **doesn't arrive and nobody reported it**, Schulk
 <tr>
 <td valign="top">
 
-**🍲 🚌 🏡 For operations**
+**🍲 🏡 For operations**
 - Live kitchen counts with allergen matching, never diagnoses
-- Bus manifests that work offline in rural dead zones
-- Delay notices only to families on that trip
-- After-school care with verified pickup persons
+- Pickup with verified pickup persons
 - Evacuation headcount, emergency broadcasts, printable fallbacks
 
 </td>
@@ -126,7 +122,7 @@ flowchart LR
     subgraph Devices["📱 Phones · Tablets · Desktops"]
         P["Parents & OS students"]
         T["Teachers & office<br/>(many tabs, one socket)"]
-        O["Paired kitchen, care & bus tablets<br/>(bus works offline)"]
+        O["Paired kitchen & care tablets"]
     end
 
     subgraph Host["🖥️ One small server · 1 vCPU · 1–2 GB"]
@@ -164,7 +160,7 @@ flowchart LR
 | 📱 Smallest screen | **320 px**, 44 px tap targets, WCAG 2.2 AA | `axe-core` on every page |
 | 🧪 Tests | **≥ 90 %** coverage on core Go packages · every journey step has an E2E test | CI gate |
 | 🔁 Recovery | RPO ≤ 1 h · RTO < 30 min | Weekly automated restore test |
-| 🗂️ Specification | **362** requirements · **18** journeys · **1441** tested steps · **15** personas · **31** ADRs | Traceability matrix |
+| 🗂️ Specification | **355** requirements · **18** journeys · **1413** tested steps · **14** personas · **31** ADRs | Traceability matrix |
 
 ---
 
@@ -174,7 +170,7 @@ Private schools in Switzerland fall directly under the revised Federal Act on Da
 
 - 🔐 **Health, support plans, incidents and medication** are encrypted per field (AES-256-GCM, bound to student + field, so a copied ciphertext cannot be read under another record).
 - 📜 **Every access to health data** is written to a hash-chained audit log that the application can append to but never change; entries leave it only after two years, and each look at it is an entry too (Art. 4 DSV practice).
-- ✂️ **Minimisation at serialization:** the kitchen tablet *cannot* receive a diagnosis, the bus driver sees phone numbers only during the trip, and emails or push notifications never contain absence reasons.
+- ✂️ **Minimisation at serialization:** the kitchen tablet *cannot* receive a diagnosis, and emails or push notifications never contain absence reasons.
 - 🗑️ **Retention is code:** every data category has a deletion date, and expired data is deleted or anonymised nightly.
 - 🇨🇭 **Self-hosted in Switzerland or the EU,** with no tracking, no third-party captcha and no analytics.
 
@@ -297,9 +293,9 @@ Every GitHub release comes with how-to videos of the user journeys, recorded fro
 | ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 31 fact-based architecture decisions |
 | 🎨 [`design/`](design/README.md) | Design system: tokens, components, adjustable theme, all screens of the first version with the journey steps that test them |
 | 🏗️ [`docs/architecture/`](docs/architecture/OVERVIEW.md) | Overview, transport, auth, data model, contracts, frontend, operations |
-| 📋 [`docs/requirements/`](docs/requirements/README.md) | 362 requirements in 13 areas, conventions, definition of done, non-goals |
-| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 18 journeys with 1441 tested steps (every screen action, also at phone width), traceability matrix |
-| 👥 [`docs/user-profiles/PROFILES.md`](docs/user-profiles/PROFILES.md) | 15 personas and the role × capability matrix |
+| 📋 [`docs/requirements/`](docs/requirements/README.md) | 355 requirements in 13 areas, conventions, definition of done, non-goals |
+| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 18 journeys with 1413 tested steps (every screen action, also at phone width), traceability matrix |
+| 👥 [`docs/user-profiles/PROFILES.md`](docs/user-profiles/PROFILES.md) | 14 personas and the role × capability matrix |
 | 📖 [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Swiss school, finance, legal and technical terms |
 
 ---
@@ -313,7 +309,7 @@ schulkern/
 │   ├── cmd/schulkern/      entrypoint + operator CLI (init, backup, restore, demo-seed, feedback)
 │   └── internal/
 │       ├── core/           auth · authz · people · theme · notifications · outbox & jobs · audit · adapters
-│       ├── domain/         epochs · schedules · learning · health · logins · weekplans · absences · meals · bus · care ·
+│       ├── domain/         epochs · schedules · learning · health · logins · weekplans · absences · meals ·
 │       │                   safety · comm · finance · admissions · m365  (each switchable)
 │       └── httpapi/ clock/ crypto/ pdf/ qrbill/ iso20022/ testfx/   shared libraries
 ├── frontend/           Angular 22 Zoneless, pure Signals, PWA

@@ -175,7 +175,6 @@ func (c Change) To() time.Time { return c.Weeks[len(c.Weeks)-1].To }
 const (
 	EffectModules = "modules"
 	EffectMeals   = "meals"
-	EffectBus     = "bus"
 )
 
 // Effect is one line of the preview, already in the reader's language (as a notice is): the feature that owns it writes it,
@@ -185,7 +184,7 @@ type Effect struct {
 }
 
 // Effects tells what a change of the half-days touches in a feature: the modules outside them (epochs), the monthly fee
-// (finance, the FeePreview of ADR-24), the lunches (meals), the trips (bus).
+// (finance, the FeePreview of ADR-24), the lunches (meals).
 type Effects interface {
 	HalfDayEffects(ctx context.Context, db Querier, now time.Time, c Change) ([]Effect, error)
 }

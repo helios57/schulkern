@@ -39,7 +39,6 @@ const HINTS: Partial<Record<Role, I18nKey>> = {
   [Role.ROLE_SECRETARY]: 'people.role.secretaryHint',
   [Role.ROLE_CARE_STAFF]: 'people.role.careHint',
   [Role.ROLE_KITCHEN_STAFF]: 'people.role.kitchenHint',
-  [Role.ROLE_BUS_DRIVER]: 'people.role.busHint',
   [Role.ROLE_FINANCE_ADMIN]: 'people.role.financeHint',
   [Role.ROLE_SCHOOL_ADMIN]: 'people.role.adminHint',
   [Role.ROLE_DPO_AUDITOR]: 'people.role.dpoHint',

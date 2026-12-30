@@ -125,11 +125,6 @@ export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
     feature: 'safety',
     loadChildren: () => import('../../features/safety/safety.routes').then((m) => m.missingRoutes),
   },
-  // Who rides the school bus when (slice 6C.0): the office's view.
-  bus: {
-    feature: 'bus',
-    loadChildren: () => import('../../features/bus/bus.routes').then((m) => m.busRoutes),
-  },
 };
 
 /**

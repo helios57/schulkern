@@ -31,8 +31,6 @@ export enum Role {
   ROLE_KITCHEN_STAFF = 5,
   /** ROLE_CARE_STAFF - Care staff (Betreuung). */
   ROLE_CARE_STAFF = 6,
-  /** ROLE_BUS_DRIVER - A bus driver. */
-  ROLE_BUS_DRIVER = 7,
   /** ROLE_FINANCE_ADMIN - Finance administration of the school. */
   ROLE_FINANCE_ADMIN = 8,
   /** ROLE_SCHOOL_ADMIN - The school administrator, who has the school-wide settings. */
@@ -65,9 +63,6 @@ export function roleFromJSON(object: any): Role {
     case 6:
     case "ROLE_CARE_STAFF":
       return Role.ROLE_CARE_STAFF;
-    case 7:
-    case "ROLE_BUS_DRIVER":
-      return Role.ROLE_BUS_DRIVER;
     case 8:
     case "ROLE_FINANCE_ADMIN":
       return Role.ROLE_FINANCE_ADMIN;
@@ -100,8 +95,6 @@ export function roleToJSON(object: Role): string {
       return "ROLE_KITCHEN_STAFF";
     case Role.ROLE_CARE_STAFF:
       return "ROLE_CARE_STAFF";
-    case Role.ROLE_BUS_DRIVER:
-      return "ROLE_BUS_DRIVER";
     case Role.ROLE_FINANCE_ADMIN:
       return "ROLE_FINANCE_ADMIN";
     case Role.ROLE_SCHOOL_ADMIN:

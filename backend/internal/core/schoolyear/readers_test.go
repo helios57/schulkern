@@ -106,7 +106,6 @@ func TestNobodyElseReadsSchoolYears_sql(t *testing.T) {
 	why := map[string]string{
 		"year_released":     "the question itself",
 		"released_years":    "the answer for everybody else",
-		"bus_rides":         "how long an agreement holds; its days are school_days, which knows released years only",
 		"year_base_day":     "the year before the one that is prepared",
 		"year_enrolments":   "a year by its ID, released or prepared",
 		"staff_works":       "where the staff work for a released part, by the children of the year in preparation too",

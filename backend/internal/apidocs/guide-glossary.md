@@ -17,7 +17,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Einsatzplan* | `staff_plans` | At which site, with which level and in which parts of the day a member of the staff works, per weekday (`REQ-CUST-GOV-055`). |
 | *Sammelplatz* | assembly point (`evacuation_events`) | Where everybody meets in an evacuation or a drill, and the list on which they are ticked off (`REQ-CUST-SAFE-008`). |
 | *Darf allein gehen* | may leave alone | Per child: always, only with a note for the day, or never; shown with the pickup persons in care and safety (`REQ-CUST-OPS-011`). |
-| *Dienstnummer* | duty number | The phone of the school that somebody answers as long as children are at school, in care or on the bus (`REQ-CUST-GOV-024`). |
+| *Dienstnummer* | duty number | The phone of the school that somebody answers as long as children are at school or in care (`REQ-CUST-GOV-024`). |
 | *Abschlusswoche* | closing week | The last week of an epoch: tests and hand-ins ([ADR-27](DECISIONS.md)). |
 | *Dispensationsgesuch* / *Urlaubsgesuch* | `leave_request` | Advance request for planned leave. Leadership decides each one individually; there is no quota ([ADR-22](DECISIONS.md)). |
 | *Einschreibung* | `enrolment` | A student's place in an offering for one epoch, from which the *Epochenplan* comes; never that a child is at the school at all, which a text says in words (*ist bis … an der Schule*); a trial is an enrolment with a flag (*Schnuppern*). States, warnings and the draw: [DATA-MODEL §4](architecture/DATA-MODEL.md). |
@@ -51,7 +51,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Zusätzliches Zeitfenster* | `extra_windows` | A window of one student's week with the real time of what overlaps no window of her time grid, or of the part that begins well before the first one it reaches; derived, never stored, no window of the grid (`REQ-CUST-ACAD-064`). |
 | *Förderplan* | `support_plan` | Individual special-needs support plan (sensitive data). |
 | *Halbtag* | half-day | The unit of the `schedules` feature: 10 per week (Mon–Fri, morning and afternoon); the minimum per student is a school setting (default 5), as are the mandatory half-days of a level (*Pflicht-Halbtage*). Modules use time windows instead. |
-| *Hort* | after-school care | Supervised care before/after lessons and in holidays, booked and billed separately. |
+| *Hort* | after-school care | Supervised care before/after lessons and in holidays, which the school runs outside this program. |
 | *Jahresauswertung* | year report | Per student and school year: the epochs with WS enrolled and completed, totals for the school year, WS completed by subject and all modules with status; on screen and as A4 PDF. Not the *Lernbericht* of `learning`. |
 | *Jahresbericht* | year report (`year_reports`) | The report in full sentences (a school may give it another title, for example *Ausbildungsbericht*) that the school writes for a child at the end of the school year from the school's own template; the family reads it once it is finished ([YEAR-REPORT](architecture/YEAR-REPORT.md)). Not the *Jahresauswertung*, which is made of figures. |
 | *Kindergarten* (KG) | default level (`school_levels`) | Pre-primary stage, 2 years (HarmoS 1–2, ages 4–6). |
@@ -59,7 +59,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Schulgemeinde* | `communes` | The commune a child belongs to, a list of the school. It gets a *Schulbestätigung* for the child every year and an *Austrittsbestätigung* when she leaves during it (`REQ-CUST-COMM-035` to `-039`); the parents get a copy. |
 | *Klassenstufe* | grade (`student_enrollments.grade`) | A student's year, 0–12 (playgroup, HarmoS 1–11, the voluntary 10th year); labelled by the school (`grade_labels`, `REQ-CUST-GOV-028`), else by the built-in labels *Spielgruppe*, *Kindergarten*, *1. Klasse* … *6. Klasse*, *OS 7* … *OS 9*, *10. Schuljahr*; grade pickers show the number with the label (*1 · Kindergarten*, *2 · Kindergarten*), so the two Kindergarten years can be told apart. Files and rules carry the number. |
 | *Spielgruppe* | grade `0` | Playgroup year before Kindergarten; `student_enrollments.grade = 0` ([DATA-MODEL](architecture/DATA-MODEL.md)). |
-| *Standort* | `sites` | A site of the school (school setting); each class and room belongs to one, and the people, class, kitchen and bus views filter by it (`REQ-CUST-GOV-024`). |
+| *Standort* | `sites` | A site of the school (school setting); each class and room belongs to one, and the people, class and kitchen views filter by it (`REQ-CUST-GOV-024`). |
 | *Stufe* | level (`school_levels`) | One of the school's own levels: a name and a range of grades (`REQ-CUST-GOV-028`; defaults *Spielgruppe*, *Kindergarten*, *Primarschule*, *Orientierungsschule*); a student's level follows from her grade, unless her coach or the school admin set it by hand from a day of the school year on (`student_levels`). Each level has its time grids, workload bands and evaluation (completion sheet or *Rückmeldung*, `level_evaluations`, `REQ-CUST-ACAD-051`). The Swiss school types below are the default levels; student logins and Microsoft 365 start at a grade the school sets, never at a level. |
 | *10. Schuljahr* | grade `12` | Voluntary tenth school year after OS 9. |
 | *Mitgenommene Kinder* | `taken_along` | The children a copy of an offering takes along into another epoch; they are enrolled when the draft is released (`REQ-CUST-ACAD-104`). |
@@ -161,5 +161,5 @@ English is the working language; Swiss terms stay where a translation would lose
 | `testdb` | PostgreSQL template-clone helper ported from `lernja`. |
 | `clock.Clock` | Injected time source; all time-dependent logic uses it. |
 | Step-up | Fresh second-factor check required before sensitive actions. |
-| Paired device | A shared tablet (kitchen, care, bus) with a long-lived, view-limited session created by an admin (ADR-18). |
+| Paired device | A shared tablet (kitchen, care) with a long-lived, view-limited session created by an admin (ADR-18). |
 | DFAC / SEJ (FR) | Fribourg education directorate and its compulsory-schooling office; they authorize and supervise private schools (ADR-22). |

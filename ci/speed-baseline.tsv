@@ -41,9 +41,6 @@ account.v1.CalendarService/ListCalendarFeeds	Lukas	3.1	8
 account.v1.CalendarService/ListCalendarFeeds	Mirjam	3.2	8
 account.v1.CalendarService/ListCalendarFeeds	Nora	3.6	8
 account.v1.DeviceService/ListDevices	Karin	0.5	5
-bus.v1.BusRouteService/ListBusRiders	Karin	35.5	14
-bus.v1.BusRouteService/ListBusRoutes	Karin	7.9	10
-care.v1.CareOfferService/ListCareOffers	Karin	0.5	5
 comm.v1.AnnouncementService/GetAnnouncementForm	Karin	2.8	11
 comm.v1.AnnouncementService/GetAnnouncementForm	Lukas	9.0	17
 comm.v1.AnnouncementService/ListAnnouncements	Karin	2.9	15

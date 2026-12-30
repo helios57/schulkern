@@ -131,7 +131,6 @@ export interface Seed {
     /** The DPO (UP-10): reads the audit trail, changes nothing (slice 1B.3). */
     marc: SeedPerson;
     elena: SeedPerson;
-    beat: SeedPerson;
     claudia: SeedPerson;
     thomas: SeedPerson;
   };

@@ -13,7 +13,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
-// REQ-TECH-QA-012: the pages of the absences, the bus, the care, the messages and whom a child is not handed to have examples on the demo, on a school day, on a
+// REQ-TECH-QA-012: the pages of the absences, the messages and whom a child is not handed to have examples on the demo, on a school day, on a
 // Sunday, in the Christmas holidays and in the summer, and nobody is told of them.
 func TestWriteDemoDaily(t *testing.T) {
 	keys, err := crypto.ParseKeys(crypto.NewKeySpec())
@@ -54,13 +54,10 @@ func TestWriteDemoDaily(t *testing.T) {
 				}
 				return out
 			}
-			if a, b := n(`SELECT count(*) FROM bus_routes`), n(`SELECT count(*) FROM care_offers`); a != 2 || b < 3 {
-				t.Errorf("%d lines, %d groups", a, b)
-			}
-			riders, absent := n(`SELECT count(*) FROM bus_riders`), n(`SELECT count(*) FROM absences`)
+			absent := n(`SELECT count(*) FROM absences`)
 			asked, named := n(`SELECT count(DISTINCT kind) FROM override_requests WHERE kind LIKE 'absences.%'`), n(`SELECT count(*) FROM no_handovers`)
-			if c.school && (riders < 4 || absent < 3 || asked != 1 || named != 1) || !c.school && riders+absent+asked != 0 {
-				t.Errorf("%d children on the bus, %d absences, %d kinds of requests, %d notes", riders, absent, asked, named)
+			if c.school && (absent < 3 || asked != 1 || named != 1) || !c.school && absent+asked != 0 {
+				t.Errorf("%d absences, %d kinds of requests, %d notes", absent, asked, named)
 			}
 			planned, visits := n(`SELECT count(DISTINCT member_id) FROM staff_plans`), n(`SELECT count(*) FROM visits WHERE day > date '2026-11-15'`)
 			if c.school && (planned != 9 || visits != 1 || n(`SELECT count(*) FROM staff_absences`) != 1) || !c.school && (planned != 8 || visits != 0) {
@@ -81,8 +78,8 @@ func TestWriteDemoDaily(t *testing.T) {
 			if c.school && name != "at Christmas" && (meetings != 1 || written != 2) || !c.school && meetings+written != 0 {
 				t.Errorf("%d meetings, %d notes", meetings, written)
 			}
-			if k := n(`SELECT (SELECT count(*) FROM notifications WHERE kind ~ '^(absences|bus|comm|meals|safety)\.|^epochs\.substitute|^dates\.entered|^core\.(staff_|visit)') + (SELECT count(*) FROM background_jobs WHERE encode(payload, 'escape') ~ '(absences|bus|comm|safety)\.|core\.(staff_|visit)')
-				+ (SELECT count(*) FROM domain_events WHERE type ~ '\.(absences|bus|care|comm|safety)\.')`); k != 0 {
+			if k := n(`SELECT (SELECT count(*) FROM notifications WHERE kind ~ '^(absences|comm|meals|safety)\.|^epochs\.substitute|^dates\.entered|^core\.(staff_|visit)') + (SELECT count(*) FROM background_jobs WHERE encode(payload, 'escape') ~ '(absences|comm|safety)\.|core\.(staff_|visit)')
+				+ (SELECT count(*) FROM domain_events WHERE type ~ '\.(absences|comm|safety)\.')`); k != 0 {
 				t.Errorf("%d notices, emails and events", k)
 			}
 		})
@@ -90,11 +87,11 @@ func TestWriteDemoDaily(t *testing.T) {
 	// Without the tables nothing is written.
 	pool, ctx := testfx.NewPool(t), context.Background()
 	if err := pool.AcquireFunc(ctx, func(conn *pgxpool.Conn) error {
-		if _, err := conn.Exec(ctx, `ALTER TABLE care_offers RENAME TO gone`); err != nil {
+		if _, err := conn.Exec(ctx, `ALTER TABLE absences RENAME TO gone`); err != nil {
 			return err
 		}
 		if err := seed.WriteDemoDaily(ctx, conn.Conn(), nil, time.Date(2026, 11, 16, 3, 0, 0, 0, clock.Zurich)); err == nil {
-			t.Error("written without the care")
+			t.Error("written without the absences")
 		}
 		var phone *string
 		return conn.QueryRow(ctx, `SELECT phone FROM school_settings WHERE phone IS NOT NULL UNION ALL SELECT NULL LIMIT 1`).Scan(&phone)

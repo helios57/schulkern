@@ -121,7 +121,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Aktuelle Belegung","options":["Aktuelle Belegung","Gesuch ausfüllen","Unter dem Minimum","Pflicht-Halbtag fehlt","Frist nicht eingehalten","Nicht am Beginn einer Epoche","Nach dem Ende der Einschreibung","Mittag dazu","Mittag fällt mit weg","Mittag eingereicht","Eingereicht","Bewilligt","Abgelehnt","Zurückgezogen","Zu spät zurückgezogen","Zweiter Haushalt","Kein Kind sichtbar"],"section":"Board state"},"umfang":{"editor":"enum","default":"Schulgeld, Bus, Mittagstisch, Module","options":["Schulgeld, Bus, Mittagstisch, Module","Nur Belegung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1340}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Aktuelle Belegung","options":["Aktuelle Belegung","Gesuch ausfüllen","Unter dem Minimum","Pflicht-Halbtag fehlt","Frist nicht eingehalten","Nicht am Beginn einer Epoche","Nach dem Ende der Einschreibung","Mittag dazu","Mittag fällt mit weg","Mittag eingereicht","Eingereicht","Bewilligt","Abgelehnt","Zurückgezogen","Zu spät zurückgezogen","Zweiter Haushalt","Kein Kind sichtbar"],"section":"Board state"},"umfang":{"editor":"enum","default":"Schulgeld, Mittagstisch, Module","options":["Schulgeld, Mittagstisch, Module","Nur Belegung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1340}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -170,7 +170,7 @@ class Component extends DCLogic {
     const midday = is('Mittag dazu', 'Mittag eingereicht', 'Mittag fällt mit weg');
     const mids = st.mids || (midday ? '10000' : '00000');
     const lostNoon = is('Mittag fällt mit weg');
-    const full = (this.props.umfang ?? 'Schulgeld, Bus, Mittagstisch, Module') !== 'Nur Belegung';
+    const full = (this.props.umfang ?? 'Schulgeld, Mittagstisch, Module') !== 'Nur Belegung';
     const diff = [is('Mittag dazu') && 'dazu: Mo Mittag', names(LEO, mask, '1') && 'dazu: ' + names(LEO, mask, '1'), names(LEO, mask, '0') && 'weg: ' + names(LEO, mask, '0')].filter(Boolean).join(' · ') || 'keine Änderung';
     const more = count(LEO) < n;
     const gonePm = names(LEO, mask, '0').indexOf('Nachmittag') >= 0;
@@ -212,7 +212,6 @@ class Component extends DCLogic {
         { icon: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', t: 'Halbtage ' + count(LEO) + ' → ' + n, v: diff }
       ].concat(full ? [
         { icon: 'M3 7h18v11H3zM3 11h18M7 15h3', t: 'Schulgeld', v: chf(count(LEO) * 175) + ' → ' + chf(n * 175) + ' pro Monat' + (n === count(LEO) ? '' : ' (' + (more ? '+' : '−') + chf(Math.abs(n - count(LEO)) * 175).replace('CHF ', 'CHF ') + ')') },
-        { icon: 'M5 5h14v12H5zM5 12h14M8 17v3M16 17v3', t: 'Bus', v: n === count(LEO) ? 'Keine Änderung nötig.' : more ? 'Für Fr Vormittag ist keine Fahrt gebucht. Buche sie nach der Bewilligung.' : 'Die Fahrten an den wegfallenden Halbtagen enden am 18.10.2026.' },
         { icon: 'M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 9h3zM17 12v9', t: 'Mittagstisch', v: gonePm ? 'Leos Mittagessen am Dienstag und Donnerstag enden am 18.10.2026.' : 'Keine Änderung nötig.' },
         { icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', t: 'Module', v: gonePm ? 'Werken (Do 13:30–14:30) liegt danach ausserhalb der Halbtage.' : 'Kein Modul liegt ausserhalb der Halbtage.' }
       ] : []),

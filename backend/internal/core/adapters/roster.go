@@ -77,7 +77,7 @@ var phoneColumns = [][2]string{{"_mobile", people.PhoneMobile}, {"_phone_private
 // rosterRoles are the roles staff.csv may give a new staff member. Roles that open the school's
 // administration (school admin, DPO, finance) are given by the school admin by hand: a roster
 // upload, which the secretary may run, never grants them.
-const rosterRoles = authz.RoleTeacher | authz.RoleSecretary | authz.RoleKitchenStaff | authz.RoleCareStaff | authz.RoleBusDriver
+const rosterRoles = authz.RoleTeacher | authz.RoleSecretary | authz.RoleKitchenStaff | authz.RoleCareStaff
 
 // The fields a student row writes, in the order of the report.
 var studentFields = []string{"first_name", "last_name", "birth_date", "email"}

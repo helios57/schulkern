@@ -282,9 +282,9 @@ describe('Shell', () => {
     await fixture.whenStable();
     expect(at('shell.more')!.getAttribute('aria-current')).toBeNull();
     // One entry for the daily pages: it is current on each of them.
-    store.me.set({ ...mirjam, roles: [Role.ROLE_SCHOOL_ADMIN], features: ['epochs', 'absences', 'bus'] });
+    store.me.set({ ...mirjam, roles: [Role.ROLE_SCHOOL_ADMIN], features: ['epochs', 'absences'] });
     for (const [page, current] of [
-      ['/bus', 'page'],
+      ['/absences', 'page'],
       ['/modules/daysheet', 'page'],
       ['/people', null],
     ] as const) {
@@ -540,7 +540,7 @@ describe('Shell', () => {
   });
 
   it('asks before a sign-out loses entries that nobody else has, and wipes them before the request', async () => {
-    const { at, fixture } = await render([Role.ROLE_BUS_DRIVER]);
+    const { at, fixture } = await render([Role.ROLE_CARE_STAFF]);
     const session = TestBed.inject(SessionEnd);
     const ends: string[] = [];
     session.keep({ waiting: () => (ends.length ? 0 : 3), end: async (reason) => void ends.push(reason) }, LossSheet);

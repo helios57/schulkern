@@ -354,12 +354,12 @@ test.describe('UJ-17 the telephone list', () => {
   test('nobody else has the list @UJ-17.E122', async ({ page, newPage, server, mail, shot }) => {
     const admin = await newPage();
     await useSession(admin, 'karin');
-    const { mirjam, nora, elena, beat, claudia, thomas, marc } = seed.people;
+    const { mirjam, nora, elena, claudia, thomas, marc } = seed.people;
     const mael = await withRpc(admin, server, async (rpc) => {
       await invite(rpc, [await childId(rpc, NORAH.name)]);
       return childId(rpc, MAEL.name);
     });
-    for (const person of [mirjam, nora, elena, beat, claudia, thomas, marc]) {
+    for (const person of [mirjam, nora, elena, claudia, thomas, marc]) {
       const who = person === mirjam ? page : await newPage();
       if (person === nora) await acceptInvitation(who, server, mail, nora.email);
       else await signIn(who, server, mail, person.email);

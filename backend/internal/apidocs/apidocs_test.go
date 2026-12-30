@@ -19,8 +19,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/absences/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
-	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/bus/v1"
-	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/care/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"

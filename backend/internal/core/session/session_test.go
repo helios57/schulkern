@@ -108,7 +108,7 @@ func TestRoles_inBitOrder(t *testing.T) {
 		t.Fatalf("Roles = %v, want %v", got, want)
 	}
 	// Every role of authz has its enum value with the same name.
-	for _, r := range authz.Role(1<<10 - 1).Each() {
+	for _, r := range authz.ParseRoles(authz.RoleNames()).Each() {
 		if v := session.Roles(r); len(v) != 1 || v[0].String() != "ROLE_"+r.String() {
 			t.Errorf("%s maps to %v", r, v)
 		}

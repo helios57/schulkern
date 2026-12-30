@@ -3,6 +3,7 @@ package papers
 import (
 	"context"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -145,10 +146,11 @@ func (c school) listed(holds func(x person) bool) []string {
 // rolesOf is the mask of the staff roles of a request.
 func rolesOf(list []corev1.Role) (out authz.Role, ok bool) {
 	for _, r := range list {
-		if r <= corev1.Role_ROLE_UNSPECIFIED || int(r) > len(authz.RoleNames()) {
+		role := authz.ParseRoles([]string{strings.TrimPrefix(r.String(), "ROLE_")})
+		if role == 0 {
 			return 0, false
 		}
-		out |= authz.Role(1) << (r - 1)
+		out |= role
 	}
 	return out, out&^authz.StaffRoles == 0
 }

@@ -40,9 +40,6 @@ const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
   day_parts: 'people.audit.settings.day_parts',
   // Slice 7B.8: the kinds of visits and the time of their reminder.
   visits: 'people.audit.settings.visits',
-  // Slice 6C.0: the lines of the bus, the groups of the care.
-  bus_route: 'people.audit.settings.bus_route',
-  care_offer: 'people.audit.settings.care_offer',
   // Slice 7B.5: who is told of a child missing after an alarm.
   missing_child: 'people.audit.settings.missing_child',
   roll_call: 'people.audit.settings.roll_call',
@@ -157,7 +154,6 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   STUDENT_GRID_UNLOCKED: 'people.trail.action.STUDENT_GRID_UNLOCKED',
   STUDENT_GRID_UNLOCK_REMOVED: 'people.trail.action.STUDENT_GRID_UNLOCK_REMOVED',
   COACH_DEPUTY_SET: 'people.trail.action.COACH_DEPUTY_SET',
-  BUS_RIDES_SET: 'people.trail.action.BUS_RIDES_SET',
   ABSENCE_CONFIRMED: 'people.trail.action.ABSENCE_CONFIRMED',
   ABSENCE_CHANGED: 'people.trail.action.ABSENCE_CHANGED',
   SETTINGS_CHANGED: 'people.trail.action.SETTINGS_CHANGED',
@@ -302,7 +298,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
   {
     id: 'daily',
     key: 'people.trail.group.daily',
-    actions: ['BUS_RIDES_SET', 'ABSENCE_CONFIRMED', 'ABSENCE_CHANGED'],
+    actions: ['ABSENCE_CONFIRMED', 'ABSENCE_CHANGED'],
     overrides: false,
   },
   {
@@ -1258,11 +1254,6 @@ export class AuditText {
         return this.i18n.t('people.trail.change.deputy', {
           before: this.deputy(entry.before),
           after: this.deputy(entry.after),
-        });
-      case 'BUS_RIDES_SET':
-        return this.i18n.t('people.trail.change.busRides', {
-          before: entry.before || this.i18n.t('people.none'),
-          after: entry.after || this.i18n.t('people.none'),
         });
       case 'ABSENCE_CONFIRMED':
         return this.absence(entry.after);

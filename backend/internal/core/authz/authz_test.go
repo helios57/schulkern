@@ -6,7 +6,7 @@ func TestRoles_bitsAreStable(t *testing.T) {
 	// users.roles stores these numbers.
 	want := map[Role]int32{
 		RoleGuardian: 1, RoleStudentOS: 2, RoleTeacher: 4, RoleSecretary: 8, RoleKitchenStaff: 16,
-		RoleCareStaff: 32, RoleBusDriver: 64, RoleFinanceAdmin: 128, RoleSchoolAdmin: 256, RoleDPOAuditor: 512,
+		RoleCareStaff: 32, RoleFinanceAdmin: 128, RoleSchoolAdmin: 256, RoleDPOAuditor: 512,
 	}
 	for role, bit := range want {
 		if int32(role) != bit {
@@ -20,7 +20,7 @@ func TestRole(t *testing.T) {
 	if !both.Valid() || !both.Has(RoleTeacher) || !both.Has(both) || both.Has(RoleSchoolAdmin) || both.Has(0) {
 		t.Fatal("Has or Valid is wrong for TEACHER | GUARDIAN")
 	}
-	if Role(0).Valid() || Role(1024).Valid() || Role(-1).Valid() {
+	if Role(0).Valid() || Role(64).Valid() || Role(1024).Valid() || Role(-1).Valid() {
 		t.Fatal("no role, an unknown bit and a negative mask must be invalid")
 	}
 	if RoleGuardian.Staff() || RoleStudentOS.Staff() || !both.Staff() || !RoleSchoolAdmin.Staff() {
@@ -65,7 +65,7 @@ func TestRole_namesRoundTrip(t *testing.T) {
 	if RoleSchoolAdmin.String() != "SCHOOL_ADMIN" || both.String() != "GUARDIAN|TEACHER" || Role(0).String() != "Role(0)" {
 		t.Fatalf("String: %s, %s, %s", RoleSchoolAdmin, both, Role(0))
 	}
-	if Role(0).Each() != nil || len(Role(allRoles).Each()) != len(roleNames) {
+	if Role(0).Each() != nil || len(Role(allRoles).Each()) != 9 {
 		t.Fatal("Each")
 	}
 }

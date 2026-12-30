@@ -48,7 +48,6 @@ var sources = []func() map[Locale]map[Key]string{
 	alarmCatalogs,
 	apiKeyCatalogs,
 	attendanceCatalogs,
-	busCatalogs,
 	childCalendarCatalogs,
 	calendarCatalogs,
 	choreCatalogs,

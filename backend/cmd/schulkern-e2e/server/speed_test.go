@@ -95,7 +95,6 @@ var speedIDs = map[string]string{
 	"room_id":         `SELECT room_id::text FROM module_offerings WHERE room_id IS NOT NULL GROUP BY 1 ORDER BY count(*) DESC, 1 LIMIT 1`,
 	"subject_id":      `SELECT subject_id::text FROM modules GROUP BY 1 ORDER BY count(*) DESC, 1 LIMIT 1`,
 	"window_id":       `SELECT w.time_window_id::text FROM time_windows w JOIN time_grids g ON g.time_grid_id = w.grid_id WHERE g.is_default AND w.weekday = 1 ORDER BY w.position LIMIT 1`,
-	"route_id":        `SELECT route_id::text FROM bus_routes ORDER BY 1 LIMIT 1`,
 	"service_id":      `SELECT service_id::text FROM login_services ORDER BY 1 LIMIT 1`,
 	"thread_id":       `SELECT thread_id::text FROM thread_participants WHERE user_id = $2::uuid LIMIT 1`,
 	"round_id":        `SELECT round_id::text FROM conference_rounds ORDER BY 1 LIMIT 1`,
@@ -223,7 +222,7 @@ func BenchmarkSchool(b *testing.B) {
 	for field, of := range speedSame {
 		w.ids[field] = w.ids[of]
 	}
-	who := []seed.Person{seed.Karin, seed.Lukas, seed.Mirjam, seed.Nora, seed.Andrea, seed.Claudia, seed.Elena, seed.Beat, seed.Thomas, seed.Marc}
+	who := []seed.Person{seed.Karin, seed.Lukas, seed.Mirjam, seed.Nora, seed.Andrea, seed.Claudia, seed.Elena, seed.Thomas, seed.Marc}
 	w.exec(`UPDATE users SET status = 'ACTIVE' WHERE email = $1`, seed.Nora.Email)
 	var calls []speedCall
 	progress, err := os.Create(filepath.Join(out, "progress.txt")) // the last line is the call that broke the run

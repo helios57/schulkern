@@ -3976,7 +3976,7 @@ export const RollCallChanged: MessageFns<RollCallChanged> = {
 };
 
 /**
- * Authorization (PROFILES §3, "Check-in of a half-day", "Attendance overview of a class", "Settings of absences, bus, care and roll call"): every teacher, the care
+ * Authorization (PROFILES §3, "Check-in of a half-day", "Attendance overview of a class", "Settings of absences and roll call"): every teacher, the care
  * staff, the secretary and the school admin read the lists; the team of the level, a substitute for one of its children and the office tick and finish;
  * the settings are the school admin's alone.
  */

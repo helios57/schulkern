@@ -7732,7 +7732,7 @@ export const SaveMealSettingsResponse: MessageFns<SaveMealSettingsResponse> = {
 };
 
 /**
- * The school lunch (*Mittagstisch*). Authorization rows (PROFILES §3): "Meal / bus / care bookings" ◐ a guardian for the children she
+ * The school lunch (*Mittagstisch*). Authorization rows (PROFILES §3): "Meal bookings" ◐ a guardian for the children she
  * acts for (custody or academic view), ✓ finance, secretary and school admin; "Meals: percentage reduction, *Kulanz*" ✓ finance and
  * school admin; the kitchen reads the count. Amounts are Rappen. A child is named by her student ID; an ID the caller has no right to
  * answers PERMISSION_DENIED "student", whether it exists or not.

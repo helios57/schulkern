@@ -28,7 +28,7 @@ const (
 	GroupStudents  Group = "STUDENTS"
 	GroupGuardians Group = "GUARDIANS"
 	GroupTeachers  Group = "TEACHERS"
-	GroupStaff     Group = "STAFF" // the other staff (secretary, kitchen, care, bus, finance, …)
+	GroupStaff     Group = "STAFF" // the other staff (secretary, kitchen, care, finance, …)
 )
 
 // allGroups is the order of the groups on the page.

@@ -38,7 +38,7 @@ const (
 // Authorization (PROFILES §3, rows "Phone numbers of the parents"): a guardian reads the lists of her own children, also with the information alone;
 // teachers and the office read every list; entries are made and withdrawn by the guardians with custody and the office. Whomever the
 // school does not hand a child over to reads no list with that child on it and makes no entry for her, and her number is on none (REQ-CUST-SAFE-012).
-// Students, the kitchen, the bus, the care, finance and the DPO are denied.
+// Students, the kitchen, the care, finance and the DPO are denied.
 type PhoneListServiceClient interface {
 	// A list for a guardian: the one with the ID, without an ID the first of her children. PERMISSION_DENIED "list" for a list none of her children
 	// belongs to, and without a child.
@@ -150,7 +150,7 @@ func (c *phoneListServiceClient) ConfirmPhoneEntries(ctx context.Context, in *Co
 // Authorization (PROFILES §3, rows "Phone numbers of the parents"): a guardian reads the lists of her own children, also with the information alone;
 // teachers and the office read every list; entries are made and withdrawn by the guardians with custody and the office. Whomever the
 // school does not hand a child over to reads no list with that child on it and makes no entry for her, and her number is on none (REQ-CUST-SAFE-012).
-// Students, the kitchen, the bus, the care, finance and the DPO are denied.
+// Students, the kitchen, the care, finance and the DPO are denied.
 type PhoneListServiceServer interface {
 	// A list for a guardian: the one with the ID, without an ID the first of her children. PERMISSION_DENIED "list" for a list none of her children
 	// belongs to, and without a child.

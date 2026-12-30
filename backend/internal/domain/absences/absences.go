@@ -1,6 +1,6 @@
 // Package absences is the feature of the absences (ADR-24, PLAN Phase 6, milestone 6C): the family reports a child absent, the teachers and the
-// office read it (slices 6C.1, 6C.2). It imports only core and the shared libraries and works alone; what an absence changes in the lunch,
-// the bus or the care is done by these features, which register a handler for core's fact presence.AbsenceChanged. Disabled, its service
+// office read it (slices 6C.1, 6C.2). It imports only core and the shared libraries and works alone; what an absence changes in the lunch
+// is done by the feature meals, which registers a handler for core's fact presence.AbsenceChanged. Disabled, its service
 // answers UNIMPLEMENTED and its data stays.
 package absences
 

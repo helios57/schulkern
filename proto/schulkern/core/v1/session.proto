@@ -69,6 +69,8 @@ message WhoAmIResponse {
 
 // The roles of AUTH-AND-SECURITY §3 (internal/core/authz).
 enum Role {
+  reserved 7;
+  reserved "ROLE_BUS_DRIVER";
   // Not a valid role; never sent by the server.
   ROLE_UNSPECIFIED = 0;
   // A guardian of one or more students.
@@ -83,8 +85,6 @@ enum Role {
   ROLE_KITCHEN_STAFF = 5;
   // Care staff (Betreuung).
   ROLE_CARE_STAFF = 6;
-  // A bus driver.
-  ROLE_BUS_DRIVER = 7;
   // Finance administration of the school.
   ROLE_FINANCE_ADMIN = 8;
   // The school administrator, who has the school-wide settings.

@@ -182,7 +182,7 @@ func TestPhoneList_whoSeesWhom(t *testing.T) {
 	s.exec(`DELETE FROM sites WHERE name = 'Spielhausen'`)
 	see("one site", "Simon Hunziker", all, false)
 
-	for _, who := range []string{"Mirjam Keller", "Elena Rossi", "Beat Zimmermann", "Claudia Schmid", "Thomas Frei", "Marc Bühler"} {
+	for _, who := range []string{"Mirjam Keller", "Elena Rossi", "Claudia Schmid", "Thomas Frei", "Marc Bühler"} {
 		ctx := s.as(who)
 		want(t, who, s.svc.GetPhoneList(&corev1.GetPhoneListRequest{}, &sent[corev1.GetPhoneListResponse]{ctx: ctx}), codes.PermissionDenied, "lists")
 		want(t, who+", the file", s.svc.ExportPhoneList(&corev1.ExportPhoneListRequest{StudentIds: []string{s.mael}}, &sent[corev1.ExportPhoneListResponse]{ctx: ctx}), codes.PermissionDenied, "lists")
