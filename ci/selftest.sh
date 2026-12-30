@@ -27,7 +27,7 @@ copy_tree() {
   tar -cf - \
     --exclude=node_modules --exclude=dist --exclude=.angular --exclude=.bin --exclude=.out \
     --exclude=test-results --exclude=video-results --exclude=playwright-report --exclude=gallery \
-    ci backend frontend e2e docs/PLAN.md docs/user-journeys design/project/sk.css | tar -xf - -C "$1"
+    ci backend frontend e2e docs/PLAN.md docs/user-journeys design | tar -xf - -C "$1"
 }
 copy_tree "$T"
 copy_tree "$ORIG"
@@ -738,9 +738,22 @@ must_fail "no Vitest report" 'not measured' node "$T/ci/vitest-report.mjs" "$TMP
 # without main (CI and SCHULKERN_STEPS_BASE unset); the plants of the growth check set them.
 steps_node() { env -u CI -u SCHULKERN_STEPS_BASE node "$@"; }
 must_pass "steps (sources, untouched)" steps_node "$T/ci/steps.mjs" check --root="$T"
-sed 's/^\(| \*\*5C\.4\*\* .*\)| K10, 2C\.1, 2C\.4 |$/\1| K10 |/' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
-must_fail "a finished slice whose step names a board it does not need" 'UJ-11\.E50 \(slice 5C\.4\) names the board MyWeek, built in 2C\.4, which 5C\.4 does not need' steps_node "$T/ci/steps.mjs" check --root="$T"
+sed 's/^\(| \*\*11A\.2h\*\* .*\)| 11A\.2d |$/\1| 11A.2c |/' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
+must_fail "a step naming a board its slice does not need" 'UJ-07\.S32 \(slice 11A\.2h\) names the board YearFamily, built in 11A\.2d, which 11A\.2h does not need' steps_node "$T/ci/steps.mjs" check --root="$T"
 restore docs/PLAN.md
+# The boards (design/README §6): only of pages that are not built, each with its row and its file.
+DESIGN=design/README.md
+sed 's/^| `YearFamily` | 11A\.2d |/| `YearFamily` | 11A.2h |/' "$ORIG/$DESIGN" > "$T/$DESIGN"
+must_fail "a step naming a board that a later slice builds" 'UJ-07\.S25 \(slice 11A\.2d\) names the board YearFamily, built in 11A\.2h, which 11A\.2d does not need' steps_node "$T/ci/steps.mjs" check --root="$T"
+sed '/^| `Volunteers` |/d' "$ORIG/$DESIGN" > "$T/$DESIGN"
+must_fail "a step naming a board without a row" 'names the board Volunteers, which design/README §6 does not list' steps_node "$T/ci/steps.mjs" check --root="$T"
+must_fail "a drawn board without a row" 'design/project/Volunteers\.dc\.html has no row' steps_node "$T/ci/steps.mjs" check --root="$T"
+sed 's/^| `Volunteers` | 8A\.9 |/| `Volunteers` | 8A.1 |/' "$ORIG/$DESIGN" > "$T/$DESIGN"
+must_fail "the board of a built page" 'the page Volunteers is built \(8A\.1 is finished\)' steps_node "$T/ci/steps.mjs" check --root="$T"
+restore "$DESIGN"
+rm "$T/design/project/Volunteers.dc.html" "$T/design/project/VolunteersPhone.dc.html"
+must_fail "a row without its board" 'the board Volunteers is not in design/project' steps_node "$T/ci/steps.mjs" check --root="$T"
+restore design/project/Volunteers.dc.html design/project/VolunteersPhone.dc.html
 sed 's/phases 4–11 hold [0-9]* in/phases 4–11 hold 1 in/' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
 must_fail "a number of steps in PLAN that nobody counted again" 'PLAN says ".*phases 4–11 hold 1 in .*counted: ' steps_node "$T/ci/steps.mjs" check --root="$T"
 restore docs/PLAN.md
@@ -1097,20 +1110,10 @@ finished_slices 'K1–K3, 9Z.1'
 must_fail "a finished slice that PLAN §7 does not list" 'Finished slices names 9Z\.1' steps_node "$T/ci/steps.mjs" check --root="$T"
 grep -v '^| \*\*Finished slices\*\* |' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
 must_fail "PLAN Status without the row Finished slices" 'Finished slices is missing' steps_node "$T/ci/steps.mjs" check --root="$T"
-# Boards and Needs (PLAN §1a): a Needs cycle, a board built by a slice the step does not need, and
-# a board no slice builds.
+# The Needs graph (PLAN §4–§6) has no cycle.
 finished_slices 'K1–K3'
 sed 's/^\(| \*\*2A\.1\*\* .*\)| 1B\.2 |$/\1| 1B.2, 2A.4 |/' "$T/docs/PLAN.md" > "$TMP/plan.md" && cp "$TMP/plan.md" "$T/docs/PLAN.md"
 must_fail "a cycle in the Needs graph" 'the Needs graph has a cycle: .*2A\.1 -> 2A\.4' steps_node "$T/ci/steps.mjs" check --root="$T"
-finished_slices 'K1–K3'
-sed -e 's/^| 2B\.1 | `Planner` |$/| 2B.1 | |/' -e 's/^| 2B\.2 | `Browse` |$/| 2B.2 | `Browse`, `Planner` |/' "$T/docs/PLAN.md" > "$TMP/plan.md" && cp "$TMP/plan.md" "$T/docs/PLAN.md"
-must_fail "a step naming a board that a later slice builds" 'UJ-15\.S1 \(slice 2B\.1\) names the board Planner, built in 2B\.2, which 2B\.1 does not need' steps_node "$T/ci/steps.mjs" check --root="$T"
-finished_slices 'K1–K3'
-sed 's/^\(| \*\*2E\.5a\*\* .*\)| 2B\.1, 2B\.2 |$/| 2B.2 |/' "$T/docs/PLAN.md" > "$TMP/plan.md" && cp "$TMP/plan.md" "$T/docs/PLAN.md"
-must_fail "a step of a slice with a lettered ID naming a board the slice does not need" 'UJ-15\.S44 \(slice 2E\.5a\) names the board Planner, built in 2B\.1, which 2E\.5a does not need' steps_node "$T/ci/steps.mjs" check --root="$T"
-finished_slices 'K1–K3'
-sed 's/^| 2B\.1 | `Planner` |$/| 2B.1 | |/' "$T/docs/PLAN.md" > "$TMP/plan.md" && cp "$TMP/plan.md" "$T/docs/PLAN.md"
-must_fail "a step naming a board that no slice builds" 'names the board Planner, which no slice builds' steps_node "$T/ci/steps.mjs" check --root="$T"
 restore "$SPEC" "$GOTEST" docs/PLAN.md
 rm -rf "$T/backend/internal/planted"
 cp -R "$ORIG/$REAL_K2" "$T/$REAL_K2"

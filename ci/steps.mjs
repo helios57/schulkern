@@ -179,8 +179,8 @@ function parsePlan() {
   return { rows, milestones, currentMilestone, finished };
 }
 
-// The Needs graph and the building slice of every board (see the call in check).
-function checkBoards(rows) {
+// The Needs graph and the boards of the pages that are not built yet (see the call in check).
+function checkBoards(rows, finished) {
   const plan = read('docs/PLAN.md');
   const needs = new Map();
   for (const line of plan.split('\n')) {
@@ -205,20 +205,29 @@ function checkBoards(rows) {
   };
   for (const s of needs.keys()) visit(s, []);
 
-  const section = plan.slice(plan.indexOf('\n### Boards and their building slices'));
-  if (!plan.includes('\n### Boards and their building slices'))
-    return fail('PLAN §1a: the table "Boards and their building slices" is missing');
+  // The boards of the pages that are not built yet: design/README §6, "| `Board` | slice | shows |".
   const builder = new Map();
-  // The section starts with its own heading line; the next heading ends it.
-  for (const line of section.split('\n').slice(2)) {
-    if (line.startsWith('#')) break;
-    const m = line.match(/^\| (K\d+|\d+[A-H]\.\d+[a-z]?) \| (.*) \|$/);
+  const toDraw = new Set();
+  for (const line of read('design/README.md').split('\n')) {
+    const m = line.match(/^\| `([A-Z][A-Za-z]+)`( \(to draw\))? \| (K\d+|\d+[A-H]\.\d+[a-z]?) \|/);
     if (!m) continue;
-    for (const b of m[2].matchAll(/`([A-Za-z]+)`/g)) {
-      if (builder.has(b[1])) fail(`PLAN §1a: the board ${b[1]} has two building slices`);
-      builder.set(b[1], m[1]);
-    }
+    const [, board, drawLater, slice] = m;
+    if (builder.has(board)) fail(`design/README §6: the board ${board} has two rows`);
+    builder.set(board, slice);
+    if (drawLater) toDraw.add(board);
+    if (!needs.has(slice)) fail(`design/README §6: the board ${board} names ${slice}, which has no slice row in PLAN`);
+    if (finished.has(slice))
+      fail(`design/README §6: the page ${board} is built (${slice} is finished): its board, its row and its (screens: …) go`);
   }
+  const drawn = new Set(
+    readdirSync(join(root, 'design', 'project'))
+      .filter((name) => name.endsWith('.dc.html'))
+      .map((name) => name.replace(/(Phone)?\.dc\.html$/, ''))
+      .filter((name) => name !== 'Main'),
+  );
+  for (const board of drawn) if (!builder.has(board)) fail(`design/project/${board}.dc.html has no row in design/README §6`);
+  for (const board of builder.keys())
+    if (!drawn.has(board) && !toDraw.has(board)) fail(`design/README §6: the board ${board} is not in design/project`);
   const text = new Map();
   for (const name of readdirSync(join(root, 'docs', 'user-journeys'))) {
     if (!/^UJ-.*\.md$/.test(name)) continue;
@@ -238,21 +247,14 @@ function checkBoards(rows) {
       }
     return seen;
   };
-  // The board rule holds from milestone 1D on (PLAN §1a); the milestones before it were planned
-  // and built before the table existed. It holds for finished slices too, so a gap shows when the slice is entered.
-  const milestoneOrder = [...new Set(rows.map((r) => r.milestone))];
-  const from = milestoneOrder.indexOf('1D');
   for (const r of rows) {
-    if (milestoneOrder.indexOf(r.milestone) < from) continue;
     const reach = closure(r.slice);
-    for (const m of (text.get(r.step) ?? '').matchAll(/\((?:screens|new boards): ([^)]*)\)/g))
+    for (const m of (text.get(r.step) ?? '').matchAll(/\(screens: ([^)]*)\)/g))
       for (const b of m[1].matchAll(/`?([A-Z][A-Za-z]+)`?/g)) {
         const by = builder.get(b[1]);
-        if (!by) fail(`${r.step} (slice ${r.slice}) names the board ${b[1]}, which no slice builds (PLAN §1a)`);
+        if (!by) fail(`${r.step} (slice ${r.slice}) names the board ${b[1]}, which design/README §6 does not list`);
         else if (by !== r.slice && !reach.has(by))
-          fail(
-            `${r.step} (slice ${r.slice}) names the board ${b[1]}, built in ${by}, which ${r.slice} does not need (PLAN §1a)`,
-          );
+          fail(`${r.step} (slice ${r.slice}) names the board ${b[1]}, built in ${by}, which ${r.slice} does not need`);
       }
   }
 }
@@ -652,10 +654,10 @@ if (command === 'write') {
       );
   }
 
-  // 1b. boards and needs: the Needs graph of the slice tables (§4–§6) has no cycle, and every
-  // board a step names is built (PLAN §1a "Boards and their building
-  // slices") by its own slice or by a slice it needs, transitively.
-  checkBoards(rows);
+  // 1b. boards and needs: the Needs graph of the slice tables (PLAN §4–§6) has no cycle; design/README §6
+  // and design/project hold the same boards, only of pages that no finished slice has built; and every
+  // board a step names is built by its own slice or by a slice it needs, transitively.
+  checkBoards(rows, finished);
 
   // 2. tags
   const byStep = new Map(rows.map((r) => [r.step, r]));

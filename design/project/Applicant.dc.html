@@ -22,13 +22,13 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
-    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
-    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{initials}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <a href="#" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{initials}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="#">Konto</a><a href="#">Darstellung</a><a href="#">Abmelden</a></div></details>
     <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
-    <a href="Home.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
-    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+    <a href="#" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="#"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
   </nav>
   <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{initials}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
   </sc-if>
@@ -53,7 +53,7 @@ a{color:inherit}
 
     <sc-if value="{{running}}" hint-placeholder-val="{{ false }}">
       <header style="display: flex; flex-direction: column; gap: 4px">
-        <sc-if value="{{on_sibsent_siboffer}}" hint-placeholder-val="{{ false }}"><a href="Home.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Start</a></sc-if>
+        <sc-if value="{{on_sibsent_siboffer}}" hint-placeholder-val="{{ false }}"><a href="#" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Start</a></sc-if>
         <div class="sk-over">Bewerbung</div>
         <h1 class="sk-h1">{{child}}</h1>
         <div class="sk-muted sk-num">Kindergarten · Eintritt 16.08.2027</div>
@@ -171,7 +171,7 @@ a{color:inherit}
     </sc-if>
 
     <sc-if value="{{on_sibling}}" hint-placeholder-val="{{ false }}">
-      <header class="sk-pagehead"><div><a href="Home.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Start</a><h1 class="sk-h1">Geschwister anmelden</h1><p class="sk-muted" style="margin: 0">Deine Angaben kennen wir schon. Es fehlt nur dein Kind.</p></div></header>
+      <header class="sk-pagehead"><div><a href="#" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Start</a><h1 class="sk-h1">Geschwister anmelden</h1><p class="sk-muted" style="margin: 0">Deine Angaben kennen wir schon. Es fehlt nur dein Kind.</p></div></header>
       <form class="sk-form sk-card" style="max-width: none; gap: 14px">
         <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ap-sf">Vorname</label><input class="sk-input" id="ap-sf" type="text" autocomplete="off" value="Mila"></div><div class="sk-field"><label class="sk-label" for="ap-sl">Nachname</label><input class="sk-input" id="ap-sl" type="text" autocomplete="off" value="Keller"></div></div>
         <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ap-sy">Geburtsjahr</label><input class="sk-input" id="ap-sy" type="text" autocomplete="off" value="2022" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="ap-sv">Stufe</label><select class="sk-input" id="ap-sv"><option selected>Kindergarten</option><option>Spielgruppe</option><option>Primarschule</option><option>Orientierungsschule</option></select></div></div>
@@ -179,7 +179,7 @@ a{color:inherit}
         <dl class="sk-kv"><dt>Haushalt</dt><dd>Keller, Seefeldstrasse 42, 8008 Zürich</dd><dt>Eltern</dt><dd>Mirjam Keller</dd><dt>Geschwister an der Schule</dt><dd>Nora (OS 8) und Leo (3. Klasse)</dd></dl>
         <div class="sk-field"><label class="sk-label" for="ap-smsg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="ap-smsg" rows="2"></textarea></div>
         <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Das Sekretariat wird informiert.</span></div>
-        <div class="sk-actions" style="justify-content: flex-end"><a href="Home.dc.html" class="sk-btn">Abbrechen</a><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_sibsent}}">Bewerbung senden</button></div>
+        <div class="sk-actions" style="justify-content: flex-end"><a href="#" class="sk-btn">Abbrechen</a><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_sibsent}}">Bewerbung senden</button></div>
       </form>
     </sc-if>
 

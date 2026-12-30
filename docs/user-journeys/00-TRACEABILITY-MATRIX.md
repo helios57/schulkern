@@ -1,6 +1,13 @@
 # Traceability Matrix
 
-Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-07.E2`, `E7`, `E20`, `UJ-09.E2`, `E6`, `E10`, `UJ-10.E1`, `UJ-11.E17`, `UJ-17.E31`, `UJ-19.E5`, `E9` and `E10`), otherwise a Go integration test on the real binary or a CI check (UJ-12 except S6, S7 and E30, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The boards of UJ-19 are still to be drawn; its steps get their `(screens: …)` before their milestone starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
+Every requirement maps to at least one journey step, every step appears in at least one row, and every customer `MUST` has at least one happy-path step and one edge or denial step. The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
+
+**Rules for every step** (the journeys do not repeat them):
+
+- A step becomes exactly one test tagged `@UJ-xx.Sy`. Its kind stands in [`e2e/steps.tsv`](../../e2e/steps.tsv): `playwright` (a screen, or a raw-RPC denial with an RPC client) or `go` (an integration test on the real binary: other raw-RPC denials, forged headers, scripts, the CLI, a CI check; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag.
+- *Live* means within 2 s without reload ([AGENTS.md §6](../../AGENTS.md)). No step asserts timing.
+- The line *Features* of a journey says which features a step needs, which defines the feature-alone runs; the line *Phone* names the steps that run a second time at 390 px.
+- A step of a page that is not built yet names its drawn board as `(screens: …)` ([design/README §6](../../design/README.md)); the reference goes when the page is built.
 
 **352 requirements (322 MUST · 25 SHOULD · 5 COULD) · 18 journeys · 1401 steps · 14 personas**
 

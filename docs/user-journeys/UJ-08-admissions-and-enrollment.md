@@ -4,7 +4,7 @@
 - **Requirements:** `REQ-CUST-COMM-005`, `REQ-CUST-COMM-010`, `REQ-CUST-FIN-002`, `REQ-CUST-FIN-011`, `REQ-CUST-GOV-014`, `REQ-CUST-GOV-021`, `REQ-CUST-ADM-001`–`REQ-CUST-ADM-005`, `REQ-CUST-ADM-010`, `REQ-TECH-SYS-007`, `REQ-TECH-SYS-009`, `REQ-TECH-DB-007`, `REQ-TECH-DB-008`, `REQ-TECH-SEC-012`, `REQ-TECH-SEC-013`, `REQ-TECH-QA-010`, `REQ-CUST-GOV-064`
 - **Features:** `admissions` for every step. S4: each enabled feature adds its part through core's `Lifecycle` hook; fees become QR-bills with `finance`, else they go to the `BillingSink` CSV.
 - **Preconditions:** 2027/28 open; Kindergarten 12 places, 11 promised; information evening `2027-01-20 19:30` (40 seats); 3 trial-day slots; applicant retention 6 months; fee `CHF 300.00` + `CHF 1'000.00` deposit; an offer is valid 14 days, an applicant link 14 days from the last email and, with an offer, until 30 days after the offer's last day.
-- **Phone (390 px):** S1–S7, S30 and S32 also run in the phone project (boards `Inquiry`, `Applicant`, `Admissions`, `TrialFeedback`, `Home`, `SettingsSchool`).
+- **Phone (390 px):** S1–S7, S30 and S32 also run in the phone project.
 
 ## Scenarios
 
@@ -25,7 +25,7 @@
 2. **Expected:** After Sophie's click nothing is created yet: her page names Julien as missing. Julien's click converts in one transaction: acceptance record (contract `sha256`, times, emails); household (Type S), 2 guardians (`INVITED`, `fr-CH`), Émile with his first day `16.08.2027` and contract; fee and deposit as separate QR-bills (`REQ-CUST-FIN-011`); invitations queued. 2027/28 does not exist yet: Émile waits for it without an enrolment, and with it for his timetable and services; when the school admin creates the year (`UJ-07.S3`), he stands there under *Neu* (for a released year with a class he is enrolled at once *(Go)*). Both parents read on their page, in French, that he has a place and that class and coach follow (*Émile hat einen Platz ab 16.08.2027. Klasse und Coach werden noch mitgeteilt.*). Trial feedback is not copied. `UP-12` reads on the application the points by hand, among them *Wohngemeinde über den Eintritt informieren*, and ticks them (screens: `Admissions`).
 
 ### `UJ-08.S5` — Sibling Application
-1. **Action:** `UP-01` clicks *Geschwister anmelden* on her start page and applies for a third child, Mila; `UP-09` makes an offer, and `UP-01` accepts it in the portal (screens: `Home`, `Applicant`).
+1. **Action:** `UP-01` clicks *Geschwister anmelden* on her start page and applies for a third child, Mila; `UP-09` makes an offer, and `UP-01` accepts it in the portal (screens: `Applicant`).
 2. **Expected:** Linked to the Keller household (no duplicate guardians). On acceptance the sibling discount applies and the child appears live among `UP-01`'s children. Mila stands ahead of applicants without siblings on the waitlist. An info-only guardian and one without `custody` do not see *Geschwister anmelden* (`PERMISSION_DENIED` by raw RPC).
 
 ### `UJ-08.S6` — Trial-Day Feedback for Admissions Staff Only
@@ -45,7 +45,7 @@
 2. **Expected:** Both are `DECLINED`. The place of the first returns to the pipeline live and `UP-12` gets a notice. The second family gets an email in its language that names only the topic, and reads the reason on its page. Both pages name the day of the deletion and offer next year's waitlist.
 
 ### `UJ-08.S32` — Admission Settings
-1. **Action:** `UP-09` opens the card *Aufnahme* of the school settings and sets the places per level for 2027/28 (Kindergarten 12), the validity of offers and applicant links, the order of the waitlist, fee and deposit, how long the link lives after an offer (30 days), the fields of the trial feedback, the months until deletion and the checklist by hand (screens: `SettingsSchool`).
+1. **Action:** `UP-09` opens the card *Aufnahme* of the school settings and sets the places per level for 2027/28 (Kindergarten 12), the validity of offers and applicant links, the order of the waitlist, fee and deposit, how long the link lives after an offer (30 days), the fields of the trial feedback, the months until deletion and the checklist by hand.
 2. **Expected:** The capacity on `UP-12`'s board and the values of the next offer follow live; an offer already made keeps its values. The change is audited and nobody is told. `UP-12` gets `PERMISSION_DENIED`.
 
 ## Edge Cases
@@ -53,7 +53,7 @@
 | ID | Trigger | Expected |
 | :--- | :--- | :--- |
 | `UJ-08.E1` | A bot sends 200 inquiries per minute with the honeypot filled. | Dropped silently (`200 OK`, nothing stored); `429` above the rate limit; no emails. |
-| `UJ-08.E2` | The applicant link is used after the 14-day offer expired; another link belongs to a deleted applicant (screens: `Applicant`, `Admissions`, `Requests`). | Expired offer: *"offer expired — your request was sent to the office"*; `UP-09` extends the offer with a reason and a new last day (audited) or declines, and the family is told by email with the reason. Opening the link again sends no second request. Deleted applicant: generic *"link no longer valid"*, no status revealed. |
+| `UJ-08.E2` | The applicant link is used after the 14-day offer expired; another link belongs to a deleted applicant (screens: `Applicant`, `Admissions`). | Expired offer: *"offer expired — your request was sent to the office"*; `UP-09` extends the offer with a reason and a new last day (audited) or declines, and the family is told by email with the reason. Opening the link again sends no second request. Deleted applicant: generic *"link no longer valid"*, no status revealed. |
 | `UJ-08.E3` | A declined applicant reaches 6 months after the decision (`clock.Clock`). | Applicant, feedback and documents deleted; entry in the deletion report. Waitlist opt-ins are kept until next year's decision. |
 | `UJ-08.E4` | Both guardians accept at the same moment, each through the own link; then one of them clicks again. | Both acceptances are stored, one conversion; every further click shows *"already accepted"*. |
 | `UJ-08.E5` | Acceptance when an earlier promise already filled Kindergarten (`12/12`) (screens: `Applicant`, `Admissions`). | Both acceptances are stored, nothing is converted yet: the family's page says that the place is being checked. `UP-09` reads the warning *"Kindergarten full (12/12)"*; `UP-09` accepts with an override reason (`13/12`, badge, audit row) or moves the family to the waitlist; the family is told either way. |

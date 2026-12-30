@@ -61,7 +61,7 @@ Rules live in [AGENTS §6 and §10](../AGENTS.md); this is the short form for a 
 | | |
 | :--- | :--- |
 | **Slice** | One to six journey steps, built end to end by one agent in one commit whose message names the step IDs. Once released for building, each slice is a story issue (form *Slice*) that holds its scope, acceptance criteria, tests and definition of done; its row here shrinks to the ID, a title, the steps, the issue link and the *Needs* ([AGENTS §10](../AGENTS.md) *Board*). |
-| **Step placement** | Use cases first: the slices that make a use case work come first in their milestone; special rules and rare edge steps sit in the last slices of the milestone. A step sits in a slice whose *Needs* (with itself) reach every slice that builds a screen, table, RPC or PDF it asserts: preferably the builder of the last of them; otherwise an existing slice of the milestone that already reaches them all; only if none has room, a tests-only slice that needs them all, which carries no code of its own. A step names only boards built by its own slice or by a slice it needs ([§1a](#boards-and-their-building-slices)). Slice IDs are never reused, and a moved slice keeps its ID: 1D.9, 1D.10, 2A.13, 2B.10 and 2C.6–2C.8 are retired. |
+| **Step placement** | Use cases first: the slices that make a use case work come first in their milestone; special rules and rare edge steps sit in the last slices of the milestone. A step sits in a slice whose *Needs* (with itself) reach every slice that builds a screen, table, RPC or PDF it asserts: preferably the builder of the last of them; otherwise an existing slice of the milestone that already reaches them all; only if none has room, a tests-only slice that needs them all, which carries no code of its own. Slice IDs are never reused, and a moved slice keeps its ID: 1D.9, 1D.10, 2A.13, 2B.10 and 2C.6–2C.8 are retired. |
 | **Tests first** | The agent writes the tagged tests of its steps from the step's *Expected* text, sees them fail, then builds. No test is skipped, retried or loosened to get green. |
 | **Done** | Tagged tests green on desktop (and phone for the steps in the journey's Phone line), and the rest of the *Definition of Done* of the slice's story ([AGENTS §10](../AGENTS.md) *Done per slice*); Vitest for new stores and services. |
 | **The orchestrator checks** | Reruns `ci/gates.sh` on the merged tree; compares every assertion with the step text; runs each new tagged test five times; compares the gallery screenshot with the design board; rejects waits, skips, weakened thresholds, edited migrations and new dependencies. |
@@ -81,7 +81,7 @@ Rules live in [AGENTS §6 and §10](../AGENTS.md); this is the short form for a 
 5. Sessions come from a real UI login in a setup project and are reused through the template and `storageState`; only the auth slices log in inside the test.
 6. Teardown asserts zero connections, streams and subscribers and the goroutine baseline.
 7. Playwright projects: `core-only`, `alone-<feature>` for every line of `e2e/features.txt` and, from two features on, `all`; `phone`, `phone-<feature>` and `phone-all` rerun the listed steps at 390 × 844.
-8. Every Playwright step calls `shot(step, board)`: gallery image, 320 px overflow check and `axe-core`.
+8. Every Playwright step calls `shot(step, screen)`: gallery image, 320 px overflow check and `axe-core`.
 
 ## 1a. Lanes and Merges
 
@@ -107,146 +107,7 @@ Owner, 2026-12-26: **one agent works at a time** («Reduzieren danach wieder auf
 | 3B | 3B.1 → 3B.2 → 3B.3 → 3B.4 → 3B.5 → 3B.6 (billing run, contracts, credit notes) | 3B.7 → 3B.8 → 3B.9 → 3B.10 → 3B.11 → 3B.12 → 3B.13 (payments, dunning, accounting export) |
 | 3C | 3C.1 → 3C.2 (reports) → 3C.5 → 3C.6 (income, childcare certificate) | 3C.3 → 3C.4 (opening items, carry-over) |
 
-### Boards and their building slices
-
-Each design board is built by exactly one slice, the one that first creates the screen; later slices only extend it. From milestone 1D on, a step may name a board (`(screens: …)` or `(new boards: …)`) only when its own slice or a slice it needs (transitively, through the *Needs* column of §5 and §6) builds that board, and the *Needs* graph has no cycle; `ci/steps.mjs` checks both.
-
-| Built in | Boards |
-| :--- | :--- |
-| K2 | `Login`, `LoginSent` |
-| K4 | `Feedback` |
-| K5 | `Invite`, `Totp` |
-| K10 | `Demo`, `Home` |
-| 1A.1 | `Dashboard`, `People`, `PersonDetail`, `PersonEdit` |
-| 1A.3 | `Account` |
-| 1A.4 | `RosterImport` |
-| 1A.7 | `Invitations` |
-| 1A.8 | `Classes` |
-| 1A.9 | `Notifications` |
-| 1B.1 | `SettingsSchool` |
-| 1B.2 | `TimeWindows` |
-| 1B.3 | `AuditTrail` |
-| 1C.2 | `Appearance` |
-| 1D.1 | `ChoreList` |
-| 1D.2 | `PassList` |
-| 1D.3 | `CheckRounds` |
-| 1D.4 | `LetterComposer` |
-| 1D.5 | `LetterPdf` |
-| 1D.20 | `ApiAccess` |
-| 1D.21 | `ApiDocs` |
-| 2A.1 | `Epochs` |
-| 2A.2 | `ModuleEdit`, `Modules` |
-| 2A.4 | `OfferingEdit` |
-| 2A.7 | `Catalog`, `OfferingDetail` |
-| 2B.1 | `Planner` |
-| 2B.2 | `Browse` |
-| 2B.3 | `OfferingInfo` |
-| 2B.6 | `Enrolments` |
-| 2C.1 | `CoachPlans` |
-| 2C.2 | `TeacherModule`, `TeacherWeek` |
-| 2C.4 | `MyWeek` |
-| 2D.1 | `SelfModule`, `SelfModuleReview` |
-| 2D.4 | `Requests` |
-| 2E.5 | `ControlSheetPdf`, `WeekPlanPdf`, `WeekOverviewPdf`, `CataloguePdf` |
-| 2E.6 | `DaySheet`, `DaySheetPdf` |
-| 2F.3 | `Completions`, `SelfReflection` |
-| 2F.17 | `TimetablePdf` |
-| 2F.34 | `TakenAlong` |
-| 2F.35 | `SpecialDays`, `SpecialWeek` |
-| 2G.1 | `Reports` |
-| 2G.2 | `ReportPdf`, `ReportYearPdf` |
-| 2G.3 | `CoachReports` |
-| 2G.4 | `StatisticsPdf` |
-| 2H.1 | `SurveyAdmin`, `SurveyAnswer`, `SurveyResults` |
-| 3A.1 | `MealSubscription`, `Kitchen` |
-| 3A.4 | `StaffMeals` |
-| 3A.5 | `Devices`, `DevicePairing` |
-| 3A.6 | `Exports` |
-| 3B.1 | `BillingRun`, `Tariffs`, `FamilyFinance`, `QrBillPdf` |
-| 3B.6 | `Debtor`, `CreditNotePdf` |
-| 3B.7 | `Payments` |
-| 3B.10 | `Dunning`, `StatementPdf` |
-| 3B.13 | `FinanceExport` |
-| 3C.1 | `FinanceOverviews`, `FinanceOverviewPdf` |
-| 3C.2 | `YearEnd`, `YearEndPdf`, `FinanceSettings` |
-| 3C.3 | `OpeningImport` |
-| 3C.5 | `IncomeDeclaration` |
-| 3C.6 | `ChildcareCertificatePdf` |
-| 5A.1 | `ThemeStudio` |
-| 5B.1 | `Schedule`, `ScheduleDecision` |
-| 6A.1 | `HealthProfile`, `EmergencyCard`, `HealthAccessLog` |
-| 6B.1 | `LearningReport`, `LearningReportPdf`, `SupportPlan` |
-| 6B.2 | `YearReportTemplate`, `YearReport`, `YearReports` |
-| 6B.3 | `YearReportPdf`, `YearReportFamily`, `Documents` |
-| 6B.4 | `YearReportTodo` |
-| 6C.1 | `AbsenceReport` |
-| 6C.2 | `Absences` |
-| 6C.6 | `CareRoster`, `PickupList`, `PickupRelease` |
-| 6C.8 | `Printouts`, `RosterPdf`, `KitchenListPdf`, `EmergencyCardsPdf` |
-| 6C.9 | `Substitutions` |
-| 7A.1 | `RollCall` |
-| 7A.15 | `AbsencesWeek` |
-| 7A.4 | `LeaveRequest`, `LeaveQueue`, `TransitionPdf` |
-| 7A.5 | `PickupAnnounce` |
-| 7A.6 | `Broadcast`, `BroadcastStatus`, `CallListPdf` |
-| 7A.7 | `Evacuation` |
-| 7A.8 | `IncidentReport`, `IncidentPdf` |
-| 7A.9 | `Excursion` |
-| 7A.10 | `Medication` |
-| 7B.2 | `StaffPlan` |
-| 7B.3 | `AttendanceList`, `AttendanceWeekPdf` |
-| 7B.4 | `AssemblyPoint` |
-| 7B.5 | `MissingCase` |
-| 7B.7 | `LunchList`, `LunchWeekPdf` |
-| 7B.8 | `Visits`, `SettingsDaily` |
-| 8A.1 | `Announcements`, `AnnouncementEdit`, `AnnouncementDetail` |
-| 8A.3 | `Messages` |
-| 8A.6 | `Conferences` |
-| 8A.7 | `ChildCalendar` |
-| 8A.8 | `Consents`, `Permissions` |
-| 8A.9 | `Volunteers` |
-| 8A.10 | `PhoneList` |
-| 9A.1 | `Inquiry`, `Admissions` |
-| 9A.2 | `Applicant` |
-| 9A.3 | `TrialFeedback` |
-| 9A.4 | `ContractPdf` |
-| 9B.1 | `AddressChange` |
-| 9B.2 | `Guardians` |
-| 9B.3 | `Withdrawal`, `StudentDocuments`, `SchoolConfirmationPdf`, `ProRataInvoicePdf` |
-| 9B.5 | `ContactList`, `ContactListPdf`, `ContactRoles` |
-| 9B.6 | `ClassList`, `ClassListPdf` |
-| 9B.7 | `CoachList`, `CoachListPdf` |
-| 9B.8 | `SchoolPhoneList`, `PhoneListPdf` |
-| 9B.12 | `Logins`, `LoginEntry`, `LoginServices`, `LoginLog`, `LoginSlipPdf` |
-| 9B.14 | `Dates`, `DateForm`, `DateKinds`, `DateLetters` |
-| 9B.15 | `PlanOverview` |
-| 9B.16 | `EmergencyList`, `EmergencyListPdf` |
-| 9B.17 | `Diagnoses`, `DiagnosesPdf`, `Diagnosis` |
-| 9B.18 | `FamilyForms`, `FamilyForm`, `FormChanges`, `FormReview`, `FormSettings` |
-| 9B.42 | `FormCheck` |
-| 9B.20 | `Allowed`, `PermissionSettings` |
-| 9B.19 | `DateLetter`, `DateImport` |
-| 9B.24 | `WeekTasks`, `WeekTaskPlan`, `WeekTaskForm`, `WeekTaskLevels` |
-| 9B.40 | `ConferenceRounds` |
-| 9B.45 | `ConferenceNotes` |
-| 9B.47 | `SchoolDocuments`, `ChildDocuments`, `DocumentList`, `DocumentListPdf`, `DocumentSettings` |
-| 9B.21 | `ChildLists`, `ChildListsPdf` |
-| 9B.22 | `ChildListRequest`, `ListQuestions` |
-| 9B.49 | `LetterSettings`, `LetterWrite`, `LetterList`, `SchoolLetterPdf`, `TrialChildren`, `MyLetters` |
-| 9B.50 | `Communes`, `Confirmations` |
-| 9B.25 | the boards of 9B.24 |
-| 9B.44 | `DatesPreview` |
-| 10A.2 | `DataExport`, `Privacy`, `DataExportPdf` |
-| 10A.3 | `PrivacyRequest` |
-| 10A.4 | `ProcessingRegisterPdf`, `PrivacyNotice` |
-| 11A.2a | `Rollover` |
-| 11A.2b | `YearStudents` |
-| 11A.2f | `YearWeeks` |
-| 11A.2d | `YearFamily` |
-| 11A.3 | `ReEnrollment` |
-| 11A.4 | `PupilListPdf` |
-| 11A.5 | `Incident` |
-| 11A.6 | `Maintenance` |
+**Needs and boards:** the *Needs* column of the slice tables (§4–§6) has no cycle, and a step names a drawn board only when its own slice or a slice it needs builds the page ([design/README §6](../design/README.md)); `ci/steps.mjs` checks both.
 
 ## 1b. Bundles
 
@@ -384,7 +245,7 @@ Order: what `epochs` needs comes first (1A people, 1B settings), then the remain
 
 Milestone issue: [#211](https://github.com/helios57/schulkern/issues/211) (its slices as sub-issues in the order of the board).
 
-Owner, 2026-12-08: these functions of the partner school's current system are `MUST` ([AGENTS §9](../AGENTS.md)). All core, no board exists yet (the boards listed in [design/README §6](../design/README.md), *Boards to draw*, are drawn before the slice starts, so until then each step is a Go test), except `UJ-17.S67` and `E36`, Playwright steps on the existing *People* and *PersonEdit* boards, the steps of the school's levels and classes in 1D.16 and 1D.17 (head of the partner school, 2026-12-11), Playwright steps on the existing `SettingsSchool`, `Classes`, `RosterImport`, `People`, `PersonEdit`, `PersonDetail` and `Notifications` boards, the sign-in steps of 1D.13 and 1D.14 (owner, 2026-12-09: several sign-in addresses and linked accounts per account; in milestone 1D because their base, the password, the account page, step-up and OAuth of milestone 1C, is built and 1C is closed), Playwright steps on the existing `Account`, `Login`, `LoginSent` and `Totp` boards, the raw-RPC denials `UJ-19.E5`, `E9` and `E10` (raw RPC client) and the bounce step `UJ-19.E26` (SMTP stub), which are Playwright. Proto: `core.v1` (`ChoreService`, `PassService`, `CheckService`, `LetterService`); migration numbers are reserved by the orchestrator from the Phase 1 range as they free up; every RPC gets its authorization matrix row. Tables: [DATA-MODEL, School Life](architecture/DATA-MODEL.md).
+Owner, 2026-12-08: these functions of the partner school's current system are `MUST` ([AGENTS §9](../AGENTS.md)). All core, the new pages (pass lists, checks, serial letters) are drawn before their slice starts, and until then their steps are Go tests ([design/README §6](../design/README.md)). 1D.13 and 1D.14 (several sign-in addresses and linked accounts per account; owner, 2026-12-09) stand here because their base in milestone 1C is built and 1C is closed. Proto: `core.v1` (`ChoreService`, `PassService`, `CheckService`, `LetterService`); migration numbers are reserved by the orchestrator from the Phase 1 range as they free up; every RPC gets its authorization matrix row. Tables: [DATA-MODEL, School Life](architecture/DATA-MODEL.md).
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Seed · extra tests | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -662,7 +523,7 @@ Milestone issue: [#222](https://github.com/helios57/schulkern/issues/222) (its s
 
 ## 6b. Phases 4–11
 
-The slices of the later phases, in the owner's order. What a phase delivers and its exit are in [§9](#9-later-phases); its features run alone (`alone-<feature>`) and together (`all`). The boards are drawn ([design/README §6](../design/README.md)). 5A, 5B, 5C, 6A, the slices 6B.2 to 6B.9, all of 8A but 8A.9, and 9B.5 to 9B.9, 9B.12 to 9B.22, 9B.24, 9B.25, 9B.30, 9B.40, 9B.41, 9B.42, 9B.43, 9B.44, 9B.45, 9B.46, 9B.47, 9B.48, 9B.49, 9B.50, 9B.51 and 9B.52 are built; none of the others is being built: the step gate reads their rows and asks for no test until a milestone stands under *Milestone* in Status or a slice under *Finished slices*.
+The slices of the later phases, in the owner's order. What a phase delivers and its exit are in [§9](#9-later-phases); its features run alone (`alone-<feature>`) and together (`all`). 5A, 5B, 5C, 6A, the slices 6B.2 to 6B.9, all of 8A but 8A.9, and 9B.5 to 9B.9, 9B.12 to 9B.22, 9B.24, 9B.25, 9B.30, 9B.40, 9B.41, 9B.42, 9B.43, 9B.44, 9B.45, 9B.46, 9B.47, 9B.48, 9B.49, 9B.50, 9B.51 and 9B.52 are built; none of the others is being built: the step gate reads their rows and asks for no test until a milestone stands under *Milestone* in Status or a slice under *Finished slices*.
 
 ### Milestone 5A: School Theme, Languages, Sign-In Methods, Calendars from the Office
 
@@ -1244,7 +1105,7 @@ Self-check (run after every change to this table or to the phase rows; must prin
 
 The slices of Phase 3 are in [§6a](#6a-phase-3-finance-and-meals) (planning issue [#195](https://github.com/helios57/schulkern/issues/195)), those of phases 4–11 in [§6b](#6b-phases-411).
 
-**Before a slice starts:** its boards are drawn ([design/README §6](../design/README.md)), and its journeys have a *Phone* line and `(screens: …)` on every step that shows a screen. That is done for phases 3–11; open are the boards of `UJ-19` in milestone 1D (*Boards to draw*).
+**Before a slice starts:** its new pages are drawn, and the steps that show them name their boards ([design/README §6](../design/README.md)). That is done for phases 3–11; open are the new pages of `UJ-19` in milestone 1D.
 
 **Open from phase 0, not yet in a slice:** pruning published events older than 7 days ([REALTIME §2](architecture/REALTIME-AND-TRANSPORT.md)); it belongs with the retention jobs and is planned with them.
 

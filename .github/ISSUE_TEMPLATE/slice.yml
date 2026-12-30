@@ -54,7 +54,7 @@ body:
     id: technik
     attributes:
       label: Technik
-      description: Anforderungen (verlinkt), ADRs, Datenmodell und Migration (die Nummer reserviert der Orchestrator beim Start), Proto und RPCs, Screens und Boards (design/README §6), Ereignisse und Hinweise (PROFILES §3), i18n-Schlüssel in allen vier Sprachen, die betroffenen Code-Bereiche.
+      description: Anforderungen (verlinkt), ADRs, Datenmodell und Migration (die Nummer reserviert der Orchestrator beim Start), Proto und RPCs, Seiten, für neue Seiten die Entwürfe (design/README §6), Ereignisse und Hinweise (PROFILES §3), i18n-Schlüssel in allen vier Sprachen, die betroffenen Code-Bereiche.
     validations:
       required: true
   - type: textarea
@@ -86,7 +86,7 @@ body:
         - [ ] Go-Tests auf einem Datenbank-Klon mit den Deny-Zeilen, Abdeckung ≥ 90 %
         - [ ] Alle vier Sprachen (`de-CH`, `fr-CH`, `it-CH`, `en`)
         - [ ] `ci/gates.sh` grün
-        - [ ] Doku im Gleichschritt (AGENTS §8): Anforderung, Journey, Matrix, design/README §6, PROFILES §3
+        - [ ] Doku im Gleichschritt (AGENTS §8): Anforderung, Journey, Matrix, PROFILES §3; Entwurf, Zeile und (screens: …) der gebauten Seite entfernt (design/README §6)
         - [ ] Bericht von `ci/profile.sh` (Hot Spots, Vergleich mit `ci/profile-baseline.tsv`)
         - [ ] Erstes Opus-Review bis fehlerfrei, danach ein frisches Opus-Review bis kein Blocker (AGENTS §10)
         - [ ] Vor dem Merge ein eigenes Opus-Review des Inhabers über den ganzen Pull Request, ohne Blocker (AGENTS §10)
