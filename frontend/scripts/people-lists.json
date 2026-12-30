@@ -314,8 +314,6 @@
       "features/learning/templates.page",
       "features/logins/services.page",
       "features/meals/export.page",
-      "features/meals/import.page",
-      "features/meals/menu.page",
       "features/safety/missing-settings.page",
       "core/letters/settings.page",
       "core/letters/communes.page",

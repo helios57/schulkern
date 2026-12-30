@@ -114,10 +114,6 @@ func TestTablet_onlyItsView(t *testing.T) {
 				OwnMenu: mealsv1.MealMenu_MEAL_MENU_STANDARD}, &mealsv1.BookStaffMealsResponse{})
 			return code
 		},
-		"the menu's form": func() int {
-			code, _ := tablet.Unary("/schulkern.meals.v1.MenuService/SaveMenuWeek", &mealsv1.SaveMenuWeekRequest{IdempotencyKey: uuid.New().String()}, &mealsv1.SaveMenuWeekResponse{})
-			return code
-		},
 		"an export": func() int {
 			code, _ := tablet.Unary("/schulkern.meals.v1.MealBillingService/ExportMealLines", &mealsv1.ExportMealLinesRequest{IdempotencyKey: uuid.New().String(), Month: day}, &mealsv1.ExportMealLinesResponse{})
 			return code
