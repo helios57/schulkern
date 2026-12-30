@@ -63,23 +63,7 @@ Placeholders stand in braces and are written in the language of the template:
 
 `learning` never imports `epochs`. Core declares `people.OfferingTexts`; `epochs/evaluation` implements it, and the default while `epochs` is off gives nothing.
 
-```go
-// OfferingTexts gives the year report what the students attended in a school year and what was written about it.
-type OfferingTexts interface {
-	// OfYear reads for many students at once their modules of the year, in the order of their first epoch.
-	OfYear(ctx context.Context, db Querier, now time.Time, yearID string, students []string) (map[string][]AttendedModule, error)
-	// TaughtIn are the modules a person teaches in the school year.
-	TaughtIn(ctx context.Context, db Querier, yearID, userID string) (map[string]bool, error)
-	// SavePersonal writes the year summary of an offering, SaveGeneral the general description of the year; both check only the
-	// version (ErrTextStale), the caller has checked who may write. An empty text takes it back to the draft.
-	SavePersonal(ctx context.Context, tx pgx.Tx, now time.Time, by, studentID, moduleID, yearID, text string, version int64) (int64, error)
-	SaveGeneral(ctx context.Context, tx pgx.Tx, now time.Time, by, moduleID, yearID, text string, version int64) (int64, error)
-	// Overview is the table of the yearly evaluation in the words of a language; nil on a level without completion sheets.
-	Overview(ctx context.Context, db Querier, now time.Time, lang i18n.Locale, studentID, yearID string) (*YearOverview, error)
-}
-```
-
-An `AttendedModule` holds: module ID, title, subject, the numbers of the epochs attended and of the year's epochs, the teachers (user IDs), `self`, `other_level`, `from_grade`, `counts`, how its texts come (`SHEET` or `SUMMARY`, from the level's evaluation in the epoch), the general description, the personal text with its versions, and the epoch sentences as material.
+`OfYear` reads for many students at once their modules of the year, `TaughtIn` the modules a person teaches in it; `SavePersonal` and `SaveGeneral` write the year summary of an offering and the general description of the year, check only the version (`ErrTextStale`) and take an empty text back to the draft: the caller has checked who may write; `Overview` is the table of §3a, nothing on a level without completion sheets.
 
 - **Attended** means a `CONFIRMED` enrolment, not a trial, in an epoch that has begun. A withdrawn or removed enrolment, and *Blockzeit* are not listed; self modules only in `SELF_MODULES`. A module that does not count (*zählt nicht*) stands in no `MODULES` block, and in `OFFERINGS` only when it has a text.
 - **Other level** (`other_level`): an offering of a grid of another level than the student had in that epoch. **From a grade** (`from_grade`): the grade at which the module's grade rule begins, none without such a rule. No level is named anywhere.
@@ -197,7 +181,7 @@ Three shapes, data of the program in neutral words, copied into the school's own
 
 **Fliesstext:** one `RUNNING_TEXT` block of the coach with the feedback of the offerings beside it, and no section title. It begins without text suggestions.
 
-**Nach Fächern:** the introduction (`STANDARD_TEXT`), *Das Schuljahr im Überblick* (`FREE_TEXT`, up to 4000, coach), *Rückmeldungen aus den Fächern* (`MODULES`, *Jedes Fach mit Modulen*), *Selbstmodule und Projekte* (`SELF_MODULES`, coach), and *Modulübersicht beilegen* switched on. Section titles in the other languages: *L'année en bref*, *Retours des branches*, *Modules personnels et projets* · *L'anno in breve*, *Riscontri dalle materie*, *Moduli personali e progetti* · *The year at a glance*, *Feedback from the subjects*, *Self modules and projects*.
+**Nach Fächern:** the introduction (`STANDARD_TEXT`), *Das Schuljahr im Überblick* (`FREE_TEXT`, up to 4000, coach), *Rückmeldungen aus den Fächern* (`MODULES`, *Jedes Fach mit Modulen*), *Selbstmodule und Projekte* (`SELF_MODULES`, coach), and *Modulübersicht beilegen* switched on.
 
 **Mit Satzlisten:** the sections and blocks below; *V* begins with the first name, *P* with the pronoun. The school adds its subjects as `MODULES` blocks and names the people of the blocks marked †.
 
@@ -217,34 +201,6 @@ Three shapes, data of the program in neutral words, copied into the school's own
 | 7 | *Zum Schluss* | Closing sentence | `STANDARD_TEXT` | – |
 | 7 | | *Persönlicher Schlusssatz* | `FREE_TEXT`, optional | Coach |
 
-Section titles in the other languages, 2 to 7: *Apprendre et travailler*, *Retours des modules*, *Semaines et événements particuliers*, *Évolution au quotidien*, *Offres*, *Pour conclure* · *Imparare e lavorare*, *Riscontri dai moduli*, *Settimane ed eventi speciali*, *Sviluppo nella vita scolastica*, *Offerte*, *In conclusione* · *Learning and working*, *Feedback from the modules*, *Special weeks and events*, *Development in daily school life*, *Offerings*, *In closing*.
-
-| Text | `de-CH` | `fr-CH` | `it-CH` | `en` |
-| :--- | :--- | :--- | :--- | :--- |
-| Opening | {Vorname} {Name} kam am {Eintrittsdatum} an unsere Schule ({Schule}). | {Prénom} {Nom} fréquente notre école ({École}) depuis le {Date d'entrée}. | {Nome} {Cognome} frequenta la nostra scuola ({Scuola}) dal {Data d'entrata}. | {First name} {Last name} has been at our school ({School}) since {Start date}. |
-| Introduction (*Nach Fächern*) | {Anrede} {Vorname} {Name} wurde am {Geburtsdatum} geboren und ist seit {Eintritt Monat Jahr} an unserer Schule. | {Civilité} {Prénom} {Nom}, {née/né/né·e} le {Date de naissance}, fréquente notre école depuis {Mois d'entrée}. | {Titolo} {Nome} {Cognome}, {nata/nato/nato·a} il {Data di nascita}, frequenta la nostra scuola da {Mese d'entrata}. | {Title} {First name} {Last name} was born on {Date of birth} and has been at our school since {Start month}. |
-| Interest 1 | war an fast allen Themen sehr interessiert und arbeitete aus eigenem Antrieb. | a montré un grand intérêt pour presque tous les thèmes et a travaillé de sa propre initiative. | ha mostrato grande interesse per quasi tutti i temi e ha lavorato di propria iniziativa. | was very interested in almost all topics and worked without being asked. |
-| Interest 2 | war an vielen Themen interessiert und arbeitete gerne mit. | a montré de l'intérêt pour beaucoup de thèmes et a participé volontiers. | ha mostrato interesse per molti temi e ha partecipato volentieri. | was interested in many topics and joined in gladly. |
-| Interest 3 | war an einzelnen Themen interessiert und arbeitete mit, wenn wir {sie/ihn/Vorname} dazu ermunterten. | a montré de l'intérêt pour certains thèmes et a participé après avoir été {encouragée/encouragé/encouragé·e}. | ha mostrato interesse per alcuni temi e ha partecipato quando {l'abbiamo incoraggiata/l'abbiamo incoraggiato/abbiamo incoraggiato Nome}. | was interested in some topics and joined in when we encouraged {her/him/them}. |
-| Goals 1 | setzte sich eigene Ziele und erreichte sie meistens ohne Hilfe. | a choisi ses propres objectifs et les a atteints le plus souvent sans aide. | ha scelto i propri obiettivi e li ha raggiunti quasi sempre senza aiuto. | set {her/his/their} own goals and mostly reached them without help. |
-| Goals 2 | setzte sich gemeinsam mit uns Ziele und arbeitete selbständig daran. | a choisi des objectifs avec nous et y a travaillé de manière autonome. | ha scelto gli obiettivi insieme a noi e ci ha lavorato in modo autonomo. | set goals together with us and worked on them independently. |
-| Goals 3 | brauchte beim Setzen und beim Erreichen der Ziele unsere Begleitung. | a eu besoin de notre accompagnement pour choisir et atteindre ses objectifs. | ha avuto bisogno del nostro sostegno per scegliere e raggiungere gli obiettivi. | needed our support to set and to reach goals. |
-| Understanding 1 | verstand Neues schnell und konnte es anderen erklären. | a vite compris les nouveautés et a su les expliquer aux autres. | ha capito in fretta le cose nuove e ha saputo spiegarle agli altri. | understood new things quickly and could explain them to others. |
-| Understanding 2 | verstand Neues gut, wenn genug Zeit zum Üben blieb. | a bien compris les nouveautés quand il restait assez de temps pour pratiquer. | ha capito bene le cose nuove quando c'era abbastanza tempo per esercitarsi. | understood new things well when there was enough time to practise. |
-| Understanding 3 | verstand Neues besser, wenn wir es Schritt für Schritt zusammen anschauten. | a mieux compris les nouveautés quand nous les avons regardées ensemble, pas à pas. | ha capito meglio le cose nuove quando le abbiamo guardate insieme, passo dopo passo. | understood new things better when we looked at them together, step by step. |
-| Practice 1 | übte regelmässig und wählte dafür passendes Material. | a pratiqué régulièrement et a choisi un matériel adapté. | ha fatto esercizio regolarmente e ha scelto materiale adatto. | practised regularly and chose suitable material. |
-| Practice 2 | übte am liebsten mit Spielen und zusammen mit anderen. | a aimé apprendre par le jeu et avec les autres. | ha imparato volentieri giocando e insieme agli altri. | liked best to practise with games and together with others. |
-| Practice 3 | übte, wenn wir die Zeit dafür gemeinsam planten. | a pratiqué quand nous avons planifié ce temps ensemble. | ha fatto esercizio quando abbiamo pianificato insieme il tempo. | practised when we planned the time for it together. |
-| Planning 1 | plante {ihre/seine/die} Woche selbst und hielt sich an den Plan. | a planifié sa semaine et a suivi son plan. | ha pianificato la settimana e ha seguito il piano. | planned {her/his/the} week alone and kept to the plan. |
-| Planning 2 | plante {ihre/seine/die} Woche mit uns und passte den Plan unterwegs an. | a planifié sa semaine avec nous et a adapté le plan en cours de route. | ha pianificato la settimana con noi e ha adattato il piano strada facendo. | planned {her/his/the} week with us and adapted the plan along the way. |
-| Planning 3 (suggested: module of another level) | besuchte auch Module einer anderen Stufe. | a aussi suivi des modules d'un autre niveau. | ha frequentato anche moduli di un altro livello. | also attended modules of another level. |
-| Modules, one | {Vorname} war {Dauer} im Modul {Module}. | {Prénom} a suivi le module {Modules} {Durée}. | {Nome} ha seguito il modulo {Moduli} {Durata}. | {First name} attended the module {Modules} {Duration}. |
-| Modules, several | {Vorname} war in diesen Modulen: {Module}. | {Prénom} a suivi ces modules : {Modules}. | {Nome} ha seguito questi moduli: {Moduli}. | {First name} attended these modules: {Modules}. |
-| Self modules | {Vorname} arbeitete an eigenen Modulen: {Module}. | {Prénom} a travaillé à ses propres modules : {Modules}. | {Nome} ha lavorato a moduli propri: {Moduli}. | {First name} worked on modules of {her/his/their} own: {Modules}. |
-| Daily school life | Auch neben den Modulen lernte {Vorname} viel: beim Spielen, beim Werken, draussen und im Zusammensein mit anderen Kindern. | {Prénom} a aussi beaucoup appris en dehors des modules : en jouant, en bricolant, dehors et au contact des autres enfants. | {Nome} ha imparato molto anche fuori dai moduli: giocando, costruendo, all'aperto e stando con gli altri. | {First name} also learned a lot outside the modules: playing, making things, outdoors and in the company of other children. |
-| Offerings, introduction | Diese Angebote hat {Vorname} im Schuljahr {Schuljahr} gewählt: | Voici les offres que {Prénom} a choisies pendant l'année scolaire {Année scolaire} : | Queste sono le offerte che {Nome} ha scelto nell'anno scolastico {Anno scolastico}: | These are the offerings {First name} chose in the school year {School year}: |
-| Offering | {Vorname} machte {Dauer} beim Angebot {Module} mit. | {Prénom} a participé à l'offre {Modules} {Durée}. | {Nome} ha partecipato all'offerta {Moduli} {Durata}. | {First name} took part in the offering {Modules} {Duration}. |
-| Closing | Wir haben {Vorname} gerne durch dieses Schuljahr begleitet. | Nous avons eu plaisir à accompagner {Prénom} durant cette année scolaire. | Abbiamo accompagnato con piacere {Nome} in quest'anno scolastico. | We enjoyed accompanying {First name} through this school year. |
-| Guide | Schreibe in der Vergangenheit, in ganzen Sätzen und so, dass das Kind den Bericht selbst lesen kann. Beschreibe, was du gesehen hast, statt zu werten. Keine Gesundheitsangaben und keine Namen anderer Kinder. | Écris au passé, en phrases complètes et de façon que l'enfant puisse lire le rapport. Décris ce que tu as vu au lieu de juger. Pas de données de santé ni de noms d'autres enfants. | Scrivi al passato, con frasi complete e in modo che l'alunno possa leggere il rapporto. Descrivi quello che hai visto invece di giudicare. Niente dati sulla salute e niente nomi di altri alunni. | Write in the past tense, in full sentences and so that the child can read the report. Describe what you saw instead of judging. No health details and no names of other children. |
+The texts and the section titles in the four languages stand in `yearreport/starts.go` alone. What they keep to: the past tense, whole sentences a child can read herself, what was seen instead of a judgement, no health details and no names of other children (the *Wegleitung* says so to the writers); every sentence has its three forms where a word agrees; *Planning 3* is suggested for a module of another level.
 
 `{Durée}` reads *durant la 2e époque*, *durant deux époques*, *durant toute l'année scolaire*; `{Durata}` *nella 2ª epoca*, *per due epoche*, *per tutto l'anno scolastico*; `{Duration}` *in the 2nd epoch*, *for two epochs*, *for the whole school year*: always the word the app uses for an epoch in that language. `{Civilité}` reads *Madame*, *Monsieur*; `{Titolo}` *Signora*, *Signor*; `{Title}` *Ms*, *Mr*.
