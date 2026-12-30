@@ -47,13 +47,23 @@ async function writeNote(page: Page, text: string): Promise<void> {
   await expect(page.getByTestId('yr.note.text')).toHaveValue('');
 }
 
-/** The note at the section; on a phone the section is opened first. */
+/** The one note with its section: it stands in the box of the reading, before the text of the report and in another colour than its sections (#596). */
 async function noteAt(page: Page) {
-  const note = page.getByTestId('yr.note');
-  await expect(note).toHaveCount(1);
-  if (!(await note.isVisible())) await note.locator('xpath=ancestor::details/summary').click();
-  await expect(note.locator('xpath=ancestor::details').getByTestId('yr.chapter.title')).toHaveText(SECTION);
+  const box = page.getByTestId('yr.reading');
+  const note = box.getByTestId('yr.note');
+  await expect(note).toBeVisible();
+  await expect(note).toContainText(`Bemerkung von Petra Lang · ${SECTION}`);
+  await expect(page.getByTestId('yr.note')).toHaveCount(1);
+  await firstOf(page);
   return note;
+}
+
+async function firstOf(page: Page): Promise<void> {
+  const [box, fields] = [page.getByTestId('yr.reading'), page.getByTestId('yr.fields')];
+  const [above, below] = [(await box.boundingBox())!, (await fields.boundingBox())!];
+  expect(above.y + above.height).toBeLessThanOrEqual(below.y);
+  const colour = (e: Element) => getComputedStyle(e).backgroundColor;
+  expect(await box.evaluate(colour)).not.toBe(await page.getByTestId('yr.chapter').first().evaluate(colour));
 }
 
 test('UJ-02 a second person reads the report: corrected in the text, a note beside it, and the coach decides @UJ-02.S91 @phone', async ({
@@ -79,6 +89,7 @@ test('UJ-02 a second person reads the report: corrected in the text, a note besi
   await petra.getByTestId('notice.go').click();
   await expect(petra.getByTestId('yr.report.title')).toHaveText('Julia Widmer');
   await expect(petra.getByTestId('yr.reading')).toContainText('Du liest gegen');
+  await firstOf(petra);
   const last = await fieldOf(petra, 'Persönlicher Schlusssatz');
   await last.getByTestId('yr.field.text').fill('Julia war sehr interessiert.');
   await last.getByTestId('yr.field.text').blur();
@@ -93,7 +104,6 @@ test('UJ-02 a second person reads the report: corrected in the text, a note besi
   await expect(page.getByTestId('yr.reading.read')).toContainText('1 Bemerkung');
   await expect(await fieldOf(page, 'Persönlicher Schlusssatz')).toContainText('zuletzt von Petra Lang');
   const note = await noteAt(page);
-  await expect(note).toContainText('Bemerkung von Petra Lang');
   await note.getByTestId('yr.note.done').check();
   await noteAt(petra);
   await expect(petra.getByTestId('yr.note.done')).toBeChecked();

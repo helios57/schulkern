@@ -49,6 +49,12 @@
       </div>
     </header>
 
+    @if (readingFirst(r)) {
+      <sk-yr-reading class="sk-vstack sk-yr-first" [held]="held" [report]="r" />
+    } @else if (!reading() && r.version && r.reading?.notes?.length) {
+      <sk-yr-reading-notes class="sk-yr-first" [notes]="r.reading!.notes" data-e2e="yr.correction.notes" />
+    }
+
     @if (r.guide) {
       <!-- One click away wherever she writes, on a phone too (wish 374). -->
       <div class="sk-yr-guidebar" data-e2e="yr.guide.bar">
@@ -152,13 +158,11 @@
                   <sk-yr-extra [held]="held" [report]="r" [field]="f" [attr.data-extra]="f.name" />
                 }
               }
-              <sk-yr-notes [held]="held" [report]="r" [sectionId]="s.sectionId" />
               @if (r.whole && !r.version) {
                 <sk-yr-extra [held]="held" [report]="r" [sectionId]="s.sectionId" data-e2e="yr.chapter.extra" />
               }
             </details>
           }
-          <sk-yr-notes [held]="held" [report]="r" />
           @if (r.overview; as o) {
             <details class="sk-card sk-yr-chapter" data-e2e="yr.enclosure">
               <summary>
@@ -191,7 +195,7 @@
               }
             </section>
           }
-          @if (r.reading && !r.version) {
+          @if (r.reading && !r.version && !readingFirst(r)) {
             <sk-yr-reading [held]="held" [report]="r" />
           }
           @if (r.canFinish) {

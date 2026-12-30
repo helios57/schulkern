@@ -501,6 +501,9 @@
   overflow-wrap: anywhere;
 }
 
+/* The second reading before the text of a report stands out like a chosen stage. */
+.sk-yr-first.sk-card,
+.sk-yr-first > .sk-card,
 .sk-yr-stagecard[aria-current='true'] {
   border-color: var(--sk-primary);
   background: var(--sk-primary-soft);

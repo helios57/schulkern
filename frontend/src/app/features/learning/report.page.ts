@@ -36,9 +36,9 @@ import { FinishPanel } from './finish-panel';
 import { FinishedReport } from './finished-report';
 import { LeaveAsk, Leaving } from './leave';
 import { OverviewTable } from './overview-table';
+import { ReadingNotes } from './reading-notes';
 import { ReadingPanel } from './reading-panel';
 import { ReportField } from './report-field';
-import { SectionNotes } from './section-notes';
 import { queryParam, routeParam } from './params';
 import { Withdrawal } from './withdrawal';
 
@@ -59,11 +59,11 @@ import { Withdrawal } from './withdrawal';
     Icon,
     LeaveAsk,
     OverviewTable,
+    ReadingNotes,
     ReadingPanel,
     ReportField,
     RouterLink,
     SavedChoice,
-    SectionNotes,
     Withdrawal,
   ],
   templateUrl: './report.page.html',
@@ -191,6 +191,12 @@ export class YearReportPage {
     if (section) section.open = true;
     at?.scrollIntoView({ block: 'center' });
     at?.focus({ preventScroll: true });
+  }
+
+  /** The second reading stands before the text for its reader, and for whoever has its notes to read (wish 596). */
+  protected readingFirst(r: YearReport): boolean {
+    const x = r.reading;
+    return !!x && !r.version && (x.mine || x.readByMe || x.notes.length > 0);
   }
 
   /** "Beim Gegenlesen: Petra Lang", else the stage with its day. */

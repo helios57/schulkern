@@ -10,8 +10,8 @@ import type { Held } from './held';
 import { LearningApi } from './learning.api';
 
 /**
- * The notes of the reader at a section of a report (board YearReport; slice 6B.8; REQ-CUST-ACAD-074; UJ-02.S91): beside the fields, never in the text. The coach
- * ticks them, the reader takes her own out while she has the report. Without a section: the notes whose section is not in the report any more.
+ * The notes of the reader in the box of the second reading (slice 6B.8; REQ-CUST-ACAD-074; UJ-02.S91): each with its section, never in the text. The coach
+ * ticks them, the reader takes her own out while she has the report.
  */
 @Component({
   selector: 'sk-yr-notes',
@@ -19,10 +19,7 @@ import { LearningApi } from './learning.api';
   template: `
     @for (n of notes(); track n.noteId) {
       <div class="sk-yr-note" data-e2e="yr.note">
-        <p class="sk-xs sk-strong sk-m0">
-          {{ i18n.t('learning.note.by', { name: n.byName })
-          }}{{ !sectionId() && n.sectionTitle ? ' · ' + n.sectionTitle : '' }}
-        </p>
+        <p class="sk-xs sk-strong sk-m0">{{ i18n.t('learning.note.by', { name: n.byName }) }}{{ section(n) }}</p>
         <p class="sk-m0 sk-pre" data-e2e="yr.note.shown">{{ n.text }}</p>
         <label class="sk-check">
           <input
@@ -60,18 +57,18 @@ export class SectionNotes {
 
   readonly held = input.required<Held<YearReport>>();
   readonly report = input.required<YearReport>();
-  readonly sectionId = input('');
 
   protected readonly failed = signal(false);
-  protected readonly notes = computed(() => {
-    const { reading, sections } = this.report();
-    const here = new Set(sections.map((s) => s.sectionId));
-    return (reading?.notes ?? []).filter((n) =>
-      this.sectionId() ? n.sectionId === this.sectionId() : !here.has(n.sectionId),
-    );
-  });
+  protected readonly notes = computed(() => this.report().reading?.notes ?? []);
 
   private readonly choices = new LastChoice();
+
+  /** " · Lernen": the section of a note, or the first field of one without a title. */
+  protected section(n: YearReportNote): string {
+    const at = this.report().sections.find((s) => s.sectionId === n.sectionId);
+    const title = n.sectionTitle || at?.fields[0]?.name;
+    return title ? ` · ${title}` : '';
+  }
 
   /** Does something with a note; of several quick choices of one control only the last one says that it was refused. */
   private run(control: string, what: (r: YearReport) => Promise<unknown>): Promise<boolean> {

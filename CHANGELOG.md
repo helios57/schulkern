@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-30: the second reading stands first in the report (issue 596)
+
+Who reads a year report of a colleague has the box *Du liest gegen* highlighted before the text. The coach has the notes of the reading there too, all in one box, each with its section, instead of one by one at the sections.
+
 ## 2026-12-30: the total of the school year stays on one line (issue 592)
 
 In *Auswertung*, view *Schuljahr*, *Ganzes Schuljahr* and its percentage stand on one line; on a small screen only the text after them goes below.

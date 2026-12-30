@@ -18,15 +18,16 @@ import type { Held } from './held';
 import { Leaving } from './leave';
 import { LearningApi, refusalOf } from './learning.api';
 import { namesText } from './labels';
+import { SectionNotes } from './section-notes';
 
 /**
- * *Gegenlesen* beside a report (board YearReport; slice 6B.8; REQ-CUST-ACAD-074; UJ-02.S91): the coach hands it on, its reader writes notes and says when
+ * *Gegenlesen* of a report (slice 6B.8; REQ-CUST-ACAD-074; UJ-02.S91), with the notes of the reader: the coach hands it on, its reader writes notes and says when
  * she is done, after a question that says who is told; until the coach goes on she can take it up again (slice 9B.51; UJ-02.S122, E111). Everyone else
  * reads with whom it is.
  */
 @Component({
   selector: 'sk-yr-reading',
-  imports: [Button, Icon],
+  imports: [Button, Icon, SectionNotes],
   template: `
     @let x = report().reading!;
     <section class="sk-card sk-vstack" aria-labelledby="yr-t-read" data-e2e="yr.reading">
@@ -71,6 +72,7 @@ import { namesText } from './labels';
         >
           {{ i18n.t('learning.note.save') }}
         </button>
+        <sk-yr-notes [held]="held()" [report]="report()" />
         <!-- Apart from the note: this ends the reading. -->
         <div class="sk-yr-apart sk-vstack">
           @if (asking()) {
@@ -122,6 +124,7 @@ import { namesText } from './labels';
           {{ i18n.t('learning.reading.with', { name: x.readerName }) }}{{ until() }}.
           {{ i18n.t('learning.reading.goesOn') }}
         </p>
+        <sk-yr-notes [held]="held()" [report]="report()" />
       } @else {
         @if (x.readByMe) {
           <p class="sk-sm sk-m0" data-e2e="yr.reading.byMe">
@@ -155,6 +158,7 @@ import { namesText } from './labels';
         } @else {
           <p class="sk-sm sk-m0" data-e2e="yr.reading.nobody">{{ i18n.t('learning.reading.nobody') }}</p>
         }
+        <sk-yr-notes [held]="held()" [report]="report()" />
         @if (report().canFinish && x.readerName) {
           <p class="sk-xs sk-muted sk-m0">{{ i18n.t('learning.reading.told', { name: x.readerName }) }}</p>
           <button skButton class="sk-self-start" [disabled]="busy()" (click)="give()" data-e2e="yr.reading.give">

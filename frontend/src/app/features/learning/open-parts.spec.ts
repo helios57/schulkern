@@ -23,7 +23,6 @@ import { Leaving } from './leave';
 import { PairsCard } from './pairs-card';
 import { ReadingPanel } from './reading-panel';
 import { YearReportsPage } from './reports.page';
-import { SectionNotes } from './section-notes';
 import { learningDictionary } from './learning.i18n';
 import { StagesForm } from './stages-form';
 
@@ -31,15 +30,13 @@ import { StagesForm } from './stages-form';
 // field, and a day that is out of order stays in its field with the reason.
 
 @Component({
-  imports: [CoacheeList, PairsCard, ReadingPanel, SectionNotes, StagesForm, YearReportsPage],
+  imports: [CoacheeList, PairsCard, ReadingPanel, StagesForm, YearReportsPage],
   template: `
     @if (coachees(); as c) {
       <sk-yr-coachees [coachees]="c" />
     }
     @if (report(); as r) {
       <sk-yr-reading [held]="r" [report]="r.value()!" />
-      <sk-yr-notes [held]="r" [report]="r.value()!" sectionId="s1" />
-      <sk-yr-notes [held]="r" [report]="r.value()!" />
     }
     @if (pairs(); as p) {
       <sk-yr-pairs [held]="p" [template]="p.value()!" />
@@ -271,6 +268,10 @@ describe('the second reading of a report', () => {
       'Petra Lang hat am 15.06.2027 gegengelesen. 2 Bemerkungen.',
     );
     expect(read.all('yr.note.shown').map((x) => x.textContent)).toEqual(['Ein Beispiel?', 'Kürzer.']);
+    expect(read.all('yr.note').map((x) => x.querySelector('p')!.textContent!.trim())).toEqual([
+      'Bemerkung von Petra Lang · Lernen',
+      'Bemerkung von Petra Lang · Schluss',
+    ]);
     read.at('yr.note.done')!.click();
     await read.settle();
     expect(read.sent).toEqual([['tickNote', 'julia', 'y1', 'n1', true]]);
