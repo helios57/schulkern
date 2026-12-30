@@ -245,7 +245,6 @@ Only the owner (and always the school admin, who sees every request in the offic
 | Finishing a year report with empty fields, with drafts nobody confirmed (named with their author), without the second reading or with a gap at its end, the date or who signs (`REQ-CUST-ACAD-075`, `-101`) | The student's coach (own coachees), with a reason |
 | Volunteer shift over its places | School admin |
 | Information evening or trial day over its seats | Office (secretary, school admin) |
-| Care capacity, lead time and cutoff | Care (`UP-07`) |
 | *Kulanz* waiver, refund above the balance, debtor without an accepted share, a contract amount set by hand, a payment that may be entered twice, an accounting export with a charge type without an account | Finance |
 
 A teacher decides or overrides only as coach of the student, as teacher of the offering or as author of the event; any other teacher gets `PERMISSION_DENIED`. An own offering that has enrolments is cancelled by the school admin alone; changing it (time, room, teachers, places, *Modulform*) is the teacher's own right, also with enrolments.

@@ -330,6 +330,17 @@ func TestPhoneNumbers_notHandedTo(t *testing.T) {
 	s.mustEnter(mirjam, leo, "Tante", "+41790008888")
 }
 
+// REQ-CUST-SAFE-012 (Go): a number that somebody of a note entered is on no list, and entered once more it is there already, without a word about who.
+func TestPhoneNumbers_theSameNumberUnderANote(t *testing.T) {
+	s := newSite(t)
+	mael := s.student("Mael", "Wyss")
+	s.mustEnter(reto, mael, "Daheim", "+41440004342") // in nobody's contact data
+	s.mustEnter(sandra, mael, "Mami", sandraCell)
+	s.exec(`INSERT INTO no_handovers (student_id, guardian_id, entered_at) VALUES ($1::uuid, $2::uuid, '2026-01-01')`, mael, s.guardian(reto))
+	s.eq("the list", s.phoneList(sandra), "Mael Wyss: Mami +41790002211")
+	s.want("the same number", s.enterPhone(sandra, mael, "Zuhause", "+41440004342"), codes.AlreadyExists, "number")
+}
+
 // UJ-04.E53 (Go): whom a list is for and how many numbers a child has are settings; other readers mean that everybody is asked again and told.
 func TestPhoneNumbers_settings(t *testing.T) {
 	s := newSite(t)

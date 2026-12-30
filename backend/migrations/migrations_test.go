@@ -579,6 +579,30 @@ func TestMigration0703And0704_onlyWhatIsGone(t *testing.T) {
 	}
 }
 
+// 0710: what waited for the office because of a restriction goes with its notices; every other request and notice stays.
+func TestMigration0710_whatWaitedIsGone(t *testing.T) {
+	o := old{t, testfx.NewPool(t)}
+	o.exec(`DROP TABLE no_handovers;
+		CREATE TABLE pickup_restrictions ();
+		CREATE FUNCTION pickup_restricted(uuid, uuid, daterange) RETURNS boolean LANGUAGE sql AS 'SELECT false';
+		ALTER TABLE phone_entries ADD COLUMN owner_id uuid;
+		ALTER TABLE absences ADD COLUMN sent_first_day date, ADD COLUMN sent_last_day date, ADD COLUMN sent_part text;
+		ALTER TABLE meal_day_overrides ADD COLUMN waiver_untold boolean;
+		ALTER TABLE admin_audit_log ADD COLUMN named_id uuid;
+		DELETE FROM override_requests; DELETE FROM notifications;
+		INSERT INTO override_requests (kind, payload, requested_by, requested_at)
+			SELECT k, '', user_id, '2026-11-01' FROM users, unnest(ARRAY['absences.restricted', 'absences.past']) k WHERE first_name = 'Mirjam' AND last_name = 'Keller';
+		INSERT INTO notifications (user_id, created_at, category, kind, subject_kind, subject_id, payload)
+			SELECT user_id, '2026-11-01', 'absences', k, 'ACCOUNT', user_id, '' FROM users, unnest(ARRAY['absences.restricted_reported', 'absences.reported']) k
+			WHERE first_name = 'Mirjam' AND last_name = 'Keller'`)
+	if err := o.run("0710_core_no_handovers.sql"); err != nil {
+		t.Fatal(err)
+	}
+	if got := o.get(`SELECT (SELECT string_agg(kind, ' ') FROM override_requests) || ', ' || (SELECT string_agg(kind, ' ') FROM notifications)`); got != "absences.past, absences.reported" {
+		t.Errorf("left: %s", got)
+	}
+}
+
 // 0722: whoever drove the bus and does something else keeps the rest, whoever only drove is locked and signed out.
 func TestMigration0722_theDriverIsGone(t *testing.T) {
 	o := old{t, testfx.NewPool(t)}

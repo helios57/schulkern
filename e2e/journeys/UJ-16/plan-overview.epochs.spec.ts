@@ -21,7 +21,7 @@ import { offer, moduleId } from '../../fixtures/warnings';
 import { enrolFor } from '../../fixtures/week';
 
 // UJ-16.S81 to S84, E81: the overview of the week plans and all of them in one file (issue 457, feature epochs, boards PlanOverview and Epochs).
-// The half-days a child is not there and a child kept from a teacher are Go tests (TestPlanOverview_week, TestPlanOverview_rights).
+// The half-days a child is not there and which children a teacher finds are Go tests (TestPlanOverview_week, TestPlanOverview_rights).
 
 /** Leo and Mael have a week; the others, of a level without the overview, come after them. */
 const LUKAS_CHILDREN = [

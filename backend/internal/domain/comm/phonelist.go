@@ -103,11 +103,11 @@ func (s PhoneListService) enter(ctx context.Context, tx pgx.Tx, p session.Princi
 	case req.GetTextVersion() != phoneText || req.GetPer() != phonePers[r.phonePer]:
 		return errStale() // she read another text than the one that holds now
 	}
-	all, err := phoneEntries(ctx, tx, []string{student}, notTo)
+	every, err := phoneEntries(ctx, tx, []string{student}, nil)
 	if err != nil {
 		return err
 	}
-	there := all[student]
+	there := slices.DeleteFunc(slices.Clone(every[student]), func(x phoneEntry) bool { return isHers(x, notTo[student]) })
 	var was phoneEntry
 	if req.GetEntryId() != "" {
 		at := slices.IndexFunc(there, func(x phoneEntry) bool { return x.id == req.GetEntryId() })
@@ -128,7 +128,8 @@ func (s PhoneListService) enter(ctx context.Context, tx pgx.Tx, p session.Princi
 	if isHers(e, notTo[student]) {
 		return refused("restricted")
 	}
-	if slices.ContainsFunc(there, func(x phoneEntry) bool { return x.number == e.number && x.id != req.GetEntryId() }) {
+	// Also an entry that is on no list holds its number.
+	if slices.ContainsFunc(every[student], func(x phoneEntry) bool { return x.number == e.number && x.id != req.GetEntryId() }) {
 		return status.Error(codes.AlreadyExists, "number")
 	}
 	action, what := "RELEASED", entryNew

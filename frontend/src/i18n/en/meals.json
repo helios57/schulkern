@@ -142,7 +142,6 @@
   "set.error.cutoff": "Please give a time like 08:00.",
   "set.error.costCentre": "Please give a cost centre.",
   "set.error.stale": "Someone else has saved meanwhile. Your entries are still here.",
-  "stale.reload": "Load the new version",
   "list.add": "Sign up a child",
   "list.choose": "Please choose",
   "end": "End the subscription",

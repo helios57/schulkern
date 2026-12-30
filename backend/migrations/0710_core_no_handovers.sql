@@ -44,3 +44,6 @@ ALTER TABLE phone_entries DROP COLUMN owner_id;
 ALTER TABLE absences DROP COLUMN sent_first_day, DROP COLUMN sent_last_day, DROP COLUMN sent_part;
 ALTER TABLE meal_day_overrides DROP COLUMN waiver_untold;
 ALTER TABLE admin_audit_log DROP COLUMN named_id;
+-- What waited for the office because of a restriction, and the notices about it: nobody decides or reads these kinds any more.
+DELETE FROM override_requests WHERE kind = 'absences.restricted';
+DELETE FROM notifications WHERE kind = 'absences.restricted_reported';

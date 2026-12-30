@@ -91,7 +91,7 @@
 
 ### `UJ-17.S19` — School Name, Short Name and Privacy Notice
 1. **Action:** `UP-09` edits *Schule*: name *Freie Spiel-Schule*, short name *Spielschule*, phone of the office *044 012 34 56*, privacy notice `https://www.example.ch/datenschutz`, and saves (screens: `SettingsSchool`, `Login`).
-2. **Expected:** *"Gespeichert um …"*; the short name is in the header of every open client live, on the login page and in the next email and PDF; the login page links *Datenschutz* to the address (`UJ-01.S12`). The card shows the number as *+41 44 012 34 56*, which a family reads where the school asks it to call (`UJ-09.E56`). An address that does not start with `https://` and a number that is none get a field error. *Abbrechen* discards an edit. One audit row.
+2. **Expected:** *"Gespeichert um …"*; the short name is in the header of every open client live, on the login page and in the next email and PDF; the login page links *Datenschutz* to the address (`UJ-01.S12`). The card shows the number as *+41 44 012 34 56*, which a family reads where the school asks it to call. An address that does not start with `https://` and a number that is none get a field error. *Abbrechen* discards an edit. One audit row.
 
 ### `UJ-17.S20` — School Year and Holidays
 1. **Action:** `UP-09` edits *Schuljahr und Ferien*: first day `17.08.2026`, last day `02.07.2027`; she adds *Schulentwicklungstag* on `13.11.2026` (only *Von*) and removes *Pfingstmontag* (screens: `SettingsSchool`).

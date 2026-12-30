@@ -142,7 +142,6 @@
   "set.error.cutoff": "Bitte eine Zeit wie 08:00 angeben.",
   "set.error.costCentre": "Bitte eine Kostenstelle angeben.",
   "set.error.stale": "Jemand anderes hat inzwischen gespeichert. Deine Eingaben stehen noch da.",
-  "stale.reload": "Neuen Stand laden",
   "list.add": "Kind anmelden",
   "list.choose": "Bitte wählen",
   "end": "Abo beenden",

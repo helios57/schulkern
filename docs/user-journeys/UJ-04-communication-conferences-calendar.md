@@ -2,9 +2,9 @@
 
 - **Actors:** `UP-04` (Teacher Lukas), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-07` (Care Claudia), `UP-08` (Finance Thomas), `UP-09` (School Admin), `UP-12` (Secretary), `UP-14` (Anna and info-only father Daniel Graf)
 - **Requirements:** `REQ-CUST-COMM-001`–`REQ-CUST-COMM-009`, `REQ-CUST-COMM-011`–`REQ-CUST-COMM-017`, `REQ-CUST-COMM-019`, `REQ-CUST-COMM-025`–`REQ-CUST-COMM-029`, `REQ-CUST-GOV-050`, `REQ-CUST-GOV-078`, `REQ-CUST-SAFE-012`, `REQ-CUST-GOV-010`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-007`, `REQ-TECH-RPC-009`, `REQ-TECH-DB-002`, `REQ-TECH-DB-004`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-004`, `REQ-TECH-QA-010`
-- **Features:** `comm`: S1–S3, S5–S12 (S12: phone numbers of the parents), S40–S42, S50–S56, S64, S90–S97, E1, E3–E5, E7–E11, E40, E50–E55, E60, E61, E90–E97. `comm` + `safety`: S60, S61. `comm` + `epochs`: S62. `comm` + `epochs` + `meals` + `schedules`: S4. The calendar shows what the enabled features put into it. Core: E2 (the iCal feed, like the token and the file of S4), E6 (notifications).
+- **Features:** `comm`: S1–S3, S5–S12 (S12: phone numbers of the parents), S40–S42, S50–S56, S64, S90–S97, E1, E3–E5, E7–E11, E40, E50–E55, E60, E61, E90–E97. `comm` + `safety`: S60, S61. `comm` + `epochs`: S62. `comm` + `epochs` + `meals` + `schedules`: S4. `comm` + `absences`: S63. The calendar shows what the enabled features put into it. Core: E2 (the iCal feed, like the token and the file of S4), E6 (notifications).
 - **Preconditions:** teacher quiet hours `17:30–07:30` Mon–Fri and all weekend; for S60 the *Hort* duty `15:30–18:30` (`UP-07`), for S61 a 3-day OS *Klassenlager* running with a duty leader; `UP-04` offers 6 conference slots from `16:00` in 30-minute steps; the school offers the phone numbers of the parents for each level at a site, three for a child, expects 12 volunteer hours per household and allows PDF, JPEG and PNG attachments up to 10 MB.
-- **Phone (390 px):** S1–S9, S11, S12, S40, S42, S50, S51, S53, S54, S55, S60, S61, S62, S64 and S90–S97 also run in the phone project (boards `Announcements`, `AnnouncementEdit`, `AnnouncementDetail`, `Messages`, `Conferences`, `ChildCalendar` (the agenda comes first), `Consents`, `Volunteers`, `PhoneList`, `SchoolPhoneList`, `ConferenceRounds`, `ConferenceNotes`, `ContactList`, `PersonDetail`, `Notifications`, `Account`, `SettingsSchool`).
+- **Phone (390 px):** S1–S9, S11, S12, S40, S42, S50, S51, S53, S54, S55, S60, S61, S62, S63, S64 and S90–S97 also run in the phone project (boards `Announcements`, `AnnouncementEdit`, `AnnouncementDetail`, `Messages`, `Conferences`, `ChildCalendar` (the agenda comes first), `Consents`, `Volunteers`, `PhoneList`, `SchoolPhoneList`, `ConferenceRounds`, `ConferenceNotes`, `ContactList`, `PersonDetail`, `Notifications`, `Account`, `SettingsSchool`).
 
 "Live" means within 2 s without reload (AGENTS.md §6).
 
@@ -113,6 +113,10 @@
 ### `UJ-04.S62` — A Letter to the Participants of an Offering
 1. **Action:** Ruth Ammann teaches *Theater Mittelstufe* and is neither the class teacher nor the coach of its three children. She writes a letter, chooses *Meine Angebote* and publishes it (screens: `AnnouncementEdit`, `AnnouncementDetail`).
 2. **Expected:** The form ticks her only offering and counts `3 Kinder · 2 Haushalte`. The family of a participant reads the letter live, with the name of the offering; a family of the same class whose child does not take part has nothing. An event would also reach a child who joins the offering later.
+
+### `UJ-04.S63` — An Absence in the Child's Calendar
+1. **Action:** Leo is reported sick with fever for Wednesday. `UP-01` opens his calendar (screens: `ChildCalendar`) and fetches her iCal link.
+2. **Expected:** *Abgemeldet* on Wednesday, in the calendar and as `Leo: Abgemeldet` in the feed, never the fever or another reason.
 
 ### `UJ-04.S90` — A Template and a Round
 1. **Action:** The secretary (`UP-12`) opens *Gespräche* › *Gesprächsrunden* › *Runden und Vorlagen*, makes the template *1. Elterngespräch* for the *Primarschule* (20 minutes; *Zeiten berechnen* from `08:00` with 5 minutes of pause gives 12 beginnings, she removes one for a break; for all, deadline 14 days before, reminder 3 days before, automatic assignment, a German text of her own) and a voluntary one for the *Orientierungsschule*. She makes a round from it and takes the date *Elterngespräche* of `2027-02-10` for both (screens: `ConferenceRounds`).

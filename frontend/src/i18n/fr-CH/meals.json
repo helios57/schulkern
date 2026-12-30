@@ -142,7 +142,6 @@
   "set.error.cutoff": "Indique une heure comme 08:00.",
   "set.error.costCentre": "Indique un centre de coûts.",
   "set.error.stale": "Quelqu’un d’autre a enregistré entre-temps. Tes saisies sont encore là.",
-  "stale.reload": "Charger la nouvelle version",
   "list.add": "Inscrire un enfant",
   "list.choose": "Choisir",
   "end": "Résilier l’abonnement",
