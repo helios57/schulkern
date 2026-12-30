@@ -14,7 +14,6 @@ import { map } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   Address,
-  Correction,
   GuardianFlags,
   GuardianLink,
   Person,
@@ -35,11 +34,9 @@ import { Leave, LeaveQuestion } from '../leave';
 import { SessionStore } from '../rpc/session.store';
 import { YearCard } from '../school-year/year-card';
 import {
-  FIELD_KEYS,
   STATUS,
   flagKeys,
   gradeInCount,
-  gradeLabel,
   languageKey,
   numericDate,
   plausibleEmail,
@@ -70,8 +67,7 @@ import { StudentClassPanel } from './student-class';
 import { StudentLevelPanel } from './student-level';
 
 /**
- * A person's page (board PersonDetail, UJ-17.S4–S10, S49): a student's master data with the local
- * corrections of imported fields (*Korrektur aufheben*), account and guardians with their rights
+ * A person's page (board PersonDetail, UJ-17.S4–S10, S49): a student's master data, account and guardians with their rights
  * (the school admin edits the rights, links and unlinks guardians); a guardian's account and
  * children; a staff member's roles, master data and account. The school admin locks and unlocks an
  * account, and the office opens the recovery of a staff member who lost every second factor (slice 5C.2). It loads again when the people change (live).
@@ -333,35 +329,6 @@ export class PersonPage {
     return out;
   }
 
-  /** The correction of a field, if any. */
-  protected correction(p: Person, field: string): Correction | undefined {
-    return p.corrections.find((c) => c.field === field);
-  }
-
-  protected fieldLabel(field: string): string {
-    const key = FIELD_KEYS[field];
-    return key ? this.i18n.t(key) : field;
-  }
-
-  /** A value as the page shows it: a date as dd.MM.yyyy, nothing as "keine". */
-  protected shown(field: string, value: string): string {
-    if (!value) return this.i18n.t('people.none');
-    if (field === 'grade') return gradeLabel(this.i18n, Number(value));
-    if (field === 'birth_date') return value.split('-').reverse().join('.');
-    return value;
-  }
-
-  protected correctedBy(c: Correction): string {
-    return this.i18n.t('people.correction.byText', {
-      name: c.byName || this.i18n.t('people.audit.gone'),
-      at: zurichDateTime(c.at),
-    });
-  }
-
-  protected removeCorrection(p: Person, field: string): Promise<boolean> {
-    return this.run(() => this.api.removeCorrection(p.id, field));
-  }
-
   protected unlink(p: Person, guardianId: string): Promise<boolean> {
     return this.run(() => this.api.unlinkGuardian(p.id, guardianId));
   }
@@ -452,19 +419,11 @@ export class PersonPage {
     return this.i18n.t(languageKey(p.locale));
   }
 
-  /** The day the roster sync first missed the person. */
-  protected missingDay(p: Person): string {
-    return zurichDay(p.missingSince);
-  }
-
-  protected source(p: Person): string {
-    if (p.imported)
-      return p.lastSyncedAt
-        ? this.i18n.t('people.source.importedOn', { date: zurichDay(p.lastSyncedAt) })
-        : this.i18n.t('people.source.imported');
-    if (p.createdByName)
-      return this.i18n.t('people.source.manualBy', { name: p.createdByName, date: zurichDay(p.createdAt) });
-    return this.i18n.t('people.source.manual');
+  /** Who entered the person by hand, and when; empty for somebody of the import. */
+  protected enteredBy(p: Person): string {
+    return p.createdByName
+      ? this.i18n.t('people.enteredBy', { name: p.createdByName, date: zurichDay(p.createdAt) })
+      : '';
   }
 
   protected lastSignIn(p: Person): string {

@@ -410,8 +410,8 @@ func SaveClass(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, yearI
 	var err error
 	if id == "" {
 		err = tx.QueryRow(ctx, `
-			INSERT INTO classes (academic_year_id, name, site_id, class_teacher_user_id, places, from_import)
-			VALUES ($1::uuid, $2, nullif($3, '')::uuid, nullif($4, '')::uuid, nullif($5, 0), false) RETURNING class_id::text`, yearID, f.Name, f.SiteID, f.TeacherID, f.Places).Scan(&id)
+			INSERT INTO classes (academic_year_id, name, site_id, class_teacher_user_id, places)
+			VALUES ($1::uuid, $2, nullif($3, '')::uuid, nullif($4, '')::uuid, nullif($5, 0)) RETURNING class_id::text`, yearID, f.Name, f.SiteID, f.TeacherID, f.Places).Scan(&id)
 	} else {
 		_, err = tx.Exec(ctx, `UPDATE classes SET name = $2, site_id = coalesce(nullif($3, '')::uuid, site_id), class_teacher_user_id = nullif($4, '')::uuid, places = nullif($5, 0) WHERE class_id = $1::uuid`,
 			id, f.Name, f.SiteID, f.TeacherID, f.Places)
@@ -486,83 +486,36 @@ func holdAlone(ctx context.Context, tx pgx.Tx, yearID string) error {
 	return hold(ctx, tx, yearID)
 }
 
-// Prepared counts what stands by hand in a year in preparation, and what a reset keeps.
+// Prepared is what goes with a year in preparation that is removed.
 type Prepared struct {
-	// Choices of children, Moves of groups, Classes added, changed or removed: gone after a reset.
-	Choices, Moves, Classes int
-	// Entries (children who enter) and Holidays stay, like what features plan in the year (epochs). With the year itself the holidays go.
-	Entries, Holidays int
-	// Parts are what the team has already of the year (year_parts): they go with the year too.
+	// Holidays of the year.
+	Holidays int
+	// Parts are what the team has already of the year (year_parts).
 	Parts int
-	// State is another one as soon as something of it changed, also when the numbers are the same.
+	// State is another one as soon as something of the preparation changed, also when the numbers are the same.
 	State string
 }
 
-// Seen is what somebody read before she confirmed a reset or a removal: State of Prepared.
+// Seen is what somebody read before she confirmed a removal: State of Prepared.
 type Seen struct{ State string }
 
-// Count reads what a reset would take back and keep.
+// Count reads what goes with the year.
 func Count(ctx context.Context, db Querier, yearID string) (p Prepared, err error) {
 	err = db.QueryRow(ctx, `
-		WITH now AS (SELECT * FROM classes WHERE academic_year_id = $1::uuid),
-		     copied AS (SELECT c.* FROM classes c JOIN academic_years b USING (academic_year_id) WHERE c.archived_at IS NULL AND b.period @> year_base_day($1::uuid)),
-		     choices AS (SELECT * FROM year_student_choices WHERE academic_year_id = $1::uuid),
-		     moves AS (SELECT * FROM year_class_moves WHERE academic_year_id = $1::uuid AND set_at IS NOT NULL),
-		     entries AS (SELECT student_id FROM year_enrolments($1::uuid, year_base_day($1::uuid)) WHERE from_class_id IS NULL),
-		     holidays AS (SELECT * FROM school_holidays WHERE academic_year_id = $1::uuid),
-		     parts AS (SELECT part FROM year_parts WHERE academic_year_id = $1::uuid),
-		     changed AS (
-		        SELECT n.class_id FROM now n WHERE NOT EXISTS (SELECT 1 FROM copied c WHERE c.class_id = n.copied_from AND c.name = n.name AND c.site_id IS NOT DISTINCT FROM n.site_id
-		                 AND c.places IS NOT DISTINCT FROM n.places AND n.class_teacher_user_id IS NOT DISTINCT FROM CASE WHEN staff_goes_before(c.class_teacher_user_id, (SELECT lower(period) FROM academic_years WHERE academic_year_id = $1::uuid)) THEN NULL ELSE c.class_teacher_user_id END)
-		        UNION ALL SELECT c.class_id FROM copied c WHERE NOT EXISTS (SELECT 1 FROM now n WHERE n.copied_from = c.class_id))
-		SELECT (SELECT count(*) FROM choices)::int, (SELECT count(*) FROM moves)::int, (SELECT count(*) FROM changed)::int, (SELECT count(*) FROM entries)::int, (SELECT count(*) FROM holidays)::int, (SELECT count(*) FROM parts)::int,
+		SELECT (SELECT count(*) FROM school_holidays WHERE academic_year_id = $1::uuid)::int, (SELECT count(*) FROM year_parts WHERE academic_year_id = $1::uuid)::int,
 		       encode(sha256(convert_to(concat_ws('#',
-		           (SELECT string_agg(concat_ws('|', student_id, row_version), ',' ORDER BY student_id) FROM choices),
-		           (SELECT string_agg(concat_ws('|', from_class_id, new_grade, row_version), ',' ORDER BY from_class_id, new_grade) FROM moves),
-		           (SELECT string_agg(concat_ws('|', class_id, name, coalesce(site_id::text, '-'), coalesce(class_teacher_user_id::text, '-'), coalesce(places, 0)), ',' ORDER BY class_id) FROM now),
-		           (SELECT string_agg(class_id::text, ',' ORDER BY class_id) FROM changed),
-		           (SELECT string_agg(student_id::text, ',' ORDER BY student_id) FROM entries),
-		           (SELECT string_agg(concat_ws('|', holiday_id, name, first_day, last_day), ',' ORDER BY holiday_id) FROM holidays),
-		           (SELECT string_agg(part, ',' ORDER BY part) FROM parts)), 'UTF8')), 'hex')`,
-		yearID).Scan(&p.Choices, &p.Moves, &p.Classes, &p.Entries, &p.Holidays, &p.Parts, &p.State)
+		           (SELECT string_agg(concat_ws('|', student_id, row_version), ',' ORDER BY student_id) FROM year_student_choices WHERE academic_year_id = $1::uuid),
+		           (SELECT string_agg(concat_ws('|', from_class_id, new_grade, row_version), ',' ORDER BY from_class_id, new_grade) FROM year_class_moves
+		            WHERE academic_year_id = $1::uuid AND set_at IS NOT NULL),
+		           (SELECT string_agg(concat_ws('|', class_id, name, coalesce(site_id::text, '-'), coalesce(class_teacher_user_id::text, '-'), coalesce(places, 0)), ',' ORDER BY class_id)
+		            FROM classes WHERE academic_year_id = $1::uuid),
+		           (SELECT string_agg(concat_ws('|', holiday_id, name, first_day, last_day), ',' ORDER BY holiday_id) FROM school_holidays WHERE academic_year_id = $1::uuid),
+		           (SELECT string_agg(part, ',' ORDER BY part) FROM year_parts WHERE academic_year_id = $1::uuid)), 'UTF8')), 'hex')`,
+		yearID).Scan(&p.Holidays, &p.Parts, &p.State)
 	if err != nil {
-		return Prepared{}, fmt.Errorf("schoolyear: counting the preparation: %w", err)
+		return Prepared{}, fmt.Errorf("schoolyear: reading what goes with a year: %w", err)
 	}
 	return p, nil
-}
-
-// Reset takes back everything that stands by hand: the choices, where the groups go, and the classes, which are again those of the current year.
-// Children who enter, holidays and epochs stay. ErrStale when something changed since she read what goes.
-func Reset(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, yearID string, seen Seen) (Prepared, error) {
-	if err := holdAlone(ctx, tx, yearID); err != nil {
-		return Prepared{}, err
-	}
-	p, err := Count(ctx, tx, yearID)
-	if err != nil {
-		return Prepared{}, err
-	}
-	if p.State != seen.State {
-		return Prepared{}, ErrStale
-	}
-	for _, sql := range []string{
-		`DELETE FROM year_student_choices WHERE academic_year_id = $1::uuid`,
-		`DELETE FROM year_class_moves WHERE academic_year_id = $1::uuid`,
-		// A class that is a copy keeps its ID, so a child who enters keeps her class.
-		`DELETE FROM classes c WHERE c.academic_year_id = $1::uuid AND NOT EXISTS (
-			SELECT 1 FROM classes f JOIN academic_years b USING (academic_year_id) WHERE f.class_id = c.copied_from AND f.archived_at IS NULL AND b.period @> year_base_day($1::uuid))`,
-		// Names may change places among each other, so each gets a name of its own first.
-		`UPDATE classes SET name = class_id::text WHERE academic_year_id = $1::uuid`,
-		`UPDATE classes c SET name = f.name, site_id = f.site_id, places = f.places, archived_at = NULL,
-			class_teacher_user_id = CASE WHEN staff_goes_before(f.class_teacher_user_id, lower(y.period)) THEN NULL ELSE f.class_teacher_user_id END
-			FROM classes f, academic_years y WHERE c.academic_year_id = $1::uuid AND f.class_id = c.copied_from AND y.academic_year_id = $1::uuid`,
-		`SELECT prepare_year($1::uuid)`,
-	} {
-		if _, err := tx.Exec(ctx, sql, yearID); err != nil {
-			return Prepared{}, fmt.Errorf("schoolyear: resetting the preparation: %w", err)
-		}
-	}
-	return p, audit.Append(ctx, tx, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.YearReset, SubjectKind: audit.KindSchool,
-		SubjectID: audit.SchoolID, RelatedID: yearID, Field: "year_reset", Before: fmt.Sprintf("%d|%d|%d", p.Choices, p.Moves, p.Classes)})
 }
 
 // Awaits reports whether a child enters with a school year in preparation, which keeps the year from being removed. It is asked over all children, also for a
@@ -581,7 +534,7 @@ type Keeps func(ctx context.Context, db Querier, yearID string) (bool, error)
 type Leaving func(ctx context.Context, tx pgx.Tx, now time.Time, actorID, yearID string) error
 
 // Remove takes back the creation of a school year in preparation with its classes and holidays. ErrNotEmpty: a child enters with it, or a feature has
-// planned something in it; ErrStale as for Reset. leaving runs before the year goes; nil for nothing.
+// planned something in it; ErrStale: something changed since she read what goes. leaving runs before the year goes; nil for nothing.
 func Remove(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, yearID string, seen Seen, leaving Leaving, keeps ...Keeps) error {
 	// The parts change under this lock (yearparts), and it comes before the year, as there: a part taken back at the same moment is told once.
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM school_settings FOR UPDATE`); err != nil {
@@ -626,6 +579,6 @@ func Remove(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, yearID s
 	if err != nil {
 		return fmt.Errorf("schoolyear: removing a year: %w", err)
 	}
-	return audit.Append(ctx, tx, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.YearReset, SubjectKind: audit.KindSchool,
-		SubjectID: audit.SchoolID, Field: "year_removed", Before: name})
+	return audit.Append(ctx, tx, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.YearRemoved, SubjectKind: audit.KindSchool,
+		SubjectID: audit.SchoolID, Before: name})
 }

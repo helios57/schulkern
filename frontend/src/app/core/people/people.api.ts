@@ -91,14 +91,13 @@ export class PeopleApi {
   }
 
   /** The real grade and class of a student from today on (UJ-17.S149); returns how many of her enrolments stay in the old time grid. */
-  async setClass(studentId: string, grade: number, classId: string, reason: string): Promise<number> {
+  async setClass(studentId: string, grade: number, classId: string): Promise<number> {
     const answer = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.setStudentClass, {
         idempotencyKey: crypto.randomUUID(),
         studentId,
         grade,
         classId,
-        reason,
       }),
     );
     return answer.oldGridEnrolments;
@@ -173,17 +172,6 @@ export class PeopleApi {
         idempotencyKey: crypto.randomUUID(),
         id,
         email,
-      }),
-    );
-  }
-
-  /** Korrektur aufheben: the field takes the source's value again. */
-  async removeCorrection(id: string, field: string): Promise<void> {
-    await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.removeCorrection, {
-        idempotencyKey: crypto.randomUUID(),
-        id,
-        field,
       }),
     );
   }

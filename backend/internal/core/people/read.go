@@ -94,7 +94,6 @@ type Row struct {
 	FirstName string
 	LastName  string
 	Status    Status
-	Imported  bool
 	// Students.
 	Grade     int
 	ClassName string
@@ -157,7 +156,7 @@ func listStudents(ctx context.Context, db Querier, today time.Time, f Filter) ([
 	rows, err := db.Query(ctx, `
 		WITH r AS (
 			SELECT s.student_id::text AS id, s.first_name, s.last_name, `+studentStatus+` AS status,
-			       s.external_id IS NOT NULL AS imported, e.grade, c.class_id::text AS class_id, c.name AS class_name,
+			       e.grade, c.class_id::text AS class_id, c.name AS class_name,
 			       coalesce(c.site_id, `+firstSite+`)::text AS site_id,
 			       coalesce(co.first_name || ' ' || co.last_name, '') AS coach_name
 			FROM students s
@@ -166,7 +165,7 @@ func listStudents(ctx context.Context, db Querier, today time.Time, f Filter) ([
 			LEFT JOIN users u ON u.user_id = s.user_id
 			`+coachJoin+`
 		)
-		SELECT id, first_name, last_name, status, imported, grade, class_name, coach_name, count(*) OVER ()
+		SELECT id, first_name, last_name, status, grade, class_name, coach_name, count(*) OVER ()
 		FROM r
 		WHERE `+foundSQL("$3", `first_name || ' ' || last_name || ' ' || class_name`)+`
 		  AND ($4 = '' OR class_id = $4)
@@ -182,7 +181,7 @@ func listStudents(ctx context.Context, db Querier, today time.Time, f Filter) ([
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Row, error) {
 		r := Row{Kind: KindStudent}
 		var status string
-		err := row.Scan(&r.ID, &r.FirstName, &r.LastName, &status, &r.Imported, &r.Grade, &r.ClassName, &r.CoachName, &matched)
+		err := row.Scan(&r.ID, &r.FirstName, &r.LastName, &status, &r.Grade, &r.ClassName, &r.CoachName, &matched)
 		r.Status = Status(status)
 		return r, err
 	})
@@ -195,12 +194,12 @@ func listStudents(ctx context.Context, db Querier, today time.Time, f Filter) ([
 func listGuardians(ctx context.Context, db Querier, today time.Time, f Filter) ([]Row, int, error) {
 	rows, err := db.Query(ctx, `
 		WITH r AS (
-			SELECT g.guardian_id::text AS id, u.first_name, u.last_name, `+accountStatus+` AS status, g.external_id IS NOT NULL AS imported,
+			SELECT g.guardian_id::text AS id, u.first_name, u.last_name, `+accountStatus+` AS status,
 			       u.email::text AS email
 			FROM guardians g JOIN users u USING (user_id)
 			WHERE EXISTS (SELECT 1 FROM student_guardians sg WHERE sg.guardian_id = g.guardian_id AND sg.valid_period @> $1::date)
 		)
-		SELECT id, first_name, last_name, status, imported, email, count(*) OVER ()
+		SELECT id, first_name, last_name, status, email, count(*) OVER ()
 		FROM r
 		WHERE `+foundSQL("$2", `first_name || ' ' || last_name`)+`
 		  AND ($3 = '' OR status = $3)
@@ -214,7 +213,7 @@ func listGuardians(ctx context.Context, db Querier, today time.Time, f Filter) (
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Row, error) {
 		r := Row{Kind: KindGuardian}
 		var status string
-		err := row.Scan(&r.ID, &r.FirstName, &r.LastName, &status, &r.Imported, &r.Email, &matched)
+		err := row.Scan(&r.ID, &r.FirstName, &r.LastName, &status, &r.Email, &matched)
 		r.Status = Status(status)
 		return r, err
 	})
@@ -287,7 +286,7 @@ func listStaff(ctx context.Context, db Querier, today time.Time, f Filter) ([]Ro
 	}
 	rows, err := db.Query(ctx, `
 		WITH r AS (
-			SELECT u.user_id::text AS id, u.first_name, u.last_name, `+state+` AS status, u.external_id IS NOT NULL AS imported,
+			SELECT u.user_id::text AS id, u.first_name, u.last_name, `+state+` AS status,
 			       u.email::text AS email, `+staffColumns+`
 			FROM users u
 			WHERE `+who+`
@@ -307,7 +306,7 @@ func listStaff(ctx context.Context, db Querier, today time.Time, f Filter) ([]Ro
 		r := Row{Kind: KindStaff}
 		var status string
 		var roles int32
-		err := row.Scan(&r.ID, &r.FirstName, &r.LastName, &status, &r.Imported, &r.Email, &roles, &r.Coachees,
+		err := row.Scan(&r.ID, &r.FirstName, &r.LastName, &status, &r.Email, &roles, &r.Coachees,
 			&r.ClassTeacherOf, &r.SecondFactor, &matched)
 		r.Status, r.Roles = Status(status), authz.Role(roles)
 		return r, err
@@ -325,12 +324,9 @@ type Person struct {
 	ClassTeacherName    string
 	CoachIsClassTeacher bool
 	// CoachUserID is the coach's account (students).
-	CoachUserID  string
-	Locale       string
-	ExternalID   string
-	LastSyncedAt *time.Time
-	// MissingSince is set while the committed roster syncs do not find the record (slice 1A.4).
-	MissingSince  *time.Time
+	CoachUserID   string
+	Locale        string
+	ExternalID    string
 	CreatedByName string
 	CreatedAt     time.Time
 	HasAccount    bool
@@ -341,7 +337,7 @@ type Person struct {
 	LastSignInAt *time.Time
 	Guardians    []Guardian
 	// SignInEmail is a student's account address ("" without an account); Email is her contact
-	// address (DATA-MODEL §1.9), which a correction changes and the account's never.
+	// address (DATA-MODEL §1.9), which the office changes and the account's never.
 	SignInEmail string
 	// Statistics are a student's data for the official statistics (slice 1A.10); the AHV number is
 	// in AHVSealed until the service opens it.
@@ -414,7 +410,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 	var lastSignIn *time.Time
 	err := db.QueryRow(ctx, `
 		SELECT s.first_name, s.last_name, s.birth_date, s.email::text, coalesce(u.email::text, ''), s.preferred_locale,
-		       coalesce(s.external_id, ''), s.external_synced_at, s.missing_since, coalesce(cb.first_name || ' ' || cb.last_name, ''), s.created_at,
+		       coalesce(s.external_id, ''), coalesce(cb.first_name || ' ' || cb.last_name, ''), s.created_at,
 		       coalesce(e.grade, -1), coalesce(c.name, ''), coalesce(ct.first_name || ' ' || ct.last_name, ''),
 		       coalesce(co.first_name || ' ' || co.last_name, ''), e.coach_user_id IS NULL, coalesce(co.user_id::text, ''),
 		       `+studentStatus+`, u.user_id IS NOT NULL, u.last_sign_in_at,
@@ -427,7 +423,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 		LEFT JOIN users ct ON ct.user_id = c.class_teacher_user_id
 		`+coachJoin+`
 		WHERE s.student_id = $3::uuid`, today.Format(time.DateOnly), LoginGrade, id).Scan(
-		&p.FirstName, &p.LastName, &p.BirthDate, &email, &p.SignInEmail, &p.Locale, &p.ExternalID, &p.LastSyncedAt, &p.MissingSince, &p.CreatedByName, &p.CreatedAt,
+		&p.FirstName, &p.LastName, &p.BirthDate, &email, &p.SignInEmail, &p.Locale, &p.ExternalID, &p.CreatedByName, &p.CreatedAt,
 		&p.Grade, &p.ClassName, &p.ClassTeacherName, &p.CoachName, &p.CoachIsClassTeacher, &p.CoachUserID, &status, &p.HasAccount, &lastSignIn,
 		&p.SecondFactor, &p.Passkey)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -439,7 +435,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 	if email != nil {
 		p.Email = *email
 	}
-	p.Status, p.Imported, p.LastSignInAt = Status(status), p.ExternalID != "", lastSignIn
+	p.Status, p.LastSignInAt = Status(status), lastSignIn
 	rows, err := db.Query(ctx, `
 		SELECT g.guardian_id::text, u.first_name || ' ' || u.last_name, u.email::text, `+accountStatus+`,
 		       sg.custody, sg.academic_view, sg.billing, sg.pickup, sg.consent_authority, sg.info_only,
@@ -506,12 +502,12 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 
 // accountColumns are the account fields of a users row u, with who created it (cb).
 var accountColumns = `u.first_name, u.last_name, u.email::text, u.preferred_locale, ` + accountStatus + `,
-	coalesce(u.external_id, ''), u.external_synced_at, coalesce(cb.first_name || ' ' || cb.last_name, ''), u.created_at,
+	coalesce(u.external_id, ''), coalesce(cb.first_name || ' ' || cb.last_name, ''), u.created_at,
 	u.last_sign_in_at, ` + auth.HasFactorSQL + `, ` + auth.HasPasskeySQL + `, ` + auth.RecoveringSQL
 
 func (p *Person) scanAccount(row pgx.Row, more ...any) error {
 	var status string
-	err := row.Scan(append([]any{&p.FirstName, &p.LastName, &p.Email, &p.Locale, &status, &p.ExternalID, &p.LastSyncedAt,
+	err := row.Scan(append([]any{&p.FirstName, &p.LastName, &p.Email, &p.Locale, &status, &p.ExternalID,
 		&p.CreatedByName, &p.CreatedAt, &p.LastSignInAt, &p.SecondFactor, &p.Passkey, &p.Recovering}, more...)...)
 	p.Status, p.HasAccount = Status(status), true
 	return err
@@ -519,16 +515,13 @@ func (p *Person) scanAccount(row pgx.Row, more ...any) error {
 
 func getGuardian(ctx context.Context, db Querier, today time.Time, id string) (Person, error) {
 	p := Person{Row: Row{ID: id, Kind: KindGuardian}}
-	var external string
 	err := p.scanAccount(db.QueryRow(ctx, `
-		SELECT `+accountColumns+`, coalesce(g.external_id, '')
+		SELECT `+accountColumns+`
 		FROM guardians g JOIN users u USING (user_id) LEFT JOIN users cb ON cb.user_id = g.created_by
-		WHERE g.guardian_id = $1::uuid`, id), &external)
+		WHERE g.guardian_id = $1::uuid`, id))
 	if err != nil {
 		return Person{}, fmt.Errorf("people: reading a guardian: %w", err)
 	}
-	// A guardian's source is the guardian record's, not the account's.
-	p.ExternalID, p.Imported = external, external != ""
 	children, err := childrenOf(ctx, db, today, []string{id})
 	if err != nil {
 		return Person{}, err
@@ -546,13 +539,13 @@ func getStaff(ctx context.Context, db Querier, today time.Time, id string) (Pers
 	p := Person{Row: Row{ID: id, Kind: KindStaff}}
 	var roles int32
 	err := p.scanAccount(db.QueryRow(ctx, `
-		SELECT `+accountColumns+`, `+staffColumns+`, u.missing_since
+		SELECT `+accountColumns+`, `+staffColumns+`
 		FROM users u LEFT JOIN users cb ON cb.user_id = u.created_by
-		WHERE u.user_id = $2::uuid`, today.Format(time.DateOnly), id), &roles, &p.Coachees, &p.ClassTeacherOf, &p.SecondFactor, &p.MissingSince)
+		WHERE u.user_id = $2::uuid`, today.Format(time.DateOnly), id), &roles, &p.Coachees, &p.ClassTeacherOf, &p.SecondFactor)
 	if err != nil {
 		return Person{}, fmt.Errorf("people: reading a staff member: %w", err)
 	}
-	p.Roles, p.Imported = authz.Role(roles), p.ExternalID != ""
+	p.Roles = authz.Role(roles)
 	return p, nil
 }
 
@@ -564,8 +557,6 @@ type Class struct {
 	ClassTeacherName string
 	// SiteID is the class's site; "" while the school has no site (slice 1B.2).
 	SiteID string
-	// ImportName is the name the roster files call the class by while a local rename made it differ ("" otherwise).
-	ImportName string
 	// Students are its students today, Grades their grades (ascending, each once) and Levels the levels of
 	// those grades (slice 1D.17).
 	Students int
@@ -624,7 +615,7 @@ type TeacherRef struct {
 func Classes(ctx context.Context, db Querier, today time.Time) (active, archived []Class, teachers []TeacherRef, err error) {
 	rows, err := db.Query(ctx, `
 		SELECT c.class_id::text, c.name, coalesce(t.user_id::text, ''), coalesce(t.first_name || ' ' || t.last_name, ''),
-		       coalesce(coalesce(c.site_id, `+firstSite+`)::text, ''), coalesce(o.source_value, ''),
+		       coalesce(coalesce(c.site_id, `+firstSite+`)::text, ''),
 		       (SELECT count(*)::int FROM student_enrollments e WHERE e.class_id = c.class_id AND e.active_period @> $1::date),
 		       coalesce((SELECT array_agg(DISTINCT e.grade::int ORDER BY e.grade::int) FROM student_enrollments e
 		                 WHERE e.class_id = c.class_id AND e.active_period @> $1::date), '{}'),
@@ -634,7 +625,6 @@ func Classes(ctx context.Context, db Querier, today time.Time) (active, archived
 		       c.archived_at IS NOT NULL
 		FROM classes c JOIN released_years y USING (academic_year_id)
 		LEFT JOIN users t ON t.user_id = c.class_teacher_user_id
-		LEFT JOIN field_overrides o ON o.entity = 'CLASS' AND o.entity_id = c.class_id AND o.field = 'name'
 		WHERE y.period @> $1::date
 		ORDER BY c.name COLLATE "und-x-icu", c.class_id`, today.Format(time.DateOnly))
 	if err != nil {
@@ -646,7 +636,7 @@ func Classes(ctx context.Context, db Querier, today time.Time) (active, archived
 	}
 	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (listed, error) {
 		var c listed
-		err := r.Scan(&c.ID, &c.Name, &c.ClassTeacherID, &c.ClassTeacherName, &c.SiteID, &c.ImportName, &c.Students, &c.Grades, &c.Levels, &c.CoachedByTeacher, &c.archived)
+		err := r.Scan(&c.ID, &c.Name, &c.ClassTeacherID, &c.ClassTeacherName, &c.SiteID, &c.Students, &c.Grades, &c.Levels, &c.CoachedByTeacher, &c.archived)
 		return c, err
 	})
 	if err != nil {

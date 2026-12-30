@@ -10588,8 +10588,8 @@
    "package": "schulkern.core.v1",
    "name": "ApplyRoster",
    "path": "/api/v1/schulkern.core.v1.AdapterService/ApplyRoster",
-   "summary": "Commits a dry run in one transaction: compared again with the people as they are now, valid rows applied, invalid rows not, missing records flagged and never deleted, local corrections kept.",
-   "description": "Commits a dry run in one transaction: compared again with the people as they are now, valid rows applied, invalid rows not, missing records flagged and never deleted, local corrections kept. The run's ID is the command's idempotency key: committing a committed run answers with its report and changes nothing. A sensitive action: with a second factor older than 10 minutes it answers FAILED_PRECONDITION \"STEP_UP_REQUIRED\" and changes nothing; the page asks for the code and sends the same request again. NOT_FOUND \"no such run\" for an unknown run or an ID that is not a UUID, FAILED_PRECONDITION \"not_committable\" for a run whose files cannot be read, are gone (24 hours) or do not open. ABORTED \"conflict\" when a concurrent change touched the same people: send it again.",
+   "summary": "Commits a dry run in one transaction: compared again with the people as they are now, valid rows applied, invalid rows not; a value of the files replaces the one stored here, and nobody is deleted.",
+   "description": "Commits a dry run in one transaction: compared again with the people as they are now, valid rows applied, invalid rows not; a value of the files replaces the one stored here, and nobody is deleted. The run's ID is the command's idempotency key: committing a committed run answers with its report and changes nothing. A sensitive action: with a second factor older than 10 minutes it answers FAILED_PRECONDITION \"STEP_UP_REQUIRED\" and changes nothing; the page asks for the code and sends the same request again. NOT_FOUND \"no such run\" for an unknown run or an ID that is not a UUID, FAILED_PRECONDITION \"not_committable\" for a run whose files cannot be read, are gone (24 hours) or do not open. ABORTED \"conflict\" when a concurrent change touched the same people: send it again.",
    "command": false,
    "template": true,
    "notes": [],
@@ -10684,7 +10684,7 @@
    "request": {
     "name": "DryRunRosterRequest",
     "fullName": "schulkern.core.v1.DryRunRosterRequest",
-    "description": "Asks for a dry run of the roster sync with two uploaded CSV files.",
+    "description": "Asks for a dry run of the import with two uploaded CSV files.",
     "fields": [
      {
       "name": "students_csv",
@@ -10750,7 +10750,7 @@
    "request": {
     "name": "GetSyncRunRequest",
     "fullName": "schulkern.core.v1.GetSyncRunRequest",
-    "description": "Asks for a stored sync run with its report.",
+    "description": "Asks for a stored import run with its report.",
     "fields": [
      {
       "name": "run_id",
@@ -10763,7 +10763,7 @@
    "response": {
     "name": "GetSyncRunResponse",
     "fullName": "schulkern.core.v1.GetSyncRunResponse",
-    "description": "A stored sync run with its report.",
+    "description": "A stored import run with its report.",
     "fields": [
      {
       "name": "run",
@@ -19883,7 +19883,7 @@
       "name": "plan",
       "json": "plan",
       "type": "PlanStanding",
-      "description": "A student's plan of the epoch for the office (feature epochs); unset otherwise and for a teacher, who reads the person page without the plan (the answer leaves out the AHV number, the external ID, the corrections, the account and the guardians' rights)."
+      "description": "A student's plan of the epoch for the office (feature epochs); unset otherwise and for a teacher, who reads the person page without the plan (the answer leaves out the AHV number, the external ID, the account and the guardians' rights)."
      }
     ]
    },
@@ -20568,72 +20568,6 @@
   {
    "service": "MasterDataService",
    "package": "schulkern.core.v1",
-   "name": "RemoveCorrection",
-   "path": "/api/v1/schulkern.core.v1.MasterDataService/RemoveCorrection",
-   "summary": "Removes the local correction of a field: the field takes the source value again.",
-   "description": "Removes the local correction of a field: the field takes the source value again. NOT_FOUND when the field has no correction, for a field other than first_name, last_name, birth_date, email, grade or class, or for an unknown student (reason \"not found\").",
-   "command": true,
-   "template": true,
-   "notes": [],
-   "overridable": false,
-   "warnings": false,
-   "rights": {
-    "action": "people.office",
-    "row": "People list, manual entry, local corrections",
-    "roles": [
-     "SECRETARY",
-     "SCHOOL_ADMIN"
-    ],
-    "readOnly": false,
-    "browserOnly": false,
-    "stepUp": false
-   },
-   "codes": [
-    "NOT_FOUND"
-   ],
-   "reasons": [],
-   "warningCodes": [],
-   "request": {
-    "name": "RemoveCorrectionRequest",
-    "fullName": "schulkern.core.v1.RemoveCorrectionRequest",
-    "description": "Asks to remove the local correction of an imported field.",
-    "fields": [
-     {
-      "name": "idempotency_key",
-      "json": "idempotencyKey",
-      "type": "string",
-      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
-     },
-     {
-      "name": "id",
-      "json": "id",
-      "type": "string",
-      "description": "The student."
-     },
-     {
-      "name": "field",
-      "json": "field",
-      "type": "string",
-      "description": "The corrected field: first_name, last_name, birth_date or email."
-     }
-    ]
-   },
-   "response": {
-    "name": "RemoveCorrectionResponse",
-    "fullName": "schulkern.core.v1.RemoveCorrectionResponse",
-    "description": "Empty answer: the field takes the source value again.",
-    "fields": []
-   },
-   "example": {
-    "idempotencyKey": "\u003cnew UUID per change\u003e",
-    "id": "\u003cid from a List... answer\u003e",
-    "field": "\u003cfield\u003e"
-   },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"\u003cid from a List... answer\u003e\",\"field\":\"\u003cfield\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/RemoveCorrection"
-  },
-  {
-   "service": "MasterDataService",
-   "package": "schulkern.core.v1",
    "name": "ResendInvitations",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/ResendInvitations",
    "summary": "Sends the open invitations of a wave again, or one person's: a new link valid 7 days, the old one stops working; accepted invitations and addresses the mail server refused are left out.",
@@ -20781,7 +20715,7 @@
    "name": "SaveClass",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/SaveClass",
    "summary": "Creates or changes a class of the school year in the settings: name, site and class teacher; one audit row per changed field.",
-   "description": "Creates or changes a class of the school year in the settings: name, site and class teacher; one audit row per changed field. A rename of an imported class is a local correction that the sync keeps (field_overrides CLASS). INVALID_ARGUMENT \"class_name_empty\", \"class_name_long\", \"class_name_taken\" (a class of the year has the name) or \"class_name_taken:\u003cclass\u003e\" (the import calls that class by it), \"site_id\" (unknown), \"class_teacher\" (not an unlocked teacher), \"class_id\" (no UUID or unknown), \"year\" (no school year holds today); a name has at most 40 characters; FAILED_PRECONDITION \"class_archived\", \"class_year_over\" (the class belongs to a school year that is over) and \"no_coach:\u003cnames joined by |\u003e\" (a | inside a name shows as /) while the clearing of the class teacher would leave students without a coach and confirm_no_coach is not set (no reason, no override request). A new or another class teacher is told; a change of the class teacher is a coach change for the students without an own assignment, told as in MoveCoachees. Only the school admin.",
+   "description": "Creates or changes a class of the school year in the settings: name, site and class teacher; one audit row per changed field. INVALID_ARGUMENT \"class_name_empty\", \"class_name_long\", \"class_name_taken\" (a class of the year has the name), \"site_id\" (unknown), \"class_teacher\" (not an unlocked teacher), \"class_id\" (no UUID or unknown), \"year\" (no school year holds today); a name has at most 40 characters; FAILED_PRECONDITION \"class_archived\", \"class_year_over\" (the class belongs to a school year that is over) and \"no_coach:\u003cnames joined by |\u003e\" (a | inside a name shows as /) while the clearing of the class teacher would leave students without a coach and confirm_no_coach is not set (no reason, no override request). A new or another class teacher is told; a change of the class teacher is a coach change for the students without an own assignment, told as in MoveCoachees. Only the school admin.",
    "command": true,
    "template": true,
    "notes": [],
@@ -20805,7 +20739,6 @@
     "class_name_empty",
     "class_name_long",
     "class_name_taken",
-    "class_name_taken:\u003cclass\u003e",
     "site_id",
     "class_teacher",
     "class_id",
@@ -20895,7 +20828,6 @@
      "classTeacherId": "\u003cid from a List... answer\u003e",
      "classTeacherName": "\u003cclass teacher name\u003e",
      "siteId": "\u003cid from a List... answer\u003e",
-     "importName": "\u003cimport name\u003e",
      "students": "\u003cnumber\u003e",
      "levels": [
       "\u003clevels\u003e"
@@ -20903,7 +20835,7 @@
      "coachedByTeacher": "\u003cnumber\u003e"
     }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"classId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"classTeacherId\":\"\u003cid from a List... answer\u003e\",\"confirmNoCoach\":\"\u003ctrue or false: ask the person\u003e\",\"opened\":{\"id\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"classTeacherId\":\"\u003cid from a List... answer\u003e\",\"classTeacherName\":\"\u003cclass teacher name\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"importName\":\"\u003cimport name\u003e\",\"students\":\"\u003cnumber\u003e\",\"levels\":[\"\u003clevels\u003e\"],\"coachedByTeacher\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SaveClass"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"classId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"classTeacherId\":\"\u003cid from a List... answer\u003e\",\"confirmNoCoach\":\"\u003ctrue or false: ask the person\u003e\",\"opened\":{\"id\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"classTeacherId\":\"\u003cid from a List... answer\u003e\",\"classTeacherName\":\"\u003cclass teacher name\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"students\":\"\u003cnumber\u003e\",\"levels\":[\"\u003clevels\u003e\"],\"coachedByTeacher\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SaveClass"
   },
   {
    "service": "MasterDataService",
@@ -21511,8 +21443,8 @@
    "package": "schulkern.core.v1",
    "name": "SetStudentClass",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/SetStudentClass",
-   "summary": "Changes the real grade and class of a student from today on: her enrolment of today ends yesterday and one with the new grade and class runs to its end, as after a roster sync, so her level, her time grid and a coach who is the class teacher follow; a level set by hand, her epoch plans and enrolments stay.",
-   "description": "Changes the real grade and class of a student from today on: her enrolment of today ends yesterday and one with the new grade and class runs to its end, as after a roster sync, so her level, her time grid and a coach who is the class teacher follow; a level set by hand, her epoch plans and enrolments stay. For an imported student what differs from the source is a local correction that the sync keeps until the end of the school year. INVALID_ARGUMENT \"grade\" outside 0 to 12, \"class_id\" for no class of her school year, \"reason\" for a correction without a reason or with one over 500 characters; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"same_class\" when nothing would change and \"class_archived\". One audit row for the grade and one for the class, each when it changes; her family, she herself with a login, her coach and the class teachers, before and after, are told. Only the office.",
+   "summary": "Changes the real grade and class of a student from today on: her enrolment of today ends yesterday and one with the new grade and class runs to its end, as after an import, so her level, her time grid and a coach who is the class teacher follow; a level set by hand, her epoch plans and enrolments stay.",
+   "description": "Changes the real grade and class of a student from today on: her enrolment of today ends yesterday and one with the new grade and class runs to its end, as after an import, so her level, her time grid and a coach who is the class teacher follow; a level set by hand, her epoch plans and enrolments stay. INVALID_ARGUMENT \"grade\" outside 0 to 12, \"class_id\" for no class of her school year; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"same_class\" when nothing would change and \"class_archived\". One audit row for the grade and one for the class, each when it changes; her family, she herself with a login, her coach and the class teachers, before and after, are told. Only the office.",
    "command": true,
    "template": true,
    "notes": [],
@@ -21537,7 +21469,6 @@
    "reasons": [
     "grade",
     "class_id",
-    "reason",
     "same_class",
     "class_archived"
    ],
@@ -21570,12 +21501,6 @@
       "json": "classId",
       "type": "string",
       "description": "The ID of her class from today on; it may be the one she is in."
-     },
-     {
-      "name": "reason",
-      "json": "reason",
-      "type": "string",
-      "description": "Why it differs from the source; needed for an imported student unless she gets the values of the source again."
      }
     ]
    },
@@ -21596,10 +21521,9 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "studentId": "\u003cid from a List... answer\u003e",
     "grade": "\u003cnumber\u003e",
-    "classId": "\u003cid from a List... answer\u003e",
-    "reason": "\u003cfree text from the person\u003e"
+    "classId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"grade\":\"\u003cnumber\u003e\",\"classId\":\"\u003cid from a List... answer\u003e\",\"reason\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetStudentClass"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"grade\":\"\u003cnumber\u003e\",\"classId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetStudentClass"
   },
   {
    "service": "MasterDataService",
@@ -22019,7 +21943,7 @@
    "name": "UpdateStudent",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/UpdateStudent",
    "summary": "Changes a student's master data.",
-   "description": "Changes a student's master data. An imported field that then differs from the source is a local correction and needs a reason (INVALID_ARGUMENT \"reason:\u003cfield\u003e\" without one); a field set back to the source value drops its correction. Every change is audited; nobody is notified personally (PROFILES §3), the open pages follow live. INVALID_ARGUMENT \"first_name\", \"last_name\" (empty), \"locale\", \"email\", \"birth_date\" (not valid), \"reason:\u003cfield\u003e\" (no reason, or one over 500 characters), or the field of the statistics (see UpdateStudentRequest); NOT_FOUND \"not found\" for an unknown student; FAILED_PRECONDITION \"no_field_keys\" for an AHV number on an installation without field keys. Through an API key the AHV number is neither read nor changed: the stored one stays, whatever the request says.",
+   "description": "Changes a student's master data. Every change is audited; nobody is notified personally (PROFILES §3), the open pages follow live. INVALID_ARGUMENT \"first_name\", \"last_name\" (empty), \"locale\", \"email\", \"birth_date\" (not valid), or the field of the statistics (see UpdateStudentRequest); NOT_FOUND \"not found\" for an unknown student; FAILED_PRECONDITION \"no_field_keys\" for an AHV number on an installation without field keys. Through an API key the AHV number is neither read nor changed: the stored one stays, whatever the request says.",
    "command": true,
    "template": true,
    "notes": [],
@@ -22042,7 +21966,6 @@
     "FAILED_PRECONDITION"
    ],
    "reasons": [
-    "reason:\u003cfield\u003e",
     "first_name",
     "last_name",
     "locale",
@@ -22072,13 +21995,13 @@
       "name": "first_name",
       "json": "firstName",
       "type": "string",
-      "description": "The first name; required; an imported name that differs from the source needs a reason."
+      "description": "The first name; required."
      },
      {
       "name": "last_name",
       "json": "lastName",
       "type": "string",
-      "description": "The last name; required; an imported name that differs from the source needs a reason."
+      "description": "The last name; required."
      },
      {
       "name": "birth_date",
@@ -22099,16 +22022,10 @@
       "description": "de-CH, fr-CH, it-CH or en."
      },
      {
-      "name": "reasons",
-      "json": "reasons",
-      "type": "map\u003cstring, string\u003e",
-      "description": "The reason for each imported field (first_name, last_name, birth_date, email) that differs from the source after the change, at most 500 characters each; none is needed for a record added by hand."
-     },
-     {
       "name": "statistics",
       "json": "statistics",
       "type": "StudentStatistics",
-      "description": "The data for the official statistics; absent leaves them as they are. They are the school's own: changing them needs no reason. INVALID_ARGUMENT \"ahv_number\" for a number without a valid check digit, \"sex\", \"nationality\", \"first_language\" or \"curriculum_status\" for another value."
+      "description": "The data for the official statistics; absent leaves them as they are. INVALID_ARGUMENT \"ahv_number\" for a number without a valid check digit, \"sex\", \"nationality\", \"first_language\" or \"curriculum_status\" for another value."
      },
      {
       "name": "report_facts",
@@ -22142,9 +22059,6 @@
     },
     "email": "\u003cemail address\u003e",
     "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
-    "reasons": {
-     "\u003ckey\u003e": "\u003cvalue\u003e"
-    },
     "statistics": {
      "sex": "\u003csex\u003e",
      "nationality": "\u003cnationality\u003e",
@@ -22163,7 +22077,7 @@
     },
     "mobile": "\u003cmobile\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"\u003cid from a List... answer\u003e\",\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\",\"birthDate\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"email\":\"\u003cemail address\u003e\",\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"reasons\":{\"\u003ckey\u003e\":\"\u003cvalue\u003e\"},\"statistics\":{\"sex\":\"\u003csex\u003e\",\"nationality\":\"\u003cnationality\u003e\",\"firstLanguage\":\"\u003cfirst language\u003e\",\"curriculumStatus\":\"\u003ccurriculum status\u003e\",\"ahvNumber\":\"\u003cahv number\u003e\"},\"reportFacts\":{\"firstName\":\"\u003ctrue or false: ask the person\u003e\",\"enteredOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"noEnteredOn\":\"\u003ctrue or false: ask the person\u003e\"},\"mobile\":\"\u003cmobile\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/UpdateStudent"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"\u003cid from a List... answer\u003e\",\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\",\"birthDate\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"email\":\"\u003cemail address\u003e\",\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"statistics\":{\"sex\":\"\u003csex\u003e\",\"nationality\":\"\u003cnationality\u003e\",\"firstLanguage\":\"\u003cfirst language\u003e\",\"curriculumStatus\":\"\u003ccurriculum status\u003e\",\"ahvNumber\":\"\u003cahv number\u003e\"},\"reportFacts\":{\"firstName\":\"\u003ctrue or false: ask the person\u003e\",\"enteredOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"noEnteredOn\":\"\u003ctrue or false: ask the person\u003e\"},\"mobile\":\"\u003cmobile\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/UpdateStudent"
   },
   {
    "service": "OfficeCalendarService",
@@ -25445,10 +25359,10 @@
   {
    "service": "SchoolYearService",
    "package": "schulkern.core.v1",
-   "name": "PreviewYearReset",
-   "path": "/api/v1/schulkern.core.v1.SchoolYearService/PreviewYearReset",
-   "summary": "Counts what a reset would take back and what stays, for the school admin (PERMISSION_DENIED for the secretary).",
-   "description": "Counts what a reset would take back and what stays, for the school admin (PERMISSION_DENIED for the secretary). NOT_FOUND for a year that is not in preparation.",
+   "name": "PreviewYearRemoval",
+   "path": "/api/v1/schulkern.core.v1.SchoolYearService/PreviewYearRemoval",
+   "summary": "Says whether the year in preparation can be removed and what goes with it, for the school admin (PERMISSION_DENIED for the secretary).",
+   "description": "Says whether the year in preparation can be removed and what goes with it, for the school admin (PERMISSION_DENIED for the secretary). NOT_FOUND for a year that is not in preparation.",
    "command": false,
    "template": false,
    "notes": [],
@@ -25471,9 +25385,9 @@
    "reasons": [],
    "warningCodes": [],
    "request": {
-    "name": "PreviewYearResetRequest",
-    "fullName": "schulkern.core.v1.PreviewYearResetRequest",
-    "description": "Asks what a reset would take back.",
+    "name": "PreviewYearRemovalRequest",
+    "fullName": "schulkern.core.v1.PreviewYearRemovalRequest",
+    "description": "Asks whether a year in preparation can be removed.",
     "fields": [
      {
       "name": "year_id",
@@ -25484,64 +25398,40 @@
     ]
    },
    "response": {
-    "name": "PreviewYearResetResponse",
-    "fullName": "schulkern.core.v1.PreviewYearResetResponse",
-    "description": "What goes and what stays.",
+    "name": "PreviewYearRemovalResponse",
+    "fullName": "schulkern.core.v1.PreviewYearRemovalResponse",
+    "description": "What goes with the year.",
     "fields": [
-     {
-      "name": "choices",
-      "json": "choices",
-      "type": "int32",
-      "description": "Children with something set by hand: gone after a reset."
-     },
-     {
-      "name": "moves",
-      "json": "moves",
-      "type": "int32",
-      "description": "Groups that somebody sent to a class: gone after a reset."
-     },
-     {
-      "name": "classes",
-      "json": "classes",
-      "type": "int32",
-      "description": "Classes that were added, changed or removed: as in the current year after a reset."
-     },
-     {
-      "name": "entries",
-      "json": "entries",
-      "type": "int32",
-      "description": "Children who enter: they stay."
-     },
      {
       "name": "removable",
       "json": "removable",
       "type": "bool",
-      "description": "Nothing is planned in the year, so it can be removed. It says nothing about why not, also when it is false and entries is 0."
+      "description": "Nothing is planned in the year, so it can be removed. It says nothing about why not."
      },
      {
       "name": "holidays",
       "json": "holidays",
       "type": "int32",
-      "description": "Its holidays: they stay after a reset and go with the year."
-     },
-     {
-      "name": "state",
-      "json": "state",
-      "type": "string",
-      "description": "What was read, for the reset or the removal: another one as soon as something changed."
+      "description": "Its holidays: they go with the year."
      },
      {
       "name": "team_has_parts",
       "json": "teamHasParts",
       "type": "bool",
-      "description": "Something of the year is released to the team already (the dates, the coaches or the classes): it stays after a reset; when the year is removed, whoever has it is told."
+      "description": "Something of the year is released to the team already (the dates, the coaches or the classes); when the year is removed, whoever has it is told."
+     },
+     {
+      "name": "state",
+      "json": "state",
+      "type": "string",
+      "description": "What was read, for the removal: another one as soon as something changed."
      }
     ]
    },
    "example": {
     "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"yearId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolYearService/PreviewYearReset"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"yearId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolYearService/PreviewYearRemoval"
   },
   {
    "service": "SchoolYearService",
@@ -25594,7 +25484,7 @@
       "name": "state",
       "json": "state",
       "type": "string",
-      "description": "The state PreviewYearReset answered with; ABORTED stale when something changed since."
+      "description": "The state PreviewYearRemoval answered with; ABORTED stale when something changed since."
      }
     ]
    },
@@ -25678,74 +25568,6 @@
     "classId": "\u003cid from a List... answer\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"classId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolYearService/RemoveYearClass"
-  },
-  {
-   "service": "SchoolYearService",
-   "package": "schulkern.core.v1",
-   "name": "ResetYearPreparation",
-   "path": "/api/v1/schulkern.core.v1.SchoolYearService/ResetYearPreparation",
-   "summary": "Takes back everything that stands by hand: the choices, where the groups go and the changes of the classes; children who enter, holidays and epochs stay.",
-   "description": "Takes back everything that stands by hand: the choices, where the groups go and the changes of the classes; children who enter, holidays and epochs stay. For the school admin (PERMISSION_DENIED for the secretary); one audit row with the numbers. NOT_FOUND for a year that is none; FAILED_PRECONDITION year_released; INVALID_ARGUMENT idempotency_key.",
-   "command": true,
-   "template": true,
-   "notes": [],
-   "overridable": false,
-   "warnings": false,
-   "rights": {
-    "action": "year.decide",
-    "row": "School year: create, reset or remove the preparation",
-    "roles": [
-     "SCHOOL_ADMIN"
-    ],
-    "readOnly": false,
-    "browserOnly": false,
-    "stepUp": false
-   },
-   "codes": [
-    "PERMISSION_DENIED",
-    "NOT_FOUND",
-    "FAILED_PRECONDITION",
-    "INVALID_ARGUMENT"
-   ],
-   "reasons": [],
-   "warningCodes": [],
-   "request": {
-    "name": "ResetYearPreparationRequest",
-    "fullName": "schulkern.core.v1.ResetYearPreparationRequest",
-    "description": "Takes back everything that stands by hand.",
-    "fields": [
-     {
-      "name": "idempotency_key",
-      "json": "idempotencyKey",
-      "type": "string",
-      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
-     },
-     {
-      "name": "year_id",
-      "json": "yearId",
-      "type": "string",
-      "description": "The school year (UUID)."
-     },
-     {
-      "name": "state",
-      "json": "state",
-      "type": "string",
-      "description": "The state PreviewYearReset answered with; ABORTED stale when something changed since."
-     }
-    ]
-   },
-   "response": {
-    "name": "ResetYearPreparationResponse",
-    "fullName": "schulkern.core.v1.ResetYearPreparationResponse",
-    "description": "The first proposal holds again.",
-    "fields": []
-   },
-   "example": {
-    "idempotencyKey": "\u003cnew UUID per change\u003e",
-    "yearId": "\u003cid from a List... answer\u003e",
-    "state": "\u003cstate\u003e"
-   },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"state\":\"\u003cstate\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolYearService/ResetYearPreparation"
   },
   {
    "service": "SchoolYearService",

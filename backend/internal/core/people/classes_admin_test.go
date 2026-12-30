@@ -44,8 +44,8 @@ func TestSaveClass_create(t *testing.T) {
 	if made.GetName() != "Basisstufe B" || made.GetClassTeacherName() != "Ruth Ammann" || made.GetStudents() != 0 {
 		t.Fatalf("%v", made)
 	}
-	if s.auditRows("class") != 1 || s.count(`SELECT count(*) FROM classes WHERE name = 'Basisstufe B' AND NOT from_import`) != 1 {
-		t.Fatal("one audit row, a class that is not the import's")
+	if s.auditRows("class") != 1 || s.count(`SELECT count(*) FROM classes WHERE name = 'Basisstufe B'`) != 1 {
+		t.Fatal("one audit row, one class")
 	}
 	if got := s.notices(notify.KindClassTeacherChanged); !slices.Equal(got, []string{"Ruth Ammann: " + notify.KindClassTeacherChanged}) {
 		t.Fatalf("notices: %v", got)
@@ -70,15 +70,12 @@ func TestSaveClass_create(t *testing.T) {
 	}
 }
 
-// UJ-17.E49 (Go): a name another class has, the name the import uses for a renamed class and an empty one are refused.
+// UJ-17.E49 (Go): a name another class has and an empty one are refused.
 func TestSaveClass_names(t *testing.T) {
 	s := newSite(t)
 	ctx := s.as("UP-09")
-	os89 := s.class("OS 8/9")
-	simon := s.user("Simon", "Hunziker")
-	s.mustSaveClass(ctx, 1, &corev1.SaveClassRequest{ClassId: os89, Name: "Oberstufe 2", ClassTeacherId: simon})
 	for i, c := range []struct{ name, msg string }{
-		{"Basisstufe", "class_name_taken"}, {"OS 8/9", "class_name_taken:Oberstufe 2"}, {"  ", "class_name_empty"},
+		{"Basisstufe", "class_name_taken"}, {"  ", "class_name_empty"},
 		{strings.Repeat("x", 41), "class_name_long"},
 	} {
 		_, err := s.saveClass(ctx, 10+i, &corev1.SaveClassRequest{Name: c.name})
@@ -90,7 +87,7 @@ func TestSaveClass_names(t *testing.T) {
 	if _, err := s.saveClass(ctx, 20, &corev1.SaveClassRequest{ClassId: s.class("OS 7/8"), Name: "Basisstufe", ClassTeacherId: s.user("Petra", "Lang")}); code(err) != codes.InvalidArgument {
 		t.Errorf("rename: %v", err)
 	}
-	if s.count(`SELECT count(*) FROM classes`) != 5 || s.auditRows("class") != 1 {
+	if s.count(`SELECT count(*) FROM classes`) != 5 || s.auditRows("class") != 0 {
 		t.Fatal("something was saved")
 	}
 	for _, bad := range []*corev1.SaveClassRequest{
@@ -110,38 +107,12 @@ func (s *site) guardianUser() string {
 	return s.id(`SELECT user_id::text FROM users WHERE email = 'mirjam@example.ch'`)
 }
 
-// UJ-17.S73 (Go): an imported class is renamed as a local correction that remembers the import's name; setting the
-// import's name back removes it. A class created by hand has no correction.
-func TestSaveClass_renameKeepsTheImportName(t *testing.T) {
+// UJ-17.S73 (Go): a rename is one row of the trail and tells nobody.
+func TestSaveClass_rename(t *testing.T) {
 	s := newSite(t)
-	ctx := s.as("UP-09")
-	os89 := s.class("OS 8/9")
-	simon := s.user("Simon", "Hunziker")
-	got := s.mustSaveClass(ctx, 1, &corev1.SaveClassRequest{ClassId: os89, Name: "Oberstufe 2", ClassTeacherId: simon})
-	if got.GetImportName() != "OS 8/9" || got.GetStudents() == 0 {
+	got := s.mustSaveClass(s.as("UP-09"), 1, &corev1.SaveClassRequest{ClassId: s.class("OS 8/9"), Name: "Oberstufe 2", ClassTeacherId: s.user("Simon", "Hunziker")})
+	if got.GetName() != "Oberstufe 2" || got.GetStudents() == 0 || s.count(`SELECT count(*) FROM notifications`) != 0 || s.auditRows("class") != 1 {
 		t.Fatalf("%v", got)
-	}
-	if s.id(`SELECT source_value || '|' || reason FROM field_overrides WHERE entity = 'CLASS' AND entity_id = $1::uuid AND field = 'name'`, os89) !=
-		"OS 8/9|Klasse umbenannt" {
-		t.Fatal("the correction")
-	}
-	if s.count(`SELECT count(*) FROM notifications`) != 0 || s.auditRows("class") != 1 {
-		t.Fatal("a rename tells nobody and is audited once")
-	}
-	// A second rename keeps the first import name.
-	s.mustSaveClass(ctx, 2, &corev1.SaveClassRequest{ClassId: os89, Name: "Oberstufe zwei", ClassTeacherId: simon})
-	if s.id(`SELECT source_value FROM field_overrides WHERE entity = 'CLASS' AND entity_id = $1::uuid`, os89) != "OS 8/9" {
-		t.Fatal("the import name changed")
-	}
-	back := s.mustSaveClass(ctx, 3, &corev1.SaveClassRequest{ClassId: os89, Name: "OS 8/9", ClassTeacherId: simon})
-	if back.GetImportName() != "" || s.count(`SELECT count(*) FROM field_overrides WHERE entity = 'CLASS'`) != 0 || s.auditRows("class") != 3 {
-		t.Fatalf("%v", back)
-	}
-	// By hand: no correction.
-	mine := s.mustSaveClass(ctx, 4, &corev1.SaveClassRequest{Name: "Werkgruppe"})
-	s.mustSaveClass(ctx, 5, &corev1.SaveClassRequest{ClassId: mine.GetId(), Name: "Werkstatt"})
-	if s.count(`SELECT count(*) FROM field_overrides WHERE entity = 'CLASS'`) != 0 {
-		t.Fatal("a class created by hand has no correction")
 	}
 }
 
@@ -182,14 +153,7 @@ func TestSaveClass_classTeacherChange(t *testing.T) {
 	if len(facts) != 2 || !slices.Contains(facts, petra) || !slices.Contains(facts, simon) {
 		t.Fatalf("facts %v", facts)
 	}
-	// The correction remembers the roster's teacher; giving it back removes it.
-	if s.id(`SELECT source_value FROM field_overrides WHERE entity = 'CLASS' AND entity_id = $1::uuid AND field = 'class_teacher'`, os89) != simon {
-		t.Fatal("the correction")
-	}
 	s.mustSaveClass(ctx, 2, &corev1.SaveClassRequest{ClassId: os89, Name: "OS 8/9", ClassTeacherId: simon})
-	if s.count(`SELECT count(*) FROM field_overrides WHERE entity = 'CLASS'`) != 0 {
-		t.Fatal("the correction stays")
-	}
 	// The same teacher again changes and tells nothing.
 	before := s.count(`SELECT count(*) FROM notifications`)
 	s.mustSaveClass(ctx, 3, &corev1.SaveClassRequest{ClassId: os89, Name: "OS 8/9", ClassTeacherId: simon})
@@ -440,14 +404,14 @@ func TestSaveClass_wholeOrNotAtAll(t *testing.T) {
 	s.svc.OnFactsChanged(func(ids []string) { facts = append(facts, ids...) })
 	state := func() string {
 		return s.id(`SELECT (SELECT c::text FROM classes c WHERE class_id = $1::uuid) || (SELECT string_agg(e::text, E'\n' ORDER BY e::text) FROM student_enrollments e)
-			|| (SELECT count(*) FROM field_overrides) || '/' || (SELECT count(*) FROM admin_audit_log) || '/' || (SELECT count(*) FROM notifications)`, os89)
+			|| '/' || (SELECT count(*) FROM admin_audit_log) || '/' || (SELECT count(*) FROM notifications)`, os89)
 	}
 	save := func() error {
 		_, err := s.saveClass(ctx, 1, &corev1.SaveClassRequest{ClassId: os89, Name: "Oberstufe 2", ClassTeacherId: petra, SiteId: spielhausen})
 		return err
 	}
 	before := state()
-	for _, table := range []string{"academic_years", "field_overrides", "admin_audit_log", "sites", "student_enrollments", "student_guardians", "notifications", "users"} {
+	for _, table := range []string{"academic_years", "admin_audit_log", "sites", "student_enrollments", "student_guardians", "notifications", "users"} {
 		if _, err := s.pool.Exec(ctx, `ALTER TABLE `+table+` RENAME TO gone_`+table); err != nil {
 			t.Fatal(err)
 		}

@@ -2,9 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untr
 import { RouterLink } from '@angular/router';
 import { ContactPerson, GetContactPersonsResponse } from '../../../gen/schulkern/core/v1/lists';
 import { Button } from '../../ui/button';
-import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
-import { Icon } from '../../ui/icon';
 import { I18n } from '../i18n/i18n';
 import { oneAtATime } from '../lists/kept-choice';
 import { ListsApi } from '../lists/lists.api';
@@ -17,7 +15,7 @@ import { value } from './labels';
  */
 @Component({
   selector: 'sk-contact-persons',
-  imports: [Button, Chip, Field, Icon, Input, RouterLink],
+  imports: [Button, Field, Input, RouterLink],
   template: `
     <section class="sk-card sk-vstack" aria-labelledby="pd-persons" data-e2e="people.persons">
       <h2 class="sk-h3 sk-m0" id="pd-persons">{{ i18n.t('lists.persons.title') }}</h2>

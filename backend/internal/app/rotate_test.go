@@ -211,7 +211,7 @@ func TestWithdrawConsentCommand(t *testing.T) {
 	}
 	// Ben was entered by hand: he has no ID in the school's list.
 	var byHand string
-	if err := pool.QueryRow(ctx, `UPDATE students SET external_id = NULL, external_source = NULL, external_synced_at = NULL WHERE external_id = $1 RETURNING student_id::text`, ben).Scan(&byHand); err != nil {
+	if err := pool.QueryRow(ctx, `UPDATE students SET external_id = NULL, external_source = NULL WHERE external_id = $1 RETURNING student_id::text`, ben).Scan(&byHand); err != nil {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct {

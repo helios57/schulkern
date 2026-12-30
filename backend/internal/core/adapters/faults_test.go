@@ -98,10 +98,8 @@ func replaceField(file, id string, index int, value string) string {
 }
 
 // A failure of any statement of a dry run, a commit or a read of a run reaches the caller, so the
-// transaction never commits half a sync. The files touch every kind of write: a corrected field
-// whose source changes, a grade, a student without an enrolment, a student and a staff member back
-// in the files, new students, guardians, a class and staff, a new name and class teacher, missing
-// people.
+// transaction never commits half a sync. The files touch every kind of write: a name, a grade, a student
+// without an enrolment, new students, guardians, a class and staff, a new name and class teacher.
 func TestRun_everyFailedStatementStopsIt(t *testing.T) {
 	pool := testfx.NewPool(t)
 	ctx := context.Background()
@@ -111,30 +109,15 @@ func TestRun_everyFailedStatementStopsIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	today := time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)
-	for _, sql := range []string{
-		`INSERT INTO field_overrides (entity, entity_id, field, source_value, reason, created_at)
-		 SELECT 'STUDENT', student_id, 'first_name', 'Norah', 'Pass', $1 FROM students WHERE external_id = 'S-1042'`,
-		`UPDATE students SET first_name = 'Nora' WHERE external_id = 'S-1042'`,
-		`UPDATE students SET missing_since = $1 WHERE external_id = 'S-1019'`,
-		`UPDATE users SET missing_since = $1 WHERE external_id = 'P-104'`,
-		`DELETE FROM student_enrollments WHERE student_id = (SELECT student_id FROM students WHERE external_id = 'S-1001')`,
-	} {
-		args := []any{now}
-		if !strings.Contains(sql, "$1") {
-			args = nil
-		}
-		if _, err := pool.Exec(ctx, sql, args...); err != nil {
-			t.Fatalf("%s: %v", sql, err)
-		}
+	if _, err := pool.Exec(ctx, `DELETE FROM student_enrollments WHERE student_id = (SELECT student_id FROM students WHERE external_id = 'S-1001')`); err != nil {
+		t.Fatal(err)
 	}
 	studentsCSV, staffCSV := seed.RosterFiles()
 	students := replaceField(string(studentsCSV), "S-1036", 4, "10")
 	students = replaceField(students, "S-1042", 1, "Norha")
-	students += "S-1019;Levin;Kaufmann;2015-03-01;7;5./6. Klasse;;Nicole;Kaufmann;nicole.kaufmann@example.ch;;;\n" +
-		"S-2001;Aline;Neu;2015-04-01;6;Neue Klasse;;Bea;Neu;bea.neu@example.ch;;;\n"
+	students += "S-2001;Aline;Neu;2015-04-01;6;Neue Klasse;;Bea;Neu;bea.neu@example.ch;;;\n"
 	staff := replaceField(string(staffCSV), "P-101", 2, "Hofer-Neu")
 	staff = replaceField(staff, "P-101", 5, "3./4. Klasse")
-	staff = strings.Replace(staff, "P-106;Daniel;Ryser;daniel.ryser@example.ch;teacher;5./6. Klasse\n", "", 1)
 	staff += "P-201;Hanna;Neu;hanna.neu@example.ch;teacher;Neue Klasse\n"
 
 	var karin string
@@ -178,12 +161,10 @@ func TestRun_everyFailedStatementStopsIt(t *testing.T) {
 	if err := pool.QueryRow(ctx, `
 		SELECT (SELECT grade FROM student_enrollments e JOIN students s USING (student_id) WHERE s.external_id = 'S-1036' AND e.active_period @> $1::date)::text
 		    || ':' || (SELECT grade FROM student_enrollments e JOIN students s USING (student_id) WHERE s.external_id = 'S-1001')::text
-		    || ':' || (SELECT source_value FROM field_overrides)
-		    || ':' || (SELECT count(*) FROM users WHERE missing_since IS NOT NULL)::text
-		    || ':' || (SELECT count(*) FROM students WHERE missing_since IS NOT NULL)::text`, today).Scan(&check); err != nil {
+		    || ':' || (SELECT first_name FROM students WHERE external_id = 'S-1042')`, today).Scan(&check); err != nil {
 		t.Fatal(err)
 	}
-	if check != "10:2:Norha:1:0" {
+	if check != "10:2:Norha" {
 		t.Fatalf("after the commit: %s", check)
 	}
 	if c := findChange(run, "Ben Aeschlimann", "grade"); c == nil || c.GetBefore() != "" || c.GetAfter() != "2" {

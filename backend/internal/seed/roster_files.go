@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/csv"
 	"strconv"
-	"strings"
 	"time"
 )
 
@@ -71,8 +70,6 @@ type exportedSync struct {
 	ErrorLine   int             `json:"errorLine"`
 	ErrorColumn string          `json:"errorColumn"`
 	Missing     exportedStudent `json:"missing"`
-	// MissingRow is Levin's row as the next upload has it again (UJ-17.E3).
-	MissingRow string `json:"missingRow"`
 }
 
 // rosterRow is a pupil's row of students.csv.
@@ -186,7 +183,6 @@ func exportSync() exportedSync {
 		case syncMissing:
 			out.Missing = exportedStudent{FirstName: pupil.FirstName, LastName: pupil.LastName, Name: name, Grade: pupil.Grade,
 				Class: pupil.Class, ExternalID: pupil.ExternalID, BirthDate: birth.Format(time.DateOnly)}
-			out.MissingRow = strings.TrimSuffix(string(csvLines([][]string{rosterRow(pupil, birth, strconv.Itoa(pupil.Grade))})), "\n")
 		}
 	}
 	return out

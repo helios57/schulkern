@@ -184,7 +184,7 @@ test.describe('UJ-17 a teacher reads a student’s person page', () => {
     expect(await counts()).toEqual(notices);
   });
 
-  test('Simon’s raw GetPerson holds no AHV number, external ID, corrections, account or rights; his changes are refused @UJ-17.E55', async ({
+  test('Simon’s raw GetPerson holds no AHV number, external ID, account or rights; his changes are refused @UJ-17.E55', async ({
     server,
     mail,
     newPage,
@@ -202,8 +202,6 @@ test.describe('UJ-17 a teacher reads a student’s person page', () => {
       expect(nora.statistics?.sex).toBe('F');
       expect(nora.statistics?.ahvNumber).toBe('');
       expect(nora.externalId).toBe('');
-      expect(nora.lastSyncedAt).toBeUndefined();
-      expect(nora.corrections).toEqual([]);
       expect(nora.account).toBeUndefined();
       expect(nora.signInEmail).toBe('');
       expect(nora.coachUserId).toBe('');

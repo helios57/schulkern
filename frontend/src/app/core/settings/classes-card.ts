@@ -26,7 +26,7 @@ interface Draft {
 /**
  * The school's classes (slice 1D.17; REQ-CUST-GOV-029; UJ-17.S72, S73, E47, E48, E49, E53), a card of the
  * school settings (board SettingsSchool). Each class is a card of its own (name, site, class teacher,
- * students, levels, the import's name after a local rename); a form creates or changes one, *Archivieren*
+ * students, levels); a form creates or changes one, *Archivieren*
  * hides one without students and *Archiviert* holds them with *Wiederherstellen*. Clearing the class teacher
  * of a class whose students then have no coach asks for a plain confirmation. It loads again whenever the
  * people or the settings change.
@@ -69,7 +69,6 @@ export class ClassesCard {
     const r = this.refusal();
     if (!d) return undefined;
     if (r?.kind === 'taken') return this.i18n.t('settings.classes.error.taken');
-    if (r?.kind === 'import') return this.i18n.t('settings.classes.error.import', { name: r.name });
     if (r?.kind === 'long') return this.i18n.t('settings.classes.error.long', { max: this.maxName });
     if (r?.kind === 'empty' || (this.tried() && d.name.trim() === ''))
       return this.i18n.t('settings.classes.error.empty');

@@ -99,7 +99,7 @@ a{color:inherit}
     <header class="sk-pagehead">
       <div>
         <h1 class="sk-h1">Personen importieren</h1>
-        <div class="sk-sm sk-muted">Abgleich mit der Schulverwaltung über zwei CSV-Dateien. Der erste Import und jeder spätere Abgleich laufen gleich ab.</div>
+        <div class="sk-sm sk-muted">Zwei CSV-Dateien aus der bisherigen Schulverwaltung. Bis die Schule mit Schulkern arbeitet, lässt sich der Import beliebig oft wiederholen.</div>
       </div>
     </header>
 
@@ -247,10 +247,6 @@ a{color:inherit}
             <div class="sk-sm sk-muted" style="display: flex; align-items: center; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Unverändert</div>
             <div class="sk-num" style="font-size: var(--sk-fs-2xl); font-weight: 700; line-height: 1.2">57</div>
           </li>
-          <li class="sk-card" style="padding: 12px 14px; border-color: var(--sk-warn)">
-            <div class="sk-sm" style="display: flex; align-items: center; gap: 6px; color: var(--sk-warn)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Fehlt in der Datei</div>
-            <div class="sk-num" style="font-size: var(--sk-fs-2xl); font-weight: 700; line-height: 1.2">1</div>
-          </li>
           <li class="sk-card" style="padding: 12px 14px; border-color: var(--sk-danger)">
             <div class="sk-sm" style="display: flex; align-items: center; gap: 6px; color: var(--sk-danger)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Fehler</div>
             <div class="sk-num" style="font-size: var(--sk-fs-2xl); font-weight: 700; line-height: 1.2">1</div>
@@ -274,22 +270,10 @@ a{color:inherit}
                 <td data-label="Datei">students.csv</td>
                 <td data-label="Zeile" class="sk-num">38</td>
                 <td data-label="Spalte">grade</td>
-                <td data-label="Was tun">In der Schulverwaltung ergänzen und beim nächsten Abgleich wieder hochladen.</td>
+                <td data-label="Was tun">In der Schulverwaltung ergänzen und beim nächsten Import wieder hochladen.</td>
               </tr>
             </tbody>
           </table>
-        </section>
-
-        <section aria-labelledby="ri-miss" style="display: flex; flex-direction: column; gap: 8px">
-          <h3 class="sk-h3" id="ri-miss">Fehlt in der Datei · 1 Person</h3>
-          <div class="sk-card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px">
-            <span style="flex: 1 1 200px; min-width: 0">
-              <span class="sk-strong" style="display: block">Levin Kaufmann</span>
-              <span class="sk-xs sk-muted sk-num" style="display: block">S-1019 · 5. Klasse · 5./6. Klasse</span>
-            </span>
-            <span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Wird markiert, nicht gelöscht</span>
-            <span class="sk-sm sk-muted" style="flex: 1 1 100%">Die Person bleibt mit allen Daten erhalten und trägt danach den Hinweis «Fehlt im Import», bis sie wieder in der Datei ist.</span>
-          </div>
         </section>
 
         <section aria-labelledby="ri-chg" style="display: flex; flex-direction: column; gap: 8px">
@@ -313,7 +297,6 @@ a{color:inherit}
                   <td data-label="Ergebnis">
                     <span style="display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left">
                       <sc-if value="{{c.isApply}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Wird übernommen</span></sc-if>
-                      <sc-if value="{{c.isKeep}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Ausnahme bleibt</span></sc-if>
                       <sc-if value="{{c.isNew}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neu, noch nicht eingeladen</span></sc-if>
                       <span class="sk-xs sk-muted">{{c.note}}</span>
                     </span>
@@ -341,9 +324,7 @@ a{color:inherit}
             <div class="sk-strong">Das passiert beim Übernehmen</div>
             <ul class="sk-sm" style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px">
               <li>3 Personen werden geändert; 1 Elternteil wird neu angelegt und verknüpft.</li>
-              <li>1 lokale Korrektur bleibt erhalten (Ausnahme bei Nora Keller).</li>
-              <li>1 Person wird als «Fehlt im Import» markiert. Nichts wird gelöscht.</li>
-              <li>1 Zeile mit Fehler wird nicht übernommen und steht im Abgleichsbericht.</li>
+              <li>1 Zeile mit Fehler wird nicht übernommen und steht im Bericht.</li>
               <li>Es gehen keine Einladungen raus. Die startet das Büro als Welle.</li>
 <li>Wechselt ein Kind dabei die Klasse, erhält niemand eine Mitteilung.</li>
             </ul>
@@ -366,14 +347,10 @@ a{color:inherit}
               <dd class="sk-num">3 Personen</dd>
               <dt>Neu</dt>
               <dd class="sk-num">1 Elternteil</dd>
-              <dt>Ausnahme beibehalten</dt>
-              <dd style="display: flex; flex-direction: column; gap: 4px"><span class="sk-num">1 Feld</span><span><span class="sk-strong">Nora Keller</span> · Vorname: Nora (Datei: Norah)<span class="sk-xs sk-muted" style="display: block">Schreibweise gemäss Pass</span></span></dd>
-              <dt>Als fehlend markiert</dt>
-              <dd class="sk-num">1 Person</dd>
               <dt>Nicht übernommen</dt>
               <dd class="sk-num">1 Zeile (students.csv, Zeile 38)</dd>
             </dl>
-            <p class="sk-sm sk-muted" style="margin: 0">Der Abgleichsbericht ist gespeichert und bleibt hier abrufbar.</p>
+            <p class="sk-sm sk-muted" style="margin: 0">Der Bericht ist gespeichert und bleibt hier abrufbar.</p>
           </div>
           <div class="sk-card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; background: var(--sk-accent-soft); border-color: transparent">
             <div style="flex: 1 1 240px; min-width: 0">
@@ -386,7 +363,7 @@ a{color:inherit}
           </div>
           <div class="sk-actions">
             <a class="sk-btn" href="People.dc.html">Zur Personenliste</a>
-            <button type="button" class="sk-btn sk-btn--ghost" onClick="{{restart}}">Neuen Abgleich starten</button>
+            <button type="button" class="sk-btn sk-btn--ghost" onClick="{{restart}}">Neuen Import starten</button>
           </div>
         </sc-if>
       </section>
@@ -411,7 +388,7 @@ class Component extends DCLogic {
     const col = (name) => ({ name: name });
     const ch = (name, ext, field, before, after, kind, note) => ({
       name: name, ext: ext, field: field, before: before, after: after, note: note || '',
-      isApply: kind === 'apply', isKeep: kind === 'keep', isNew: kind === 'new'
+      isApply: kind === 'apply', isNew: kind === 'new'
     });
     return {
       hue: this.props.hue ?? 220,
@@ -451,10 +428,8 @@ class Component extends DCLogic {
       s1Opacity: ready ? '1' : '.55',
       run: () => { if (ready) this.setState({ step: 2, committed: false }); },
       changes: [
-        ch('Nora Keller', 'S-1042', 'Klasse', 'OS 7/8', 'Oberstufe 2', 'apply'),
-        ch('Oberstufe 2', '', 'Klasse «OS 8/9» heisst hier «Oberstufe 2»', 'Oberstufe 2 (lokal korrigiert)', 'OS 8/9', 'keep'),
-        ch('Oberstufe 2', '', 'Klassenlehrperson von «Oberstufe 2»: Simon Hunziker im Import, Petra Lang hier', 'Petra Lang (lokal korrigiert)', 'Simon Hunziker', 'keep'),
-        ch('Nora Keller', 'S-1042', 'Vorname', 'Nora (lokal korrigiert)', 'Norah', 'keep', 'Schreibweise gemäss Pass'),
+        ch('Nora Keller', 'S-1042', 'Klasse', 'OS 7/8', 'OS 8/9', 'apply'),
+        ch('Nora Keller', 'S-1042', 'Vorname', 'Nora', 'Norah', 'apply'),
         ch('Tim Aebi', 'S-1003', 'Geburtsdatum', '02.05.2013', '05.02.2013', 'apply'),
         ch('Finn Gerber', 'S-1027', 'Elternteil 2', 'keiner', 'Petra Gerber, petra.gerber@example.ch', 'new')
       ],

@@ -733,44 +733,22 @@ export interface RemoveYearClassRequest {
 export interface RemoveYearClassResponse {
 }
 
-/** Asks what a reset would take back. */
-export interface PreviewYearResetRequest {
+/** Asks whether a year in preparation can be removed. */
+export interface PreviewYearRemovalRequest {
   /** The school year (UUID). */
   yearId: string;
 }
 
-/** What goes and what stays. */
-export interface PreviewYearResetResponse {
-  /** Children with something set by hand: gone after a reset. */
-  choices: number;
-  /** Groups that somebody sent to a class: gone after a reset. */
-  moves: number;
-  /** Classes that were added, changed or removed: as in the current year after a reset. */
-  classes: number;
-  /** Children who enter: they stay. */
-  entries: number;
-  /** Nothing is planned in the year, so it can be removed. It says nothing about why not, also when it is false and entries is 0. */
+/** What goes with the year. */
+export interface PreviewYearRemovalResponse {
+  /** Nothing is planned in the year, so it can be removed. It says nothing about why not. */
   removable: boolean;
-  /** Its holidays: they stay after a reset and go with the year. */
+  /** Its holidays: they go with the year. */
   holidays: number;
-  /** What was read, for the reset or the removal: another one as soon as something changed. */
-  state: string;
-  /** Something of the year is released to the team already (the dates, the coaches or the classes): it stays after a reset; when the year is removed, whoever has it is told. */
+  /** Something of the year is released to the team already (the dates, the coaches or the classes); when the year is removed, whoever has it is told. */
   teamHasParts: boolean;
-}
-
-/** Takes back everything that stands by hand. */
-export interface ResetYearPreparationRequest {
-  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
-  idempotencyKey: string;
-  /** The school year (UUID). */
-  yearId: string;
-  /** The state PreviewYearReset answered with; ABORTED stale when something changed since. */
+  /** What was read, for the removal: another one as soon as something changed. */
   state: string;
-}
-
-/** The first proposal holds again. */
-export interface ResetYearPreparationResponse {
 }
 
 /** Removes an empty year in preparation. */
@@ -779,7 +757,7 @@ export interface RemoveSchoolYearRequest {
   idempotencyKey: string;
   /** The school year (UUID). */
   yearId: string;
-  /** The state PreviewYearReset answered with; ABORTED stale when something changed since. */
+  /** The state PreviewYearRemoval answered with; ABORTED stale when something changed since. */
   state: string;
 }
 
@@ -5296,19 +5274,19 @@ export const RemoveYearClassResponse: MessageFns<RemoveYearClassResponse> = {
   },
 };
 
-function createBasePreviewYearResetRequest(): PreviewYearResetRequest {
+function createBasePreviewYearRemovalRequest(): PreviewYearRemovalRequest {
   return { yearId: "" };
 }
 
-export const PreviewYearResetRequest: MessageFns<PreviewYearResetRequest> = {
-  encode(message: PreviewYearResetRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+export const PreviewYearRemovalRequest: MessageFns<PreviewYearRemovalRequest> = {
+  encode(message: PreviewYearRemovalRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.yearId !== "") {
       writer.uint32(10).string(message.yearId);
     }
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): PreviewYearResetRequest {
+  decode(input: BinaryReader | Uint8Array, length?: number): PreviewYearRemovalRequest {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -5317,7 +5295,7 @@ export const PreviewYearResetRequest: MessageFns<PreviewYearResetRequest> = {
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBasePreviewYearResetRequest();
+      const message = createBasePreviewYearRemovalRequest();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
@@ -5341,7 +5319,7 @@ export const PreviewYearResetRequest: MessageFns<PreviewYearResetRequest> = {
     }
   },
 
-  fromJSON(object: any): PreviewYearResetRequest {
+  fromJSON(object: any): PreviewYearRemovalRequest {
     return {
       yearId: isSet(object.yearId)
         ? globalThis.String(object.yearId)
@@ -5351,7 +5329,7 @@ export const PreviewYearResetRequest: MessageFns<PreviewYearResetRequest> = {
     };
   },
 
-  toJSON(message: PreviewYearResetRequest): unknown {
+  toJSON(message: PreviewYearRemovalRequest): unknown {
     const obj: any = {};
     if (message.yearId !== "") {
       obj.yearId = message.yearId;
@@ -5359,59 +5337,38 @@ export const PreviewYearResetRequest: MessageFns<PreviewYearResetRequest> = {
     return obj;
   },
 
-  create(base?: DeepPartial<PreviewYearResetRequest>): PreviewYearResetRequest {
-    return PreviewYearResetRequest.fromPartial(base ?? {});
+  create(base?: DeepPartial<PreviewYearRemovalRequest>): PreviewYearRemovalRequest {
+    return PreviewYearRemovalRequest.fromPartial(base ?? {});
   },
-  fromPartial(object: DeepPartial<PreviewYearResetRequest>): PreviewYearResetRequest {
-    const message = createBasePreviewYearResetRequest();
+  fromPartial(object: DeepPartial<PreviewYearRemovalRequest>): PreviewYearRemovalRequest {
+    const message = createBasePreviewYearRemovalRequest();
     message.yearId = object.yearId ?? "";
     return message;
   },
 };
 
-function createBasePreviewYearResetResponse(): PreviewYearResetResponse {
-  return {
-    choices: 0,
-    moves: 0,
-    classes: 0,
-    entries: 0,
-    removable: false,
-    holidays: 0,
-    state: "",
-    teamHasParts: false,
-  };
+function createBasePreviewYearRemovalResponse(): PreviewYearRemovalResponse {
+  return { removable: false, holidays: 0, teamHasParts: false, state: "" };
 }
 
-export const PreviewYearResetResponse: MessageFns<PreviewYearResetResponse> = {
-  encode(message: PreviewYearResetResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.choices !== 0) {
-      writer.uint32(8).int32(message.choices);
-    }
-    if (message.moves !== 0) {
-      writer.uint32(16).int32(message.moves);
-    }
-    if (message.classes !== 0) {
-      writer.uint32(24).int32(message.classes);
-    }
-    if (message.entries !== 0) {
-      writer.uint32(32).int32(message.entries);
-    }
+export const PreviewYearRemovalResponse: MessageFns<PreviewYearRemovalResponse> = {
+  encode(message: PreviewYearRemovalResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.removable !== false) {
-      writer.uint32(40).bool(message.removable);
+      writer.uint32(8).bool(message.removable);
     }
     if (message.holidays !== 0) {
-      writer.uint32(48).int32(message.holidays);
-    }
-    if (message.state !== "") {
-      writer.uint32(58).string(message.state);
+      writer.uint32(16).int32(message.holidays);
     }
     if (message.teamHasParts !== false) {
-      writer.uint32(64).bool(message.teamHasParts);
+      writer.uint32(24).bool(message.teamHasParts);
+    }
+    if (message.state !== "") {
+      writer.uint32(34).string(message.state);
     }
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): PreviewYearResetResponse {
+  decode(input: BinaryReader | Uint8Array, length?: number): PreviewYearRemovalResponse {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -5420,7 +5377,7 @@ export const PreviewYearResetResponse: MessageFns<PreviewYearResetResponse> = {
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBasePreviewYearResetResponse();
+      const message = createBasePreviewYearRemovalResponse();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
@@ -5429,7 +5386,7 @@ export const PreviewYearResetResponse: MessageFns<PreviewYearResetResponse> = {
               break;
             }
 
-            message.choices = reader.int32();
+            message.removable = reader.bool();
             continue;
           }
           case 2: {
@@ -5437,7 +5394,7 @@ export const PreviewYearResetResponse: MessageFns<PreviewYearResetResponse> = {
               break;
             }
 
-            message.moves = reader.int32();
+            message.holidays = reader.int32();
             continue;
           }
           case 3: {
@@ -5445,47 +5402,15 @@ export const PreviewYearResetResponse: MessageFns<PreviewYearResetResponse> = {
               break;
             }
 
-            message.classes = reader.int32();
+            message.teamHasParts = reader.bool();
             continue;
           }
           case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.entries = reader.int32();
-            continue;
-          }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.removable = reader.bool();
-            continue;
-          }
-          case 6: {
-            if (tag !== 48) {
-              break;
-            }
-
-            message.holidays = reader.int32();
-            continue;
-          }
-          case 7: {
-            if (tag !== 58) {
+            if (tag !== 34) {
               break;
             }
 
             message.state = reader.string();
-            continue;
-          }
-          case 8: {
-            if (tag !== 64) {
-              break;
-            }
-
-            message.teamHasParts = reader.bool();
             continue;
           }
         }
@@ -5500,226 +5425,45 @@ export const PreviewYearResetResponse: MessageFns<PreviewYearResetResponse> = {
     }
   },
 
-  fromJSON(object: any): PreviewYearResetResponse {
+  fromJSON(object: any): PreviewYearRemovalResponse {
     return {
-      choices: isSet(object.choices) ? globalThis.Number(object.choices) : 0,
-      moves: isSet(object.moves) ? globalThis.Number(object.moves) : 0,
-      classes: isSet(object.classes) ? globalThis.Number(object.classes) : 0,
-      entries: isSet(object.entries) ? globalThis.Number(object.entries) : 0,
       removable: isSet(object.removable) ? globalThis.Boolean(object.removable) : false,
       holidays: isSet(object.holidays) ? globalThis.Number(object.holidays) : 0,
-      state: isSet(object.state) ? globalThis.String(object.state) : "",
       teamHasParts: isSet(object.teamHasParts)
         ? globalThis.Boolean(object.teamHasParts)
         : isSet(object.team_has_parts)
         ? globalThis.Boolean(object.team_has_parts)
         : false,
+      state: isSet(object.state) ? globalThis.String(object.state) : "",
     };
   },
 
-  toJSON(message: PreviewYearResetResponse): unknown {
+  toJSON(message: PreviewYearRemovalResponse): unknown {
     const obj: any = {};
-    if (message.choices !== 0) {
-      obj.choices = Math.round(message.choices);
-    }
-    if (message.moves !== 0) {
-      obj.moves = Math.round(message.moves);
-    }
-    if (message.classes !== 0) {
-      obj.classes = Math.round(message.classes);
-    }
-    if (message.entries !== 0) {
-      obj.entries = Math.round(message.entries);
-    }
     if (message.removable !== false) {
       obj.removable = message.removable;
     }
     if (message.holidays !== 0) {
       obj.holidays = Math.round(message.holidays);
     }
-    if (message.state !== "") {
-      obj.state = message.state;
-    }
     if (message.teamHasParts !== false) {
       obj.teamHasParts = message.teamHasParts;
     }
-    return obj;
-  },
-
-  create(base?: DeepPartial<PreviewYearResetResponse>): PreviewYearResetResponse {
-    return PreviewYearResetResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<PreviewYearResetResponse>): PreviewYearResetResponse {
-    const message = createBasePreviewYearResetResponse();
-    message.choices = object.choices ?? 0;
-    message.moves = object.moves ?? 0;
-    message.classes = object.classes ?? 0;
-    message.entries = object.entries ?? 0;
-    message.removable = object.removable ?? false;
-    message.holidays = object.holidays ?? 0;
-    message.state = object.state ?? "";
-    message.teamHasParts = object.teamHasParts ?? false;
-    return message;
-  },
-};
-
-function createBaseResetYearPreparationRequest(): ResetYearPreparationRequest {
-  return { idempotencyKey: "", yearId: "", state: "" };
-}
-
-export const ResetYearPreparationRequest: MessageFns<ResetYearPreparationRequest> = {
-  encode(message: ResetYearPreparationRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.idempotencyKey !== "") {
-      writer.uint32(10).string(message.idempotencyKey);
-    }
-    if (message.yearId !== "") {
-      writer.uint32(18).string(message.yearId);
-    }
-    if (message.state !== "") {
-      writer.uint32(26).string(message.state);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): ResetYearPreparationRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseResetYearPreparationRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.idempotencyKey = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.yearId = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.state = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): ResetYearPreparationRequest {
-    return {
-      idempotencyKey: isSet(object.idempotencyKey)
-        ? globalThis.String(object.idempotencyKey)
-        : isSet(object.idempotency_key)
-        ? globalThis.String(object.idempotency_key)
-        : "",
-      yearId: isSet(object.yearId)
-        ? globalThis.String(object.yearId)
-        : isSet(object.year_id)
-        ? globalThis.String(object.year_id)
-        : "",
-      state: isSet(object.state) ? globalThis.String(object.state) : "",
-    };
-  },
-
-  toJSON(message: ResetYearPreparationRequest): unknown {
-    const obj: any = {};
-    if (message.idempotencyKey !== "") {
-      obj.idempotencyKey = message.idempotencyKey;
-    }
-    if (message.yearId !== "") {
-      obj.yearId = message.yearId;
-    }
     if (message.state !== "") {
       obj.state = message.state;
     }
     return obj;
   },
 
-  create(base?: DeepPartial<ResetYearPreparationRequest>): ResetYearPreparationRequest {
-    return ResetYearPreparationRequest.fromPartial(base ?? {});
+  create(base?: DeepPartial<PreviewYearRemovalResponse>): PreviewYearRemovalResponse {
+    return PreviewYearRemovalResponse.fromPartial(base ?? {});
   },
-  fromPartial(object: DeepPartial<ResetYearPreparationRequest>): ResetYearPreparationRequest {
-    const message = createBaseResetYearPreparationRequest();
-    message.idempotencyKey = object.idempotencyKey ?? "";
-    message.yearId = object.yearId ?? "";
+  fromPartial(object: DeepPartial<PreviewYearRemovalResponse>): PreviewYearRemovalResponse {
+    const message = createBasePreviewYearRemovalResponse();
+    message.removable = object.removable ?? false;
+    message.holidays = object.holidays ?? 0;
+    message.teamHasParts = object.teamHasParts ?? false;
     message.state = object.state ?? "";
-    return message;
-  },
-};
-
-function createBaseResetYearPreparationResponse(): ResetYearPreparationResponse {
-  return {};
-}
-
-export const ResetYearPreparationResponse: MessageFns<ResetYearPreparationResponse> = {
-  encode(_: ResetYearPreparationResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): ResetYearPreparationResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseResetYearPreparationResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(_: any): ResetYearPreparationResponse {
-    return {};
-  },
-
-  toJSON(_: ResetYearPreparationResponse): unknown {
-    const obj: any = {};
-    return obj;
-  },
-
-  create(base?: DeepPartial<ResetYearPreparationResponse>): ResetYearPreparationResponse {
-    return ResetYearPreparationResponse.fromPartial(base ?? {});
-  },
-  fromPartial(_: DeepPartial<ResetYearPreparationResponse>): ResetYearPreparationResponse {
-    const message = createBaseResetYearPreparationResponse();
     return message;
   },
 };
@@ -6060,27 +5804,14 @@ export const SchoolYearServiceDefinition = {
       options: {},
     },
     /**
-     * Counts what a reset would take back and what stays, for the school admin (PERMISSION_DENIED for the secretary). NOT_FOUND for a year that is not
-     * in preparation.
+     * Says whether the year in preparation can be removed and what goes with it, for the school admin (PERMISSION_DENIED for the secretary). NOT_FOUND
+     * for a year that is not in preparation.
      */
-    previewYearReset: {
-      name: "PreviewYearReset",
-      requestType: PreviewYearResetRequest as typeof PreviewYearResetRequest,
+    previewYearRemoval: {
+      name: "PreviewYearRemoval",
+      requestType: PreviewYearRemovalRequest as typeof PreviewYearRemovalRequest,
       requestStream: false,
-      responseType: PreviewYearResetResponse as typeof PreviewYearResetResponse,
-      responseStream: false,
-      options: {},
-    },
-    /**
-     * Takes back everything that stands by hand: the choices, where the groups go and the changes of the classes; children who enter, holidays and
-     * epochs stay. For the school admin (PERMISSION_DENIED for the secretary); one audit row with the numbers. NOT_FOUND for a year that is none;
-     * FAILED_PRECONDITION year_released; INVALID_ARGUMENT idempotency_key.
-     */
-    resetYearPreparation: {
-      name: "ResetYearPreparation",
-      requestType: ResetYearPreparationRequest as typeof ResetYearPreparationRequest,
-      requestStream: false,
-      responseType: ResetYearPreparationResponse as typeof ResetYearPreparationResponse,
+      responseType: PreviewYearRemovalResponse as typeof PreviewYearRemovalResponse,
       responseStream: false,
       options: {},
     },

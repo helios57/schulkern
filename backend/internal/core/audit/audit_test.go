@@ -133,16 +133,16 @@ func TestListAndActors(t *testing.T) {
 	}
 	at := testfx.FixtureStart()
 	for i, e := range []audit.Entry{
-		{ActorUserID: karin, Action: audit.FieldCorrected, Reason: "r0", Override: true},
+		{ActorUserID: karin, Action: audit.StudentLevelSet, Reason: "r0", Override: true},
 		{ActorUserID: karin, Action: audit.RolesChanged},
-		{Action: audit.FieldCorrected, Reason: "r2", Override: true},
+		{Action: audit.StudentLevelSet, Reason: "r2", Override: true},
 	} {
 		e.SubjectKind, e.SubjectID = audit.KindStaff, karin
 		if err := audit.Append(ctx, pool, at.Add(time.Duration(i)*time.Hour), e); err != nil {
 			t.Fatal(err)
 		}
 	}
-	f := audit.Filter{From: at, To: at.Add(3 * time.Hour), ActorUserID: karin, Actions: []audit.Action{audit.FieldCorrected, audit.RolesChanged}}
+	f := audit.Filter{From: at, To: at.Add(3 * time.Hour), ActorUserID: karin, Actions: []audit.Action{audit.StudentLevelSet, audit.RolesChanged}}
 	rows, total, err := audit.List(ctx, pool, f, 1)
 	if err != nil || total != 2 || len(rows) != 1 || rows[0].Action != audit.RolesChanged {
 		t.Fatalf("first page: %+v, %d, %v", rows, total, err)

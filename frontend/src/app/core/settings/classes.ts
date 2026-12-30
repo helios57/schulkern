@@ -3,7 +3,6 @@ export type ClassRefusal =
   | { kind: 'empty' }
   | { kind: 'long' }
   | { kind: 'taken' }
-  | { kind: 'import'; name: string }
   | { kind: 'noCoach'; names: readonly string[] }
   | { kind: 'inUse'; students: number }
   | { kind: 'other' };
@@ -16,8 +15,6 @@ export function classRefusal(message: string): ClassRefusal {
   if (message === 'class_name_empty') return { kind: 'empty' };
   if (message === 'class_name_long') return { kind: 'long' };
   if (message === 'class_name_taken') return { kind: 'taken' };
-  if (message.startsWith('class_name_taken:'))
-    return { kind: 'import', name: message.slice('class_name_taken:'.length) };
   if (message.startsWith('no_coach:'))
     return { kind: 'noCoach', names: message.slice('no_coach:'.length).split('|').filter(Boolean) };
   if (message.startsWith('class_in_use:'))

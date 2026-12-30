@@ -58,12 +58,10 @@ const (
 	KindStaff    Kind = "STAFF"
 )
 
-// External marks a record that comes from an outside source: the roster's ID and when the source
-// last confirmed it.
+// External is the ID a record has in the school's other system: the import finds her by it.
 type External struct {
-	Source   string
-	ID       string
-	SyncedAt time.Time
+	Source string
+	ID     string
 }
 
 // Flags are a guardian's rights for one child (AGENTS.md §5).
@@ -154,9 +152,8 @@ type NewGuardian struct {
 	Email     string
 	Locale    i18n.Locale
 	// Status of a new account; NOT_INVITED by default.
-	Status   auth.Status
-	Flags    Flags
-	External *External
+	Status auth.Status
+	Flags  Flags
 	// Span are the days of the link; without one it holds from today on.
 	Span Span
 	// CreatedBy is who added the guardian by hand ("" for an import and the seed).
@@ -173,17 +170,18 @@ type NewStaff struct {
 	Locale    i18n.Locale
 	Roles     authz.Role
 	// Status of the new account; NOT_INVITED by default.
-	Status    auth.Status
-	External  *External
+	Status   auth.Status
+	External *External // nil for a record added by hand
+	// CreatedBy is who added the record by hand ("" for an import and the seed).
 	CreatedBy string
 }
 
-// externalArgs returns the three external columns of a record (NULL for a manual one).
-func externalArgs(e *External) (source, id, synced any) {
+// externalArgs returns the external columns of a record (NULL without one).
+func externalArgs(e *External) (source, id any) {
 	if e == nil {
-		return nil, nil, nil
+		return nil, nil
 	}
-	return e.Source, e.ID, e.SyncedAt
+	return e.Source, e.ID
 }
 
 func optional(s string) any {
@@ -230,14 +228,14 @@ func AddStudent(ctx context.Context, db DB, now time.Time, s NewStudent) (string
 	if s.BirthDate != nil {
 		birth = s.BirthDate.Format(time.DateOnly)
 	}
-	source, extID, synced := externalArgs(s.External)
+	source, extID := externalArgs(s.External)
 	var id string
 	err = db.QueryRow(ctx, `
 		INSERT INTO students (first_name, last_name, birth_date, email, user_id, preferred_locale,
-		                      external_source, external_id, external_synced_at, created_by, created_at, updated_at)
-		VALUES ($1, $2, $3::date, $4, NULLIF($5, '')::uuid, $6, $7, $8, $9, NULLIF($10, '')::uuid, $11, $11)
+		                      external_source, external_id, created_by, created_at, updated_at)
+		VALUES ($1, $2, $3::date, $4, NULLIF($5, '')::uuid, $6, $7, $8, NULLIF($9, '')::uuid, $10, $10)
 		RETURNING student_id::text`,
-		s.FirstName, s.LastName, birth, optional(email), s.UserID, string(s.Locale), source, extID, synced, s.CreatedBy, now).Scan(&id)
+		s.FirstName, s.LastName, birth, optional(email), s.UserID, string(s.Locale), source, extID, s.CreatedBy, now).Scan(&id)
 	if err != nil {
 		return "", fmt.Errorf("people: adding a student: %w", err)
 	}
@@ -341,11 +339,10 @@ func LinkGuardian(ctx context.Context, db DB, now time.Time, today time.Time, st
 	}
 	err = db.QueryRow(ctx, `SELECT guardian_id::text FROM guardians WHERE user_id = $1::uuid`, userID).Scan(&guardianID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		source, extID, synced := externalArgs(g.External)
 		err = db.QueryRow(ctx, `
-			INSERT INTO guardians (user_id, external_source, external_id, external_synced_at, created_by, created_at, updated_at)
-			VALUES ($1::uuid, $2, $3, $4, NULLIF($5, '')::uuid, $6, $6)
-			RETURNING guardian_id::text`, userID, source, extID, synced, g.CreatedBy, now).Scan(&guardianID)
+			INSERT INTO guardians (user_id, created_by, created_at, updated_at)
+			VALUES ($1::uuid, NULLIF($2, '')::uuid, $3, $3)
+			RETURNING guardian_id::text`, userID, g.CreatedBy, now).Scan(&guardianID)
 		created = true
 		if isUnique(err) {
 			// A concurrent command made the same account a guardian a moment ago.
@@ -426,19 +423,19 @@ func AddStaff(ctx context.Context, db DB, now time.Time, s NewStaff) (string, er
 	if err != nil {
 		return "", fmt.Errorf("people: adding a staff member: %w", err)
 	}
-	source, extID, synced := externalArgs(s.External)
+	source, extID := externalArgs(s.External)
 	if _, err := db.Exec(ctx, `
-		UPDATE users SET external_source = $2, external_id = $3, external_synced_at = $4, created_by = NULLIF($5, '')::uuid
-		WHERE user_id = $1::uuid`, id, source, extID, synced, s.CreatedBy); err != nil {
+		UPDATE users SET external_source = $2, external_id = $3, created_by = NULLIF($4, '')::uuid
+		WHERE user_id = $1::uuid`, id, source, extID, s.CreatedBy); err != nil {
 		return "", fmt.Errorf("people: adding a staff member: %w", err)
 	}
 	return id, nil
 }
 
-// MarkImported records that an existing account (a persona of the seed) comes from the roster.
-func MarkImported(ctx context.Context, db DB, userID string, e External) error {
-	_, err := db.Exec(ctx, `UPDATE users SET external_source = $2, external_id = $3, external_synced_at = $4 WHERE user_id = $1::uuid`,
-		userID, e.Source, e.ID, e.SyncedAt)
+// SetExternal gives an existing account (a persona of the seed) its ID in the roster.
+func SetExternal(ctx context.Context, db DB, userID string, e External) error {
+	_, err := db.Exec(ctx, `UPDATE users SET external_source = $2, external_id = $3 WHERE user_id = $1::uuid`,
+		userID, e.Source, e.ID)
 	if err != nil {
 		return fmt.Errorf("people: %w", err)
 	}
@@ -459,12 +456,11 @@ func AddYear(ctx context.Context, db DB, name string, from, to time.Time) (strin
 	return id, nil
 }
 
-// AddClass stores a class of a school year with its class teacher ("" for none) and returns its ID. The roster
-// sync and the seed that mirrors it create classes this way, so they count as the import's (classes.from_import).
+// AddClass stores a class of a school year with its class teacher ("" for none) and returns its ID.
 func AddClass(ctx context.Context, db DB, yearID, name, classTeacherUserID string) (string, error) {
 	var id string
 	err := db.QueryRow(ctx, `
-		INSERT INTO classes (academic_year_id, name, class_teacher_user_id, from_import) VALUES ($1::uuid, $2, NULLIF($3, '')::uuid, true)
+		INSERT INTO classes (academic_year_id, name, class_teacher_user_id) VALUES ($1::uuid, $2, NULLIF($3, '')::uuid)
 		RETURNING class_id::text`, yearID, name, classTeacherUserID).Scan(&id)
 	if err != nil {
 		return "", fmt.Errorf("people: adding a class: %w", err)

@@ -68,7 +68,7 @@ const STATUS_PARAMS: Readonly<Record<string, PersonStatus>> = {
  * The people list (board People, UJ-17.S2, S3): students, guardians and staff, sorted by last name,
  * 10 rows and 10 more per click, with search and the class, site (from two sites on) and status filters,
  * which combine. Every
- * row has its status and its source. The list loads again when the people change (live).
+ * row has its status. The list loads again when the people change (live).
  */
 @Component({
   selector: 'sk-people-page',

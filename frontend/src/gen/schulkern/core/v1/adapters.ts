@@ -13,11 +13,11 @@ export const protobufPackage = "schulkern.core.v1";
 export const protobufFileName = "schulkern/core/v1/adapters.proto";
 
 /**
- * AdapterService: the roster sync through two CSV files (PROTO-CONTRACTS §3, core.v1; DATA-MODEL,
+ * AdapterService: the import of the people through two CSV files (PROTO-CONTRACTS §3, core.v1; DATA-MODEL,
  * Roster files). REQ-CUST-GOV-009, REQ-TECH-SYS-011, REQ-TECH-SYS-005; UJ-17.S11–S13, E2–E4.
  */
 
-/** Where a sync run stands. */
+/** Where a import run stands. */
 export enum SyncRunStatus {
   /** SYNC_RUN_STATUS_UNSPECIFIED - Not set; never returned by the server. */
   SYNC_RUN_STATUS_UNSPECIFIED = 0,
@@ -66,12 +66,8 @@ export enum RosterResult {
   ROSTER_RESULT_UNSPECIFIED = 0,
   /** ROSTER_RESULT_APPLY - The source's value is taken over. */
   ROSTER_RESULT_APPLY = 1,
-  /** ROSTER_RESULT_KEEP_OVERRIDE - A local correction stands: the field keeps the office's value (Ausnahme bleibt). */
-  ROSTER_RESULT_KEEP_OVERRIDE = 2,
   /** ROSTER_RESULT_NEW - A person the run creates, who is not invited yet. */
   ROSTER_RESULT_NEW = 3,
-  /** ROSTER_RESULT_BACK - A person who was missing from the files is in them again: the mark goes. */
-  ROSTER_RESULT_BACK = 4,
   /** ROSTER_RESULT_NOTE - A note about a class of the run (archived, restored): nothing of a person changes. */
   ROSTER_RESULT_NOTE = 5,
   UNRECOGNIZED = -1,
@@ -85,15 +81,9 @@ export function rosterResultFromJSON(object: any): RosterResult {
     case 1:
     case "ROSTER_RESULT_APPLY":
       return RosterResult.ROSTER_RESULT_APPLY;
-    case 2:
-    case "ROSTER_RESULT_KEEP_OVERRIDE":
-      return RosterResult.ROSTER_RESULT_KEEP_OVERRIDE;
     case 3:
     case "ROSTER_RESULT_NEW":
       return RosterResult.ROSTER_RESULT_NEW;
-    case 4:
-    case "ROSTER_RESULT_BACK":
-      return RosterResult.ROSTER_RESULT_BACK;
     case 5:
     case "ROSTER_RESULT_NOTE":
       return RosterResult.ROSTER_RESULT_NOTE;
@@ -110,12 +100,8 @@ export function rosterResultToJSON(object: RosterResult): string {
       return "ROSTER_RESULT_UNSPECIFIED";
     case RosterResult.ROSTER_RESULT_APPLY:
       return "ROSTER_RESULT_APPLY";
-    case RosterResult.ROSTER_RESULT_KEEP_OVERRIDE:
-      return "ROSTER_RESULT_KEEP_OVERRIDE";
     case RosterResult.ROSTER_RESULT_NEW:
       return "ROSTER_RESULT_NEW";
-    case RosterResult.ROSTER_RESULT_BACK:
-      return "ROSTER_RESULT_BACK";
     case RosterResult.ROSTER_RESULT_NOTE:
       return "ROSTER_RESULT_NOTE";
     case RosterResult.UNRECOGNIZED:
@@ -124,7 +110,7 @@ export function rosterResultToJSON(object: RosterResult): string {
   }
 }
 
-/** Asks for a dry run of the roster sync with two uploaded CSV files. */
+/** Asks for a dry run of the import with two uploaded CSV files. */
 export interface DryRunRosterRequest {
   /**
    * Content of the students file (students.csv); required, at most 120 KiB. UTF-8 (a BOM is tolerated),
@@ -156,19 +142,19 @@ export interface ApplyRosterResponse {
   run: SyncRun | undefined;
 }
 
-/** Asks for a stored sync run with its report. */
+/** Asks for a stored import run with its report. */
 export interface GetSyncRunRequest {
   /** Empty for the newest committed roster run. */
   runId: string;
 }
 
-/** A stored sync run with its report. */
+/** A stored import run with its report. */
 export interface GetSyncRunResponse {
   /** Unset when no roster run was committed yet. */
   run: SyncRun | undefined;
 }
 
-/** A run of the roster sync and its report. */
+/** A run of the import and its report. */
 export interface SyncRun {
   /** UUID of the run. */
   id: string;
@@ -198,22 +184,16 @@ export interface SyncRun {
   unchangedCount: number;
   /** Number of rows with an error; those rows are not applied. */
   errorCount: number;
-  /** People of the source that are missing from the files (students and staff). */
-  missingCount: number;
   /** False when a file cannot be read (encoding, a missing column): nothing can be committed. */
   committable: boolean;
   /** Every problem by file, line and column, in file order. */
   issues: SyncIssue[];
   /** The changes per person and field, in file order. */
   changes: RosterChange[];
-  /** The people missing from the files. */
-  missing: RosterMissing[];
   /** Columns the runner does not know and skips ("students.csv:password"). */
   ignoredColumns: string[];
   /** Number of guardians the run created and linked to their students. */
   guardiansCreated: number;
-  /** Number of local corrections the sync kept instead of the source's value. */
-  overridesKept: number;
   /** People the run creates (or created) who have no invitation yet. */
   notInvited: RosterNewPerson[];
   /** Name of the API key the dry run came through (slice 1D.23); empty for a run made in the browser. */
@@ -228,7 +208,7 @@ export interface SyncRun {
  * email_invalid, roles_invalid, duplicate_id, email_taken (the address of a student's own sign-in
  * account or of another person), class_unknown_year (no school year today), mail_domain (outside
  * the demo's domain), needs_admin (adding staff or linking a guardian, which only the school admin
- * may: the row is not applied when someone else runs the sync).
+ * may: the row is not applied when someone else runs the import).
  */
 export interface SyncIssue {
   /** students.csv or staff.csv. */
@@ -250,8 +230,8 @@ export interface RosterChange {
   /** External ID of the person in the source; for a guardian the one of her student. */
   externalId: string;
   /**
-   * first_name, last_name, birth_date, email, grade, class, guardian1, guardian2, person (a new
-   * student or staff member) or missing.
+   * first_name, last_name, birth_date, email, grade, class, guardian1, guardian2, or person (a new
+   * student or staff member).
    */
   field: string;
   /**
@@ -263,24 +243,6 @@ export interface RosterChange {
   after: string;
   /** What the run does with this field. */
   result: RosterResult;
-  /** The reason of the local correction that stands. */
-  note: string;
-}
-
-/** A person known from the source who is missing from the files. */
-export interface RosterMissing {
-  /** UUID of the person. */
-  personId: string;
-  /** Name of the person. */
-  name: string;
-  /** External ID of the person in the source. */
-  externalId: string;
-  /** STUDENT or STAFF. */
-  kind: string;
-  /** The student's grade; -1 without a current enrolment and for staff. */
-  grade: number;
-  /** Name of the student's class; empty for staff. */
-  className: string;
 }
 
 /** A person created by the run who has not been invited yet. */
@@ -745,14 +707,11 @@ function createBaseSyncRun(): SyncRun {
     changedCount: 0,
     unchangedCount: 0,
     errorCount: 0,
-    missingCount: 0,
     committable: false,
     issues: [],
     changes: [],
-    missing: [],
     ignoredColumns: [],
     guardiansCreated: 0,
-    overridesKept: 0,
     notInvited: [],
     createdViaApiKey: "",
   };
@@ -796,9 +755,6 @@ export const SyncRun: MessageFns<SyncRun> = {
     if (message.errorCount !== 0) {
       writer.uint32(96).int32(message.errorCount);
     }
-    if (message.missingCount !== 0) {
-      writer.uint32(104).int32(message.missingCount);
-    }
     if (message.committable !== false) {
       writer.uint32(112).bool(message.committable);
     }
@@ -808,17 +764,11 @@ export const SyncRun: MessageFns<SyncRun> = {
     for (const v of message.changes) {
       RosterChange.encode(v!, writer.uint32(130).fork()).join();
     }
-    for (const v of message.missing) {
-      RosterMissing.encode(v!, writer.uint32(138).fork()).join();
-    }
     for (const v of message.ignoredColumns) {
       writer.uint32(146).string(v!);
     }
     if (message.guardiansCreated !== 0) {
       writer.uint32(152).int32(message.guardiansCreated);
-    }
-    if (message.overridesKept !== 0) {
-      writer.uint32(160).int32(message.overridesKept);
     }
     for (const v of message.notInvited) {
       RosterNewPerson.encode(v!, writer.uint32(170).fork()).join();
@@ -938,14 +888,6 @@ export const SyncRun: MessageFns<SyncRun> = {
             message.errorCount = reader.int32();
             continue;
           }
-          case 13: {
-            if (tag !== 104) {
-              break;
-            }
-
-            message.missingCount = reader.int32();
-            continue;
-          }
           case 14: {
             if (tag !== 112) {
               break;
@@ -970,14 +912,6 @@ export const SyncRun: MessageFns<SyncRun> = {
             message.changes.push(RosterChange.decode(reader, reader.uint32()));
             continue;
           }
-          case 17: {
-            if (tag !== 138) {
-              break;
-            }
-
-            message.missing.push(RosterMissing.decode(reader, reader.uint32()));
-            continue;
-          }
           case 18: {
             if (tag !== 146) {
               break;
@@ -992,14 +926,6 @@ export const SyncRun: MessageFns<SyncRun> = {
             }
 
             message.guardiansCreated = reader.int32();
-            continue;
-          }
-          case 20: {
-            if (tag !== 160) {
-              break;
-            }
-
-            message.overridesKept = reader.int32();
             continue;
           }
           case 21: {
@@ -1084,20 +1010,12 @@ export const SyncRun: MessageFns<SyncRun> = {
         : isSet(object.error_count)
         ? globalThis.Number(object.error_count)
         : 0,
-      missingCount: isSet(object.missingCount)
-        ? globalThis.Number(object.missingCount)
-        : isSet(object.missing_count)
-        ? globalThis.Number(object.missing_count)
-        : 0,
       committable: isSet(object.committable) ? globalThis.Boolean(object.committable) : false,
       issues: globalThis.Array.isArray(object?.issues)
         ? object.issues.map((e: any) => SyncIssue.fromJSON(e))
         : [],
       changes: globalThis.Array.isArray(object?.changes)
         ? object.changes.map((e: any) => RosterChange.fromJSON(e))
-        : [],
-      missing: globalThis.Array.isArray(object?.missing)
-        ? object.missing.map((e: any) => RosterMissing.fromJSON(e))
         : [],
       ignoredColumns: globalThis.Array.isArray(object?.ignoredColumns)
         ? object.ignoredColumns.map((e: any) => globalThis.String(e))
@@ -1108,11 +1026,6 @@ export const SyncRun: MessageFns<SyncRun> = {
         ? globalThis.Number(object.guardiansCreated)
         : isSet(object.guardians_created)
         ? globalThis.Number(object.guardians_created)
-        : 0,
-      overridesKept: isSet(object.overridesKept)
-        ? globalThis.Number(object.overridesKept)
-        : isSet(object.overrides_kept)
-        ? globalThis.Number(object.overrides_kept)
         : 0,
       notInvited: globalThis.Array.isArray(object?.notInvited)
         ? object.notInvited.map((e: any) => RosterNewPerson.fromJSON(e))
@@ -1165,9 +1078,6 @@ export const SyncRun: MessageFns<SyncRun> = {
     if (message.errorCount !== 0) {
       obj.errorCount = Math.round(message.errorCount);
     }
-    if (message.missingCount !== 0) {
-      obj.missingCount = Math.round(message.missingCount);
-    }
     if (message.committable !== false) {
       obj.committable = message.committable;
     }
@@ -1177,17 +1087,11 @@ export const SyncRun: MessageFns<SyncRun> = {
     if (message.changes?.length) {
       obj.changes = message.changes.map((e) => RosterChange.toJSON(e));
     }
-    if (message.missing?.length) {
-      obj.missing = message.missing.map((e) => RosterMissing.toJSON(e));
-    }
     if (message.ignoredColumns?.length) {
       obj.ignoredColumns = message.ignoredColumns;
     }
     if (message.guardiansCreated !== 0) {
       obj.guardiansCreated = Math.round(message.guardiansCreated);
-    }
-    if (message.overridesKept !== 0) {
-      obj.overridesKept = Math.round(message.overridesKept);
     }
     if (message.notInvited?.length) {
       obj.notInvited = message.notInvited.map((e) => RosterNewPerson.toJSON(e));
@@ -1215,14 +1119,11 @@ export const SyncRun: MessageFns<SyncRun> = {
     message.changedCount = object.changedCount ?? 0;
     message.unchangedCount = object.unchangedCount ?? 0;
     message.errorCount = object.errorCount ?? 0;
-    message.missingCount = object.missingCount ?? 0;
     message.committable = object.committable ?? false;
     message.issues = object.issues?.map((e) => SyncIssue.fromPartial(e)) || [];
     message.changes = object.changes?.map((e) => RosterChange.fromPartial(e)) || [];
-    message.missing = object.missing?.map((e) => RosterMissing.fromPartial(e)) || [];
     message.ignoredColumns = object.ignoredColumns?.map((e) => e) || [];
     message.guardiansCreated = object.guardiansCreated ?? 0;
-    message.overridesKept = object.overridesKept ?? 0;
     message.notInvited = object.notInvited?.map((e) => RosterNewPerson.fromPartial(e)) || [];
     message.createdViaApiKey = object.createdViaApiKey ?? "";
     return message;
@@ -1367,7 +1268,7 @@ export const SyncIssue: MessageFns<SyncIssue> = {
 };
 
 function createBaseRosterChange(): RosterChange {
-  return { personName: "", externalId: "", field: "", before: "", after: "", result: 0, note: "" };
+  return { personName: "", externalId: "", field: "", before: "", after: "", result: 0 };
 }
 
 export const RosterChange: MessageFns<RosterChange> = {
@@ -1389,9 +1290,6 @@ export const RosterChange: MessageFns<RosterChange> = {
     }
     if (message.result !== 0) {
       writer.uint32(48).int32(message.result);
-    }
-    if (message.note !== "") {
-      writer.uint32(58).string(message.note);
     }
     return writer;
   },
@@ -1457,14 +1355,6 @@ export const RosterChange: MessageFns<RosterChange> = {
             message.result = reader.int32() as any;
             continue;
           }
-          case 7: {
-            if (tag !== 58) {
-              break;
-            }
-
-            message.note = reader.string();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1493,7 +1383,6 @@ export const RosterChange: MessageFns<RosterChange> = {
       before: isSet(object.before) ? globalThis.String(object.before) : "",
       after: isSet(object.after) ? globalThis.String(object.after) : "",
       result: isSet(object.result) ? rosterResultFromJSON(object.result) : 0,
-      note: isSet(object.note) ? globalThis.String(object.note) : "",
     };
   },
 
@@ -1517,9 +1406,6 @@ export const RosterChange: MessageFns<RosterChange> = {
     if (message.result !== 0) {
       obj.result = rosterResultToJSON(message.result);
     }
-    if (message.note !== "") {
-      obj.note = message.note;
-    }
     return obj;
   },
 
@@ -1534,168 +1420,6 @@ export const RosterChange: MessageFns<RosterChange> = {
     message.before = object.before ?? "";
     message.after = object.after ?? "";
     message.result = object.result ?? 0;
-    message.note = object.note ?? "";
-    return message;
-  },
-};
-
-function createBaseRosterMissing(): RosterMissing {
-  return { personId: "", name: "", externalId: "", kind: "", grade: 0, className: "" };
-}
-
-export const RosterMissing: MessageFns<RosterMissing> = {
-  encode(message: RosterMissing, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.personId !== "") {
-      writer.uint32(10).string(message.personId);
-    }
-    if (message.name !== "") {
-      writer.uint32(18).string(message.name);
-    }
-    if (message.externalId !== "") {
-      writer.uint32(26).string(message.externalId);
-    }
-    if (message.kind !== "") {
-      writer.uint32(34).string(message.kind);
-    }
-    if (message.grade !== 0) {
-      writer.uint32(40).int32(message.grade);
-    }
-    if (message.className !== "") {
-      writer.uint32(50).string(message.className);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): RosterMissing {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseRosterMissing();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.personId = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.name = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.externalId = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.kind = reader.string();
-            continue;
-          }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.grade = reader.int32();
-            continue;
-          }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.className = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): RosterMissing {
-    return {
-      personId: isSet(object.personId)
-        ? globalThis.String(object.personId)
-        : isSet(object.person_id)
-        ? globalThis.String(object.person_id)
-        : "",
-      name: isSet(object.name) ? globalThis.String(object.name) : "",
-      externalId: isSet(object.externalId)
-        ? globalThis.String(object.externalId)
-        : isSet(object.external_id)
-        ? globalThis.String(object.external_id)
-        : "",
-      kind: isSet(object.kind) ? globalThis.String(object.kind) : "",
-      grade: isSet(object.grade) ? globalThis.Number(object.grade) : 0,
-      className: isSet(object.className)
-        ? globalThis.String(object.className)
-        : isSet(object.class_name)
-        ? globalThis.String(object.class_name)
-        : "",
-    };
-  },
-
-  toJSON(message: RosterMissing): unknown {
-    const obj: any = {};
-    if (message.personId !== "") {
-      obj.personId = message.personId;
-    }
-    if (message.name !== "") {
-      obj.name = message.name;
-    }
-    if (message.externalId !== "") {
-      obj.externalId = message.externalId;
-    }
-    if (message.kind !== "") {
-      obj.kind = message.kind;
-    }
-    if (message.grade !== 0) {
-      obj.grade = Math.round(message.grade);
-    }
-    if (message.className !== "") {
-      obj.className = message.className;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<RosterMissing>): RosterMissing {
-    return RosterMissing.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<RosterMissing>): RosterMissing {
-    const message = createBaseRosterMissing();
-    message.personId = object.personId ?? "";
-    message.name = object.name ?? "";
-    message.externalId = object.externalId ?? "";
-    message.kind = object.kind ?? "";
-    message.grade = object.grade ?? 0;
-    message.className = object.className ?? "";
     return message;
   },
 };
@@ -1790,8 +1514,8 @@ export const RosterNewPerson: MessageFns<RosterNewPerson> = {
 };
 
 /**
- * Authorization row (PROFILES §3, PROTO-CONTRACTS §5): "Roster import/sync, exports, pupil lists",
- * secretary and school admin. A sync tells nobody personally; the office's open pages follow live
+ * Authorization row (PROFILES §3, PROTO-CONTRACTS §5): "Roster import, exports, pupil lists",
+ * secretary and school admin. An import tells nobody personally; the office's open pages follow live
  * and the office reads the stored report (PROFILES §3, Changes and who is informed).
  */
 export type AdapterServiceDefinition = typeof AdapterServiceDefinition;
@@ -1818,8 +1542,7 @@ export const AdapterServiceDefinition = {
     },
     /**
      * Commits a dry run in one transaction: compared again with the people as they are now, valid
-     * rows applied, invalid rows not, missing records flagged and never deleted, local corrections
-     * kept. The run's ID is the command's idempotency key: committing a committed run answers with
+     * rows applied, invalid rows not; a value of the files replaces the one stored here, and nobody is deleted. The run's ID is the command's idempotency key: committing a committed run answers with
      * its report and changes nothing. A sensitive action: with a second factor older than 10 minutes it
      * answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and changes nothing; the page asks for the code and
      * sends the same request again. NOT_FOUND "no such run" for an unknown run or an ID that is not a UUID,

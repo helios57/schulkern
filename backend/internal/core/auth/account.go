@@ -231,7 +231,7 @@ func (s *Service) Sessions(ctx context.Context, userID, currentID string) (list 
 //     the like, which waits for a stronger lock on it; the accounts follow the students,
 //  3. the account's users row (lockAccount, FOR NO KEY UPDATE or stronger; FOR SHARE for Tickets.Issue),
 //  4. the credential rows: auth_passwords, auth_totp, auth_recovery_codes, auth_passkeys, auth_oauth_links,
-//     auth_email_tokens, invitations, then field_overrides (people data, written under an account lock),
+//     auth_email_tokens, invitations,
 //  5. auth_sessions (the deletion of a session cascades to its tickets, its auth_oauth_states
 //     and its auth_passkey_ceremonies),
 //  6. auth_ws_tickets, auth_oauth_states and auth_passkey_ceremonies, the cascade children of a session.

@@ -46,13 +46,8 @@ const (
 
 	// The actions of slice 1A.2.
 
-	// PersonUpdated: a field of a record without a source changed (field, before, after).
+	// PersonUpdated: a field of a person's record changed (field, before, after).
 	PersonUpdated Action = "PERSON_UPDATED"
-	// FieldCorrected: an imported field corrected locally (field, before, after, reason; override).
-	FieldCorrected Action = "FIELD_CORRECTED"
-	// CorrectionRemoved: a local correction removed, the field has the source value again (before:
-	// the local value, after: the source value).
-	CorrectionRemoved Action = "CORRECTION_REMOVED"
 	// GuardianFlagsChanged: a guardian's rights for a student (related_id), before and after as the
 	// names of the granted flags.
 	GuardianFlagsChanged Action = "GUARDIAN_FLAGS_CHANGED"
@@ -97,11 +92,11 @@ const (
 	// What the office sets in a school year in preparation (slice 11A.2b; related the year). YearStudentSet: for a child, field "year_choice" with
 	// what stands by hand ("grade:4|class:3./4. Klasse", empty: the proposal). YearGroupMoved: where the children of a class who reach a grade go
 	// ("OS 7/8|11|OS 9"). YearClassSet: a class of the year ("OS 9|Schulhaus|Simon Hunziker|12", empty before it was added and after it was
-	// removed). YearReset: everything by hand taken back, field "year_reset", or the empty year removed, field "year_removed".
+	// removed). YearRemoved: the empty year removed (before: its name).
 	YearStudentSet Action = "YEAR_STUDENT_SET"
 	YearGroupMoved Action = "YEAR_GROUP_MOVED"
 	YearClassSet   Action = "YEAR_CLASS_SET"
-	YearReset      Action = "YEAR_RESET"
+	YearRemoved    Action = "YEAR_REMOVED"
 
 	// CoachDeputySet: a coach's deputy appointed, changed or removed (slice 2D.19; subject the coach (KindStaff), related
 	// the deputy, field "deputy", before and after "Petra Lang · 2026-11-02|2026-11-13", empty for none).

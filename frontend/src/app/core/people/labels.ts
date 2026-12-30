@@ -91,7 +91,7 @@ export function flagKeys(flags: GuardianFlags | undefined): { granted: I18nKey[]
   return { granted, denied };
 }
 
-/** The label of a field as the server names it (corrections, the audit trail). */
+/** The label of a field as the server names it (the import, the audit trail). */
 export const FIELD_KEYS: Readonly<Record<string, I18nKey>> = {
   first_name: 'people.field.firstName',
   last_name: 'people.field.lastName',

@@ -1,0 +1,46 @@
+@if (failed()) {
+  <p class="sk-error" role="alert">{{ i18n.t('schoolyear.loadFailed') }}</p>
+}
+@if (year(); as y) {
+  @if (counts(); as c) {
+    <header class="sk-pagehead">
+      <div class="sk-vstack sk-vstack--tight">
+        <a sk-back skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/school-year">{{
+          i18n.t('schoolyear.title', { year: y.name })
+        }}</a>
+        <h1 class="sk-h1 sk-m0">{{ i18n.t('schoolyear.remove.title') }}</h1>
+      </div>
+    </header>
+    <section class="sk-card sk-vstack sk-sy-narrow">
+      @if (problem()) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="schoolyear.problem">{{ problem() }}</p>
+      }
+      @if (c.removable) {
+        <p class="sk-sm sk-m0" data-e2e="schoolyear.remove.text">
+          {{
+            c.holidays
+              ? i18n.t('schoolyear.remove.holidays', { year: y.name, n: c.holidays })
+              : i18n.t('schoolyear.remove.text', { year: y.name })
+          }}
+        </p>
+        @if (c.teamHasParts) {
+          <p class="sk-sm sk-m0" data-e2e="schoolyear.remove.team">
+            {{ i18n.t('schoolyear.remove.team', { year: y.name }) }}
+          </p>
+        }
+        <button
+          skButton
+          variant="danger"
+          class="sk-self-start"
+          [disabled]="saving()"
+          (click)="remove()"
+          data-e2e="schoolyear.remove"
+        >
+          {{ i18n.t('schoolyear.remove.do', { year: y.name }) }}
+        </button>
+      } @else {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="schoolyear.remove.not">{{ i18n.t('schoolyear.remove.not') }}</p>
+      }
+    </section>
+  }
+}

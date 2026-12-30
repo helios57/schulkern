@@ -6,7 +6,6 @@ describe('the refusals of a class', () => {
     expect(classRefusal('class_name_empty')).toEqual({ kind: 'empty' });
     expect(classRefusal('class_name_long')).toEqual({ kind: 'long' });
     expect(classRefusal('class_name_taken')).toEqual({ kind: 'taken' });
-    expect(classRefusal('class_name_taken:Oberstufe 2')).toEqual({ kind: 'import', name: 'Oberstufe 2' });
     expect(classRefusal('no_coach:Mila Gerster|Leo Keller')).toEqual({
       kind: 'noCoach',
       names: ['Mila Gerster', 'Leo Keller'],

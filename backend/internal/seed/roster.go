@@ -231,14 +231,14 @@ func (g Parent) Address(child Pupil) string {
 func writeRoster(ctx context.Context, db people.TxDB, now time.Time, accounts map[string]string, domain notify.MailDomain) error {
 	from, to, name := SchoolYear(now)
 	imported := func(id string) *people.External {
-		return &people.External{Source: people.SourceRoster, ID: id, SyncedAt: now}
+		return &people.External{Source: people.SourceRoster, ID: id}
 	}
 
 	teachers := map[string]string{}
 	for _, t := range Teachers {
 		if t.Persona != "" {
 			id := accounts[t.Persona]
-			if err := people.MarkImported(ctx, db, id, *imported(t.ExternalID)); err != nil {
+			if err := people.SetExternal(ctx, db, id, *imported(t.ExternalID)); err != nil {
 				return err
 			}
 			teachers[t.LastName] = id
@@ -317,9 +317,6 @@ func writeRoster(ctx context.Context, db people.TxDB, now time.Time, accounts ma
 			ng.Flags.Billing = g.Billing
 			if g.Persona != "" {
 				ng.Email = ""
-				ng.External = imported(onDomain(strings.ToLower(personaEmail(g.Persona)), domain))
-			} else if !g.Manual {
-				ng.External = imported(onDomain(g.Address(pupil), domain))
 			}
 			// The links hold from the first day of the school year, as the day-1 roster left them, so the
 			// journeys that play in the autumn (UJ-19) find the guardians.

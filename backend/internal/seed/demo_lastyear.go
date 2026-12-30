@@ -5,8 +5,8 @@ package seed
 // than now, the teacher of that class. The youngest came with the running year.
 func (y *year) lastYearsClasses() error {
 	if _, err := y.tx.Exec(y.ctx, `
-		INSERT INTO classes (academic_year_id, name, site_id, class_teacher_user_id, from_import)
-		SELECT b.academic_year_id, c.name, c.site_id, c.class_teacher_user_id, true
+		INSERT INTO classes (academic_year_id, name, site_id, class_teacher_user_id)
+		SELECT b.academic_year_id, c.name, c.site_id, c.class_teacher_user_id
 		FROM (SELECT academic_year_id, period FROM released_years ORDER BY period LIMIT 1) b, classes c WHERE c.academic_year_id <> b.academic_year_id`); err != nil {
 		return err
 	}

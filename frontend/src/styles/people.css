@@ -151,16 +151,6 @@
   padding: 0;
 }
 
-.sk-pd-override {
-  margin-left: 6px;
-}
-
-/* A local correction (board PersonDetail, *Lokale Korrekturen*). */
-.sk-pd-sunken {
-  gap: 8px;
-  background: var(--sk-sunken);
-}
-
 /* *Konto sperren* below the cards, set off by a rule. */
 .sk-pd-lock {
   display: flex;
@@ -233,11 +223,6 @@
 
 .sk-pe-bad {
   color: var(--sk-danger);
-}
-
-/* The reason of a local correction in the banner (board PersonEdit). */
-.sk-pe-reason {
-  max-width: 560px;
 }
 
 .sk-db-warn {

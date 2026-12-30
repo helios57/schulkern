@@ -23,8 +23,7 @@ describe('the audit trail of a school year in preparation', () => {
     expect(of('YEAR_CLASS_SET', '', 'OS 9||Simon Hunziker|12')).toBe(
       'year.none → OS 9, Simon Hunziker, year.places{"value":"12"}',
     );
-    expect(of('YEAR_RESET', '8|2|1', '')).toBe('year.reset{"choices":"8","moves":"2","classes":"1"}');
-    expect(of('YEAR_RESET', '2027/28', '', 'year_removed')).toBe('year.removed{"value":"2027/28"}');
+    expect(of('YEAR_REMOVED', '2027/28', '')).toBe('year.removed{"value":"2027/28"}');
     expect(of('MEAL_PRICE_SET', 'a', 'b')).toBeUndefined();
   });
 });

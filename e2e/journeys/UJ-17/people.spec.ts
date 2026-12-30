@@ -138,7 +138,6 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await expect(rows.getByTestId('people.list.c3')).toHaveText(firstTen.map((s) => s.coach));
     const statusText = { ACTIVE: 'Aktiv', INVITED: 'Eingeladen', NO_LOGIN: 'Ohne Login', LOCKED: 'Gesperrt' } as const;
     await expect(rows.getByTestId('people.list.status.chip')).toHaveText(firstTen.map((s) => statusText[s.status]));
-    await expect(rows.getByTestId('people.list.source')).toHaveText(firstTen.map(() => 'Import'));
     await shot('UJ-17.S2', 'People');
 
     await page.getByTestId('people.list.more').click();
@@ -158,7 +157,7 @@ test.describe('UJ-17 the office: people and dashboard', () => {
       await page.setViewportSize(original);
     }
 
-    // Guardians: children and rights; a guardian added by hand is Manuell.
+    // Guardians: children and rights.
     await page.getByTestId('people.list.group.guardians').click();
     await expect(rows).toHaveCount(10);
     await expect(page.getByTestId('people.list.counts')).toHaveText(header);
@@ -172,7 +171,7 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await expect(rows.first().getByTestId('people.list.c3')).toHaveText('Sorgerecht, Schulisches');
     await shot('UJ-17.S2', 'People');
 
-    // Staff: roles and second factor; Karin was added by hand.
+    // Staff: roles and second factor.
     await page.getByTestId('people.list.group.staff').click();
     await expect(page.getByTestId('people.list.count')).toHaveText(`10 von ${staffCount} angezeigt`);
     await expect(rows.first().getByTestId('people.list.c2')).toHaveAttribute('data-label', 'Rollen');
@@ -184,12 +183,10 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await expect(lukas.getByTestId('people.list.c2')).toHaveText('Lehrperson · Coach von 10');
     // Lukas set his second factor up when he signed in (the setup project); Elena never signed in.
     await expect(lukas.getByTestId('people.list.c3')).toHaveText('Eingerichtet');
-    await expect(lukas.getByTestId('people.list.source')).toHaveText('Import');
     const elena = rows.filter({ hasText: seed.people.elena.name });
     await expect(elena.getByTestId('people.list.c3')).toHaveText('Noch nicht eingerichtet');
     const karin = rows.filter({ hasText: seed.people.karin.name });
     await expect(karin.getByTestId('people.list.c2')).toHaveText('Schulleitung');
-    await expect(karin.getByTestId('people.list.source')).toHaveText('Manuell');
     await expect(karin.getByTestId('people.list.status.chip')).toHaveText('Aktiv');
     await shot('UJ-17.S2', 'People');
 
@@ -241,7 +238,7 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await expect(page.getByTestId('people.list.count')).toHaveText(`10 von ${roster.students.length} angezeigt`);
   });
 
-  test("a student's person page @UJ-17.S4 @phone", async ({ page, server, shot }) => {
+  test("a student's person page @UJ-17.S4 @phone", async ({ page, shot }) => {
     await useSession(page, 'karin');
     await openPeople(page);
     const nora = roster.students.find((s) => s.persona === seed.people.nora.persona)!;
@@ -269,9 +266,7 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await expect(page.getByTestId('people.person.email')).toHaveText(nora.email);
     await expect(page.getByTestId('people.person.language')).toHaveText('Deutsch');
     await expect(page.getByTestId('people.person.externalId')).toHaveText(nora.externalId);
-    await expect(page.getByTestId('people.person.sourceText')).toHaveText(
-      `Import aus der Schulverwaltung · letzter Abgleich ${zurichDay(server.start)}`,
-    );
+    await expect(page.getByTestId('people.person.entered')).toHaveCount(0);
     // Konto und Einladung: Nora is invited and has not signed in yet.
     await expect(page.getByTestId('people.person.account.status')).toHaveText('Eingeladen');
     await expect(page.getByTestId('people.person.account.signIn')).toHaveText('noch keine');
@@ -339,15 +334,14 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await shot('UJ-17.S7', 'PersonEdit');
     await page.getByTestId('people.new.save').click();
 
-    // Milan: Manuell, no external ID, the class teacher as coach, not invited yet.
+    // Milan: who entered him and when, no external ID, the class teacher as coach, not invited yet.
     await expect(page.getByTestId('people.person.name')).toHaveText(milan.name);
     await expect(page.getByTestId('people.person.birthDate')).toHaveText('15.03.2012');
-    await expect(page.getByTestId('people.person.source')).toHaveText('Manuell');
     await expect(page.getByTestId('people.person.externalId')).toHaveText('keine');
     await expect(page.getByTestId('people.person.coach')).toHaveText(`${classTeacher} (Klassenlehrperson)`);
     await expect(page.getByTestId('people.person.account.status')).toHaveText('Noch nicht eingeladen');
-    await expect(page.getByTestId('people.person.sourceText')).toHaveText(
-      `Manuell erfasst von ${seed.people.karin.name} · ${zurichDay(server.start)}`,
+    await expect(page.getByTestId('people.person.entered')).toHaveText(
+      `Von ${seed.people.karin.name} am ${zurichDay(server.start)}`,
     );
     const guardians = page.getByTestId('people.person.guardian');
     // Sorted by last name.
@@ -407,7 +401,6 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await expect(page.getByTestId('people.person.account.secondFactor')).toHaveText(
       'Pflicht für Mitarbeitende · Noch nicht eingerichtet, wird bei der ersten Anmeldung eingerichtet',
     );
-    await expect(page.getByTestId('people.person.source')).toHaveText('Manuell');
     await expect(page.getByTestId('people.person.changeCoach')).toHaveCount(0);
     await shot('UJ-17.S9', 'PersonDetail');
 
@@ -423,7 +416,6 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await expect(row.getByTestId('people.list.c2')).toHaveText('Sekretariat');
     await expect(row.getByTestId('people.list.c3')).toHaveText('Noch nicht eingerichtet');
     await expect(row.getByTestId('people.list.status.chip')).toHaveText('Noch nicht eingeladen');
-    await expect(row.getByTestId('people.list.source')).toHaveText('Manuell');
     await shot('UJ-17.S9', 'People');
 
     // Her invitation comes only with a wave.

@@ -32,7 +32,6 @@ var (
 var (
 	GuideStart    = Document{documents, "guide-start.md"}
 	GuideWarnings = Document{documents, "guide-warnings.md"}
-	GuideImport   = Document{documents, "guide-import.md"}
 	GuideGlossary = Document{documents, "guide-glossary.md"}
 	Personas      = Document{documents, "personas.md"}
 )

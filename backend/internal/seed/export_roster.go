@@ -38,13 +38,11 @@ type exportedGuardian struct {
 	// Children are the names joined by ", " (a JSON list of short strings would be reformatted by Prettier).
 	Children string `json:"children"`
 	Status   string `json:"status"`
-	Imported bool   `json:"imported"`
 }
 
 type exportedStaff struct {
-	Name     string `json:"name"`
-	Email    string `json:"email"`
-	Imported bool   `json:"imported"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
 }
 
 type exportedClass struct {
@@ -158,7 +156,7 @@ func exportRoster() exportedRoster {
 			}
 			guardians[address] = len(out.Guardians)
 			out.Guardians = append(out.Guardians, exportedGuardian{
-				Name: first + " " + last, Email: address, Children: p.FirstName + " " + p.LastName, Status: gs, Imported: !g.Manual,
+				Name: first + " " + last, Email: address, Children: p.FirstName + " " + p.LastName, Status: gs,
 			})
 			switch gs {
 			case string(auth.StatusInvited), "UNDELIVERABLE":
@@ -168,16 +166,14 @@ func exportRoster() exportedRoster {
 			}
 		}
 	}
-	imported := map[string]bool{}
 	for _, t := range Teachers {
-		imported[t.FirstName+" "+t.LastName] = true
 		if t.Persona == "" {
-			out.Staff = append(out.Staff, exportedStaff{Name: t.FirstName + " " + t.LastName, Email: address(t.FirstName, t.LastName), Imported: true})
+			out.Staff = append(out.Staff, exportedStaff{Name: t.FirstName + " " + t.LastName, Email: address(t.FirstName, t.LastName)})
 		}
 	}
 	for _, p := range People() {
 		if p.Roles.Staff() {
-			out.Staff = append(out.Staff, exportedStaff{Name: p.Name(), Email: p.Email, Imported: imported[p.Name()]})
+			out.Staff = append(out.Staff, exportedStaff{Name: p.Name(), Email: p.Email})
 		}
 	}
 	out.Waves = exportWaves(out)

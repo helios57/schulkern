@@ -3,7 +3,7 @@ import { expect, test } from '../../fixtures';
 import { signIn, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 
-// UJ-17: corrections, guardians, locks (slice 1A.2). The school admin signs in for real; the guardians
+// UJ-17: a person's data, guardians, locks (slice 1A.2). The school admin signs in for real; the guardians
 // and the student who follow live sign in for real too. The notices of S8 and S49 are rows of the
 // notification list since slice 1A.8 (Go tests: TestGuardianAndRoleNotices); the list's page is
 // slice 1A.9. Here the open pages follow live and the child's other guardians get no mail.
@@ -13,25 +13,12 @@ const karin = seed.people.karin;
 const nora = roster.students.find((s) => s.persona === seed.people.nora.persona)!;
 const elin = roster.students.find((s) => s.externalId === roster.cast.elin)!;
 const robin = roster.students.find((s) => s.externalId === roster.cast.robin)!;
-/** Elin's guardians: Stefan, added by hand, and Regula. */
+/** Elin's guardians. */
 const elinsGuardians = roster.guardians.filter((g) => g.children.split(', ').includes(elin.name));
-const stefan = elinsGuardians.find((g) => !g.imported)!;
-const regula = elinsGuardians.find((g) => g.imported)!;
+const stefan = elinsGuardians.find((g) => g.name.startsWith('Stefan'))!;
+const regula = elinsGuardians.find((g) => g.name.startsWith('Regula'))!;
 /** The spelling of Nora's passport, which her account carries; the roster spells it differently. */
 const passportName = seed.people.nora.firstName;
-const reason = 'Schreibweise gemäss Pass';
-
-/** dd.MM.yyyy, HH:mm of an instant in Zurich. */
-const zurichTime = (at: Date) =>
-  new Intl.DateTimeFormat('de-CH', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-    timeZone: 'Europe/Zurich',
-  }).format(at);
 
 /** Opens a student's person page from the people list. */
 async function openStudent(page: Page, name: string): Promise<void> {
@@ -43,12 +30,11 @@ async function openStudent(page: Page, name: string): Promise<void> {
   await expect(page.getByTestId('people.person.name')).toHaveText(name);
 }
 
-/** Edits Nora's first name to the passport's spelling; the reason is typed when given. */
-async function correctNora(page: Page, withReason: string | null): Promise<void> {
+/** Edits Nora's first name to the passport's spelling. */
+async function correctNora(page: Page): Promise<void> {
   await page.getByTestId('people.person.edit').click();
   await expect(page.getByTestId('people.edit.title')).toHaveText(`${nora.name} bearbeiten`);
   await page.getByTestId('people.edit.firstName').fill(passportName);
-  if (withReason !== null) await page.getByTestId('people.edit.reason.first_name').fill(withReason);
 }
 
 /** The newest entry of the dashboard's audit trail. */
@@ -58,100 +44,45 @@ async function newestAudit(page: Page) {
   return page.getByTestId('people.dashboard.audit.row').first();
 }
 
-test.describe('UJ-17 the office: corrections, guardians, locks', () => {
-  test('an imported field is corrected with a reason @UJ-17.S5 @phone', async ({ page, server, shot }) => {
+test.describe('UJ-17 the office: data, guardians, locks', () => {
+  test('the office changes the name of a child @UJ-17.S5 @phone', async ({ page, shot }) => {
     await useSession(page, 'karin');
     await openStudent(page, nora.name);
-    await expect(page.getByTestId('people.person.override.first_name')).toHaveCount(0);
-    await shot('UJ-17.S5', 'PersonDetail');
-
-    await correctNora(page, null);
-    // The form names the difference and asks for a reason per changed field.
-    await expect(page.getByTestId('people.edit.diff.title')).toHaveText('1 Feld weicht vom Import ab.');
-    await expect(page.getByLabel('Begründung für Vorname')).toBeVisible();
-    await expect(page.getByTestId('people.edit.diff')).toContainText(
-      `Hier «${passportName}» · im Import «${nora.firstName}»`,
-    );
-    await expect(page.getByTestId('people.edit.save')).toHaveText('Mit Korrektur speichern');
-    // The external ID is shown, not editable.
-    await expect(page.getByTestId('people.edit.source')).toContainText(`Externe ID ${nora.externalId}`);
-    await expect(page.getByRole('textbox', { name: 'Externe ID' })).toHaveCount(0);
+    await correctNora(page);
     await expect(page.getByTestId('people.edit.effect')).toHaveText(
-      'Korrekturen an Name, Geburtsdatum oder E-Mail informieren niemanden persönlich.',
+      'Änderungen an Name, Geburtsdatum oder E-Mail informieren niemanden persönlich.',
     );
-    await page.getByTestId('people.edit.reason.first_name').fill(reason);
     await shot('UJ-17.S5', 'PersonEdit');
     await page.getByTestId('people.edit.save').click();
 
-    // Saved: the corrected name with the Ausnahme chip, and the correction with who and when.
     await expect(page.getByTestId('people.person.name')).toHaveText(`${passportName} ${nora.lastName}`);
     await expect(page.getByTestId('people.person.firstName')).toHaveText(passportName);
-    await expect(page.getByTestId('people.person.override.first_name')).toHaveText('Ausnahme');
     await expect(page.getByTestId('people.person.externalId')).toHaveText(nora.externalId);
-    const correction = page.getByTestId('people.person.correction');
-    await expect(correction).toHaveCount(1);
-    await expect(correction.getByTestId('people.person.correction.field')).toHaveText('Vorname');
-    await expect(correction.getByTestId('people.person.correction.value')).toHaveText(passportName);
-    await expect(correction.getByTestId('people.person.correction.source')).toHaveText(nora.firstName);
-    await expect(correction.getByTestId('people.person.correction.reason')).toHaveText(reason);
-    await expect(correction.getByTestId('people.person.correction.by')).toHaveText(
-      `${karin.name} · ${zurichTime(server.start)}`,
-    );
     await shot('UJ-17.S5', 'PersonDetail');
 
-    // One audit row: the newest entry of the dashboard, with the Ausnahme chip and the reason.
+    // One audit row: the newest entry of the dashboard; the whole trail has old and new.
     const entry = await newestAudit(page);
     await expect(page.getByTestId('people.dashboard.audit.row')).toHaveCount(1);
     await expect(entry.getByTestId('people.dashboard.audit.what')).toHaveText(
-      `${passportName} ${nora.lastName}: Vorname korrigiert (${nora.firstName} → ${passportName})`,
+      `${passportName} ${nora.lastName}: Vorname geändert`,
     );
-    await expect(entry.getByTestId('people.dashboard.audit.override')).toHaveText('Ausnahme');
-    await expect(entry.getByTestId('people.dashboard.audit.reason')).toHaveText(reason);
     await expect(entry.getByTestId('people.dashboard.audit.who')).toHaveText(karin.name);
     await shot('UJ-17.S5', 'Dashboard');
   });
 
-  test('a local correction is removed @UJ-17.S6', async ({ page, shot }) => {
+  test('without a last name nothing is saved @UJ-17.E1', async ({ page, shot }) => {
     await useSession(page, 'karin');
     await openStudent(page, nora.name);
-    await correctNora(page, reason);
-    await page.getByTestId('people.edit.save').click();
-    await expect(page.getByTestId('people.person.override.first_name')).toBeVisible();
-
-    await page.getByTestId('people.person.correction.remove').click();
-    // The import value is back; the chip and the correction are gone.
-    await expect(page.getByTestId('people.person.firstName')).toHaveText(nora.firstName);
-    await expect(page.getByTestId('people.person.name')).toHaveText(nora.name);
-    await expect(page.getByTestId('people.person.override.first_name')).toHaveCount(0);
-    await expect(page.getByTestId('people.person.corrections')).toHaveCount(0);
-    await expect(page.getByTestId('people.person.correctionCount')).toHaveCount(0);
-    await shot('UJ-17.S6', 'PersonDetail');
-
-    // One audit row for the removal, after the one of the correction.
-    const entry = await newestAudit(page);
-    await expect(page.getByTestId('people.dashboard.audit.row')).toHaveCount(2);
-    await expect(entry.getByTestId('people.dashboard.audit.what')).toHaveText(
-      `${nora.name}: Korrektur von Vorname aufgehoben`,
-    );
-    await expect(entry.getByTestId('people.dashboard.audit.override')).toHaveCount(0);
-  });
-
-  test('without a reason and a last name nothing is saved @UJ-17.E1', async ({ page, shot }) => {
-    await useSession(page, 'karin');
-    await openStudent(page, nora.name);
-    await correctNora(page, null);
+    await correctNora(page);
     await page.getByTestId('people.edit.lastName').fill('');
     await page.getByTestId('people.edit.save').click();
 
-    await expect(page.getByTestId('people.edit.diff').getByRole('alert')).toHaveText('Begründung fehlt.');
     await expect(page.getByRole('alert').filter({ hasText: 'Nachname fehlt.' })).toHaveCount(1);
-    await expect(page.getByTestId('people.edit.status')).toHaveText(
-      'Noch nicht gespeichert. Bitte prüfen: Nachname, Begründung für Vorname.',
-    );
+    await expect(page.getByTestId('people.edit.status')).toHaveText('Noch nicht gespeichert. Bitte prüfen: Nachname.');
     await expect(page).toHaveURL(/\/edit$/);
     await shot('UJ-17.E1', 'PersonEdit');
 
-    // Nothing saved: the person page still shows the import's name, and the trail is empty.
+    // Nothing saved: the person page still shows the old name, and the trail is empty.
     await page.getByRole('link', { name: 'Abbrechen' }).click();
     await expect(page.getByTestId('people.person.firstName')).toHaveText(nora.firstName);
     await expect(page.getByTestId('people.person.lastName')).toHaveText(nora.lastName);

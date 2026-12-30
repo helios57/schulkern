@@ -252,7 +252,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		// The module catalog (it names subjects and teachers) and the roster go first (classes name
 		// their teachers, whose accounts go next); they are written
 		// again below, around the personas' accounts.
-		for _, table := range []string{"modules", "module_code_numbers", "field_overrides", "guardian_link_history", "student_enrollments", "student_guardians", "students",
+		for _, table := range []string{"modules", "module_code_numbers", "guardian_link_history", "student_enrollments", "student_guardians", "students",
 			"guardians", "classes", "academic_years", "households"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 				return err
@@ -465,7 +465,7 @@ func restore(ctx context.Context, tx pgx.Tx, now time.Time, p Person, id, email 
 	}
 	_, err := tx.Exec(ctx, `
 		UPDATE users SET email = $2, first_name = $3, last_name = $4, roles = $5, status = 'ACTIVE', preferred_locale = $6, updated_at = $7,
-		       external_source = NULL, external_id = NULL, external_synced_at = NULL, created_by = NULL,
+		       external_source = NULL, external_id = NULL, created_by = NULL,
 		       last_sign_in_at = NULL, status_before_lock = NULL, recovering_since = NULL
 		WHERE user_id = $1::uuid`, id, email, p.FirstName, p.LastName, int32(p.Roles), string(p.Locale), now)
 	return id, err

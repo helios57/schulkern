@@ -292,13 +292,14 @@
 
   @if (admin()) {
     <ng-container *ngComponentOutlet="missing(); inputs: missingInputs()" />
-    <section class="sk-card sk-vstack" aria-labelledby="sy-again">
-      <h2 class="sk-h3 sk-m0" id="sy-again">{{ i18n.t('schoolyear.again') }}</h2>
-      <p class="sk-sm sk-m0">{{ i18n.t('schoolyear.again.text') }}</p>
-      <a skButton class="sk-self-start" routerLink="/school-year/reset" data-e2e="schoolyear.reset">{{
-        i18n.t('schoolyear.reset.open')
-      }}</a>
-    </section>
+    <a
+      skButton
+      variant="ghost"
+      class="sk-self-start"
+      routerLink="/school-year/remove"
+      data-e2e="schoolyear.remove.open"
+      >{{ i18n.t('schoolyear.remove.title') }}</a
+    >
   }
 } @else if (year() === null) {
   <header class="sk-pagehead">

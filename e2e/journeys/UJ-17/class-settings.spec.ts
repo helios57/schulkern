@@ -7,23 +7,13 @@ import { expect, test } from '../../fixtures';
 import type { Server } from '../../fixtures/harness';
 import { signIn, useSession } from '../../fixtures/login';
 import type { Mail } from '../../fixtures/mail';
-import {
-  change,
-  choose,
-  commitShown,
-  dryRun,
-  gradePick,
-  openImport,
-  openPerson,
-  rosterFiles,
-} from '../../fixtures/roster';
+import { change, choose, commitShown, gradePick, openImport, openPerson, rosterFiles } from '../../fixtures/roster';
 import { type RawRpc, rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 
 // UJ-17: the school's classes as a setting (slice 1D.17, REQ-CUST-GOV-029, ADR-24; boards SettingsSchool,
-// Classes, RosterImport, People, PersonEdit, PersonDetail, Notifications). The school admin keeps the classes in
-// the settings: a name, a site and a class teacher. A rename of an imported class and a class teacher set by
-// hand are local corrections that every sync keeps. The staff the setup project signed in use their sessions
+// Classes, RosterImport, People, PersonDetail, Notifications). The school admin keeps the classes in
+// the settings: a name, a site and a class teacher. The staff the setup project signed in use their sessions
 // (useSession); a class teacher who reads her notice signs in for real.
 
 const roster = seed.roster;
@@ -35,7 +25,6 @@ const RUTH = staff('Ruth Ammann');
 const SIMON = staff('Simon Hunziker');
 const PETRA = staff('Petra Lang');
 const LUKAS = staff('Lukas Meier');
-const nora = roster.students.find((s) => s.persona === seed.people.nora.persona)!;
 const byName = new Intl.Collator('de-CH');
 const classNames = roster.classes.map((c) => c.name).sort(byName.compare);
 /** The students of OS 8/9 whose coach is the class teacher: they have no own assignment (UJ-17.E48). */
@@ -304,7 +293,7 @@ test.describe('UJ-17 the school keeps its classes in the settings', () => {
     await onlyTold(server, mail, [RUTH.email]);
   });
 
-  test('OS 8/9 is renamed, the sync keeps the name, and the old name comes back @UJ-17.S73 @phone', async ({
+  test('OS 8/9 is renamed and gets its old name back; nobody is told @UJ-17.S73 @phone', async ({
     page,
     newPage,
     server,
@@ -322,7 +311,6 @@ test.describe('UJ-17 the school keeps its classes in the settings', () => {
     await form(page).getByTestId('settings.class.save').click();
     await expect(form(page)).toHaveCount(0);
     const card = classItem(page, 'Oberstufe 2');
-    await expect(card.getByTestId('settings.classes.item.import')).toHaveText('Im Import: OS 8/9');
     await expect(card.getByTestId('settings.classes.item.meta')).toContainText(SIMON.name);
     await shot('UJ-17.S73', 'SettingsSchool');
     // Live: the class list names Oberstufe 2; nobody is told.
@@ -334,42 +322,16 @@ test.describe('UJ-17 the school keeps its classes in the settings', () => {
     await server.quiesce();
     expect(await mail.recipients()).toEqual([]);
 
-    // The sync with the files that still say OS 8/9: Nora's class change reads Oberstufe 2, and the name stays.
-    await openImport(page);
-    await dryRun(page);
-    expect(await page.getByTestId('people.import.count.n').allTextContents()).toEqual(['0', '3', '57', '1', '1']);
-    const cls = change(page, nora.name, 'Klasse');
-    await expect(cls.getByTestId('people.import.change.before')).toHaveText('OS 7/8');
-    await expect(cls.getByTestId('people.import.change.after')).toHaveText('Oberstufe 2');
-    await expect(cls.getByTestId('people.import.change.result')).toHaveText('Wird übernommen');
-    const kept = page
-      .getByTestId('people.import.change')
-      .filter({ has: page.getByTestId('people.import.change.classText') });
-    await expect(kept.getByTestId('people.import.change.classText')).toHaveText(
-      'Klasse «OS 8/9» heisst hier «Oberstufe 2»',
-    );
-    await expect(kept.getByTestId('people.import.change.result')).toHaveText('Ausnahme bleibt');
-    await shot('UJ-17.S73', 'RosterImport');
-    await commitShown(page);
-    await expect(page.getByTestId('people.import.summary.kept')).toHaveText('1 Feld');
-    await shot('UJ-17.S73', 'RosterImport');
-
-    // After the commit: Nora's page shows Oberstufe 2, and there are still five classes.
-    await openPerson(page, nora.name);
+    // The page of a student of the class shows the new name.
+    await openPerson(page, roster.students.find((x) => x.class === 'OS 8/9')!.name);
     await expect(page.getByTestId('people.person.class')).toContainText('Oberstufe 2');
     await shot('UJ-17.S73', 'PersonDetail');
-    await openSettings(page);
-    await expect(page.getByTestId('settings.classes.item')).toHaveCount(5);
-    await expect(classItem(page, 'Oberstufe 2').getByTestId('settings.classes.item.import')).toHaveText(
-      'Im Import: OS 8/9',
-    );
 
-    // Renamed back: no line "Im Import", and the correction is gone.
+    await openSettings(page);
     await fillClass(page, { name: 'OS 8/9' }, 'Oberstufe 2');
     await form(page).getByTestId('settings.class.save').click();
     await expect(form(page)).toHaveCount(0);
     await expect(classItem(page, 'OS 8/9')).toBeVisible();
-    await expect(page.getByTestId('settings.classes.item.import')).toHaveCount(0);
     expect(await classAudit(page)).toEqual([
       'Klasse «Oberstufe 2» heisst jetzt «OS 8/9»',
       'Klasse «OS 8/9» heisst jetzt «Oberstufe 2»',
@@ -453,7 +415,7 @@ test.describe('UJ-17 the school keeps its classes in the settings', () => {
     await onlyTold(server, mail, [RUTH.email]);
   });
 
-  test('another class teacher: both are told, the coach follows for nine students, the sync keeps her @UJ-17.E48', async ({
+  test('another class teacher: both are told, the coach follows for nine students @UJ-17.E48', async ({
     page,
     newPage,
     server,
@@ -516,26 +478,9 @@ test.describe('UJ-17 the school keeps its classes in the settings', () => {
       const got = (await mail.to(g.email)).filter((m) => m.text.includes('Coach-Wechsel'));
       expect(got, g.email).toHaveLength(1);
     }
-
-    // The sync names Simon Hunziker for OS 8/9 again: the dry run lists the exception, the commit keeps Petra Lang.
-    await openImport(page);
-    await dryRun(page);
-    const kept = page.getByTestId('people.import.change').filter({
-      has: page.getByTestId('people.import.change.classText').filter({ hasText: 'Klassenlehrperson' }),
-    });
-    await expect(kept.getByTestId('people.import.change.classText')).toHaveText(
-      'Klassenlehrperson von «Oberstufe 2»: Simon Hunziker im Import, Petra Lang hier',
-    );
-    await expect(kept.getByTestId('people.import.change.result')).toHaveText('Ausnahme bleibt');
-    await shot('UJ-17.E48', 'RosterImport');
-    await commitShown(page);
-    await openSettings(page);
-    const meta = classItem(page, 'Oberstufe 2').getByTestId('settings.classes.item.meta');
-    await expect(meta).toContainText(PETRA.name);
-    await expect(meta).not.toContainText(SIMON.name);
   });
 
-  test('a name the school or the import has, and no name, are refused; the secretary cannot @UJ-17.E49', async ({
+  test('a name the school has, and no name, are refused; the secretary cannot @UJ-17.E49', async ({
     page,
     newPage,
     server,
@@ -558,11 +503,6 @@ test.describe('UJ-17 the school keeps its classes in the settings', () => {
     await name.fill('Basisstufe');
     await f.getByTestId('settings.class.save').click();
     await expect(f.locator('sk-field').getByRole('alert')).toHaveText('Diese Klasse gibt es schon.');
-    await name.fill('OS 8/9');
-    await f.getByTestId('settings.class.save').click();
-    await expect(f.locator('sk-field').getByRole('alert')).toHaveText(
-      'Unter diesem Namen führt der Import die Klasse «Oberstufe 2».',
-    );
     await shot('UJ-17.E49', 'SettingsSchool');
     await name.fill('');
     await f.getByTestId('settings.class.save').click();

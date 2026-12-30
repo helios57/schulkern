@@ -63,28 +63,13 @@
   line-height: 1.2;
 }
 
-.sk-ri-count--warn {
-  border-color: var(--sk-warn);
-  color: var(--sk-warn);
-}
-
 .sk-ri-count--danger {
   border-color: var(--sk-danger);
   color: var(--sk-danger);
 }
 
-.sk-ri-count--warn .sk-ri-count-n,
 .sk-ri-count--danger .sk-ri-count-n {
   color: var(--sk-text);
-}
-
-.sk-ri-missing {
-  gap: 8px 12px;
-  padding: 12px 16px;
-}
-
-.sk-ri-full {
-  flex: 1 1 100%;
 }
 
 .sk-ri-result {

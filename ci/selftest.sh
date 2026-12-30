@@ -316,21 +316,21 @@ rm "$T/node_modules"
 # --- the calendar at every date field (frontend/scripts/check-date-fields.mjs) --------------------
 DATES="$T/frontend/scripts/check-date-fields.mjs"
 must_pass "date fields" node "$DATES"
-AWAY=frontend/src/app/features/comm/away-card
-for planted in 's/skDate//|away-card\.html:[0-9]+: a date field without skDate' 's/<input/<input type="date"/;s/skDate//|a date field without skDate'; do
-  sed "${planted%%|*}" "$T/$AWAY.html" > "$T/away.planted" && mv "$T/away.planted" "$T/$AWAY.html"
+FORM=frontend/src/app/features/comm/conference-form
+for planted in 's/skDate//|conference-form\.html:[0-9]+: a date field without skDate' 's/<input/<input type="date"/;s/skDate//|a date field without skDate'; do
+  sed "${planted%%|*}" "$T/$FORM.html" > "$T/form.planted" && mv "$T/form.planted" "$T/$FORM.html"
   must_fail "a date field without the calendar: ${planted%%|*}" "${planted#*|}" node "$DATES"
-  restore "$AWAY.html"
+  restore "$FORM.html"
 done
-sed '/<input/,/\/>/{s/skDate//;s/i18n.t(.comm.date.format.)/dateHint/}' "$T/$AWAY.html" > "$T/away.planted" && mv "$T/away.planted" "$T/$AWAY.html"
+sed '/<input/,/\/>/{s/skDate//;s/i18n.t(.comm.date.format.)/dateHint/}' "$T/$FORM.html" > "$T/form.planted" && mv "$T/form.planted" "$T/$FORM.html"
 must_fail "a date field that only its name gives away" 'a date field without skDate' node "$DATES"
-restore "$AWAY.html"
+restore "$FORM.html"
 sed -i 's/^const attribute = .*/const attribute = () => "";/;/new RegExp(String.raw/d' "$T/frontend/scripts/check-date-fields.mjs"
 must_fail "a check that recognises no field" 'not measured: 0 date fields recognised' node "$DATES"
 restore frontend/scripts/check-date-fields.mjs
-sed '/imports:/,/]/s/DateDots,//' "$T/$AWAY.ts" > "$T/away.planted" && mv "$T/away.planted" "$T/$AWAY.ts"
-must_fail "a template with skDate without its directive" 'away-card\.ts: a template with skDate' node "$DATES"
-restore "$AWAY.ts"
+sed '/imports:/,/]/s/DateDots,//' "$T/$FORM.ts" > "$T/form.planted" && mv "$T/form.planted" "$T/$FORM.ts"
+must_fail "a template with skDate without its directive" 'conference-form\.ts: a template with skDate' node "$DATES"
+restore "$FORM.ts"
 
 # --- the lists with people (frontend/scripts/check-lists.mjs) ---------------------------------------
 LISTS="$T/frontend/scripts/check-lists.mjs"
@@ -1928,7 +1928,7 @@ must_fail "image: methods.json as text in the binary (no gzip in the Dockerfile)
 must_fail "image: a build without the tag of the release" 'the binary was built without -tags=grpcnotrace' image_with '' '/-tags=/d'
 must_fail "image: a build without the stamp of the example data" 'the binary does not hold the stamp of the example data' image_with '' '/^seed-/d'
 must_fail "image: llms.txt as text in the binary (no gzip in the Dockerfile)" 'the binary holds llms\.txt as text' image_with "$(cat "$T/backend/internal/apidocs/llms.txt")"
-must_fail "image: a guide as text in the binary (no gzip in the Dockerfile)" 'the binary holds guide-import\.md as text' image_with "$(cat "$T/backend/internal/apidocs/guide-import.md")"
+must_fail "image: a guide as text in the binary (no gzip in the Dockerfile)" 'the binary holds guide-start\.md as text' image_with "$(cat "$T/backend/internal/apidocs/guide-start.md")"
 must_fail "image: the migrations as text in the binary (no pack.sh in the Dockerfile)" 'the binary holds the migrations as text' image_with 'CREATE TABLE schema_migrations ('
 # The tree has no build output, and go list wants a file where the web app is embedded.
 mkdir -p "$T/backend/web/dist" && : > "$T/backend/web/dist/placeholder"

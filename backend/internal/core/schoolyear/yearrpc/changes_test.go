@@ -301,27 +301,18 @@ func TestYearClassesAndReset(t *testing.T) {
 	if err := remove(spare.GetClassId()); err != nil {
 		t.Error(err)
 	}
-	preview := func() *corev1.PreviewYearResetResponse {
+	preview := func() *corev1.PreviewYearRemovalResponse {
 		t.Helper()
-		out, err := s.svc.PreviewYearReset(admin, &corev1.PreviewYearResetRequest{YearId: s.year})
+		out, err := s.svc.PreviewYearRemoval(admin, &corev1.PreviewYearRemovalRequest{YearId: s.year})
 		if err != nil {
 			t.Fatal(err)
 		}
 		return out
 	}
-	if p := preview(); p.GetMoves() != 1 || p.GetClasses() != 1 || p.GetChoices() != 0 || !p.GetRemovable() {
-		t.Errorf("before the reset: %v", p)
+	if p := preview(); !p.GetRemovable() {
+		t.Errorf("a year with changes by hand alone: %v", p)
 	}
-	if _, err := s.svc.ResetYearPreparation(admin, &corev1.ResetYearPreparationRequest{IdempotencyKey: key(), YearId: s.year}); !refused(err, codes.Aborted, "stale") {
-		t.Errorf("a reset without what was seen: %v", err)
-	}
-	if _, err := s.svc.ResetYearPreparation(admin, &corev1.ResetYearPreparationRequest{IdempotencyKey: key(), YearId: s.year, State: preview().GetState()}); err != nil {
-		t.Fatal(err)
-	}
-	if p := preview(); p.GetMoves() != 0 || p.GetClasses() != 0 || len(y().GetClasses()) != 5 {
-		t.Errorf("after the reset: %v", p)
-	}
-	if _, err := s.svc.PreviewYearReset(admin, &corev1.PreviewYearResetRequest{YearId: key()}); !refused(err, codes.NotFound, "year") {
+	if _, err := s.svc.PreviewYearRemoval(admin, &corev1.PreviewYearRemovalRequest{YearId: key()}); !refused(err, codes.NotFound, "year") {
 		t.Errorf("another year: %v", err)
 	}
 	has, failing := true, false
@@ -343,7 +334,7 @@ func TestYearClassesAndReset(t *testing.T) {
 		t.Errorf("a year with an epoch: %v", err)
 	}
 	failing = true
-	if _, err := s.svc.PreviewYearReset(admin, &corev1.PreviewYearResetRequest{YearId: s.year}); status.Code(err) != codes.Internal {
+	if _, err := s.svc.PreviewYearRemoval(admin, &corev1.PreviewYearRemovalRequest{YearId: s.year}); status.Code(err) != codes.Internal {
 		t.Errorf("a feature that cannot answer: %v", err)
 	}
 	has, failing = false, false
@@ -368,10 +359,6 @@ func TestYearClassesAndReset(t *testing.T) {
 		t.Errorf("the children of no year: %v", err)
 	}
 	for name, err := range map[string]error{
-		"the reset": func() error {
-			_, err := s.svc.ResetYearPreparation(admin, &corev1.ResetYearPreparationRequest{IdempotencyKey: key(), YearId: s.year})
-			return err
-		}(),
 		"a class": func() error {
 			_, err := s.svc.SaveYearClass(s.ctx, &corev1.SaveYearClassRequest{IdempotencyKey: key(), YearId: s.year})
 			return err

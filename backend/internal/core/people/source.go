@@ -10,11 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Writes from the source (REQ-TECH-SYS-011; slice 1A.4): what the roster sync (internal/core/adapters)
-// changes on the people it matched by external ID. The sync computes what differs; these functions
-// write it in the sync's transaction. A student's imported fields go through WriteFromSource, so a
-// local correction survives (corrections.go). Nothing here deletes a record: a record the source no
-// longer has is marked (SetMissing).
+// What the import of the roster (internal/core/adapters) writes on the people it matched by external ID, in its transaction.
+// It computes what differs; nothing here deletes a record.
 
 // SetEnrolment gives a student the grade and class from today on. The enrolment that holds today
 // ends yesterday and a new one with the same coach runs to its end, so the history keeps the old
@@ -60,46 +57,7 @@ func SetEnrolment(ctx context.Context, db DB, today time.Time, studentID string,
 	return nil
 }
 
-// SetMissing marks a record of the source as missing from it since the instant, or removes the
-// mark (nil). kind is KindStudent or KindStaff.
-func SetMissing(ctx context.Context, db DB, kind Kind, id string, since *time.Time) error {
-	table, key := sourceTable(kind)
-	if table == "" {
-		return invalid("kind")
-	}
-	if _, err := db.Exec(ctx, `UPDATE `+table+` SET missing_since = $2 WHERE `+key+` = $1::uuid`, id, since); err != nil {
-		return fmt.Errorf("people: marking a missing record: %w", err)
-	}
-	return nil
-}
-
-// MarkSynced records that the source confirmed the record at the instant (the person page's "last
-// sync"). kind is KindStudent, KindGuardian or KindStaff.
-func MarkSynced(ctx context.Context, db DB, kind Kind, id string, at time.Time) error {
-	table, key := sourceTable(kind)
-	if kind == KindGuardian {
-		table, key = "guardians", "guardian_id"
-	}
-	if table == "" {
-		return invalid("kind")
-	}
-	if _, err := db.Exec(ctx, `UPDATE `+table+` SET external_synced_at = $2 WHERE `+key+` = $1::uuid`, id, at); err != nil {
-		return fmt.Errorf("people: marking a synced record: %w", err)
-	}
-	return nil
-}
-
-func sourceTable(kind Kind) (table, key string) {
-	switch kind {
-	case KindStudent:
-		return "students", "student_id"
-	case KindStaff:
-		return "users", "user_id"
-	}
-	return "", ""
-}
-
-// SetStaffName writes a staff member's name as the source holds it.
+// SetStaffName writes a staff member's name as the file holds it.
 func SetStaffName(ctx context.Context, db DB, now time.Time, userID, first, last string) error {
 	first, last = strings.TrimSpace(first), strings.TrimSpace(last)
 	if first == "" || last == "" {
@@ -131,7 +89,7 @@ func AnnounceChanged(ctx context.Context, tx pgx.Tx, now time.Time, id string) e
 }
 
 // AnnounceStudentChanged tells the office's open pages and the student's guardians' start pages that
-// her record changed (no content; PROFILES §3: a sync tells nobody personally).
+// her record changed (no content; PROFILES §3: an import tells nobody personally).
 func AnnounceStudentChanged(ctx context.Context, tx pgx.Tx, now, today time.Time, id string) error {
 	guardians, err := guardianUsers(ctx, tx, today, id)
 	if err != nil {

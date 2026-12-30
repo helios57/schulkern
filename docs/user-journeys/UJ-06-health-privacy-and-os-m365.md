@@ -26,7 +26,7 @@
 
 ### `UJ-06.S4` — Rectification & Deletion vs. Retention
 1. **Action:** `UP-01` asks in *Konto → Daten berichtigen oder löschen* to correct Leo's misspelled middle name (*Matheo* → *Matteo*) and to delete an excursion photo and the note of Leo's absence of `2026-09-22`, which the retention would keep until `2028-07-31`; `UP-10` decides each point and answers (screens: `PrivacyRequest`, `Privacy`, `Notifications`).
-2. **Expected:** `UP-10` gets a task with a 30-day counter. The name is corrected (a local correction, admin audit row); photo and note are deleted. The page finds by itself that 18 finalized invoices name Leo. The answer to `UP-01` lists every point with its result and states that finalized invoices naming Leo are blocked, not deleted (GeBüV, 10 years). Declining a point needs a reason in the answer.
+2. **Expected:** `UP-10` gets a task with a 30-day counter. The name is corrected (admin audit row); photo and note are deleted. The page finds by itself that 18 finalized invoices name Leo. The answer to `UP-01` lists every point with its result and states that finalized invoices naming Leo are blocked, not deleted (GeBüV, 10 years). Declining a point needs a reason in the answer.
 
 ### `UJ-06.S5` — Processing Register & Privacy Notice Re-Acknowledgement
 1. **Action:** `UP-10` opens *Verzeichnis*, adds a recipient to one row and exports the processing register as PDF and CSV. `UP-09` publishes a privacy-notice update (new SMTP processor) with *Was ist neu?* and the text per language (screens: `Privacy`, `ProcessingRegisterPdf`, `SettingsSchool`, `PrivacyNotice`).

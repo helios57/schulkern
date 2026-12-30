@@ -53,7 +53,7 @@ export class RosterApi {
   /**
    * Commits a dry run; the run's ID makes a repeated request harmless. New staff get the roles of the
    * file, so the commit asks for the second factor when it is due (UJ-11.S2); the retry sends the same run.
-   * A commit that met a change of the corrected addresses while it locked its accounts answers ABORTED
+   * A commit that met a changed address while it locked its accounts answers ABORTED
    * (nothing was written): it is sent once more, with the same run.
    */
   async apply(runId: string): Promise<SyncRun> {
@@ -127,7 +127,6 @@ const PROBLEMS: Readonly<Record<string, readonly [I18nKey, I18nKey]>> = {
   email_taken: ['people.import.problem.email_taken', 'people.import.todo.email_taken'],
   email_left: ['people.import.problem.email_left', 'people.import.todo.email_left'],
   class_unknown_year: ['people.import.problem.class_unknown_year', 'people.import.todo.class_unknown_year'],
-  class_name_taken: ['people.import.problem.class_name_taken', 'people.import.todo.class_name_taken'],
   mail_domain: ['people.import.problem.mail_domain', 'people.import.todo.mail_domain'],
   needs_admin: ['people.import.problem.needs_admin', 'people.import.todo.needs_admin'],
 };

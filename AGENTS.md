@@ -15,7 +15,7 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 1. Numbers (Keep Current)
 
-353 requirements (322 MUST · 26 SHOULD · 5 COULD) · 14 personas · 18 journeys with 1408 steps · 31 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
+353 requirements (322 MUST · 26 SHOULD · 5 COULD) · 14 personas · 18 journeys with 1406 steps · 31 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
 
 ## 2. What to Read
 
@@ -104,8 +104,8 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 - Every feature says in `feature.Feature.SchoolYear` what it does with the next school year; one that owes its part keeps a year from being released.
 - Cross-feature effects: core declares the fact (`StudentEnrolled`: a child who waited for her year is enrolled); enabled features register `func(ctx, tx, ev)` handlers that run in the source transaction. Slow external effects are `background_jobs` enqueued in that transaction. The relay only fans out to clients.
 - Maintenance hooks (period truncation, retention, DSAR, key rotation) of every feature always run, even when it is disabled: `feature.Feature.Maintain` runs nightly (`ops.maintenance`, 03:30), `feature.Feature.Sealed` lists the columns `schulkern rotate-keys` re-encrypts.
-- Core owns notifications (the notification list, email, preferences, push subscriptions), iCal, `rooms`, `billable_lines`, `override_requests` and `field_overrides`.
-- External data enters and leaves only through adapters (`RosterSource`, `ExportSink`, `BillingSink`), keeping `external_source`/`external_id`. Local edits to imported fields live in `field_overrides`.
+- Core owns notifications (the notification list, email, preferences, push subscriptions), iCal, `rooms`, `billable_lines` and `override_requests`.
+- External data enters and leaves only through adapters (`RosterSource`, `ExportSink`, `BillingSink`), keeping `external_source`/`external_id`. People are imported at the start, repeatable until the school works with Schulkern; from then on Schulkern leads, and no field remembers what a file said.
 
 **Overrides, never dead ends ([ADR-23](docs/DECISIONS.md))**
 - Business rules warn; staff who own the rule (PROFILES §3, soft rule → owner role; e.g. the coach for the workload of a coachee's epoch plan) override with a reason (stored, audited, badged). Whoever may not is never left at a dead end: a command from outside the team waits in `override_requests` for the owner (past absence, late registration, volunteer shift, export with gaps), and in `epochs` the screen names the person to talk to (removal after the window, a place over the maximum, cancelling an offering with enrolments; owner, 2026-12-29).

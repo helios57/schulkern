@@ -5,7 +5,7 @@ import {
   AddYearStudentRequest,
   GetYearSettingsResponse,
   ListYearStudentsResponse,
-  PreviewYearResetResponse,
+  PreviewYearRemovalResponse,
   SaveYearClassRequest,
   SchoolYearServiceDefinition,
   SetYearClassMoveRequest,
@@ -127,19 +127,8 @@ export class SchoolYearApi {
     );
   }
 
-  previewReset(yearId: string): Promise<PreviewYearResetResponse> {
-    return firstValueFrom(this.transport.request(this.service, this.service.methods.previewYearReset, { yearId }));
-  }
-
-  async reset(yearId: string, state: string): Promise<void> {
-    await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.resetYearPreparation, {
-        idempotencyKey: crypto.randomUUID(),
-        yearId,
-        state,
-      }),
-    );
-    this.undo.set(null);
+  previewRemoval(yearId: string): Promise<PreviewYearRemovalResponse> {
+    return firstValueFrom(this.transport.request(this.service, this.service.methods.previewYearRemoval, { yearId }));
   }
 
   async remove(yearId: string, state: string): Promise<void> {

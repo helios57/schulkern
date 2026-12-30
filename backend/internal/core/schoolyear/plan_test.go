@@ -47,10 +47,10 @@ func TestPlansStaySmall(t *testing.T) {
 	children, err := schoolyear.Children(ctx, traced, y.ID, y.First)
 	s.must(err)
 	for what, do := range map[string]func() error{
-		"groups":    func() error { _, err := schoolyear.Groups(ctx, traced, y.ID, children); return err },
-		"the list":  func() error { _, err := schoolyear.Students(ctx, traced, y.ID, ""); return err },
-		"one child": func() error { _, err := schoolyear.Students(ctx, traced, y.ID, mara); return err },
-		"the reset": func() error { _, err := schoolyear.Count(ctx, traced, y.ID); return err },
+		"groups":      func() error { _, err := schoolyear.Groups(ctx, traced, y.ID, children); return err },
+		"the list":    func() error { _, err := schoolyear.Students(ctx, traced, y.ID, ""); return err },
+		"one child":   func() error { _, err := schoolyear.Students(ctx, traced, y.ID, mara); return err },
+		"the removal": func() error { _, err := schoolyear.Count(ctx, traced, y.ID); return err },
 		"a save": func() error {
 			return pgx.BeginFunc(ctx, traced, func(tx pgx.Tx) error {
 				_, err := schoolyear.SaveStudents(ctx, tx, s.now, s.actor, y.ID, []schoolyear.Save{{StudentID: mara, Choice: schoolyear.Choice{Goes: of(true)}}})
@@ -85,7 +85,7 @@ func TestPlansStaySmall(t *testing.T) {
 			t.Errorf("a plan of %.0f, compiled above %.0f:\n%s", cost, limit, q.SQL)
 		}
 	}
-	if asked != 6 {
-		t.Errorf("%d statements asked for the plan, want 6", asked)
+	if asked != 5 {
+		t.Errorf("%d statements asked for the plan, want 5", asked)
 	}
 }

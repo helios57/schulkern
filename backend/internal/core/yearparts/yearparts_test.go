@@ -358,7 +358,7 @@ func TestRemovedYear(t *testing.T) {
 	}
 	seen := func() string {
 		t.Helper()
-		out, err := years.PreviewYearReset(p.as(karin), &corev1.PreviewYearResetRequest{YearId: p.next})
+		out, err := years.PreviewYearRemoval(p.as(karin), &corev1.PreviewYearRemovalRequest{YearId: p.next})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -369,7 +369,7 @@ func TestRemovedYear(t *testing.T) {
 	}
 	unseen := seen()
 	p.release(&corev1.SaveYearPartRequest{Audience: persons, UserIds: []string{p.user(petra), p.user(lukas)}})
-	if out, err := years.PreviewYearReset(p.as(karin), &corev1.PreviewYearResetRequest{YearId: p.next}); err != nil || !out.TeamHasParts {
+	if out, err := years.PreviewYearRemoval(p.as(karin), &corev1.PreviewYearRemovalRequest{YearId: p.next}); err != nil || !out.TeamHasParts {
 		t.Errorf("the question does not say that the team has the dates: %v %v", out, err)
 	}
 	p.refused("the team got the dates after she read the question", remove(unseen), codes.Aborted, "stale")
@@ -400,7 +400,7 @@ func TestRemovedWhileTakenBack(t *testing.T) {
 	p.exec(`DELETE FROM school_dates WHERE academic_year_id = $1::uuid`, p.next)
 	years := yearrpc.NewService(p.pool, p.clock, slog.New(slog.NewTextHandler(io.Discard, nil))).KeptBy(dates.HasDates).BeforeRemoval(p.svc.YearLeaves, func() {})
 	p.release(&corev1.SaveYearPartRequest{Audience: persons, UserIds: []string{p.user(petra)}})
-	seen, err := years.PreviewYearReset(p.as(karin), &corev1.PreviewYearResetRequest{YearId: p.next})
+	seen, err := years.PreviewYearRemoval(p.as(karin), &corev1.PreviewYearRemovalRequest{YearId: p.next})
 	if err != nil {
 		t.Fatal(err)
 	}

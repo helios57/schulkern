@@ -16,7 +16,7 @@ const entry = (extra: Partial<AuditEntry>): AuditEntry => ({
   at: new Date('2026-10-26T14:12:00Z'),
   actorName: 'Karin Tobler',
   actorRoles: [Role.ROLE_SCHOOL_ADMIN],
-  action: 'FIELD_CORRECTED',
+  action: 'PERSON_UPDATED',
   subjectKind: PersonKind.PERSON_KIND_STUDENT,
   subjectName: 'Elin Bucher',
   relatedName: '',

@@ -42,17 +42,6 @@ import { SessionStore } from '../rpc/session.store';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { StudentLevelPanel } from './student-level';
 
-/** The imported fields of a student, in the order of the form (the server's names). */
-const FIELDS = ['first_name', 'last_name', 'birth_date', 'email'] as const;
-type FieldName = (typeof FIELDS)[number];
-
-/** A field that differs from the source: it needs a reason (a local correction). */
-interface Diff {
-  field: FieldName;
-  here: string;
-  source: string;
-}
-
 /** The statistics of a student as the form holds them. */
 interface StatsForm {
   sex: string;
@@ -67,16 +56,8 @@ const EMPTY_STATS: StatsForm = { sex: '', nationality: '', firstLanguage: '', ah
 /**
  * Editing a person (board PersonEdit). A guardian's page edits *Adresse und Telefon* (UJ-17.S59): the
  * household's Type S address and the numbers; a student's page edits the master data and *Angaben
- * für die Statistik* (UJ-17.S58), which are the school's own and need no reason. A problem (an AHV
- * number without its check digit, a number that is none, an address without a postal code) is named
- * next to its field and nothing is saved (UJ-17.E30).
- *
- * Editing a student (board PersonEdit, UJ-17.S5, E1). The fields of an imported record belong to the
- * source: a field that differs from it afterwards is a local correction and needs a reason (the
- * banner asks for one per field; *Mit Korrektur speichern*); a field set back to the source's value
- * loses its correction. A record added by hand has no source and needs no reason. Grade, class and
- * coach are changed elsewhere (the coach with slice 1A.8). Nothing is saved while a field needs a
- * look; nobody is told personally (the effect line says so).
+ * für die Statistik* (UJ-17.S58). A problem (an AHV number without its check digit, a number that is none, an address without a postal code) is named
+ * next to its field and nothing is saved (UJ-17.E30). Grade, class and coach are changed elsewhere. Nobody is told personally (the effect line says so).
  */
 @Component({
   selector: 'sk-person-edit-page',
@@ -120,10 +101,9 @@ export class PersonEditPage {
   protected readonly birth = signal('');
   protected readonly locale = signal('de-CH');
   protected readonly email = signal('');
-  /** The student's own mobile number (REQ-CUST-GOV-049): the school's own field, no reason; only a changed one is sent. */
+  /** The student's own mobile number (REQ-CUST-GOV-049): only a changed one is sent. */
   protected readonly mobile = signal('');
   private mobileWas = '';
-  protected readonly reasons = signal<Readonly<Record<string, string>>>({});
 
   /** A guardian's page edits only the contact (slice 1A.10). */
   protected readonly guardian = computed(() => this.person()?.kind === PersonKind.PERSON_KIND_GUARDIAN);
@@ -156,46 +136,6 @@ export class PersonEditPage {
   /** One key per form: a repeated click or a retry after a lost answer saves once. */
   private readonly key = crypto.randomUUID();
 
-  /** The form's values as the server compares them. */
-  private readonly values = computed<Record<FieldName, string>>(() => {
-    const day = parseDate(this.birth());
-    return {
-      first_name: this.firstName().trim(),
-      last_name: this.lastName().trim(),
-      birth_date: day ? `${day.year}-${pad(day.month)}-${pad(day.day)}` : this.birth().trim() ? '?' : '',
-      email: this.email().trim().toLowerCase(),
-    };
-  });
-
-  /** What the source says for each field: the correction's source value, else the value stored. */
-  private readonly sources = computed<Record<FieldName, string> | null>(() => {
-    const p = this.person();
-    if (!p?.imported) return null;
-    const birth = p.birthDate ? `${p.birthDate.year}-${pad(p.birthDate.month)}-${pad(p.birthDate.day)}` : '';
-    const stored: Record<FieldName, string> = {
-      first_name: p.firstName,
-      last_name: p.lastName,
-      birth_date: birth,
-      email: p.email.toLowerCase(),
-    };
-    for (const c of p.corrections) if (c.field in stored) stored[c.field as FieldName] = c.sourceValue;
-    return stored;
-  });
-
-  protected readonly diffs = computed<Diff[]>(() => {
-    const sources = this.sources();
-    if (!sources) return [];
-    const values = this.values();
-    // A field that needs a correction of its own (an empty name, a date that is no date) asks for no reason.
-    const invalid = (f: FieldName) =>
-      values[f] === '?' || (values[f] === '' && (f === 'first_name' || f === 'last_name'));
-    return FIELDS.filter((f) => !invalid(f) && values[f] !== sources[f]).map((f) => ({
-      field: f,
-      here: values[f],
-      source: sources[f],
-    }));
-  });
-
   protected readonly errors = computed(() => {
     const e: Partial<Record<'firstName' | 'lastName' | 'birth' | 'email' | 'mobile', I18nKey>> = {};
     if (!this.firstName().trim()) e.firstName = 'people.error.firstName';
@@ -205,12 +145,6 @@ export class PersonEditPage {
     if (this.mobile().trim() && !normalizePhone(this.mobile())) e.mobile = 'people.error.phone';
     return e;
   });
-
-  protected readonly missingReasons = computed(() =>
-    this.diffs()
-      .filter((d) => !(this.reasons()[d.field] ?? '').trim())
-      .map((d) => d.field),
-  );
 
   /** The status line: what still needs a look, by field label. */
   protected readonly problems = computed(() => {
@@ -235,7 +169,6 @@ export class PersonEditPage {
       mobile: 'mobile',
     } as const;
     const list = (Object.keys(this.errors()) as (keyof typeof labels)[]).map((k) => this.fieldLabel(labels[k]));
-    for (const f of this.missingReasons()) list.push(this.reasonLabel(f));
     if (this.ahvProblem()) list.push(this.i18n.t('people.stats.ahv'));
     if (this.enteredProblem()) list.push(this.i18n.t('people.report.enteredOn'));
     return list;
@@ -272,7 +205,6 @@ export class PersonEditPage {
         this.email.set(p.email);
         this.mobileWas = formatPhone(p.mobile);
         this.mobile.set(this.mobileWas);
-        this.reasons.set(Object.fromEntries(p.corrections.map((c) => [c.field, c.reason])));
         this.address.set(addressForm(p.address));
         this.numbers.set(
           Object.fromEntries(
@@ -304,21 +236,8 @@ export class PersonEditPage {
     return key ? this.i18n.t(key) : field;
   }
 
-  protected reasonLabel(field: string): string {
-    return this.i18n.t('people.edit.reasonFor', { field: this.fieldLabel(field) });
-  }
-
-  protected shown(field: string, text: string): string {
-    if (!text) return this.i18n.t('people.none');
-    return field === 'birth_date' ? text.split('-').reverse().join('.') : text;
-  }
-
   protected grade(p: Person): string {
     return gradeInCount(this.i18n, p.grade);
-  }
-
-  protected setReason(field: string, text: string): void {
-    this.reasons.update((r) => ({ ...r, [field]: text }));
   }
 
   protected setAddress(field: keyof AddressForm, text: string): void {
@@ -381,8 +300,6 @@ export class PersonEditPage {
         return;
       }
       const st = this.stats();
-      const reasons: Record<string, string> = {};
-      for (const d of this.diffs()) reasons[d.field] = (this.reasons()[d.field] ?? '').trim();
       await this.api.updateStudent({
         idempotencyKey: this.key,
         id: this.id,
@@ -391,7 +308,6 @@ export class PersonEditPage {
         birthDate: this.birth().trim() ? parseDate(this.birth()) : undefined,
         email: this.email().trim(),
         locale: this.locale(),
-        reasons,
         statistics: {
           sex: st.sex,
           nationality: st.nationality,

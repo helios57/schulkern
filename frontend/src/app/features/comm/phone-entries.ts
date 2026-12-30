@@ -5,7 +5,6 @@ import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { formatPhone } from '../../core/people/contact';
 import { checked, value, zurichDay } from '../../core/people/labels';
 import { Button } from '../../ui/button';
-import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { PhoneApi } from './phone.api';
@@ -34,7 +33,7 @@ interface Draft {
  */
 @Component({
   selector: 'sk-phone-entries',
-  imports: [Button, Chip, Field, Icon, Input],
+  imports: [Button, Field, Icon, Input],
   templateUrl: './phone-entries.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

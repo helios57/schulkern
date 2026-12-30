@@ -1,20 +1,20 @@
 import { expect, test } from '../../fixtures';
-import { ApiAccess, ApiKeyMode, callApi, callMcp, createApiKey, setApiAccess } from '../../fixtures/api';
+import { ApiAccess, ApiKeyMode, callApi, createApiKey, setApiAccess } from '../../fixtures/api';
 import { storedFactor, useSession } from '../../fixtures/login';
 import { csvRows, rosterFiles } from '../../fixtures/roster';
 import { seed } from '../../fixtures/seed';
 import { totpCode, totpStep } from '../../fixtures/totp';
 
 // UJ-13: Claude takes over people with a dry run (slice 1D.23; REQ-TECH-RPC-017). The test is the client: raw HTTP
-// from Node with Karin's key checks the two roster files through MCP (import_file) and asks to apply them; Karin
-// opens the link of the answer, applies the run in the browser after the step-up and reads the report; then the tool
+// from Node with Karin's key checks the two roster files (DryRunRoster) and asks to apply them; Karin opens the run
+// in the browser, applies it after the step-up and reads the report; then the tool
 // reads the new people and the run through the API.
 
 const IMPORT = 'schulkern.core.v1.AdapterService/';
 const LIST_PEOPLE = 'schulkern.core.v1.MasterDataService/ListPeople';
 
-test.describe('UJ-13 the roster import through the API and MCP', () => {
-  test('a dry run through MCP, applied in the browser after the step-up, then read back @UJ-13.S16', async ({
+test.describe('UJ-13 the roster import through the API', () => {
+  test('a dry run through the API, applied in the browser after the step-up, then read back @UJ-13.S16', async ({
     page,
     server,
     shot,
@@ -56,46 +56,34 @@ test.describe('UJ-13 the roster import through the API and MCP', () => {
       }) +
       '\n';
     const noGrade = csvRows(students).findIndex((r) => r['grade'] === '') + 2;
-    const files = { 'students.csv': students, 'staff.csv': rosterFiles.staff.toString() };
-    const tool = async (args: Record<string, unknown>, id: number) => {
-      const answer = await callMcp(server.url, key, 'tools/call', { name: 'import_file', arguments: args }, id);
-      expect(answer.status).toBe(200);
-      return answer.body.result;
-    };
+    const base64 = (text: string) => Buffer.from(text, 'utf8').toString('base64');
 
-    // The dry run: the report, the run and the link; nothing of the school's people changes.
+    // The dry run: the report and the run; nothing of the school's people changes.
     const people = await callApi(server.url, key, LIST_PEOPLE, { kind: 'PERSON_KIND_STUDENT', query: 'Beispiel' });
     expect(JSON.stringify(people.body)).not.toContain('Mia');
-    const dry = await tool({ kind: 'roster', files, dry_run: true }, 1);
-    expect(dry.isError).toBe(false);
-    const report = dry.structuredContent;
-    expect([report.new, report.changed, report.errors]).toEqual([2, 0, 1]);
+    const dry = await callApi(server.url, key, `${IMPORT}DryRunRoster`, {
+      studentsCsv: base64(students),
+      staffCsv: base64(rosterFiles.staff.toString()),
+    });
+    expect(dry.status).toBe(200);
+    const report = dry.body.run;
+    expect([report.newCount, report.changedCount ?? 0, report.errorCount]).toEqual([2, 0, 1]);
     expect(report.issues).toEqual([
       expect.objectContaining({ file: 'students.csv', line: noGrade, column: 'grade', code: 'grade_missing' }),
     ]);
-    expect(report.run_id).toMatch(/^[0-9a-f-]{36}$/);
-    expect(report.link).toContain(`/people/import?run=${report.run_id}`);
+    expect(report.id).toMatch(/^[0-9a-f-]{36}$/);
     const stillNobody = await callApi(server.url, key, LIST_PEOPLE, { kind: 'PERSON_KIND_STUDENT', query: 'Beispiel' });
     expect(JSON.stringify(stillNobody.body)).not.toContain('Mia');
 
-    // Applying needs the second factor: a key never has it, so the tool answers with the way forward and the link.
-    const apply = await tool({ kind: 'roster', dry_run: false, run_id: report.run_id }, 2);
-    expect(apply.isError).toBe(true);
-    expect(apply.structuredContent).toEqual(
-      expect.objectContaining({
-        code: 'FAILED_PRECONDITION',
-        reason: 'step_up_required',
-        link: report.link,
-        run_id: report.run_id,
-      }),
-    );
-    expect(apply.structuredContent.next_step).toContain('browser');
+    // Applying needs the second factor, which a key never has.
+    const apply = await callApi(server.url, key, `${IMPORT}ApplyRoster`, { runId: report.id });
+    expect(apply.status).toBe(412);
+    expect(JSON.stringify(apply.body)).toContain('step_up_required');
 
-    // Karin opens the link: the stored run with its key; applying asks for the code (11 minutes later).
-    const link = new URL(report.link, server.url);
+    // Karin opens the run: it names its key; applying asks for the code (11 minutes later).
     await server.clock.advance('11m');
     await server.quiesce();
-    await page.goto(link.pathname + link.search);
+    await page.goto(`/people/import?run=${report.id}`);
     await expect(page.getByTestId('people.import.check')).toBeVisible();
     await expect(page.getByTestId('people.import.via')).toHaveText('Probelauf über API: Claude Datenübernahme');
     await expect(page.getByTestId('people.import.unchanged')).toBeVisible();
@@ -116,11 +104,11 @@ test.describe('UJ-13 the roster import through the API and MCP', () => {
     expect(JSON.stringify(found.body)).toContain('Mia');
     const muster = await callApi(server.url, key, LIST_PEOPLE, { kind: 'PERSON_KIND_STUDENT', query: 'Muster' });
     expect(JSON.stringify(muster.body)).toContain('Noah');
-    const run = await callApi(server.url, key, `${IMPORT}GetSyncRun`, { runId: report.run_id });
+    const run = await callApi(server.url, key, `${IMPORT}GetSyncRun`, { runId: report.id });
     expect(run.status).toBe(200);
     expect(run.body.run).toEqual(
       expect.objectContaining({
-        id: report.run_id,
+        id: report.id,
         status: 'SYNC_RUN_STATUS_APPLIED',
         createdViaApiKey: 'Claude Datenübernahme',
         newCount: 2,

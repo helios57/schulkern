@@ -147,7 +147,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | :--- | :--- |
 | Feature | A switchable part of Schulkern on top of the core (e.g. `epochs`, `meals`, `finance`), usable alone ([ADR-24](DECISIONS.md)). |
 | Adapter | A small Go package connecting the core to an existing system (roster in, exports out, billing out). |
-| Roster | People, classes and enrollments from the school's existing system (`students.csv`, `staff.csv`). Day-1 import and later syncs are the same code path. |
+| Roster | People, classes and enrollments from the school's existing system (`students.csv`, `staff.csv`). Imported at the start, repeatable until the school works with Schulkern, which leads from then on. |
 | Soft rule / override | A business rule that only warns; the owning staff role overrides it with a reason ([ADR-23](DECISIONS.md)). |
 | School theme | Logo, brand hue, intensity, accent, corners and font, set by the admin for everyone ([ADR-26](DECISIONS.md)). |
 | Personal appearance | Scheme, high contrast, text size and language, set by each user for themselves. |

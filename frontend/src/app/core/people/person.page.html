@@ -18,40 +18,12 @@
             ><sk-icon [name]="look.icon" />{{ i18n.t(look.key) }}</span
           >
         }
-        @if (p.imported) {
-          <span skChip data-e2e="people.person.source"
-            ><sk-icon name="import" />{{ i18n.t('people.source.import') }}</span
-          >
-        } @else {
-          <span skChip tone="primary" data-e2e="people.person.source"
-            ><sk-icon name="edit" />{{ i18n.t('people.source.manual') }}</span
-          >
-        }
         @if (staffApi.exitPlanned() || left() ? staffApi.exit() : null; as x) {
           <span skChip [tone]="staffApi.exitPlanned() ? 'warn' : 'neutral'" data-e2e="people.exit.chip"
             ><sk-icon [name]="staffApi.exitPlanned() ? 'clock' : 'close'" />{{
               i18n.t(staffApi.exitPlanned() ? 'people.exit.chip.planned' : 'people.exit.chip.done', {
                 day: dayText(x.lastDay),
               })
-            }}</span
-          >
-        }
-        @if (p.missingSince) {
-          <span skChip tone="warn" data-e2e="people.person.missingImport"
-            ><sk-icon name="alert" />{{ i18n.t('people.person.missingImport') }}</span
-          >
-        }
-        @if (p.corrections.length > 0) {
-          <span skChip tone="warn" data-e2e="people.person.correctionCount"
-            ><sk-icon name="alert" />{{
-              i18n.t(
-                p.corrections.length === 1
-                  ? 'people.person.correctionCount.one'
-                  : 'people.person.correctionCount.other',
-                {
-                  n: p.corrections.length,
-                }
-              )
             }}</span
           >
         }
@@ -116,11 +88,6 @@
       [active]="active()"
     />
   }
-  @if (p.missingSince) {
-    <p class="sk-note" role="note" data-e2e="people.person.missingImport.hint">
-      {{ i18n.t('people.person.missingImport.hint', { date: missingDay(p) }) }}
-    </p>
-  }
   <div class="sk-cols">
     <div class="sk-pd-main">
       @if (staff()) {
@@ -147,39 +114,19 @@
           <dt>{{ i18n.t('people.field.firstName') }}</dt>
           <dd>
             <span data-e2e="people.person.firstName">{{ p.firstName }}</span>
-            @if (correction(p, 'first_name')) {
-              <span skChip tone="warn" class="sk-pd-override" data-e2e="people.person.override.first_name"
-                ><sk-icon name="alert" />{{ i18n.t('people.audit.override') }}</span
-              >
-            }
           </dd>
           <dt>{{ i18n.t('people.field.lastName') }}</dt>
           <dd>
             <span data-e2e="people.person.lastName">{{ p.lastName }}</span>
-            @if (correction(p, 'last_name')) {
-              <span skChip tone="warn" class="sk-pd-override" data-e2e="people.person.override.last_name"
-                ><sk-icon name="alert" />{{ i18n.t('people.audit.override') }}</span
-              >
-            }
           </dd>
           @if (student()) {
             <dt>{{ i18n.t('people.field.birthDate') }}</dt>
             <dd>
               <span class="sk-num" data-e2e="people.person.birthDate">{{ birth(p) }}</span>
-              @if (correction(p, 'birth_date')) {
-                <span skChip tone="warn" class="sk-pd-override" data-e2e="people.person.override.birth_date"
-                  ><sk-icon name="alert" />{{ i18n.t('people.audit.override') }}</span
-                >
-              }
             </dd>
             <dt>{{ i18n.t('people.field.grade') }}</dt>
             <dd>
               <span data-e2e="people.person.grade">{{ grade(p) }}</span>
-              @if (correction(p, 'grade')) {
-                <span skChip tone="warn" class="sk-pd-override" data-e2e="people.person.override.grade"
-                  ><sk-icon name="alert" />{{ i18n.t('people.audit.override') }}</span
-                >
-              }
             </dd>
             <dt>{{ i18n.t('people.field.class') }}</dt>
             <dd>
@@ -188,11 +135,6 @@
                   ? i18n.t('people.person.classWithTeacher', { class: p.className, teacher: p.classTeacherName })
                   : p.className
               }}</span>
-              @if (correction(p, 'class')) {
-                <span skChip tone="warn" class="sk-pd-override" data-e2e="people.person.override.class"
-                  ><sk-icon name="alert" />{{ i18n.t('people.audit.override') }}</span
-                >
-              }
             </dd>
             <dt>{{ i18n.t('people.field.coach') }}</dt>
             <dd>
@@ -260,11 +202,6 @@
           <dt>{{ i18n.t('people.field.email') }}</dt>
           <dd class="sk-wrap-anywhere">
             <span data-e2e="people.person.email">{{ p.email || i18n.t('people.none') }}</span>
-            @if (correction(p, 'email')) {
-              <span skChip tone="warn" class="sk-pd-override" data-e2e="people.person.override.email"
-                ><sk-icon name="alert" />{{ i18n.t('people.audit.override') }}</span
-              >
-            }
           </dd>
           @if (student() && p.mobile) {
             <dt>{{ i18n.t('people.field.mobile') }}</dt>
@@ -278,8 +215,10 @@
           <dd data-e2e="people.person.language">{{ language(p) }}</dd>
           <dt>{{ i18n.t('people.field.externalId') }}</dt>
           <dd class="sk-num" data-e2e="people.person.externalId">{{ p.externalId || i18n.t('people.none') }}</dd>
-          <dt>{{ i18n.t('people.field.source') }}</dt>
-          <dd data-e2e="people.person.sourceText">{{ source(p) }}</dd>
+          @if (enteredBy(p); as entered) {
+            <dt>{{ i18n.t('people.field.entered') }}</dt>
+            <dd data-e2e="people.person.entered">{{ entered }}</dd>
+          }
         </dl>
         @if (student() && p.className) {
           <sk-student-class [person]="p" (changed)="levelSaved()" />
@@ -313,44 +252,6 @@
         <sk-conference-slot [studentId]="p.id" />
       }
 
-      @if (student() && p.corrections.length > 0) {
-        <section class="sk-card sk-vstack" aria-labelledby="pd-over" data-e2e="people.person.corrections">
-          <h2 class="sk-h3 sk-m0" id="pd-over">{{ i18n.t('people.person.corrections') }}</h2>
-          <p class="sk-sm sk-muted sk-m0">{{ i18n.t('people.person.correctionsLead') }}</p>
-          @for (c of p.corrections; track c.field) {
-            <div class="sk-pd-box sk-pd-sunken" data-e2e="people.person.correction">
-              <div class="sk-cluster">
-                <span class="sk-strong sk-grow" data-e2e="people.person.correction.field">{{
-                  fieldLabel(c.field)
-                }}</span>
-                <span skChip tone="warn"><sk-icon name="alert" />{{ i18n.t('people.audit.override') }}</span>
-              </div>
-              <dl class="sk-kv">
-                <dt>{{ i18n.t('people.correction.here') }}</dt>
-                <dd data-e2e="people.person.correction.value">{{ shown(c.field, c.value) }}</dd>
-                <dt>{{ i18n.t('people.correction.source') }}</dt>
-                <dd data-e2e="people.person.correction.source">{{ shown(c.field, c.sourceValue) }}</dd>
-                <dt>{{ i18n.t('people.correction.reason') }}</dt>
-                <dd data-e2e="people.person.correction.reason">{{ c.reason }}</dd>
-                <dt>{{ i18n.t('people.correction.by') }}</dt>
-                <dd class="sk-num" data-e2e="people.person.correction.by">{{ correctedBy(c) }}</dd>
-              </dl>
-              <div>
-                <button
-                  skButton
-                  variant="ghost"
-                  class="sk-btn--flush"
-                  [disabled]="busy()"
-                  (click)="removeCorrection(p, c.field)"
-                  data-e2e="people.person.correction.remove"
-                >
-                  {{ i18n.t('people.correction.remove') }}
-                </button>
-              </div>
-            </div>
-          }
-        </section>
-      }
       @if (student()) {
         <section class="sk-card sk-vstack" aria-labelledby="pd-stats" data-e2e="people.person.stats">
           <h2 class="sk-h3 sk-m0" id="pd-stats">{{ i18n.t('people.stats.title') }}</h2>

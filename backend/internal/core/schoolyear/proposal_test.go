@@ -157,7 +157,7 @@ func TestProposal_followsTheCurrentYear(t *testing.T) {
 			if err := tx.QueryRow(ctx, `SELECT grade FROM student_enrollments WHERE student_id = $1::uuid`, id(name)).Scan(&grade); err != nil {
 				return err
 			}
-			if _, err := people.ChangeClass(ctx, tx, now, date(2027, 6, 7), office, id(name), people.ClassChange{Grade: grade, ClassID: ofToday, Reason: "Umzug"}, batch); err != nil {
+			if _, err := people.ChangeClass(ctx, tx, now, date(2027, 6, 7), office, id(name), people.ClassChange{Grade: grade, ClassID: ofToday}, batch); err != nil {
 				return err
 			}
 		}

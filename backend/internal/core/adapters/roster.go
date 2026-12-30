@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
 	"sort"
 	"strconv"
@@ -84,36 +83,25 @@ var studentFields = []string{"first_name", "last_name", "birth_date", "email"}
 
 // snapshot is the school's people as the source knows them, read in the run's transaction (and
 // locked there when the run commits): the students and staff from the roster by external ID, their
-// classes, the corrections, the current guardian links and the accounts the files' addresses have.
+// classes, the current guardian links and the accounts the files' addresses have.
 type snapshot struct {
 	today    time.Time
 	yearID   string
 	yearFrom time.Time
 	yearTo   time.Time
 	classes  map[string]*class
-	// localNames are the names the school gave imported classes by hand: the files cannot bring a new class by one.
-	localNames map[string]bool
-	students   map[string]*student
-	staff      map[string]*staffMember
-	accounts   map[string]*account
-	// aliases maps a guardian's address the mail server refused to the address the office corrected
-	// it to (a field_overrides row of field email, people.CorrectEmail): the files still name the old
-	// one, and it is read as hers (slice 1A.7).
-	aliases map[string]string
+	students map[string]*student
+	staff    map[string]*staffMember
+	accounts map[string]*account
 }
 
-// class is a class of the school year, found by the name the files use (its import name). name is what the
-// school calls it here; they differ while a local rename stands (a field_overrides row of entity CLASS).
+// class is a class of the school year, found by its name.
 type class struct {
-	id, teacherID, teacherName string
-	name                       string
-	fromImport                 bool
-	// teacherKept: the school set the class teacher by hand (a CLASS override of class_teacher), which the sync keeps.
-	teacherKept bool
+	id, teacherID, teacherName, name string
 	// archived: the class is archived (only a row of students.csv brings it back); restored: this run restores it.
 	archived, restored bool
-	// reported, teacherReported: this run listed the class's kept corrections already.
-	reported, teacherReported bool
+	// reported: this run said already that the class takes no class teacher from staff.csv.
+	reported bool
 }
 
 type student struct {
@@ -121,17 +109,13 @@ type student struct {
 	values         map[string]string // first_name, last_name, birth_date, email
 	grade          int
 	className      string
-	missing        bool
-	// corrections holds the source's value and the reason of each corrected field.
-	corrections map[string][2]string
-	guardians   map[string]bool // the addresses of the current guardians
+	guardians      map[string]bool // the addresses of the current guardians
 }
 
 func (s *student) name() string { return s.values["first_name"] + " " + s.values["last_name"] }
 
 type staffMember struct {
 	id, externalID, first, last string
-	missing                     bool
 	// left: her exit was carried out and she has no staff role now; teaches: she may be given a class.
 	left, teaches bool
 }
@@ -147,8 +131,8 @@ type account struct {
 }
 
 func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock bool) (*snapshot, error) {
-	s := &snapshot{today: today, classes: map[string]*class{}, localNames: map[string]bool{}, students: map[string]*student{}, staff: map[string]*staffMember{},
-		accounts: map[string]*account{}, aliases: map[string]string{}}
+	s := &snapshot{today: today, classes: map[string]*class{}, students: map[string]*student{}, staff: map[string]*staffMember{},
+		accounts: map[string]*account{}}
 	day := today.Format(time.DateOnly)
 	forUpdate := ""
 	if lock {
@@ -168,24 +152,17 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 	}
 	if s.yearID != "" {
 		rows, err := db.Query(ctx, `
-			SELECT coalesce(o.source_value, c.name), c.name, c.class_id::text, coalesce(c.class_teacher_user_id::text, ''),
-			       coalesce(t.first_name || ' ' || t.last_name, ''), c.from_import, k.entity_id IS NOT NULL, c.archived_at IS NOT NULL
-			FROM classes c
-			LEFT JOIN field_overrides o ON o.entity = 'CLASS' AND o.entity_id = c.class_id AND o.field = 'name'
-			LEFT JOIN field_overrides k ON k.entity = 'CLASS' AND k.entity_id = c.class_id AND k.field = 'class_teacher'
-			LEFT JOIN users t ON t.user_id = c.class_teacher_user_id
+			SELECT c.name, c.class_id::text, coalesce(c.class_teacher_user_id::text, ''),
+			       coalesce(t.first_name || ' ' || t.last_name, ''), c.archived_at IS NOT NULL
+			FROM classes c LEFT JOIN users t ON t.user_id = c.class_teacher_user_id
 			WHERE c.academic_year_id = $1::uuid`+classLock, s.yearID)
 		if err != nil {
 			return nil, fmt.Errorf("adapters: reading classes: %w", err)
 		}
-		var importName string
 		var c class
-		if _, err := pgx.ForEachRow(rows, []any{&importName, &c.name, &c.id, &c.teacherID, &c.teacherName, &c.fromImport, &c.teacherKept, &c.archived}, func() error {
+		if _, err := pgx.ForEachRow(rows, []any{&c.name, &c.id, &c.teacherID, &c.teacherName, &c.archived}, func() error {
 			copied := c
-			s.classes[importName] = &copied
-			if importName != c.name {
-				s.localNames[c.name] = true
-			}
+			s.classes[copied.name] = &copied
 			return nil
 		}); err != nil {
 			return nil, fmt.Errorf("adapters: reading classes: %w", err)
@@ -200,15 +177,13 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 			return nil, fmt.Errorf("adapters: locking the students: %w", err)
 		}
 	}
-	// The students first, in the order of their IDs: the lock order of every change of a student
-	// (people.UpdateStudent, people.WriteFromSource), then their corrections.
+	// The students first, in the order of their IDs: the lock order of every change of a student.
 	rows, err := db.Query(ctx, `
 		SELECT s.student_id::text, s.external_id, s.first_name, s.last_name, coalesce(s.birth_date::text, ''), coalesce(s.email::text, ''),
-		       coalesce(e.grade, -1), coalesce(o.source_value, c.name, ''), s.missing_since IS NOT NULL
+		       coalesce(e.grade, -1), coalesce(c.name, '')
 		FROM students s
 		LEFT JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> $2::date
 		LEFT JOIN classes c ON c.class_id = e.class_id
-		LEFT JOIN field_overrides o ON o.entity = 'CLASS' AND o.entity_id = c.class_id AND o.field = 'name'
 		WHERE s.external_source = $1
 		ORDER BY s.student_id`+forUpdate, people.SourceRoster, day)
 	if err != nil {
@@ -217,10 +192,10 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 	byID := map[string]*student{}
 	var st student
 	var first, last, birth, email string
-	if _, err := pgx.ForEachRow(rows, []any{&st.id, &st.externalID, &first, &last, &birth, &email, &st.grade, &st.className, &st.missing}, func() error {
+	if _, err := pgx.ForEachRow(rows, []any{&st.id, &st.externalID, &first, &last, &birth, &email, &st.grade, &st.className}, func() error {
 		copied := st
 		copied.values = map[string]string{"first_name": first, "last_name": last, "birth_date": birth, "email": email}
-		copied.corrections, copied.guardians = map[string][2]string{}, map[string]bool{}
+		copied.guardians = map[string]bool{}
 		s.students[copied.externalID] = &copied
 		byID[copied.id] = &copied
 		return nil
@@ -228,9 +203,6 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 		return nil, fmt.Errorf("adapters: reading students: %w", err)
 	}
 	var id string
-	if err := s.readCorrections(ctx, db, byID, ""); err != nil {
-		return nil, err
-	}
 	rows, err = db.Query(ctx, `
 		SELECT sg.student_id::text, u.email::text FROM student_guardians sg
 		JOIN guardians g USING (guardian_id) JOIN users u ON u.user_id = g.user_id
@@ -246,9 +218,6 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 	}); err != nil {
 		return nil, fmt.Errorf("adapters: reading guardians: %w", err)
 	}
-	if err := s.readAliases(ctx, db, ""); err != nil {
-		return nil, err
-	}
 	if lock {
 		// The staff are read after the commit's accounts are locked (runRoster, lockAccounts).
 		return s, nil
@@ -256,72 +225,16 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 	return s, s.readStaff(ctx, db)
 }
 
-// readCorrections reads the local corrections of the students into their snapshot rows; lock is "" or
-// " FOR UPDATE" (a commit takes them after the accounts: the lock order, people.CorrectEmail writes them
-// under its account lock).
-func (s *snapshot) readCorrections(ctx context.Context, db people.TxDB, byID map[string]*student, lock string) error {
-	for _, st := range byID {
-		st.corrections = map[string][2]string{}
-	}
-	ids := make([]string, 0, len(byID))
-	for id := range byID {
-		ids = append(ids, id)
-	}
-	// Under a lock only the rows of the run's students: nothing else of the table is held.
-	read := `SELECT o.entity_id::text, o.field, coalesce(o.source_value, ''), o.reason FROM field_overrides o WHERE o.entity = 'STUDENT' AND ` + people.ClassCorrectionHolds("$1")
-	day := s.today.Format(time.DateOnly)
-	var rows pgx.Rows
-	var err error
-	if lock != "" {
-		rows, err = db.Query(ctx, read+` AND o.entity_id = ANY($2::uuid[])`+lock, day, ids)
-	} else {
-		rows, err = db.Query(ctx, read, day)
-	}
-	if err != nil {
-		return fmt.Errorf("adapters: reading corrections: %w", err)
-	}
-	var id, field, source, reason string
-	if _, err := pgx.ForEachRow(rows, []any{&id, &field, &source, &reason}, func() error {
-		if st := byID[id]; st != nil {
-			st.corrections[field] = [2]string{source, reason}
-		}
-		return nil
-	}); err != nil {
-		return fmt.Errorf("adapters: reading corrections: %w", err)
-	}
-	return nil
-}
-
-// readAliases reads the addresses the mail server refused and the office corrected (see aliases).
-func (s *snapshot) readAliases(ctx context.Context, db people.TxDB, lock string) error {
-	s.aliases = map[string]string{}
-	rows, err := db.Query(ctx, `
-		SELECT lower(o.source_value), lower(u.email::text)
-		FROM field_overrides o JOIN guardians g ON g.guardian_id = o.entity_id JOIN users u ON u.user_id = g.user_id
-		WHERE o.entity = 'GUARDIAN' AND o.field = 'email' AND o.source_value IS NOT NULL`+lock)
-	if err != nil {
-		return fmt.Errorf("adapters: reading corrected addresses: %w", err)
-	}
-	var from, to string
-	if _, err := pgx.ForEachRow(rows, []any{&from, &to}, func() error {
-		s.aliases[from] = to
-		return nil
-	}); err != nil {
-		return fmt.Errorf("adapters: reading corrected addresses: %w", err)
-	}
-	return nil
-}
-
 // readStaff reads the staff of the roster into the snapshot.
 func (s *snapshot) readStaff(ctx context.Context, db people.TxDB) error {
 	rows, err := db.Query(ctx, `
-		SELECT user_id::text, external_id, first_name, last_name, missing_since IS NOT NULL, `+people.LeftSQL+`, roles & $2 <> 0 AND status <> 'LOCKED'
+		SELECT user_id::text, external_id, first_name, last_name, `+people.LeftSQL+`, roles & $2 <> 0 AND status <> 'LOCKED'
 		FROM users u WHERE external_source = $1 ORDER BY user_id`, people.SourceRoster, int32(authz.RoleTeacher))
 	if err != nil {
 		return fmt.Errorf("adapters: reading staff: %w", err)
 	}
 	var m staffMember
-	if _, err := pgx.ForEachRow(rows, []any{&m.id, &m.externalID, &m.first, &m.last, &m.missing, &m.left, &m.teaches}, func() error {
+	if _, err := pgx.ForEachRow(rows, []any{&m.id, &m.externalID, &m.first, &m.last, &m.left, &m.teaches}, func() error {
 		copied := m
 		s.staff[copied.externalID] = &copied
 		return nil
@@ -333,7 +246,7 @@ func (s *snapshot) readStaff(ctx context.Context, db people.TxDB) error {
 
 // lockAccounts takes every account a commit may write in one statement, in key order (the lock order of the
 // auth tables): the roster's staff, the accounts of the addresses the files name (a guardian's address may
-// belong to a hand-made teacher) and of the students. An invitation wave locks its invitees the same way, so
+// belong to a hand-made teacher) and of the students. An invitation locks its invitees the same way, so
 // the two cannot each hold one account and want another. The staff are read afterwards, under the lock.
 func (s *snapshot) lockAccounts(ctx context.Context, db people.TxDB, emails []string) error {
 	if emails == nil {
@@ -344,23 +257,6 @@ func (s *snapshot) lockAccounts(ctx context.Context, db people.TxDB, emails []st
 		WHERE external_source = $1 OR email = ANY($2::citext[])
 		ORDER BY user_id FOR NO KEY UPDATE`, people.SourceRoster, emails); err != nil {
 		return fmt.Errorf("adapters: locking the accounts: %w", err)
-	}
-	// Under the accounts' lock: the corrections (and the aliases they make) of the students, for update. An
-	// alias that came or went since the addresses were worked out names an account that was not locked:
-	// the commit is refused as a conflict and the page sends it again.
-	before := s.aliases
-	byID := map[string]*student{}
-	for _, st := range s.students {
-		byID[st.id] = st
-	}
-	if err := s.readCorrections(ctx, db, byID, " FOR UPDATE"); err != nil {
-		return err
-	}
-	if err := s.readAliases(ctx, db, " FOR UPDATE OF o"); err != nil {
-		return err
-	}
-	if !maps.Equal(before, s.aliases) {
-		return people.ErrConflict
 	}
 	return s.readStaff(ctx, db)
 }
@@ -411,8 +307,6 @@ type rosterRun struct {
 	snap        *snapshot
 	report      *corev1.SyncRun
 	issues      []issue
-	// seen are the external IDs the files hold (also those of rows with an error).
-	seenStudents, seenStaff map[string]bool
 	// changedStudents are the students whose record the commit changed (announced live).
 	changedStudents []string
 	// factUsers are accounts whose authorization facts the commit changed beyond those students
@@ -471,18 +365,10 @@ func runRoster(r *rosterRun, studentsCSV, staffCSV []byte) error {
 	rep := &corev1.SyncRun{StudentsRows: int32(students.count), StaffRows: int32(staff.count), Committable: !students.fatal && !staff.fatal}
 	r.report = rep
 	rep.IgnoredColumns = append(append(rep.IgnoredColumns, students.ignored...), staff.ignored...)
-	r.seenStudents, r.seenStaff = map[string]bool{}, map[string]bool{}
 	errorRows := map[string]bool{}
 	tableIssues := func(t table) {
 		for _, i := range t.issues {
 			r.issues = append(r.issues, i)
-			if i.externalID != "" {
-				if t.file == FileStudents {
-					r.seenStudents[i.externalID] = true
-				} else {
-					r.seenStaff[i.externalID] = true
-				}
-			}
 			errorRows[t.file+":"+strconv.Itoa(i.line)] = true
 		}
 	}
@@ -495,9 +381,6 @@ func runRoster(r *rosterRun, studentsCSV, staffCSV []byte) error {
 		for _, c := range []string{"guardian1_email", "guardian2_email"} {
 			if e, err := auth.NormalizeEmail(row.get(c)); err == nil {
 				emails = append(emails, e)
-				if corrected, ok := r.snap.aliases[e]; ok {
-					emails = append(emails, corrected)
-				}
 			}
 		}
 	}
@@ -525,19 +408,6 @@ func runRoster(r *rosterRun, studentsCSV, staffCSV []byte) error {
 			return err
 		}
 	}
-	// A record of the source that the files do not hold is marked, never deleted. A file that cannot
-	// be read says nothing about who is missing.
-	if !students.fatal {
-		if err := r.missingStudents(); err != nil {
-			return err
-		}
-	}
-	if !staff.fatal {
-		if err := r.missingStaff(); err != nil {
-			return err
-		}
-	}
-
 	sort.SliceStable(r.issues, func(i, j int) bool {
 		a, b := r.issues[i], r.issues[j]
 		if a.file != b.file {
@@ -550,7 +420,6 @@ func runRoster(r *rosterRun, studentsCSV, staffCSV []byte) error {
 		errorRows[i.file+":"+strconv.Itoa(i.line)] = true
 	}
 	rep.ErrorCount = int32(len(errorRows))
-	rep.MissingCount = int32(len(rep.Missing))
 	return nil
 }
 
@@ -579,7 +448,6 @@ func (r *rosterRun) studentRow(row record, ids map[string]bool) (studentIn, bool
 	if in.externalID == "" {
 		r.problem(f, row.line, "external_id", "value_missing", "")
 	} else {
-		r.seenStudents[in.externalID] = true
 		if ids[in.externalID] {
 			r.problem(f, row.line, "external_id", "duplicate_id", in.externalID)
 		}
@@ -612,8 +480,6 @@ func (r *rosterRun) studentRow(row record, ids map[string]bool) (studentIn, bool
 		r.problem(f, row.line, "class", "value_missing", in.externalID)
 	} else if r.snap.yearID == "" {
 		r.problem(f, row.line, "class", "class_unknown_year", in.externalID)
-	} else if r.classNameTaken(in.className) {
-		r.problem(f, row.line, "class", "class_name_taken", in.externalID)
 	}
 	in.values["email"], _ = r.checkEmail(f, row.line, "student_email", in.externalID, row.get("student_email"))
 	in.stats = r.statistics(row, in.externalID)
@@ -639,10 +505,6 @@ func (r *rosterRun) studentRow(row record, ids map[string]bool) (studentIn, bool
 		email, ok := r.checkEmail(f, row.line, g.emailCol, in.externalID, raw)
 		if !ok {
 			continue
-		}
-		if corrected, ok := r.snap.aliases[email]; ok {
-			// The office corrected the address the mail server refused: the files' address is hers.
-			email = corrected
 		}
 		g.email = email
 		g.contact = r.guardianContact(row, slot, in.externalID)
@@ -694,9 +556,9 @@ func (r *rosterRun) students(t table) error {
 	return nil
 }
 
-func (r *rosterRun) change(name, externalID, field, before, after string, result corev1.RosterResult, note string) {
+func (r *rosterRun) change(name, externalID, field, before, after string, result corev1.RosterResult) {
 	r.report.Changes = append(r.report.Changes, &corev1.RosterChange{
-		PersonName: name, ExternalId: externalID, Field: field, Before: before, After: after, Result: result, Note: note,
+		PersonName: name, ExternalId: externalID, Field: field, Before: before, After: after, Result: result,
 	})
 }
 
@@ -707,14 +569,14 @@ func (r *rosterRun) classID(name string) (string, error) {
 		// A row of students.csv brings an archived class back (UJ-17.E51); the sync tells nobody, its report is the record.
 		if c.archived {
 			c.archived, c.restored = false, true
-			r.change(c.name, "", "class_restored", "", c.name, corev1.RosterResult_ROSTER_RESULT_NOTE, "")
+			r.change(c.name, "", "class_restored", "", c.name, corev1.RosterResult_ROSTER_RESULT_NOTE)
 			// Her class teacher of then may have left since: the class comes back without one, and the report says so.
 			gone, err := people.GoneTeacher(r.ctx, r.tx, c.id)
 			if err != nil {
 				return "", err
 			}
 			if gone {
-				r.change(c.teacherName, "", "class_teacher_unavailable", "", c.name, corev1.RosterResult_ROSTER_RESULT_NOTE, "")
+				r.change(c.teacherName, "", "class_teacher_unavailable", "", c.name, corev1.RosterResult_ROSTER_RESULT_NOTE)
 				c.teacherID, c.teacherName = "", ""
 				if r.write {
 					if _, err := people.DropGoneTeacher(r.ctx, r.tx, r.now, people.Actor{UserID: r.actor.UserID, Roles: r.actor.Roles}, c.id); err != nil {
@@ -728,22 +590,9 @@ func (r *rosterRun) classID(name string) (string, error) {
 				}
 			}
 		}
-		// A class the school created by hand is the import's from now on, so a later rename survives the sync.
-		if !c.fromImport && r.write {
-			if _, err := r.tx.Exec(r.ctx, `UPDATE classes SET from_import = true WHERE class_id = $1::uuid`, c.id); err != nil {
-				return "", fmt.Errorf("adapters: marking a class: %w", err)
-			}
-		}
-		c.fromImport = true
-		if c.name != name && !c.reported {
-			// The school renamed the class: the files still call it by the old name, and the sync keeps the new one.
-			c.reported = true
-			r.report.OverridesKept++
-			r.change(c.name, "", "class_name", c.name, name, corev1.RosterResult_ROSTER_RESULT_KEEP_OVERRIDE, "")
-		}
 		return c.id, nil
 	}
-	c := &class{name: name, fromImport: true}
+	c := &class{name: name}
 	if r.write {
 		id, err := people.AddClass(r.ctx, r.tx, r.snap.yearID, name, "")
 		if err != nil {
@@ -753,20 +602,6 @@ func (r *rosterRun) classID(name string) (string, error) {
 	}
 	r.snap.classes[name] = c
 	return c.id, nil
-}
-
-// classNameTaken: the files name a class the school does not know by that name, but another class has the name
-// here (a local rename): creating it would break the school year's unique names, so the row is an issue.
-func (r *rosterRun) classNameTaken(name string) bool {
-	return r.snap.classes[name] == nil && r.snap.localNames[name]
-}
-
-// shownClass is the name the school calls the class by: the report lists the names as they read here.
-func (r *rosterRun) shownClass(importName string) string {
-	if c := r.snap.classes[importName]; c != nil && c.name != "" {
-		return c.name
-	}
-	return importName
 }
 
 // enrolmentFrom is the first day of a new student's enrolment: today, or the first day of the
@@ -781,7 +616,7 @@ func (r *rosterRun) enrolmentFrom() time.Time {
 func (r *rosterRun) newStudent(in studentIn) error {
 	name := in.values["first_name"] + " " + in.values["last_name"]
 	r.report.NewCount++
-	r.change(name, in.externalID, "person", "", strconv.Itoa(in.grade)+" · "+r.shownClass(in.className), corev1.RosterResult_ROSTER_RESULT_NEW, "")
+	r.change(name, in.externalID, "person", "", strconv.Itoa(in.grade)+" · "+in.className, corev1.RosterResult_ROSTER_RESULT_NEW)
 	if in.grade >= people.LoginGrade {
 		r.report.NotInvited = append(r.report.NotInvited, &corev1.RosterNewPerson{Name: name})
 	}
@@ -789,8 +624,7 @@ func (r *rosterRun) newStudent(in studentIn) error {
 	if err != nil {
 		return err
 	}
-	st := &student{externalID: in.externalID, values: in.values, grade: in.grade, className: in.className,
-		corrections: map[string][2]string{}, guardians: map[string]bool{}}
+	st := &student{externalID: in.externalID, values: in.values, grade: in.grade, className: in.className, guardians: map[string]bool{}}
 	if r.write {
 		var birth *time.Time
 		if d, err := time.Parse(time.DateOnly, in.values["birth_date"]); err == nil {
@@ -798,7 +632,7 @@ func (r *rosterRun) newStudent(in studentIn) error {
 		}
 		st.id, err = people.AddStudent(r.ctx, r.tx, r.now, people.NewStudent{
 			FirstName: in.values["first_name"], LastName: in.values["last_name"], BirthDate: birth, Email: in.values["email"],
-			External:  &people.External{Source: people.SourceRoster, ID: in.externalID, SyncedAt: r.now},
+			External:  &people.External{Source: people.SourceRoster, ID: in.externalID},
 			Enrolment: people.Enrolment{From: r.enrolmentFrom(), To: r.snap.yearTo, Grade: in.grade, ClassID: classID},
 		})
 		if err != nil {
@@ -823,53 +657,28 @@ func (r *rosterRun) knownStudent(in studentIn, st *student) error {
 			return err
 		}
 	}
-	if st.missing {
-		changed = true
-		r.change(name, in.externalID, "missing", "", "", corev1.RosterResult_ROSTER_RESULT_BACK, "")
-		if r.write {
-			if err := people.SetMissing(r.ctx, r.tx, people.KindStudent, st.id, nil); err != nil {
-				return err
-			}
-		}
-	}
 	for _, f := range studentFields {
 		local, next := st.values[f], in.values[f]
-		corrected, hasCorrection := st.corrections[f]
-		switch {
-		case hasCorrection:
-			// The office's correction stands: the field keeps its value, the correction learns
-			// what the source says now.
-			if next != local {
-				r.report.OverridesKept++
-				r.change(name, in.externalID, f, local, next, corev1.RosterResult_ROSTER_RESULT_KEEP_OVERRIDE, corrected[1])
-			}
-			if next == corrected[0] {
-				continue
-			}
-		case next == local:
+		// What the file leaves empty says nothing: an empty cell takes nothing away.
+		if next == local || next == "" {
 			continue
-		default:
-			changed = true
-			r.change(name, in.externalID, f, local, next, corev1.RosterResult_ROSTER_RESULT_APPLY, "")
 		}
+		changed = true
+		r.change(name, in.externalID, f, local, next, corev1.RosterResult_ROSTER_RESULT_APPLY)
 		if r.write {
-			if _, err := people.WriteFromSource(r.ctx, r.tx, st.id, f, next); err != nil {
+			if err := people.SetStudentField(r.ctx, r.tx, st.id, f, next); err != nil {
 				return err
 			}
 		}
 	}
-	// A grade or class the office changed by hand stands, like any other correction (people.ChangeClass).
-	grade, className, err := r.keptClass(in, st)
-	if err != nil {
-		return err
-	}
+	grade, className := in.grade, in.className
 	if grade != st.grade || className != st.className {
 		changed = true
 		if grade != st.grade {
-			r.change(name, in.externalID, "grade", gradeText(st.grade), strconv.Itoa(grade), corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+			r.change(name, in.externalID, "grade", gradeText(st.grade), strconv.Itoa(grade), corev1.RosterResult_ROSTER_RESULT_APPLY)
 		}
 		if className != st.className {
-			r.change(name, in.externalID, "class", r.shownClass(st.className), r.shownClass(className), corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+			r.change(name, in.externalID, "class", st.className, className, corev1.RosterResult_ROSTER_RESULT_APPLY)
 		}
 		classID, err := r.classID(className)
 		if err != nil {
@@ -904,48 +713,13 @@ func (r *rosterRun) knownStudent(in studentIn, st *student) error {
 	} else {
 		r.report.UnchangedCount++
 	}
-	if r.write {
-		if err := people.MarkSynced(r.ctx, r.tx, people.KindStudent, st.id, r.now); err != nil {
+	if r.write && changed {
+		if err := people.TouchStudent(r.ctx, r.tx, r.now, st.id); err != nil {
 			return err
 		}
-		if changed {
-			if err := people.TouchStudent(r.ctx, r.tx, r.now, st.id); err != nil {
-				return err
-			}
-			r.changedStudents = append(r.changedStudents, st.id)
-		}
+		r.changedStudents = append(r.changedStudents, st.id)
 	}
 	return nil
-}
-
-// keptClass is the grade and the class the student has after the sync: the source's, and for each that the office corrected her own. The correction learns
-// what the source says now.
-func (r *rosterRun) keptClass(in studentIn, st *student) (grade int, className string, err error) {
-	grade, className = in.grade, in.className
-	for _, f := range []struct{ field, here, next, shownHere, shownNext string }{
-		{people.FieldGrade, strconv.Itoa(st.grade), strconv.Itoa(in.grade), gradeText(st.grade), strconv.Itoa(in.grade)},
-		{people.FieldClass, st.className, in.className, r.shownClass(st.className), r.shownClass(in.className)},
-	} {
-		corrected, ok := st.corrections[f.field]
-		if !ok {
-			continue
-		}
-		if f.field == people.FieldGrade {
-			grade = st.grade
-		} else {
-			className = st.className
-		}
-		if f.next != f.here {
-			r.report.OverridesKept++
-			r.change(st.name(), in.externalID, f.field, f.shownHere, f.shownNext, corev1.RosterResult_ROSTER_RESULT_KEEP_OVERRIDE, corrected[1])
-		}
-		if r.write && f.next != corrected[0] {
-			if _, err := people.KeepSource(r.ctx, r.tx, st.id, f.field, f.next); err != nil {
-				return 0, "", err
-			}
-		}
-	}
-	return grade, className, nil
 }
 
 // gradeText is a grade as the report stores it: the number, never a label (ADR-24; the pages add the
@@ -980,12 +754,12 @@ func (r *rosterRun) guardians(in studentIn, st *student, listLinks bool) error {
 			r.snap.accounts[g.email] = a
 		}
 		if listLinks {
-			r.change(st.name(), in.externalID, g.slot, "", label+", "+g.email, result, "")
+			r.change(st.name(), in.externalID, g.slot, "", label+", "+g.email, result)
 		}
 		if r.write {
 			if _, _, _, err := people.LinkGuardian(r.ctx, r.tx, r.now, r.snap.today, st.id, people.NewGuardian{
 				UserID: a.id, FirstName: g.first, LastName: g.last, Email: g.email, Flags: people.DefaultFlags,
-				External: &people.External{Source: people.SourceRoster, ID: g.email, SyncedAt: r.now}, CreatedBy: r.actor.UserID,
+				CreatedBy: r.actor.UserID,
 			}); err != nil {
 				return err
 			}
@@ -1159,7 +933,7 @@ func (r *rosterRun) fill(in studentIn, st *student, report bool) error {
 			"curriculum_status": in.stats.CurriculumStatus}
 		for _, f := range fields {
 			if report {
-				r.change(name, in.externalID, f, "", values[f], corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+				r.change(name, in.externalID, f, "", values[f], corev1.RosterResult_ROSTER_RESULT_APPLY)
 			}
 		}
 	}
@@ -1183,7 +957,7 @@ func (r *rosterRun) fill(in studentIn, st *student, report bool) error {
 			return err
 		}
 		if filled && report {
-			r.change(name, in.externalID, g.slot+"_contact", "", g.contact.String(), corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+			r.change(name, in.externalID, g.slot+"_contact", "", g.contact.String(), corev1.RosterResult_ROSTER_RESULT_APPLY)
 		}
 	}
 	return nil
@@ -1200,7 +974,7 @@ func (r *rosterRun) fillPersons(in studentIn, st *student, name string, report b
 		return err
 	}
 	if did && report {
-		r.change(name, in.externalID, "student_phone", "", in.mobile, corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+		r.change(name, in.externalID, "student_phone", "", in.mobile, corev1.RosterResult_ROSTER_RESULT_APPLY)
 	}
 	for _, g := range in.guardians {
 		did, err := contacts.FillGuardianRole(r.ctx, r.tx, st.id, g.email, g.roleID, r.write)
@@ -1208,7 +982,7 @@ func (r *rosterRun) fillPersons(in studentIn, st *student, name string, report b
 			return err
 		}
 		if did && report {
-			r.change(name, in.externalID, g.slot+"_role", "", g.role, corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+			r.change(name, in.externalID, g.slot+"_role", "", g.role, corev1.RosterResult_ROSTER_RESULT_APPLY)
 		}
 	}
 	names, err := contacts.Fill(r.ctx, r.tx, r.now, r.snap.today, st.id, r.actor.UserID, in.contacts, r.write)
@@ -1216,30 +990,7 @@ func (r *rosterRun) fillPersons(in studentIn, st *student, name string, report b
 		return err
 	}
 	if len(names) > 0 && report {
-		r.change(name, in.externalID, "contacts", "", strings.Join(names, ", "), corev1.RosterResult_ROSTER_RESULT_APPLY, "")
-	}
-	return nil
-}
-
-func (r *rosterRun) missingStudents() error {
-	ids := make([]string, 0, len(r.snap.students))
-	for id := range r.snap.students {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	for _, ext := range ids {
-		st := r.snap.students[ext]
-		if r.seenStudents[ext] || st.id == "" {
-			continue
-		}
-		r.report.Missing = append(r.report.Missing, &corev1.RosterMissing{PersonId: st.id, Name: st.name(), ExternalId: ext,
-			Kind: string(people.KindStudent), Grade: int32(st.grade), ClassName: st.className})
-		if r.write && !st.missing {
-			if err := people.SetMissing(r.ctx, r.tx, people.KindStudent, st.id, &r.now); err != nil {
-				return err
-			}
-			r.changedStudents = append(r.changedStudents, st.id)
-		}
+		r.change(name, in.externalID, "contacts", "", strings.Join(names, ", "), corev1.RosterResult_ROSTER_RESULT_APPLY)
 	}
 	return nil
 }
@@ -1257,7 +1008,6 @@ func (r *rosterRun) staffRows(t table) error {
 		if ext == "" {
 			r.problem(f, row.line, "external_id", "value_missing", "")
 		} else {
-			r.seenStaff[ext] = true
 			if ids[ext] {
 				r.problem(f, row.line, "external_id", "duplicate_id", ext)
 			}
@@ -1305,8 +1055,6 @@ func (r *rosterRun) staffRows(t table) error {
 		className := row.get("class")
 		if className != "" && r.snap.yearID == "" {
 			r.problem(f, row.line, "class", "class_unknown_year", ext)
-		} else if className != "" && r.classNameTaken(className) {
-			r.problem(f, row.line, "class", "class_name_taken", ext)
 		}
 		if len(r.issues) > before {
 			continue
@@ -1314,7 +1062,7 @@ func (r *rosterRun) staffRows(t table) error {
 		name := first + " " + last
 		if known != nil && known.left {
 			// She left the school's staff: a file does not bring her back, the school admin hires her again on her page.
-			r.change(known.first+" "+known.last, ext, "left", "", "", corev1.RosterResult_ROSTER_RESULT_NOTE, "")
+			r.change(known.first+" "+known.last, ext, "left", "", "", corev1.RosterResult_ROSTER_RESULT_NOTE)
 			r.report.UnchangedCount++
 			continue
 		}
@@ -1326,13 +1074,13 @@ func (r *rosterRun) staffRows(t table) error {
 		}
 		if known == nil {
 			r.report.NewCount++
-			r.change(name, ext, "person", "", strings.Join(roles.Names(), ","), corev1.RosterResult_ROSTER_RESULT_NEW, "")
+			r.change(name, ext, "person", "", strings.Join(roles.Names(), ","), corev1.RosterResult_ROSTER_RESULT_NEW)
 			r.report.NotInvited = append(r.report.NotInvited, &corev1.RosterNewPerson{Name: name})
 			r.snap.accounts[email] = &account{name: name, roles: roles, planned: true}
 			if r.write {
 				var err error
 				id, err = people.AddStaff(r.ctx, r.tx, r.now, people.NewStaff{FirstName: first, LastName: last, Email: email,
-					Roles: roles, External: &people.External{Source: people.SourceRoster, ID: ext, SyncedAt: r.now}, CreatedBy: r.actor.UserID})
+					Roles: roles, External: &people.External{Source: people.SourceRoster, ID: ext}, CreatedBy: r.actor.UserID})
 				if err != nil {
 					return err
 				}
@@ -1341,19 +1089,10 @@ func (r *rosterRun) staffRows(t table) error {
 		} else {
 			id = known.id
 			was := known.first + " " + known.last
-			if known.missing {
-				changed = true
-				r.change(was, ext, "missing", "", "", corev1.RosterResult_ROSTER_RESULT_BACK, "")
-				if r.write {
-					if err := people.SetMissing(r.ctx, r.tx, people.KindStaff, id, nil); err != nil {
-						return err
-					}
-				}
-			}
 			for _, c := range [][3]string{{"first_name", known.first, first}, {"last_name", known.last, last}} {
 				if c[1] != c[2] {
 					changed = true
-					r.change(was, ext, c[0], c[1], c[2], corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+					r.change(was, ext, c[0], c[1], c[2], corev1.RosterResult_ROSTER_RESULT_APPLY)
 				}
 			}
 			if r.write && (known.first != first || known.last != last) {
@@ -1364,13 +1103,13 @@ func (r *rosterRun) staffRows(t table) error {
 		}
 		if c := r.snap.classes[className]; className != "" && c != nil && (c.archived || c.restored) {
 			// Only students.csv restores a class, and the restoring run takes no class teacher from the staff file.
-			if !c.teacherReported {
-				c.teacherReported = true
+			if !c.reported {
+				c.reported = true
 				field := "class_archived"
 				if c.restored {
 					field = "class_restored_teacher"
 				}
-				r.change(c.name, "", field, "", c.name, corev1.RosterResult_ROSTER_RESULT_NOTE, "")
+				r.change(c.name, "", field, "", c.name, corev1.RosterResult_ROSTER_RESULT_NOTE)
 			}
 		} else if className != "" {
 			classID, err := r.classID(className)
@@ -1379,33 +1118,13 @@ func (r *rosterRun) staffRows(t table) error {
 			}
 			c := r.snap.classes[className]
 			switch {
-			case c.teacherKept && id != "" && c.teacherID == id:
-				// The source names the teacher the school set: the correction is not needed any more.
-				c.teacherKept = false
-				if r.write {
-					if _, err := r.tx.Exec(r.ctx, `DELETE FROM field_overrides WHERE entity = 'CLASS' AND entity_id = $1::uuid AND field = 'class_teacher'`, classID); err != nil {
-						return fmt.Errorf("adapters: removing a class correction: %w", err)
-					}
-				}
-			case c.teacherKept:
-				// The class teacher the school set stands; the correction learns what the source says now.
-				if !c.teacherReported {
-					c.teacherReported = true
-					r.report.OverridesKept++
-					r.change(r.shownClass(className), "", "class_teacher", c.teacherName, name, corev1.RosterResult_ROSTER_RESULT_KEEP_OVERRIDE, "")
-					if r.write && id != "" {
-						if _, err := r.tx.Exec(r.ctx, `UPDATE field_overrides SET source_value = $2 WHERE entity = 'CLASS' AND entity_id = $1::uuid AND field = 'class_teacher'`, classID, id); err != nil {
-							return fmt.Errorf("adapters: keeping a class correction: %w", err)
-						}
-					}
-				}
 			case c.teacherID != id && !teaches:
 				// No class goes to somebody without the role as a teacher or with a locked account.
-				r.change(name, ext, "class_teacher_unavailable", "", r.shownClass(className), corev1.RosterResult_ROSTER_RESULT_NOTE, "")
+				r.change(name, ext, "class_teacher_unavailable", "", className, corev1.RosterResult_ROSTER_RESULT_NOTE)
 			case known == nil || c.teacherID != id:
 				if known != nil {
 					changed = true
-					r.change(name, ext, "class", "", r.shownClass(className), corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+					r.change(name, ext, "class", "", className, corev1.RosterResult_ROSTER_RESULT_APPLY)
 				}
 				r.factUsers = append(r.factUsers, c.teacherID, id)
 				c.teacherID = id
@@ -1422,33 +1141,6 @@ func (r *rosterRun) staffRows(t table) error {
 				r.report.ChangedCount++
 			} else {
 				r.report.UnchangedCount++
-			}
-		}
-		if r.write {
-			if err := people.MarkSynced(r.ctx, r.tx, people.KindStaff, id, r.now); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-func (r *rosterRun) missingStaff() error {
-	ids := make([]string, 0, len(r.snap.staff))
-	for id := range r.snap.staff {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	for _, ext := range ids {
-		m := r.snap.staff[ext]
-		if r.seenStaff[ext] || m.id == "" || m.left {
-			continue
-		}
-		r.report.Missing = append(r.report.Missing, &corev1.RosterMissing{PersonId: m.id, Name: m.first + " " + m.last, ExternalId: ext,
-			Kind: string(people.KindStaff), Grade: -1})
-		if r.write && !m.missing {
-			if err := people.SetMissing(r.ctx, r.tx, people.KindStaff, m.id, &r.now); err != nil {
-				return err
 			}
 		}
 	}

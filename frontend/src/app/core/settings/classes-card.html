@@ -46,11 +46,6 @@
             <div class="sk-cl-text">
               <span class="sk-strong" data-e2e="settings.classes.item.name">{{ c.name }}</span>
               <span class="sk-sm sk-muted" data-e2e="settings.classes.item.meta">{{ meta(c) }}</span>
-              @if (c.importName) {
-                <span class="sk-xs sk-muted" data-e2e="settings.classes.item.import">{{
-                  i18n.t('settings.classes.importName', { name: c.importName })
-                }}</span>
-              }
             </div>
             <div class="sk-cl-actions">
               <button
@@ -98,9 +93,6 @@
           <li class="sk-scl-card" data-e2e="settings.classes.archived.item">
             <div class="sk-cl-text">
               <span class="sk-strong" data-e2e="settings.classes.archived.item.name">{{ c.name }}</span>
-              @if (c.importName) {
-                <span class="sk-xs sk-muted">{{ i18n.t('settings.classes.importName', { name: c.importName }) }}</span>
-              }
             </div>
             <button
               skButton

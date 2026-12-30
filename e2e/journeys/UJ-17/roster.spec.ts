@@ -8,7 +8,6 @@ import {
   correctFirstName,
   countsLine,
   dryRun,
-  gradeLabel,
   gradePick,
   openImport,
   openPerson,
@@ -28,7 +27,6 @@ const karin = seed.people.karin;
 /** Nora as the roster knows her ("Norah") and as her passport spells her first name. */
 const nora = roster.students.find((s) => s.persona === seed.people.nora.persona)!;
 const passportName = seed.people.nora.firstName;
-const reason = 'Schreibweise gemäss Pass';
 const petra = sync.newGuardian;
 const levin = sync.missing;
 const finnGuardians = roster.guardians.filter((g) => g.children.split(', ').includes(sync.guardian.name));
@@ -42,8 +40,8 @@ const zurich = (at: Date, time: boolean) =>
     ...(time ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' as const } : {}),
   }).format(at);
 
-/** Nora's first name corrected locally, as in UJ-17.S5 (preconditions 3). */
-const correctNora = (page: Page) => correctFirstName(page, nora.name, passportName, reason);
+/** Nora's first name changed by the office, as in UJ-17.S5 (preconditions 3). */
+const correctNora = (page: Page) => correctFirstName(page, nora.name, passportName);
 
 test.describe('UJ-17 the office: roster sync', () => {
   test('choose the files @UJ-17.S11', async ({ page, shot }) => {
@@ -126,7 +124,7 @@ test.describe('UJ-17 the office: roster sync', () => {
     await dryRun(page);
 
     await expect(page.getByTestId('people.import.unchanged')).toHaveText('Es wurde noch nichts geändert.');
-    expect(await countsLine(page)).toBe('Neu 0 · Geändert 3 · Unverändert 57 · Fehlt in der Datei 1 · Fehler 1');
+    expect(await countsLine(page)).toBe('Neu 0 · Geändert 3 · Unverändert 57 · Fehler 1');
 
     // The error: problem, file, row, column and what to do.
     const issue = page.getByTestId('people.import.issue');
@@ -136,7 +134,7 @@ test.describe('UJ-17 the office: roster sync', () => {
     await expect(issue.getByTestId('people.import.issue.line')).toHaveText(String(sync.errorLine));
     await expect(issue.getByTestId('people.import.issue.column')).toHaveText(sync.errorColumn);
     await expect(issue.getByTestId('people.import.issue.todo')).toHaveText(
-      'In der Schulverwaltung ergänzen und beim nächsten Abgleich wieder hochladen.',
+      'In der Schulverwaltung ergänzen und beim nächsten Import wieder hochladen.',
     );
 
     // The changes per person and field with before, after and result.
@@ -150,22 +148,17 @@ test.describe('UJ-17 the office: roster sync', () => {
     await expect(birth.getByTestId('people.import.change.after')).toHaveText(swissDay(sync.birthDate.after));
     await expect(birth.getByTestId('people.import.change.result')).toHaveText('Wird übernommen');
     const first = change(page, noraName, 'Vorname');
-    await expect(first.getByTestId('people.import.change.before')).toHaveText(`${passportName} (lokal korrigiert)`);
+    await expect(first.getByTestId('people.import.change.before')).toHaveText(passportName);
     await expect(first.getByTestId('people.import.change.after')).toHaveText(nora.firstName);
-    await expect(first.getByTestId('people.import.change.result')).toHaveText('Ausnahme bleibt');
-    await expect(first.getByTestId('people.import.change.note')).toHaveText(reason);
+    await expect(first.getByTestId('people.import.change.result')).toHaveText('Wird übernommen');
     const parent = change(page, sync.guardian.name, 'Elternteil 2');
     await expect(parent.getByTestId('people.import.change.before')).toHaveText('keiner');
     await expect(parent.getByTestId('people.import.change.after')).toHaveText(sync.guardian.after);
     await expect(parent.getByTestId('people.import.change.result')).toHaveText('Neu, noch nicht eingeladen');
     await expect(page.getByTestId('people.import.change')).toHaveCount(4);
 
-    // Levin is missing from the file: marked, not deleted.
-    const missing = page.getByTestId('people.import.missing.person');
-    await expect(missing.getByTestId('people.import.missing.name')).toHaveText([levin.name]);
-    await expect(missing.getByTestId('people.import.missing.line')).toHaveText(
-      `${levin.externalId} · ${gradeLabel(levin.grade)} · ${levin.class}`,
-    );
+    // Levin is not in the file: the import says nothing about him.
+    await expect(page.getByTestId('people.import.check')).not.toContainText(levin.lastName);
     await shot('UJ-17.S12', 'RosterImport');
 
     // The database is unchanged: Petra Gerber does not exist, Nora is still in her class.
@@ -201,8 +194,6 @@ test.describe('UJ-17 the office: roster sync', () => {
     );
     await expect(summary.getByTestId('people.import.summary.changed')).toHaveText('3 Personen');
     await expect(summary.getByTestId('people.import.summary.new')).toHaveText('1 Elternteil');
-    await expect(summary.getByTestId('people.import.summary.kept')).toHaveText('1 Feld');
-    await expect(summary.getByTestId('people.import.summary.missing')).toHaveText('1 Person');
     await expect(summary.getByTestId('people.import.summary.errors')).toHaveText(
       `1 Zeile (students.csv, Zeile ${sync.errorLine})`,
     );
@@ -231,7 +222,7 @@ test.describe('UJ-17 the office: roster sync', () => {
     await expect(page.getByTestId('people.import.summary.errors')).toHaveText(
       `1 Zeile (students.csv, Zeile ${sync.errorLine})`,
     );
-    // Neuen Abgleich starten returns to step 1 with no files.
+    // Neuen Import starten returns to step 1 with no files.
     await page.getByTestId('people.import.restart').click();
     await expect(page.getByTestId('people.import.file.missing')).toHaveCount(2);
 
@@ -246,7 +237,7 @@ test.describe('UJ-17 the office: roster sync', () => {
     await expect(page).toHaveURL('/overview');
     await expect(page.getByTestId('people.dashboard.import.title')).toHaveText('Import: 1 Zeile nicht übernommen');
     await expect(page.getByTestId('people.dashboard.import.hint')).toHaveText(
-      `Abgleich vom ${zurich(server.start, false)} · students.csv, Zeile ${sync.errorLine}: Klassenstufe fehlt`,
+      `Import vom ${zurich(server.start, false)} · students.csv, Zeile ${sync.errorLine}: Klassenstufe fehlt`,
     );
     await expect(page.getByTestId('people.dashboard.import')).toHaveAttribute('href', '/people/import');
     await shot('UJ-17.S13', 'Dashboard');
@@ -289,35 +280,6 @@ test.describe('UJ-17 the office: roster sync', () => {
     await shot('UJ-17.E2', 'RosterImport');
   });
 
-  test('a student missing from the file is marked, never deleted @UJ-17.E3', async ({ page, shot }) => {
-    await useSession(page, 'karin');
-    await openImport(page);
-    await commit(page);
-
-    // Levin keeps everything and carries the mark.
-    await openPerson(page, levin.name);
-    await expect(page.getByTestId('people.person.missingImport')).toHaveText('Fehlt im Import');
-    await expect(page.getByTestId('people.person.class')).toContainText(levin.class);
-    await expect(page.getByTestId('people.person.birthDate')).toHaveText(swissDay(levin.birthDate));
-    await expect(page.getByTestId('people.person.guardian')).toHaveCount(2);
-    await shot('UJ-17.E3', 'PersonDetail');
-
-    // The next upload holds him again: the mark is gone.
-    await openImport(page);
-    await dryRun(page, `${rosterFiles.students.toString('utf8')}${sync.missingRow}\n`);
-    const back = change(page, levin.name, 'Import');
-    await expect(back.getByTestId('people.import.change.before')).toHaveText('Fehlt im Import');
-    await expect(back.getByTestId('people.import.change.after')).toHaveText('In der Datei');
-    await expect(back.getByTestId('people.import.change.result')).toHaveText('Wieder in der Datei');
-    await expect(page.getByTestId('people.import.missing')).toHaveCount(0);
-    await shot('UJ-17.E3', 'RosterImport');
-    await page.getByTestId('people.import.toCommit').click();
-    await page.getByTestId('people.import.commit').click();
-    await expect(page.getByTestId('people.import.commit.title')).toHaveText('Import übernommen');
-    await openPerson(page, levin.name);
-    await expect(page.getByTestId('people.person.missingImport')).toHaveCount(0);
-  });
-
   test('a person added by hand is not touched by the import @UJ-17.E4', async ({ page, shot }) => {
     const milan = roster.additions.milan;
     await useSession(page, 'karin');
@@ -332,8 +294,7 @@ test.describe('UJ-17 the office: roster sync', () => {
 
     await openImport(page);
     await dryRun(page);
-    // Milan is neither changed nor listed as missing.
-    await expect(page.getByTestId('people.import.missing.name')).toHaveText([levin.name]);
+    // The import says nothing about Milan.
     await expect(page.getByTestId('people.import.change.name').getByText(milan.name)).toHaveCount(0);
     await shot('UJ-17.E4', 'RosterImport');
     await page.getByTestId('people.import.toCommit').click();
@@ -341,9 +302,7 @@ test.describe('UJ-17 the office: roster sync', () => {
     await expect(page.getByTestId('people.import.commit.title')).toHaveText('Import übernommen');
 
     await openPerson(page, milan.name);
-    await expect(page.getByTestId('people.person.source')).toHaveText('Manuell');
     await expect(page.getByTestId('people.person.externalId')).toHaveText('keine');
-    await expect(page.getByTestId('people.person.missingImport')).toHaveCount(0);
     await expect(page.getByTestId('people.person.class')).toContainText(milan.class!);
     await shot('UJ-17.E4', 'PersonDetail');
   });
@@ -357,10 +316,10 @@ test.describe('UJ-17 the office: roster sync', () => {
     await expect(counts).toContainText(`${roster.guardians.length + 1} Eltern`);
     const after = await counts.textContent();
 
-    // The second dry run: nothing changed, the same error and the same missing row.
+    // The second dry run: nothing changed, the same error.
     await openImport(page);
     await dryRun(page);
-    expect(await countsLine(page)).toBe('Neu 0 · Geändert 0 · Unverändert 60 · Fehlt in der Datei 1 · Fehler 1');
+    expect(await countsLine(page)).toBe('Neu 0 · Geändert 0 · Unverändert 60 · Fehler 1');
     await expect(page.getByTestId('people.import.changes')).toHaveCount(0);
     const issue = page.getByTestId('people.import.issue');
     await expect(issue).toHaveCount(1);
@@ -368,7 +327,6 @@ test.describe('UJ-17 the office: roster sync', () => {
     await expect(issue.getByTestId('people.import.issue.file')).toHaveText('students.csv');
     await expect(issue.getByTestId('people.import.issue.line')).toHaveText(String(sync.errorLine));
     await expect(issue.getByTestId('people.import.issue.column')).toHaveText(sync.errorColumn);
-    await expect(page.getByTestId('people.import.missing.name')).toHaveText([levin.name]);
     await shot('UJ-17.E5', 'RosterImport');
 
     // Committing it changes nothing and creates no duplicate.

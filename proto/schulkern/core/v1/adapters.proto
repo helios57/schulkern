@@ -1,4 +1,4 @@
-// AdapterService: the roster sync through two CSV files (PROTO-CONTRACTS §3, core.v1; DATA-MODEL,
+// AdapterService: the import of the people through two CSV files (PROTO-CONTRACTS §3, core.v1; DATA-MODEL,
 // Roster files). REQ-CUST-GOV-009, REQ-TECH-SYS-011, REQ-TECH-SYS-005; UJ-17.S11–S13, E2–E4.
 syntax = "proto3";
 
@@ -8,8 +8,8 @@ import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
 
-// Authorization row (PROFILES §3, PROTO-CONTRACTS §5): "Roster import/sync, exports, pupil lists",
-// secretary and school admin. A sync tells nobody personally; the office's open pages follow live
+// Authorization row (PROFILES §3, PROTO-CONTRACTS §5): "Roster import, exports, pupil lists",
+// secretary and school admin. An import tells nobody personally; the office's open pages follow live
 // and the office reads the stored report (PROFILES §3, Changes and who is informed).
 service AdapterService {
   // Reads both roster files, compares them with the school's people and stores the run with the
@@ -21,8 +21,7 @@ service AdapterService {
   // names the problem and the run cannot be committed.
   rpc DryRunRoster(DryRunRosterRequest) returns (DryRunRosterResponse);
   // Commits a dry run in one transaction: compared again with the people as they are now, valid
-  // rows applied, invalid rows not, missing records flagged and never deleted, local corrections
-  // kept. The run's ID is the command's idempotency key: committing a committed run answers with
+  // rows applied, invalid rows not; a value of the files replaces the one stored here, and nobody is deleted. The run's ID is the command's idempotency key: committing a committed run answers with
   // its report and changes nothing. A sensitive action: with a second factor older than 10 minutes it
   // answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and changes nothing; the page asks for the code and
   // sends the same request again. NOT_FOUND "no such run" for an unknown run or an ID that is not a UUID,
@@ -34,7 +33,7 @@ service AdapterService {
   rpc GetSyncRun(GetSyncRunRequest) returns (GetSyncRunResponse);
 }
 
-// Asks for a dry run of the roster sync with two uploaded CSV files.
+// Asks for a dry run of the import with two uploaded CSV files.
 message DryRunRosterRequest {
   // Content of the students file (students.csv); required, at most 120 KiB. UTF-8 (a BOM is tolerated),
   // ";" or "," as the separator.
@@ -62,19 +61,19 @@ message ApplyRosterResponse {
   SyncRun run = 1;
 }
 
-// Asks for a stored sync run with its report.
+// Asks for a stored import run with its report.
 message GetSyncRunRequest {
   // Empty for the newest committed roster run.
   string run_id = 1;
 }
 
-// A stored sync run with its report.
+// A stored import run with its report.
 message GetSyncRunResponse {
   // Unset when no roster run was committed yet.
   SyncRun run = 1;
 }
 
-// Where a sync run stands.
+// Where a import run stands.
 enum SyncRunStatus {
   // Not set; never returned by the server.
   SYNC_RUN_STATUS_UNSPECIFIED = 0;
@@ -84,8 +83,9 @@ enum SyncRunStatus {
   SYNC_RUN_STATUS_APPLIED = 2;
 }
 
-// A run of the roster sync and its report.
+// A run of the import and its report.
 message SyncRun {
+  reserved 13, 17, 20;
   // UUID of the run.
   string id = 1;
   // Whether the run is a dry run or was committed.
@@ -110,22 +110,16 @@ message SyncRun {
   int32 unchanged_count = 11;
   // Number of rows with an error; those rows are not applied.
   int32 error_count = 12;
-  // People of the source that are missing from the files (students and staff).
-  int32 missing_count = 13;
   // False when a file cannot be read (encoding, a missing column): nothing can be committed.
   bool committable = 14;
   // Every problem by file, line and column, in file order.
   repeated SyncIssue issues = 15;
   // The changes per person and field, in file order.
   repeated RosterChange changes = 16;
-  // The people missing from the files.
-  repeated RosterMissing missing = 17;
   // Columns the runner does not know and skips ("students.csv:password").
   repeated string ignored_columns = 18;
   // Number of guardians the run created and linked to their students.
   int32 guardians_created = 19;
-  // Number of local corrections the sync kept instead of the source's value.
-  int32 overrides_kept = 20;
   // People the run creates (or created) who have no invitation yet.
   repeated RosterNewPerson not_invited = 21;
   // Name of the API key the dry run came through (slice 1D.23); empty for a run made in the browser.
@@ -139,7 +133,7 @@ message SyncRun {
 // email_invalid, roles_invalid, duplicate_id, email_taken (the address of a student's own sign-in
 // account or of another person), class_unknown_year (no school year today), mail_domain (outside
 // the demo's domain), needs_admin (adding staff or linking a guardian, which only the school admin
-// may: the row is not applied when someone else runs the sync).
+// may: the row is not applied when someone else runs the import).
 message SyncIssue {
   // students.csv or staff.csv.
   string file = 1;
@@ -155,28 +149,26 @@ message SyncIssue {
 
 // What happens to a field of a person.
 enum RosterResult {
+  reserved 2, 4;
   // Not set; never returned by the server.
   ROSTER_RESULT_UNSPECIFIED = 0;
   // The source's value is taken over.
   ROSTER_RESULT_APPLY = 1;
-  // A local correction stands: the field keeps the office's value (Ausnahme bleibt).
-  ROSTER_RESULT_KEEP_OVERRIDE = 2;
   // A person the run creates, who is not invited yet.
   ROSTER_RESULT_NEW = 3;
-  // A person who was missing from the files is in them again: the mark goes.
-  ROSTER_RESULT_BACK = 4;
   // A note about a class of the run (archived, restored): nothing of a person changes.
   ROSTER_RESULT_NOTE = 5;
 }
 
 // One change of the run to one field of one person.
 message RosterChange {
+  reserved 7;
   // The person as she is called here, and her external ID (of the student for a guardian).
   string person_name = 1;
   // External ID of the person in the source; for a guardian the one of her student.
   string external_id = 2;
-  // first_name, last_name, birth_date, email, grade, class, guardian1, guardian2, person (a new
-  // student or staff member) or missing.
+  // first_name, last_name, birth_date, email, grade, class, guardian1, guardian2, or person (a new
+  // student or staff member).
   string field = 3;
   // The values as text ("" for none; a date as YYYY-MM-DD; a grade as its number; a guardian as
   // "name, email").
@@ -185,24 +177,6 @@ message RosterChange {
   string after = 5;
   // What the run does with this field.
   RosterResult result = 6;
-  // The reason of the local correction that stands.
-  string note = 7;
-}
-
-// A person known from the source who is missing from the files.
-message RosterMissing {
-  // UUID of the person.
-  string person_id = 1;
-  // Name of the person.
-  string name = 2;
-  // External ID of the person in the source.
-  string external_id = 3;
-  // STUDENT or STAFF.
-  string kind = 4;
-  // The student's grade; -1 without a current enrolment and for staff.
-  int32 grade = 5;
-  // Name of the student's class; empty for staff.
-  string class_name = 6;
 }
 
 // A person created by the run who has not been invited yet.

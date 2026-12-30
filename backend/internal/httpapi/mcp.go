@@ -400,17 +400,6 @@ var mcpTools = []map[string]any{
 		}, "required": []string{"method"}, "additionalProperties": false},
 		"annotations": map[string]any{"readOnlyHint": false, "destructiveHint": true, "idempotentHint": false},
 	},
-	{
-		"name": "import_file", "title": "Import files",
-		"description": "Takes over people from the roster files of the old system (kind roster: students.csv and staff.csv as text, each at most 120 KiB). With dry_run true (the default) it only checks: the answer is the run_id, the counts, the problems with file, line and column, and the link to the page Personen-Import, where the person applies the run. A dry run stores the run and replaces your previous dry run (a key that only reads too); it changes no person. With dry_run false it asks to apply the run, which needs a second factor and so is only done in the browser: the answer is step_up_required with the same link. Without run_id, dry_run false first stores a new dry run of the files (replacing your previous one) and asks to apply that one. Read the report with the person before she applies it.",
-		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
-			"kind":    map[string]any{"type": "string", "enum": []string{"roster"}, "description": "The kind of the files; only roster."},
-			"files":   map[string]any{"type": "object", "description": "The files as text: {\"students.csv\": \"…\", \"staff.csv\": \"…\"}, UTF-8, the separator ; or ,.", "additionalProperties": map[string]any{"type": "string"}},
-			"dry_run": map[string]any{"type": "boolean", "description": "true (default): check only. false: ask to apply (the person does it in the browser)."},
-			"run_id":  map[string]any{"type": "string", "description": "With dry_run false: the run of an earlier dry run; without it the files are checked first."},
-		}, "required": []string{"kind"}, "additionalProperties": false},
-		"annotations": map[string]any{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false},
-	},
 }
 
 // mcpResource is one guide the server serves.
@@ -423,7 +412,6 @@ var mcpResources = []mcpResource{
 	{"schulkern://guide/start", "guide-start", "Working with the Schulkern API", "Set-up, the order read, dry run, write, check, what never goes through a key, the limits and a worked example.", apidocs.GuideStart},
 	{"schulkern://guide/warnings", "guide-warnings", "Errors and warnings", "How errors, reasons and warnings look and how to retry with an override or a request.", apidocs.GuideWarnings},
 	{"schulkern://guide/glossary", "guide-glossary", "Glossary", "The Swiss school terms and their names in the API.", apidocs.GuideGlossary},
-	{"schulkern://guide/import", "guide-import", "Importing people", "The roster files, the dry run with import_file, the report and applying it in the browser.", apidocs.GuideImport},
 	{"schulkern://personas", "personas", "Personas", "The fictional people of the Spiel-Schule for examples.", apidocs.Personas},
 }
 
@@ -485,8 +473,6 @@ func (c *mcpCall) toolsCall() (int, *rpcResponse) {
 		}
 		status, body := c.run(m.full, input, key, dry)
 		return c.apiResult(status, body)
-	case "import_file":
-		return c.importFile(args)
 	}
 	return c.fail(http.StatusOK, rpcInvalidParams, "No such tool: see tools/list.", map[string]any{"name": name})
 }

@@ -121,7 +121,7 @@ a{color:inherit}
     <sc-if value="{{hasRows}}" hint-placeholder-val="{{ true }}">
       <table class="sk-table sk-table--cards">
         <thead>
-          <tr><th scope="col">Name</th><th scope="col">{{h2}}</th><th scope="col">{{h3}}</th><th scope="col">Status</th><th scope="col">Quelle</th></tr>
+          <tr><th scope="col">Name</th><th scope="col">{{h2}}</th><th scope="col">{{h3}}</th><th scope="col">Status</th></tr>
         </thead>
         <tbody>
           <sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
@@ -144,10 +144,6 @@ a{color:inherit}
                 <sc-if value="{{r.isNoLogin}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8 12h8"/></svg>Ohne Login</span></sc-if>
                 <sc-if value="{{r.isLocked}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg>Gesperrt</span></sc-if>
                 <sc-if value="{{r.isBounced}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>E-Mail unzustellbar</span></sc-if>
-              </td>
-              <td data-label="Quelle">
-                <sc-if value="{{r.isImport}}" hint-placeholder-val="{{ true }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg>Import</span></sc-if>
-                <sc-if value="{{r.isManual}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Manuell</span></sc-if>
               </td>
             </tr>
           </sc-for>
@@ -211,15 +207,15 @@ class Component extends DCLogic {
       'Matteo Lombardi|OS 9|OS 8/9|Simon Hunziker|active', 'Olivia Nyffeler|OS 8|OS 8/9|Simon Hunziker|active',
       'Robin Portmann|OS 9|OS 8/9|Simon Hunziker|locked', 'Sara Ramadani|OS 9|OS 8/9|Simon Hunziker|active',
       'Valentin Sigrist|OS 8|OS 8/9|Simon Hunziker|active'
-    ].map((s) => { const p = s.split('|'); return { name: p[0], sub: p[1], c2: p[2], c3: p[3], status: p[4], source: 'import', cls: p[2] }; });
+    ].map((s) => { const p = s.split('|'); return { name: p[0], sub: p[1], c2: p[2], c3: p[3], status: p[4], cls: p[2] }; });
 
-    const g = (name, mail, kids, rights, status, source) => ({ name: name, sub: mail, c2: kids, c3: rights, status: status, source: source || 'import', cls: '' });
+    const g = (name, mail, kids, rights, status) => ({ name: name, sub: mail, c2: kids, c3: rights, status: status, cls: '' });
     const guardians = [
       g('Ursula Aebi', 'ursula.aebi@example.ch', 'Tim Aebi', 'Sorgerecht, Schulisches', 'active'),
       g('Besim Berisha', 'besim.berisha@example.ch', 'Sofia Berisha', 'Sorgerecht, Schulisches', 'bounced'),
       g('Carla Bianchi', 'carla.bianchi@example.ch', 'Luca Bianchi', 'Sorgerecht, Schulisches', 'invited'),
-      g('Stefan Bucher', 'stefan.bucher@example.ch', 'Elin Bucher', 'Nur Information', 'invited', 'manual'),
-      g('Hélène Favre', 'helene.favre@example.ch', 'Chloé Favre', 'Sorgerecht, Schulisches', 'new', 'manual'),
+      g('Stefan Bucher', 'stefan.bucher@example.ch', 'Elin Bucher', 'Nur Information', 'invited'),
+      g('Hélène Favre', 'helene.favre@example.ch', 'Chloé Favre', 'Sorgerecht, Schulisches', 'new'),
       g('Martin Gerber', 'martin.gerber@example.ch', 'Finn Gerber', 'Sorgerecht, Schulisches', 'active'),
       g('Mirjam Keller', 'mirjam@example.ch', 'Leo Keller, Nora Keller', 'Sorgerecht, Schulisches', 'active'),
       g('Reto Wyss', 'reto@example.ch', 'Mael Wyss', 'Sorgerecht, Schulisches', 'active'),
@@ -227,15 +223,15 @@ class Component extends DCLogic {
       g('Thomas Zaugg', 'thomas.zaugg@example.ch', 'Dario Zaugg', 'Sorgerecht, Schulisches', 'bounced')
     ];
 
-    const s = (name, sub, roles, mfa, status, source) => ({ name: name, sub: sub, c2: roles, c3: mfa, status: status, source: source || 'import', cls: '' });
+    const s = (name, sub, roles, mfa, status) => ({ name: name, sub: sub, c2: roles, c3: mfa, status: status, cls: '' });
     const staff = [
-      s('Andrea Brunner', 'andrea.brunner@example.ch', 'Sekretariat', 'Noch nicht eingerichtet', 'invited', 'manual'),
+      s('Andrea Brunner', 'andrea.brunner@example.ch', 'Sekretariat', 'Noch nicht eingerichtet', 'invited'),
       s('Simon Hunziker', 'Klassenlehrperson OS 8/9', 'Lehrperson · Coach von 9', 'Passkey', 'active'),
       s('Miriam Hofer', 'Klassenlehrperson Basisstufe', 'Lehrperson · Coach von 10', 'TOTP', 'active'),
       s('Petra Lang', 'Klassenlehrperson OS 7/8', 'Lehrperson · Coach von 11', 'TOTP', 'active'),
       s('Lukas Meier', 'Klassenlehrperson 3./4. Klasse', 'Lehrperson · Coach von 10', 'Passkey, TOTP', 'active'),
       s('Daniel Ryser', 'Klassenlehrperson 5./6. Klasse', 'Lehrperson · Coach von 8', 'Passkey', 'active'),
-      s('Karin Tobler', 'karin.tobler@example.ch', 'Schuladministration', 'Passkey, TOTP', 'active', 'manual'),
+      s('Karin Tobler', 'karin.tobler@example.ch', 'Schuladministration', 'Passkey, TOTP', 'active'),
       s('Ruth Ammann', 'ohne eigene Klasse', 'Lehrperson · Coach von 7', 'TOTP', 'active')
     ];
 
@@ -268,8 +264,7 @@ class Component extends DCLogic {
         name: p.name, sub: p.sub, c2: p.c2, c3: p.c3,
         sel: !!st.sel[p.name], toggle: toggle(p.name), selLabel: p.name + ' auswählen',
         isActive: stt === 'active', isInvited: stt === 'invited', isNew: stt === 'new',
-        isNoLogin: stt === 'nologin', isLocked: stt === 'locked', isBounced: stt === 'bounced',
-        isImport: p.source === 'import', isManual: p.source === 'manual'
+        isNoLogin: stt === 'nologin', isLocked: stt === 'locked', isBounced: stt === 'bounced'
       };
     });
 

@@ -59,15 +59,9 @@ async function idOf(rpc: RawRpc, kind: PersonKind, name: string): Promise<string
   return row!.id;
 }
 
-/** Corrects one imported field of a student with a reason (an override: UJ-17.S5). */
-async function correct(
-  rpc: RawRpc,
-  id: string,
-  change: { firstName?: string; lastName?: string },
-  reason: string,
-): Promise<void> {
+/** Changes the name of a student (UJ-17.S5). */
+async function rename(rpc: RawRpc, id: string, change: { firstName?: string; lastName?: string }): Promise<void> {
   const p = (await call(rpc, 'getPerson', { id })).person!;
-  const field = change.firstName !== undefined ? 'first_name' : 'last_name';
   await call(rpc, 'updateStudent', {
     idempotencyKey: crypto.randomUUID(),
     id,
@@ -77,8 +71,22 @@ async function correct(
     email: p.email,
     locale: p.locale,
     ...change,
-    reasons: { [field]: reason },
   });
+}
+
+/** Takes *Schulisches* from the first guardian of a student who has it, with a reason, and returns her name. */
+async function withoutSchool(rpc: RawRpc, id: string, reason: string): Promise<string> {
+  const p = (await call(rpc, 'getPerson', { id })).person!;
+  const g = p.guardians.find((x) => x.flags?.academicView)!;
+  await call(rpc, 'setGuardianFlags', {
+    idempotencyKey: crypto.randomUUID(),
+    studentId: id,
+    guardianId: g.guardianId,
+    flags: { custody: true },
+    rowVersion: g.rowVersion,
+    reason,
+  });
+  return g.name;
 }
 
 /** The lines of a downloaded CSV, without the BOM. */
@@ -111,16 +119,17 @@ test.describe('UJ-17 the audit trail', () => {
     await useSession(office, 'andrea');
     const asKarin = await rawRpc(page.request, server.url);
     const asAndrea = await rawRpc(office.request, server.url);
-    const elinLast = `${elin.lastName}-Frei`;
+    let elins: string;
+    let robins: string;
     try {
       const elinId = await idOf(asKarin, PersonKind.PERSON_KIND_STUDENT, elin.name);
       const robinId = await idOf(asKarin, PersonKind.PERSON_KIND_STUDENT, robin.name);
       const petraId = await idOf(asKarin, PersonKind.PERSON_KIND_STAFF, 'Petra Lang');
-      // Six changes in and around October 2026: by Karin and by Andrea, overrides and a role change.
+      // Six changes in and around October 2026: by Karin and by Andrea: names, rights with a reason and a role change.
       await server.clock.set('2026-09-30T10:00:00+02:00');
-      await correct(asKarin, elinId, { firstName: 'Elina' }, 'Schreibweise im Pass');
+      await rename(asKarin, elinId, { firstName: 'Elina' });
       await server.clock.set('2026-10-06T11:15:00+02:00');
-      await correct(asAndrea, robinId, { firstName: 'Robin Luca' }, 'Zweiter Vorname gewünscht');
+      await rename(asAndrea, robinId, { firstName: 'Robin Luca' });
       await server.clock.set('2026-10-12T09:30:00+02:00');
       await renewFactor(page, server, 'karin', karin.email);
       await call(asKarin, 'setRoles', {
@@ -130,11 +139,11 @@ test.describe('UJ-17 the audit trail', () => {
         seen: 'TEACHER',
       });
       await server.clock.set('2026-10-19T09:02:00+02:00');
-      await correct(asKarin, robinId, { lastName: `${robin.lastName}-Steiner` }, 'Doppelname laut Geburtsurkunde');
+      robins = await withoutSchool(asKarin, robinId, 'Auf Wunsch der Familie');
       await server.clock.set('2026-10-26T15:12:00+01:00');
-      await correct(asKarin, elinId, { lastName: elinLast }, 'Name nach Heirat der Mutter');
+      elins = await withoutSchool(asKarin, elinId, 'Vereinbarung der Eltern');
       await server.clock.set('2026-10-28T08:00:00+01:00');
-      await correct(asKarin, elinId, { firstName: 'Elina Sofia' }, 'Zweiter Vorname ergänzt');
+      await rename(asKarin, elinId, { firstName: 'Elina Sofia' });
     } finally {
       asKarin.close();
       asAndrea.close();
@@ -165,25 +174,20 @@ test.describe('UJ-17 the audit trail', () => {
     await expect(count).toHaveText('4 Einträge');
     await page.getByTestId('audit.person').selectOption({ label: karin.name });
     await expect(count).toHaveText('3 Einträge');
-    await page.getByTestId('audit.action').selectOption({ label: 'Ausnahme' });
+    await page.getByTestId('audit.action').selectOption({ label: 'Erziehungsberechtigte' });
     await expect(count).toHaveText('2 Einträge');
 
     // Each entry: time, person with role, action, what it concerns, the change and the reason.
-    const elinNow = `Elina Sofia ${elinLast}`;
-    const robinNow = `Robin Luca ${robin.lastName}-Steiner`;
+    const changeOf = (child: string) => `Rechte für ${child}: Sorgerecht, Schulisches → Sorgerecht`;
+    const elinNow = changeOf(`Elina Sofia ${elin.lastName}`);
+    const robinNow = changeOf(`Robin Luca ${robin.lastName}`);
     await expect(rows.getByTestId('audit.time')).toHaveText(['26.10.2026, 15:12', '19.10.2026, 09:02']);
     await expect(rows.getByTestId('audit.actor')).toHaveText([karin.name, karin.name]);
     await expect(rows.getByTestId('audit.role')).toHaveText(['Schulleitung', 'Schulleitung']);
-    await expect(rows.getByTestId('audit.action.chip')).toHaveText(['Ausnahme', 'Ausnahme']);
-    await expect(rows.getByTestId('audit.subject')).toHaveText([elinNow, robinNow]);
-    await expect(rows.getByTestId('audit.change')).toHaveText([
-      `Nachname: ${elin.lastName} → ${elinLast}`,
-      `Nachname: ${robin.lastName} → ${robin.lastName}-Steiner`,
-    ]);
-    await expect(rows.getByTestId('audit.reason')).toHaveText([
-      'Name nach Heirat der Mutter',
-      'Doppelname laut Geburtsurkunde',
-    ]);
+    await expect(rows.getByTestId('audit.action.chip')).toHaveText(['Rechte', 'Rechte']);
+    await expect(rows.getByTestId('audit.subject')).toHaveText([elins, robins]);
+    await expect(rows.getByTestId('audit.change')).toHaveText([elinNow, robinNow]);
+    await expect(rows.getByTestId('audit.reason')).toHaveText(['Vereinbarung der Eltern', 'Auf Wunsch der Familie']);
     // There is no edit or delete action.
     await expect(page.getByTestId('audit.table').getByRole('button')).toHaveCount(0);
     await expect(page.getByTestId('audit.table').getByRole('link')).toHaveCount(0);
@@ -192,8 +196,8 @@ test.describe('UJ-17 the audit trail', () => {
     // protokoll.csv holds exactly the filtered entries.
     expect(await downloadCsv(page)).toEqual([
       HEADER,
-      `"26.10.2026, 15:12";"${karin.name}";"Schulleitung";"Ausnahme";"${elinNow}";"Nachname: ${elin.lastName} → ${elinLast}";"Name nach Heirat der Mutter"`,
-      `"19.10.2026, 09:02";"${karin.name}";"Schulleitung";"Ausnahme";"${robinNow}";"Nachname: ${robin.lastName} → ${robin.lastName}-Steiner";"Doppelname laut Geburtsurkunde"`,
+      `"26.10.2026, 15:12";"${karin.name}";"Schulleitung";"Rechte";"${elins}";"${elinNow}";"Vereinbarung der Eltern"`,
+      `"19.10.2026, 09:02";"${karin.name}";"Schulleitung";"Rechte";"${robins}";"${robinNow}";"Auf Wunsch der Familie"`,
     ]);
     await expect(page.getByTestId('audit.note')).toHaveText('protokoll.csv mit 2 Einträgen heruntergeladen.');
 
@@ -225,14 +229,14 @@ test.describe('UJ-17 the audit trail', () => {
     mail,
     shot,
   }) => {
-    // One entry: Karin corrects Robin's last name.
+    // One entry: Karin changes Robin's last name.
     const office = await newPage();
     await useSession(office, 'karin');
     const asKarin = await rawRpc(office.request, server.url);
     let robinId: string;
     try {
       robinId = await idOf(asKarin, PersonKind.PERSON_KIND_STUDENT, robin.name);
-      await correct(asKarin, robinId, { lastName: `${robin.lastName}-Steiner` }, 'Doppelname laut Geburtsurkunde');
+      await rename(asKarin, robinId, { lastName: `${robin.lastName}-Steiner` });
     } finally {
       asKarin.close();
     }
@@ -295,7 +299,7 @@ test.describe('UJ-17 the audit trail', () => {
         ),
       )) as ListAuditEntriesResponse;
       expect(after.total).toBe(1);
-      expect(after.entries[0]!.reason).toBe('Doppelname laut Geburtsurkunde');
+      expect(after.entries[0]!.after).toBe(`${robin.lastName}-Steiner`);
     } finally {
       asMarc.close();
     }

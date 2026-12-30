@@ -13,7 +13,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/seed"
 )
 
-// The limits of the dry run and of the import through the API and MCP (slice 1D.23; REQ-TECH-RPC-017).
+// The limits of the dry run and of the import through the API (slice 1D.23; REQ-TECH-RPC-017).
 
 const (
 	dryRunRoster = "schulkern.core.v1.AdapterService/DryRunRoster"
@@ -36,43 +36,22 @@ func TestImport_limitsOfTheDryRunAndTheImport(t *testing.T) {
 	readKey := h.apiKey(karin, "Nur lesen", corev1.ApiKeyMode_API_KEY_MODE_READ)
 	lukasKey := h.apiKey(h.rpcAs(seed.Lukas), "Unterrichtsplanung", corev1.ApiKeyMode_API_KEY_MODE_WRITE)
 	studentsCSV, staffCSV := seed.FirstRosterFiles()
-	files := map[string]any{"students.csv": string(studentsCSV), "staff.csv": string(staffCSV)}
+	files := rosterBody(string(studentsCSV), string(staffCSV))
 	people := func() int { return h.count(`SELECT count(*) FROM users`) }
 	before := people()
 
-	// Lukas may not import: the tool's error, nothing stored.
+	// Lukas may not import: nothing stored.
 	runs := func() int { return h.count(`SELECT count(*) FROM sync_runs`) }
 	runsBefore := runs()
-	denied := h.mcpTool(lukasKey, "import_file", map[string]any{"kind": "roster", "files": files, "dry_run": true})
-	out, _ := denied.Result["structuredContent"].(map[string]any)
-	if denied.Result["isError"] != true || out["code"] != "PERMISSION_DENIED" || out["reason"] != "permission_denied" {
-		t.Fatalf("import_file for Lukas: %s", denied.Raw)
+	if a := h.api(lukasKey, dryRunRoster, files); a.Status != http.StatusForbidden || a.Code != "PERMISSION_DENIED" || a.Reason != "permission_denied" {
+		t.Fatalf("a dry run for Lukas: %d %s %s", a.Status, a.Code, a.Reason)
 	}
 	// The denied dry run is in the trail with the person's key, marked as a dry run.
 	trail := `SELECT count(*) FROM admin_audit_log WHERE action = 'API_CALL' AND via_api_key = $1 AND field = '/schulkern.core.v1.AdapterService/DryRunRoster' AND after_value = $2`
-	if n := h.count(trail, "Unterrichtsplanung", "PERMISSION_DENIED (dry run, mcp)"); n != 1 {
+	if n := h.count(trail, "Unterrichtsplanung", "PERMISSION_DENIED (dry run, api)"); n != 1 {
 		t.Fatalf("the trail of the denied dry run: %d rows", n)
 	}
-	// A kind and files the tool does not know.
-	for name, args := range map[string]map[string]any{
-		"unknown_kind": {"kind": "catalog", "files": files},
-		"files":        {"kind": "roster", "files": map[string]any{"students.csv": "x"}},
-		"unknown_file": {"kind": "roster", "files": map[string]any{"students.csv": "x", "staff.csv": "y", "teachers.csv": "z"}},
-	} {
-		r := h.mcpTool(writeKey, "import_file", args)
-		out, _ = r.Result["structuredContent"].(map[string]any)
-		if r.Result["isError"] != true || out["reason"] != name || out["code"] != "INVALID_ARGUMENT" {
-			t.Fatalf("%s: %s", name, r.Raw)
-		}
-	}
-	// A file over 120 KiB.
-	big := map[string]any{"students.csv": strings.Repeat("a", 121<<10), "staff.csv": string(staffCSV)}
-	r := h.mcpTool(writeKey, "import_file", map[string]any{"kind": "roster", "files": big})
-	out, _ = r.Result["structuredContent"].(map[string]any)
-	if r.Result["isError"] != true || out["code"] != "INVALID_ARGUMENT" || out["reason"] != "too_large" {
-		t.Fatalf("a file of 121 KiB: %s", r.Raw)
-	}
-	// The same through /api/v1, and a JSON body over 512 KiB.
+	// A file over 120 KiB, and a JSON body over 512 KiB.
 	if a := h.api(writeKey, dryRunRoster, rosterBody(strings.Repeat("a", 121<<10), string(staffCSV))); a.Status != 400 || a.Reason != "too_large" {
 		t.Fatalf("a file of 121 KiB over the API: %d %s", a.Status, a.Reason)
 	}
@@ -88,8 +67,8 @@ func TestImport_limitsOfTheDryRunAndTheImport(t *testing.T) {
 		t.Fatalf("CreateStudent with the header: %d %s %s", a.Status, a.Code, a.Reason)
 	}
 	// The same through MCP, and for a read.
-	r = h.mcpTool(writeKey, "call", map[string]any{"method": "schulkern.core.v1.MasterDataService/ListPeople", "dry_run": true})
-	out, _ = r.Result["structuredContent"].(map[string]any)
+	r := h.mcpTool(writeKey, "call", map[string]any{"method": "schulkern.core.v1.MasterDataService/ListPeople", "dry_run": true})
+	out, _ := r.Result["structuredContent"].(map[string]any)
 	if r.Result["isError"] != true || out["reason"] != "dry_run_unsupported" {
 		t.Fatalf("ListPeople as a dry run: %s", r.Raw)
 	}
@@ -98,28 +77,21 @@ func TestImport_limitsOfTheDryRunAndTheImport(t *testing.T) {
 	}
 
 	// A key Nur lesen makes the dry run; applying it is refused.
-	made := h.mcpTool(readKey, "import_file", map[string]any{"kind": "roster", "files": files, "dry_run": true})
-	out, _ = made.Result["structuredContent"].(map[string]any)
-	runID, _ := out["run_id"].(string)
-	if made.Result["isError"] != false || runID == "" || out["link"] == "" {
-		t.Fatalf("the dry run with a key Nur lesen: %s", made.Raw)
+	made := h.api(readKey, dryRunRoster, files)
+	run, _ := made.Body["run"].(map[string]any)
+	runID, _ := run["id"].(string)
+	if made.Status != http.StatusOK || runID == "" {
+		t.Fatalf("the dry run with a key Nur lesen: %d %s", made.Status, made.Reason)
 	}
-	if n := h.count(trail, "Nur lesen", "OK (dry run, mcp)"); n != 1 {
+	if n := h.count(trail, "Nur lesen", "OK (dry run, api)"); n != 1 {
 		t.Fatalf("the trail of the dry run: %d rows", n)
 	}
 	if a := h.api(readKey, applyRoster, `{"runId":"`+runID+`"}`); a.Status != 403 || a.Reason != "read_only_key" {
 		t.Fatalf("ApplyRoster with a key Nur lesen: %d %s", a.Status, a.Reason)
 	}
-	applied := h.mcpTool(readKey, "import_file", map[string]any{"kind": "roster", "dry_run": false, "run_id": runID})
-	out, _ = applied.Result["structuredContent"].(map[string]any)
-	if applied.Result["isError"] != true || out["reason"] != "read_only_key" {
-		t.Fatalf("import_file dry_run false with a key Nur lesen: %s", applied.Raw)
-	}
-	// The write key: step_up_required with the link; the run is stored by the key and applied by nobody.
-	step := h.mcpTool(writeKey, "import_file", map[string]any{"kind": "roster", "dry_run": false, "run_id": runID})
-	out, _ = step.Result["structuredContent"].(map[string]any)
-	if step.Result["isError"] != true || out["reason"] != "step_up_required" || out["run_id"] != runID || !strings.HasSuffix(out["link"].(string), "/people/import?run="+runID) {
-		t.Fatalf("import_file dry_run false: %s", step.Raw)
+	// The write key: step_up_required; the run is stored by the key and applied by nobody.
+	if a := h.api(writeKey, applyRoster, `{"runId":"`+runID+`"}`); a.Status != http.StatusPreconditionFailed || a.Reason != "step_up_required" {
+		t.Fatalf("ApplyRoster with a key Lesen und ändern: %d %s", a.Status, a.Reason)
 	}
 	if n := h.count(`SELECT count(*) FROM sync_runs WHERE run_id = $1::uuid AND status = 'DRY_RUN' AND created_via_api_key = 'Nur lesen'`, runID); n != 1 {
 		t.Fatalf("the stored run does not name its key")

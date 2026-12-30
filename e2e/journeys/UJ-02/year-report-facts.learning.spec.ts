@@ -64,7 +64,6 @@ test.describe('UJ-02 what a report needs of a child', () => {
     const office = await enter(await newPage(), server, mail, ANDREA);
     await office.goto(`/people/${finn}/edit`);
     await office.getByTestId('people.edit.birthDate').fill('14.02.2013');
-    await office.getByTestId('people.edit.reason.birth_date').fill('Von den Eltern gemeldet');
     await shot('UJ-02.E95', 'PersonEdit', office);
     await office.getByTestId('people.edit.save').click();
     await expect(office.getByTestId('people.person.report')).toBeVisible();

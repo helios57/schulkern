@@ -1147,658 +1147,561 @@
         "name": "Daniela Aeschlimann",
         "email": "daniela.aeschlimann@example.ch",
         "children": "Ben Aeschlimann",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Marco Aeschlimann",
         "email": "marco.aeschlimann@example.ch",
         "children": "Ben Aeschlimann",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Sabine Bachmann",
         "email": "sabine.bachmann@example.ch",
         "children": "Lia Bachmann",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Monika Christen",
         "email": "monika.christen@example.ch",
         "children": "Noel Christen",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Urs Christen",
         "email": "urs.christen@example.ch",
         "children": "Noel Christen",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Barbara Egli",
         "email": "barbara.egli@example.ch",
         "children": "Mara Egli",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Roman Egli",
         "email": "roman.egli@example.ch",
         "children": "Mara Egli",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Nadine Fischer",
         "email": "nadine.fischer@example.ch",
         "children": "Jan Fischer",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Corinne Hug",
         "email": "corinne.hug@example.ch",
         "children": "Zoe Hug",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Patrick Hug",
         "email": "patrick.hug@example.ch",
         "children": "Zoe Hug",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Martina Jost",
         "email": "martina.jost@example.ch",
         "children": "Nils Jost",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Simone Kälin",
         "email": "simone.kaelin@example.ch",
         "children": "Ida Kälin",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Matthias Kälin",
         "email": "matthias.kaelin@example.ch",
         "children": "Ida Kälin",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Franziska Lauber",
         "email": "franziska.lauber@example.ch",
         "children": "Max Lauber",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Adrian Lauber",
         "email": "adrian.lauber@example.ch",
         "children": "Max Lauber",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Jacqueline Mathys",
         "email": "jacqueline.mathys@example.ch",
         "children": "Ella Mathys",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Mirjam Keller",
         "email": "mirjam@example.ch",
         "children": "Leo Keller, Norah Keller",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Reto Wyss",
         "email": "reto@example.ch",
         "children": "Mael Wyss",
-        "status": "INVITED",
-        "imported": true
+        "status": "INVITED"
       },
       {
         "name": "Sandra Wyss",
         "email": "sandra@example.ch",
         "children": "Mael Wyss",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Esther Nussbaum",
         "email": "esther.nussbaum@example.ch",
         "children": "Anna Nussbaum",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Bruno Nussbaum",
         "email": "bruno.nussbaum@example.ch",
         "children": "Anna Nussbaum",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Heidi Oberli",
         "email": "heidi.oberli@example.ch",
         "children": "Rafael Oberli",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Irene Pfister",
         "email": "irene.pfister@example.ch",
         "children": "Lea Pfister",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Michael Pfister",
         "email": "michael.pfister@example.ch",
         "children": "Lea Pfister",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Brigitte Rüegg",
         "email": "brigitte.rueegg@example.ch",
         "children": "Samuel Rüegg",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Hans Rüegg",
         "email": "hans.rueegg@example.ch",
         "children": "Samuel Rüegg",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Yvonne Schär",
         "email": "yvonne.schaer@example.ch",
         "children": "Nina Schär",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Anita Suter",
         "email": "anita.suter@example.ch",
         "children": "Tobias Suter",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Rolf Suter",
         "email": "rolf.suter@example.ch",
         "children": "Tobias Suter",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Manuela Tanner",
         "email": "manuela.tanner@example.ch",
         "children": "Alina Tanner",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Silvia Vogel",
         "email": "silvia.vogel@example.ch",
         "children": "Emma Vogel",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Markus Vogel",
         "email": "markus.vogel@example.ch",
         "children": "Emma Vogel",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Nicole Kaufmann",
         "email": "nicole.kaufmann@example.ch",
         "children": "Levin Kaufmann, Ben Kaufmann",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Peter Kaufmann",
         "email": "peter.kaufmann@example.ch",
         "children": "Levin Kaufmann, Ben Kaufmann",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Katrin Widmer",
         "email": "katrin.widmer@example.ch",
         "children": "Julia Widmer",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Thomas Zaugg",
         "email": "thomas.zaugg@example.ch",
         "children": "Dario Zaugg",
-        "status": "UNDELIVERABLE",
-        "imported": true
+        "status": "UNDELIVERABLE"
       },
       {
         "name": "Simone Zaugg",
         "email": "simone.zaugg@example.ch",
         "children": "Dario Zaugg",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Doris Bieri",
         "email": "doris.bieri@example.ch",
         "children": "Marco Bieri",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Walter Bieri",
         "email": "walter.bieri@example.ch",
         "children": "Marco Bieri",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Gabriela Dubach",
         "email": "gabriela.dubach@example.ch",
         "children": "Laura Dubach",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Tamara Eggenberger",
         "email": "tamara.eggenberger@example.ch",
         "children": "Simon Eggenberger",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Christian Eggenberger",
         "email": "christian.eggenberger@example.ch",
         "children": "Simon Eggenberger",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Hélène Favre",
         "email": "helene.favre@example.ch",
         "children": "Chloé Favre",
-        "status": "NOT_INVITED",
-        "imported": false
+        "status": "NOT_INVITED"
       },
       {
         "name": "Cornelia Flury",
         "email": "cornelia.flury@example.ch",
         "children": "Jonas Flury",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Roger Flury",
         "email": "roger.flury@example.ch",
         "children": "Jonas Flury",
-        "status": "INVITED",
-        "imported": true
+        "status": "INVITED"
       },
       {
         "name": "Carla Bianchi",
         "email": "carla.bianchi@example.ch",
         "children": "Luca Bianchi",
-        "status": "INVITED",
-        "imported": true
+        "status": "INVITED"
       },
       {
         "name": "Stefan Bucher",
         "email": "stefan.bucher@example.ch",
         "children": "Elin Bucher",
-        "status": "ACTIVE",
-        "imported": false
+        "status": "ACTIVE"
       },
       {
         "name": "Regula Bucher",
         "email": "regula.bucher@example.ch",
         "children": "Elin Bucher",
-        "status": "INVITED",
-        "imported": true
+        "status": "INVITED"
       },
       {
         "name": "Martin Gerber",
         "email": "martin.gerber@example.ch",
         "children": "Finn Gerber",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Isabelle Wenger",
         "email": "isabelle.wenger@example.ch",
         "children": "Lara Wenger",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Philipp Wenger",
         "email": "philipp.wenger@example.ch",
         "children": "Lara Wenger",
-        "status": "INVITED",
-        "imported": true
+        "status": "INVITED"
       },
       {
         "name": "Sonja Roth",
         "email": "sonja.roth@example.ch",
         "children": "Mia Roth",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Erich Roth",
         "email": "erich.roth@example.ch",
         "children": "Mia Roth",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Ursula Aebi",
         "email": "ursula.aebi@example.ch",
         "children": "Tim Aebi",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Bernhard Aebi",
         "email": "bernhard.aebi@example.ch",
         "children": "Tim Aebi",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Erika Stucki",
         "email": "erika.stucki@example.ch",
         "children": "Noah Stucki",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Hansruedi Stucki",
         "email": "hansruedi.stucki@example.ch",
         "children": "Noah Stucki",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Jasmin Sommer",
         "email": "jasmin.sommer@example.ch",
         "children": "Yara Sommer",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Oliver Sommer",
         "email": "oliver.sommer@example.ch",
         "children": "Yara Sommer",
-        "status": "INVITED",
-        "imported": true
+        "status": "INVITED"
       },
       {
         "name": "Evelyne Zürcher",
         "email": "evelyne.zuercher@example.ch",
         "children": "Ronja Zürcher",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Nadja Liechti",
         "email": "nadja.liechti@example.ch",
         "children": "Selina Liechti",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Kurt Liechti",
         "email": "kurt.liechti@example.ch",
         "children": "Selina Liechti",
-        "status": "INVITED",
-        "imported": true
+        "status": "INVITED"
       },
       {
         "name": "Bettina Flückiger",
         "email": "bettina.flueckiger@example.ch",
         "children": "Lena Flückiger",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Arjeta Gashi",
         "email": "arjeta.gashi@example.ch",
         "children": "David Gashi",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Driton Gashi",
         "email": "driton.gashi@example.ch",
         "children": "David Gashi",
-        "status": "INVITED",
-        "imported": true
+        "status": "INVITED"
       },
       {
         "name": "Valérie Rochat",
         "email": "valerie.rochat@example.ch",
         "children": "Élodie Rochat",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Pascal Rochat",
         "email": "pascal.rochat@example.ch",
         "children": "Élodie Rochat",
-        "status": "INVITED",
-        "imported": true
+        "status": "INVITED"
       },
       {
         "name": "Ramona Stalder",
         "email": "ramona.stalder@example.ch",
         "children": "Joel Stalder",
-        "status": "INVITED",
-        "imported": true
+        "status": "INVITED"
       },
       {
         "name": "Susanne Wüthrich",
         "email": "susanne.wuethrich@example.ch",
         "children": "Mira Wüthrich",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Ueli Wüthrich",
         "email": "ueli.wuethrich@example.ch",
         "children": "Mira Wüthrich",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Denise Zbinden",
         "email": "denise.zbinden@example.ch",
         "children": "Nico Zbinden",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Besim Berisha",
         "email": "besim.berisha@example.ch",
         "children": "Sofia Berisha",
-        "status": "INVITED",
-        "imported": true
+        "status": "INVITED"
       },
       {
         "name": "Arta Berisha",
         "email": "arta.berisha@example.ch",
         "children": "Sofia Berisha",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Monique Hofmann",
         "email": "monique.hofmann@example.ch",
         "children": "Jana Hofmann",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Rita Imhof",
         "email": "rita.imhof@example.ch",
         "children": "Kevin Imhof",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Werner Imhof",
         "email": "werner.imhof@example.ch",
         "children": "Kevin Imhof",
-        "status": "INVITED",
-        "imported": true
+        "status": "INVITED"
       },
       {
         "name": "Christine Käser",
         "email": "christine.kaeser@example.ch",
         "children": "Leonie Käser",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Giulia Lombardi",
         "email": "giulia.lombardi@example.ch",
         "children": "Matteo Lombardi",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Paolo Lombardi",
         "email": "paolo.lombardi@example.ch",
         "children": "Matteo Lombardi",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Regina Nyffeler",
         "email": "regina.nyffeler@example.ch",
         "children": "Olivia Nyffeler",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Fritz Nyffeler",
         "email": "fritz.nyffeler@example.ch",
         "children": "Olivia Nyffeler",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Sibylle Portmann",
         "email": "sibylle.portmann@example.ch",
         "children": "Robin Portmann",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Fatime Ramadani",
         "email": "fatime.ramadani@example.ch",
         "children": "Sara Ramadani",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       },
       {
         "name": "Agim Ramadani",
         "email": "agim.ramadani@example.ch",
         "children": "Sara Ramadani",
-        "status": "UNDELIVERABLE",
-        "imported": true
+        "status": "UNDELIVERABLE"
       },
       {
         "name": "Margrit Sigrist",
         "email": "margrit.sigrist@example.ch",
         "children": "Valentin Sigrist",
-        "status": "ACTIVE",
-        "imported": true
+        "status": "ACTIVE"
       }
     ],
     "staff": [
       {
         "name": "Miriam Hofer",
-        "email": "miriam.hofer@example.ch",
-        "imported": true
+        "email": "miriam.hofer@example.ch"
       },
       {
         "name": "Ruth Ammann",
-        "email": "ruth.ammann@example.ch",
-        "imported": true
+        "email": "ruth.ammann@example.ch"
       },
       {
         "name": "Simon Hunziker",
-        "email": "simon.hunziker@example.ch",
-        "imported": true
+        "email": "simon.hunziker@example.ch"
       },
       {
         "name": "Petra Lang",
-        "email": "petra.lang@example.ch",
-        "imported": true
+        "email": "petra.lang@example.ch"
       },
       {
         "name": "Daniel Ryser",
-        "email": "daniel.ryser@example.ch",
-        "imported": true
+        "email": "daniel.ryser@example.ch"
       },
       {
         "name": "Lukas Meier",
-        "email": "lukas.meier@example.ch",
-        "imported": true
+        "email": "lukas.meier@example.ch"
       },
       {
         "name": "Elena Rossi",
-        "email": "elena.rossi@example.ch",
-        "imported": false
+        "email": "elena.rossi@example.ch"
       },
       {
         "name": "Claudia Schmid",
-        "email": "claudia.schmid@example.ch",
-        "imported": false
+        "email": "claudia.schmid@example.ch"
       },
       {
         "name": "Thomas Frei",
-        "email": "thomas.frei@example.ch",
-        "imported": false
+        "email": "thomas.frei@example.ch"
       },
       {
         "name": "Karin Tobler",
-        "email": "karin.tobler@example.ch",
-        "imported": false
+        "email": "karin.tobler@example.ch"
       },
       {
         "name": "Marc Bühler",
-        "email": "marc.buehler@example.ch",
-        "imported": false
+        "email": "marc.buehler@example.ch"
       },
       {
         "name": "Andrea Brunner",
-        "email": "andrea.brunner@example.ch",
-        "imported": false
+        "email": "andrea.brunner@example.ch"
       }
     ],
     "invitationsOpen": 18,
@@ -1890,8 +1793,7 @@
         "externalId": "S-1019",
         "birthDate": "2015-05-01",
         "status": ""
-      },
-      "missingRow": "S-1019;Levin;Kaufmann;2015-05-01;7;5./6. Klasse;;Nicole;Kaufmann;nicole.kaufmann@example.ch;Peter;Kaufmann;peter.kaufmann@example.ch"
+      }
     },
     "waves": [
       {

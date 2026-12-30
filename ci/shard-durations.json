@@ -245,7 +245,7 @@
     "journeys/UJ-07/year-hidden.epochs.spec.ts": 4,
     "journeys/UJ-07/year-many.spec.ts": 10,
     "journeys/UJ-07/year-new-child.spec.ts": 12,
-    "journeys/UJ-07/year-reset.spec.ts": 11,
+    "journeys/UJ-07/year-remove.spec.ts": 11,
     "journeys/UJ-07/year-start.spec.ts": 7,
     "journeys/UJ-09/assembly-borders.all.spec.ts": 37,
     "journeys/UJ-09/assembly-offline.safety.spec.ts": 28,

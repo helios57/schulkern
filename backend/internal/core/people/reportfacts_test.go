@@ -43,7 +43,7 @@ func TestReportFacts_twoWriters(t *testing.T) {
 		}
 	}
 	tick(true)
-	req := norahUpdate(1, "Norah", nil)
+	req := norahUpdate(1, "Norah")
 	req.Id, req.ReportFacts = nora, &corev1.ReportFacts{EnteredOn: &commonv1.LocalDate{Year: 2024, Month: 8, Day: 19}}
 	if _, err := s.svc.UpdateStudent(office, req); err != nil {
 		t.Fatal(err)
@@ -69,7 +69,7 @@ func TestReportFacts(t *testing.T) {
 	s.svc.WithHooks(hooks)
 	office, nora := s.as("UP-12"), s.nora()
 	update := func(n int, facts *corev1.ReportFacts) error {
-		req := norahUpdate(n, "Norah", nil)
+		req := norahUpdate(n, "Norah")
 		req.Id, req.ReportFacts = nora, facts
 		_, err := s.svc.UpdateStudent(office, req)
 		return err
@@ -128,17 +128,14 @@ func TestReportFacts(t *testing.T) {
 		t.Errorf("%v", err)
 	}
 	f.err = nil
-	// A corrected name is another form of the texts; taking the correction back too.
+	// Another name is another form of the texts.
 	*f = follower{}
-	req := norahUpdate(7, "Nora", map[string]string{"first_name": "Tippfehler im Verzeichnis"})
+	req := norahUpdate(7, "Nora")
 	req.Id = nora
 	if _, err := s.svc.UpdateStudent(office, req); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.svc.RemoveCorrection(office, &corev1.RemoveCorrectionRequest{IdempotencyKey: key(8), Id: nora, Field: "first_name"}); err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Equal(f.form, []string{nora, nora}) {
+	if !slices.Equal(f.form, []string{nora}) {
 		t.Errorf("told of %v", f.form)
 	}
 }

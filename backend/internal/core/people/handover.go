@@ -429,21 +429,10 @@ func (s *Service) handStudents(ctx context.Context, tx pgx.Tx, now time.Time, h 
 	return facts, s.hooks.PeopleChanged(ctx, tx, now, u.Students...)
 }
 
-// handClass gives the class its new class teacher; an imported class keeps her over the next import, which still names the
-// leaver.
+// handClass gives the class its new class teacher.
 func handClass(ctx context.Context, tx pgx.Tx, now time.Time, h Handover, u HandoverUnit) error {
-	var imported bool
-	if err := tx.QueryRow(ctx, `UPDATE classes SET class_teacher_user_id = $2::uuid WHERE class_id = $1::uuid RETURNING from_import`, u.ID, h.To.ID).
-		Scan(&imported); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE classes SET class_teacher_user_id = $2::uuid WHERE class_id = $1::uuid`, u.ID, h.To.ID); err != nil {
 		return fmt.Errorf("people: handing a class over: %w", err)
-	}
-	if imported {
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO field_overrides (entity, entity_id, field, source_value, reason, created_by, created_at)
-			VALUES ('CLASS', $1::uuid, 'class_teacher', $2, $3, NULLIF($4, '')::uuid, $5)
-			ON CONFLICT DO NOTHING`, u.ID, h.From, reasonClassTeacher, h.Actor.UserID, now); err != nil {
-			return fmt.Errorf("people: keeping the class teacher: %w", err)
-		}
 	}
 	return audit.Append(ctx, tx, now, audit.Entry{ActorUserID: h.Actor.UserID, ActorRoles: h.Actor.Roles, Action: audit.SettingsChanged,
 		SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID, Field: "class_teacher", Before: teacherJSON(u.Name, h.FromName), After: teacherJSON(u.Name, h.To.Name)})

@@ -115,7 +115,7 @@ func TestListPeople(t *testing.T) {
 	}
 	tim := students.GetRows()[0]
 	if tim.GetClassName() != "OS 7/8" || tim.GetCoachName() != "Lukas Meier" || tim.GetGrade() != 9 ||
-		tim.GetStatus() != corev1.PersonStatus_PERSON_STATUS_ACTIVE || !tim.GetImported() {
+		tim.GetStatus() != corev1.PersonStatus_PERSON_STATUS_ACTIVE {
 		t.Fatalf("Tim Aebi: %v", tim)
 	}
 	if ben := students.GetRows()[1]; ben.GetStatus() != corev1.PersonStatus_PERSON_STATUS_NO_LOGIN || ben.GetCoachName() != "Miriam Hofer" {
@@ -164,7 +164,7 @@ func TestListPeople(t *testing.T) {
 		t.Fatalf("Mirjam: %v", mirjam)
 	}
 	favre := list(&corev1.ListPeopleRequest{Kind: corev1.PersonKind_PERSON_KIND_GUARDIAN, Status: corev1.PersonStatus_PERSON_STATUS_NOT_INVITED, Limit: 10})
-	if got := names(favre.GetRows()); !slices.Equal(got, []string{"Hélène Favre"}) || favre.GetRows()[0].GetImported() {
+	if got := names(favre.GetRows()); !slices.Equal(got, []string{"Hélène Favre"}) {
 		t.Fatalf("not invited guardians: %v", got)
 	}
 
@@ -174,7 +174,7 @@ func TestListPeople(t *testing.T) {
 	}
 	lukas := staff.GetRows()[0]
 	if !slices.Equal(lukas.GetRoles(), []corev1.Role{corev1.Role_ROLE_TEACHER}) || lukas.GetCoachees() != 10 ||
-		!slices.Equal(lukas.GetClassTeacherOf(), []string{"3./4. Klasse"}) || lukas.GetSecondFactor() || !lukas.GetImported() {
+		!slices.Equal(lukas.GetClassTeacherOf(), []string{"3./4. Klasse"}) || lukas.GetSecondFactor() {
 		t.Fatalf("Lukas: %v", lukas)
 	}
 	// Every word counts, in any order and without accents: a name with a class, a guardian, a role as the caller reads it (UJ-17.S170).
@@ -272,8 +272,8 @@ func TestGetPerson(t *testing.T) {
 	if n.GetKind() != corev1.PersonKind_PERSON_KIND_STUDENT || n.GetFirstName() != "Norah" || n.GetGrade() != 10 ||
 		n.GetBirthDate().GetYear() != 2012 || n.GetBirthDate().GetMonth() != 3 || n.GetBirthDate().GetDay() != 14 ||
 		n.GetClassName() != "OS 7/8" || n.GetClassTeacherName() != "Petra Lang" || n.GetCoachName() != "Lukas Meier" || n.GetCoachIsClassTeacher() ||
-		n.GetEmail() != "nora.keller@example.ch" || n.GetLocale() != "de-CH" || n.GetExternalId() != "S-1042" || !n.GetImported() ||
-		n.GetLastSyncedAt() == nil || n.GetAccount().GetStatus() != corev1.PersonStatus_PERSON_STATUS_INVITED ||
+		n.GetEmail() != "nora.keller@example.ch" || n.GetLocale() != "de-CH" || n.GetExternalId() != "S-1042" ||
+		n.GetAccount().GetStatus() != corev1.PersonStatus_PERSON_STATUS_INVITED ||
 		n.GetAccount().GetSignInLink() || n.GetAccount().GetSecondFactorRequired() {
 		t.Fatalf("Nora: %v", n)
 	}
@@ -284,8 +284,7 @@ func TestGetPerson(t *testing.T) {
 	mirjamID := s.id(`SELECT g.guardian_id::text FROM guardians g JOIN users u USING (user_id) WHERE u.email = 'mirjam@example.ch'`)
 	got, err = s.svc.GetPerson(ctx, &corev1.GetPersonRequest{Id: mirjamID})
 	if err != nil || got.GetPerson().GetKind() != corev1.PersonKind_PERSON_KIND_GUARDIAN || len(got.GetPerson().GetChildren()) != 2 ||
-		got.GetPerson().GetAccount().GetStatus() != corev1.PersonStatus_PERSON_STATUS_ACTIVE || !got.GetPerson().GetAccount().GetSignInLink() ||
-		got.GetPerson().GetExternalId() != "mirjam@example.ch" {
+		got.GetPerson().GetAccount().GetStatus() != corev1.PersonStatus_PERSON_STATUS_ACTIVE || !got.GetPerson().GetAccount().GetSignInLink() {
 		t.Fatalf("Mirjam: %v, %v", got, err)
 	}
 
@@ -345,7 +344,7 @@ func TestCreateStudent(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := milan.GetPerson()
-	if m.GetImported() || m.GetExternalId() != "" || m.GetCoachName() != "Simon Hunziker" || !m.GetCoachIsClassTeacher() ||
+	if m.GetExternalId() != "" || m.GetCoachName() != "Simon Hunziker" || !m.GetCoachIsClassTeacher() ||
 		m.GetAccount().GetStatus() != corev1.PersonStatus_PERSON_STATUS_NOT_INVITED || m.GetCreatedByName() != "Karin Tobler" || len(m.GetGuardians()) != 2 {
 		t.Fatalf("Milan: %v", m)
 	}
@@ -626,7 +625,7 @@ func TestCreateStaff(t *testing.T) {
 	}
 	n := got.GetPerson()
 	if n.GetKind() != corev1.PersonKind_PERSON_KIND_STAFF || !slices.Equal(n.GetRoles(), []corev1.Role{corev1.Role_ROLE_SECRETARY}) ||
-		n.GetImported() || n.GetAccount().GetStatus() != corev1.PersonStatus_PERSON_STATUS_NOT_INVITED || n.GetAccount().GetSecondFactor() ||
+		n.GetAccount().GetStatus() != corev1.PersonStatus_PERSON_STATUS_NOT_INVITED || n.GetAccount().GetSecondFactor() ||
 		n.GetCreatedByName() != "Karin Tobler" {
 		t.Fatalf("Nadia: %v", n)
 	}
@@ -741,14 +740,14 @@ func TestYearsClassesAndImports(t *testing.T) {
 		t.Fatal("a class name was stored twice in one year")
 	}
 	karin := s.id(`SELECT user_id::text FROM users WHERE email = 'karin.tobler@example.ch'`)
-	if err := people.MarkImported(ctx, s.pool, karin, people.External{Source: people.SourceRoster, ID: "P-100", SyncedAt: testfx.FixtureStart()}); err != nil {
+	if err := people.SetExternal(ctx, s.pool, karin, people.External{Source: people.SourceRoster, ID: "P-100"}); err != nil {
 		t.Fatal(err)
 	}
 	got, err := s.svc.GetPerson(s.as("UP-09"), &corev1.GetPersonRequest{Id: karin})
-	if err != nil || !got.GetPerson().GetImported() || got.GetPerson().GetExternalId() != "P-100" {
+	if err != nil || got.GetPerson().GetExternalId() != "P-100" {
 		t.Fatalf("Karin: %v, %v", got, err)
 	}
-	if err := people.MarkImported(ctx, s.pool, "x", people.External{Source: people.SourceRoster, ID: "P-1"}); err == nil {
+	if err := people.SetExternal(ctx, s.pool, "x", people.External{Source: people.SourceRoster, ID: "P-1"}); err == nil {
 		t.Fatal("an account that is no UUID was marked")
 	}
 }
@@ -798,7 +797,7 @@ func TestService_databaseDown(t *testing.T) {
 }
 
 // UJ-17.S78, UJ-17.E55, UJ-17.E56: a teacher who is neither Nora's class teacher nor her coach reads her page without
-// the AHV number, the external ID, the corrections, the account and the guardians' rights; a guardian's and a staff
+// the AHV number, the external ID, the account and the guardians' rights; a guardian's and a staff
 // member's page stay closed to her, and she changes nothing.
 func TestGetPerson_teacherReadsStudentOnly(t *testing.T) {
 	s := newSite(t)
@@ -812,15 +811,9 @@ func TestGetPerson_teacherReadsStudentOnly(t *testing.T) {
 	if _, err := s.svc.UpdateStudent(office, noraStatistics(2, noraID, exampleAHV)); err != nil {
 		t.Fatal(err)
 	}
-	// A local correction of an imported field: the office's answer lists it, the teacher's must not.
-	corr := norahUpdate(3, "Nora", map[string]string{"first_name": "Schreibweise gemäss Pass"})
-	corr.Id = noraID
-	if _, err := s.svc.UpdateStudent(office, corr); err != nil {
-		t.Fatal(err)
-	}
 	// The office's page holds what the teacher must not get, so an empty answer is not an empty record.
 	full, err := s.svc.GetPerson(office, &corev1.GetPersonRequest{Id: noraID})
-	if err != nil || full.GetPerson().GetStatistics().GetAhvNumber() == "" || full.GetPerson().GetExternalId() == "" || len(full.GetPerson().GetCorrections()) == 0 || full.GetPerson().GetAccount() == nil ||
+	if err != nil || full.GetPerson().GetStatistics().GetAhvNumber() == "" || full.GetPerson().GetExternalId() == "" || full.GetPerson().GetAccount() == nil ||
 		full.GetPerson().GetGuardians()[0].GetFlags() == nil {
 		t.Fatalf("office page: %v, %v", full, err)
 	}
@@ -836,7 +829,7 @@ func TestGetPerson_teacherReadsStudentOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	n := got.GetPerson()
-	if n.GetFirstName() != "Nora" || n.GetClassName() != "OS 7/8" || n.GetClassTeacherName() != "Petra Lang" ||
+	if n.GetFirstName() != "Norah" || n.GetClassName() != "OS 7/8" || n.GetClassTeacherName() != "Petra Lang" ||
 		n.GetCoachName() != "Lukas Meier" || n.GetBirthDate().GetYear() != 2012 || n.GetEmail() != "nora.keller@example.ch" {
 		t.Fatalf("Nora: %v", n)
 	}
@@ -849,9 +842,9 @@ func TestGetPerson_teacherReadsStudentOnly(t *testing.T) {
 	}
 	// Every sensitive field is absent, not only empty in the page.
 	g := n.GetGuardians()[0]
-	if n.GetStatistics().GetAhvNumber() != "" || n.GetExternalId() != "" || n.GetLastSyncedAt() != nil || n.GetImported() ||
+	if n.GetStatistics().GetAhvNumber() != "" || n.GetExternalId() != "" ||
 		n.GetCreatedByName() != "" || n.GetCreatedAt() != nil || n.GetAccount() != nil || n.GetSignInEmail() != "" ||
-		n.GetMissingSince() != nil || n.GetCoachUserId() != "" || len(n.GetCorrections()) != 0 ||
+		n.GetCoachUserId() != "" ||
 		g.GetFlags() != nil || g.GetGuardianId() != "" || g.GetStatus() != corev1.PersonStatus_PERSON_STATUS_UNSPECIFIED || got.GetPlan() != nil {
 		t.Fatalf("a field a teacher must not read: %v", got)
 	}

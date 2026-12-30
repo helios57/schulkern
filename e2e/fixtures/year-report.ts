@@ -89,7 +89,6 @@ export async function setFacts(rpc: RawRpc, id: string, facts: Facts): Promise<v
       birthDate,
       email: p.email,
       locale: p.locale,
-      reasons: facts.birthDate === undefined ? {} : { birth_date: 'Von den Eltern gemeldet' },
       statistics: { ...p.statistics!, sex: facts.sex ?? p.statistics?.sex ?? '' },
       reportFacts: { firstName: facts.firstName, enteredOn: facts.enteredOn, noEnteredOn: false },
     }),

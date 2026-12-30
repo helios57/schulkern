@@ -3,15 +3,13 @@ package people_test
 import (
 	"context"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/people"
 )
 
-// The writes of the roster sync (slice 1A.4): an enrolment from today on, keeping the history; the
-// missing mark; the last sync; a staff member's name and class.
+// The writes of the import (slice 1A.4): an enrolment from today on, keeping the history; a staff member's name and class.
 func TestSourceWrites(t *testing.T) {
 	s := newSite(t)
 	bg := context.Background()
@@ -57,10 +55,6 @@ func TestSourceWrites(t *testing.T) {
 	lukas := s.id(`SELECT user_id::text FROM users WHERE external_id = 'P-104'`)
 	write(func(tx pgx.Tx) error {
 		for _, err := range []error{
-			people.SetMissing(bg, tx, people.KindStudent, tim, &since),
-			people.SetMissing(bg, tx, people.KindStaff, lukas, &since),
-			people.MarkSynced(bg, tx, people.KindStudent, tim, since.Add(time.Hour)),
-			people.MarkSynced(bg, tx, people.KindStaff, lukas, since.Add(time.Hour)),
 			people.SetStaffName(bg, tx, since, lukas, " Lukas ", "Meier-Muster"),
 			people.SetClassTeacher(bg, tx, other, lukas),
 			people.TouchStudent(bg, tx, since, tim),
@@ -73,39 +67,19 @@ func TestSourceWrites(t *testing.T) {
 		}
 		return nil
 	})
-	if p := s.person(tim); p.GetMissingSince() == nil || !p.GetLastSyncedAt().AsTime().Equal(since.Add(time.Hour)) {
-		t.Errorf("Tim: %v, %v", p.GetMissingSince(), p.GetLastSyncedAt())
-	}
-	if p := s.person(lukas); p.GetMissingSince() == nil || p.GetLastName() != "Meier-Muster" || p.GetClassTeacherOf()[0] != "3./4. Klasse" {
+	if p := s.person(lukas); p.GetLastName() != "Meier-Muster" || p.GetClassTeacherOf()[0] != "3./4. Klasse" {
 		t.Errorf("Lukas: %v", p)
 	}
-	write(func(tx pgx.Tx) error { return people.SetMissing(bg, tx, people.KindStudent, tim, nil) })
-	if p := s.person(tim); p.GetMissingSince() != nil {
-		t.Error("the mark stayed")
-	}
 	write(func(tx pgx.Tx) error {
-		for name, err := range map[string]error{
-			"SetMissing guardian":  people.SetMissing(bg, tx, people.KindGuardian, tim, nil),
-			"MarkSynced kind":      people.MarkSynced(bg, tx, people.Kind("X"), tim, since),
-			"SetStaffName no name": people.SetStaffName(bg, tx, since, lukas, " ", "Meier"),
-		} {
-			if err == nil {
-				t.Errorf("%s was accepted", name)
-			}
+		if err := people.SetStaffName(bg, tx, since, lukas, " ", "Meier"); err == nil {
+			t.Error("a staff member without a first name was accepted")
 		}
 		return nil
 	})
-	if err := pgx.BeginFunc(bg, s.pool, func(tx pgx.Tx) error {
-		return people.MarkSynced(bg, tx, people.KindGuardian, s.id(`SELECT guardian_id::text FROM guardians LIMIT 1`), since)
-	}); err != nil {
-		t.Fatal(err)
-	}
 
 	// In a broken transaction every write reports the failure.
 	for name, call := range map[string]func(tx pgx.Tx) error{
 		"SetEnrolment":    func(tx pgx.Tx) error { return people.SetEnrolment(bg, tx, today, tim, 9, other) },
-		"SetMissing":      func(tx pgx.Tx) error { return people.SetMissing(bg, tx, people.KindStudent, tim, nil) },
-		"MarkSynced":      func(tx pgx.Tx) error { return people.MarkSynced(bg, tx, people.KindStudent, tim, since) },
 		"SetStaffName":    func(tx pgx.Tx) error { return people.SetStaffName(bg, tx, since, lukas, "L", "M") },
 		"SetClassTeacher": func(tx pgx.Tx) error { return people.SetClassTeacher(bg, tx, other, lukas) },
 		"Announce":        func(tx pgx.Tx) error { return people.AnnounceStudentChanged(bg, tx, since, today, tim) },

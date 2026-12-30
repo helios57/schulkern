@@ -16,7 +16,7 @@ import { SessionStore } from '../rpc/session.store';
 import { YearChildPage } from './child.page';
 import { YearChildrenPage } from './children.page';
 import { child } from './children.testing';
-import { YearResetPage } from './reset.page';
+import { YearRemovePage } from './remove.page';
 import { SchoolYearApi, Undo } from './school-year.api';
 import { schoolYearDictionary } from './school-year.i18n';
 
@@ -31,10 +31,6 @@ async function render<T>(
   const saved: YearStudentSave[][] = [];
   const server: { students: YearStudent[]; open: YearOpenPoint[] } = { students, open };
   const preview = {
-    choices: 1,
-    moves: 0,
-    classes: 0,
-    entries: 0,
     holidays: 2,
     removable: true,
     state: 'a',
@@ -46,8 +42,7 @@ async function render<T>(
     changes,
     preview,
     preparation: () => Promise.resolve({ yearId: 'y1', name: '2027/28', open: server.open }),
-    previewReset: () => Promise.resolve({ ...preview }),
-    reset: vi.fn(seen),
+    previewRemoval: () => Promise.resolve({ ...preview }),
     remove: vi.fn(seen),
     undo: signal<Undo | null>(null),
     students: (id = '') =>
@@ -267,22 +262,20 @@ describe('one child in the year in preparation', () => {
   });
 });
 
-describe('the reset of the preparation', () => {
+describe('the removal of the year', () => {
   it('sends what it has shown, follows a change, and says when it was late', async () => {
-    const { api, press, texts, changes, settle, go } = await render(YearResetPage, []);
-    expect(texts('schoolyear.reset.goes')[0]).toContain('von Hand gesetzt ist (1)');
+    const { api, press, texts, changes, settle, go } = await render(YearRemovePage, []);
     expect(texts('schoolyear.remove.text')[0]).toContain('Ferien und freie Tage eingetragen (2)');
     expect(texts('schoolyear.remove.team')).toEqual([]);
-    Object.assign(api.preview, { choices: 4, state: 'b', teamHasParts: true });
+    Object.assign(api.preview, { state: 'b', teamHasParts: true });
     changes.set(1);
     await settle();
-    expect(texts('schoolyear.reset.goes')[0]).toContain('(4)');
     expect(texts('schoolyear.remove.team')[0]).toContain('Das Team sieht Teile des Schuljahrs 2027/28 schon');
-    Object.assign(api.preview, { choices: 5, state: 'c' });
-    await press('schoolyear.reset.confirm');
-    expect(api.reset).toHaveBeenLastCalledWith('y1', 'b');
+    Object.assign(api.preview, { holidays: 3, state: 'c' });
+    await press('schoolyear.remove');
+    expect(api.remove).toHaveBeenLastCalledWith('y1', 'b');
     expect(texts('schoolyear.problem')[0]).toContain('Gemacht wurde nichts');
-    expect(texts('schoolyear.reset.goes')[0]).toContain('(5)');
+    expect(texts('schoolyear.remove.text')[0]).toContain('(3)');
     expect(go).not.toHaveBeenCalled();
     await press('schoolyear.remove');
     expect(api.remove).toHaveBeenLastCalledWith('y1', 'c');

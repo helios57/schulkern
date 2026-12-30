@@ -19,20 +19,11 @@ import (
 )
 
 // The school's classes as a setting (slice 1D.17; REQ-CUST-GOV-029, REQ-TECH-SYS-011; UJ-17.S72, S73, E47,
-// E48, E49, E53; ADR-24). A class has no external ID: the roster sync finds it by the name the files use. A
-// rename of a class the sync knows (classes.from_import) is a field_overrides row (entity CLASS, field
-// name, source_value the import's name), and so is a class teacher the school set by hand (field
-// class_teacher, source_value the teacher the source named); a sync keeps both. A change of the class
+// E48, E49, E53; ADR-24). A class has no external ID: the import finds it by its name. A change of the class
 // teacher writes no coach_user_id: the students without an own assignment follow the class teacher.
 
 // ClassNameMax is the longest name of a class, in characters.
 const ClassNameMax = 40
-
-// The reasons stored with the corrections the school makes by hand (they are not typed in).
-const (
-	reasonClassRenamed = "Klasse umbenannt"
-	reasonClassTeacher = "Klassenlehrperson geändert"
-)
 
 // ClassInUseError: a class with students cannot be archived.
 type ClassInUseError struct {
@@ -96,7 +87,6 @@ type ClassSaved struct {
 type classRow struct {
 	ClassFields // the effective site ("" without one)
 	teacherName string
-	fromImport  bool
 	archived    bool
 }
 
@@ -142,9 +132,9 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 	err := db.QueryRow(ctx, `
 		SELECT c.academic_year_id::text, c.name, coalesce(c.class_teacher_user_id::text, ''),
 		       coalesce(t.first_name || ' ' || t.last_name, ''), coalesce(coalesce(c.site_id, `+firstSite+`)::text, ''),
-		       c.from_import, c.archived_at IS NOT NULL
+		       c.archived_at IS NOT NULL
 		FROM classes c LEFT JOIN users t ON t.user_id = c.class_teacher_user_id
-		WHERE c.class_id = $1::uuid FOR UPDATE OF c`, in.ID).Scan(&yearID, &was.Name, &was.TeacherID, &was.teacherName, &was.SiteID, &was.fromImport, &was.archived)
+		WHERE c.class_id = $1::uuid FOR UPDATE OF c`, in.ID).Scan(&yearID, &was.Name, &was.TeacherID, &was.teacherName, &was.SiteID, &was.archived)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ClassSaved{}, invalid("class_id")
 	}
@@ -169,10 +159,6 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 	// The row is locked: what somebody else saved since the form was opened is never overwritten.
 	if in.Opened != nil && *in.Opened != was.ClassFields {
 		return ClassSaved{}, settings.ErrStale
-	}
-	ov, err := overrides(ctx, db, "CLASS", in.ID)
-	if err != nil {
-		return ClassSaved{}, err
 	}
 	if name != was.Name {
 		if err := checkClassName(ctx, db, yearID, in.ID, name); err != nil {
@@ -216,20 +202,6 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 			}
 			return ClassSaved{}, fmt.Errorf("people: renaming a class: %w", err)
 		}
-		if was.fromImport {
-			source, kept := ov["name"]
-			switch {
-			case kept && name == source:
-				_, err = db.Exec(ctx, `DELETE FROM field_overrides WHERE entity = 'CLASS' AND entity_id = $1::uuid AND field = 'name'`, in.ID)
-			case !kept:
-				_, err = db.Exec(ctx, `
-					INSERT INTO field_overrides (entity, entity_id, field, source_value, reason, created_by, created_at)
-					VALUES ('CLASS', $1::uuid, 'name', $2, $3, $4::uuid, $5)`, in.ID, was.Name, reasonClassRenamed, actor.UserID, now)
-			}
-			if err != nil {
-				return ClassSaved{}, fmt.Errorf("people: keeping the class name: %w", err)
-			}
-		}
 		if err := entry("class", was.Name, name); err != nil {
 			return ClassSaved{}, err
 		}
@@ -254,21 +226,6 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 	if teacherChanged {
 		if _, err := db.Exec(ctx, `UPDATE classes SET class_teacher_user_id = NULLIF($2, '')::uuid WHERE class_id = $1::uuid`, in.ID, in.TeacherID); err != nil {
 			return ClassSaved{}, fmt.Errorf("people: changing a class teacher: %w", err)
-		}
-		if was.fromImport {
-			source, kept := ov["class_teacher"]
-			switch {
-			case kept && in.TeacherID == source:
-				_, err = db.Exec(ctx, `DELETE FROM field_overrides WHERE entity = 'CLASS' AND entity_id = $1::uuid AND field = 'class_teacher'`, in.ID)
-			case !kept:
-				_, err = db.Exec(ctx, `
-					INSERT INTO field_overrides (entity, entity_id, field, source_value, reason, created_by, created_at)
-					VALUES ('CLASS', $1::uuid, 'class_teacher', NULLIF($2, '')::text, $3, $4::uuid, $5)`,
-					in.ID, was.TeacherID, reasonClassTeacher, actor.UserID, now)
-			}
-			if err != nil {
-				return ClassSaved{}, fmt.Errorf("people: keeping the class teacher: %w", err)
-			}
 		}
 		if err := entry("class_teacher", teacherJSON(name, was.teacherName), teacherJSON(name, teacherName)); err != nil {
 			return ClassSaved{}, err
@@ -306,8 +263,8 @@ func createClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor
 	}
 	var id string
 	err = db.QueryRow(ctx, `
-		INSERT INTO classes (academic_year_id, name, site_id, class_teacher_user_id, from_import)
-		VALUES ($1::uuid, $2, NULLIF($3, '')::uuid, NULLIF($4, '')::uuid, false) RETURNING class_id::text`,
+		INSERT INTO classes (academic_year_id, name, site_id, class_teacher_user_id)
+		VALUES ($1::uuid, $2, NULLIF($3, '')::uuid, NULLIF($4, '')::uuid) RETURNING class_id::text`,
 		yearID, name, in.SiteID, in.TeacherID).Scan(&id)
 	if isUnique(err) {
 		return ClassSaved{}, invalid("class_name_taken")
@@ -329,20 +286,8 @@ func createClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor
 	return out, nil
 }
 
-// checkClassName refuses a name another class of the year has (class_name_taken) or that the import uses for
-// another class (class_name_taken:<that class>).
+// checkClassName refuses a name another class of the year has (class_name_taken).
 func checkClassName(ctx context.Context, db Querier, yearID, classID, name string) error {
-	var other string
-	err := db.QueryRow(ctx, `
-		SELECT c.name FROM field_overrides o JOIN classes c ON c.class_id = o.entity_id
-		WHERE o.entity = 'CLASS' AND o.field = 'name' AND o.source_value = $1 AND c.academic_year_id = $2::uuid
-		  AND c.class_id IS DISTINCT FROM NULLIF($3, '')::uuid`, name, yearID, classID).Scan(&other)
-	if err == nil {
-		return invalid("class_name_taken:" + other)
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return fmt.Errorf("people: checking a class name: %w", err)
-	}
 	var taken bool
 	if err := db.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM classes WHERE academic_year_id = $2::uuid AND name = $1 AND class_id IS DISTINCT FROM NULLIF($3, '')::uuid)`,

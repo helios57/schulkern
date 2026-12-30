@@ -23,7 +23,7 @@ func freshRoster(ctx context.Context, db *pgx.ConnConfig) error {
 	}
 	defer conn.Close(context.WithoutCancel(ctx))
 	return pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
-		for _, table := range []string{"field_overrides", "guardian_link_history", "student_enrollments", "student_guardians",
+		for _, table := range []string{"guardian_link_history", "student_enrollments", "student_guardians",
 			"students", "guardians", "classes", "households"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 				return fmt.Errorf("fresh roster: %s: %w", table, err)

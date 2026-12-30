@@ -221,15 +221,6 @@ export class DashboardPage {
         return this.i18n.t('people.audit.flagsChanged', { name, child, rights: this.text.rights(entry.after) });
       case 'GUARDIAN_UNLINKED':
         return this.i18n.t('people.audit.unlinked', { name, child });
-      case 'FIELD_CORRECTED':
-        return this.i18n.t('people.audit.fieldCorrected', {
-          name,
-          field,
-          before: this.text.shown(entry.field, entry.before),
-          after: this.text.shown(entry.field, entry.after),
-        });
-      case 'CORRECTION_REMOVED':
-        return this.i18n.t('people.audit.correctionRemoved', { name, field });
       case 'PERSON_UPDATED':
         return this.i18n.t('people.audit.personUpdated', { name, field });
       case 'ACCOUNT_LOCKED':

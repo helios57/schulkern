@@ -15,7 +15,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - **Handy verloren:** Wer keinen zweiten Faktor mehr hat, kommt mit zwei Personen wieder ins Konto. Das Büro eröffnet die Wiederherstellung nach einer Kontrolle vor Ort, eine Schulleitung bewilligt sie.
 - **Austritt von Mitarbeitenden:** Die Schulleitung plant den letzten Tag und die Nachfolge. An diesem Tag gehen Klassen, Coachees, Angebote und Module über, und alle Betroffenen werden informiert.
 - **Mehrere Rollen:** Wer zum Beispiel unterrichtet und ein Kind an der Schule hat, wechselt im Kontomenü zwischen den Ansichten. Das Büro gibt einer Person mehrere Rollen, auf Wunsch ab und bis zu einem Datum; sie erfährt es und muss sich an dem Tag neu anmelden. *Schulleitung*, *Finanzen* und *Datenschutz* vergibt nur die Schulleitung. In den Einstellungen gibt die Schule den Rollen eigene Namen. Eigene Rollen mit weniger Rechten, Bereich für Bereich, sind beschrieben und kommen als Nächstes.
-- Personen, Klassen und Familien: Klassenliste einlesen, Namen mit Begründung korrigieren, Einladungen verschicken, Kinder einem anderen Coach zuteilen (Coach und Eltern werden informiert).
+- Personen, Klassen und Familien: Klassenliste einlesen (zum Start, so oft wie nötig), Angaben ändern, Einladungen verschicken, Kinder einem anderen Coach zuteilen (Coach und Eltern werden informiert).
 - Schuljahr und Ferien, Wochenraster mit festen Blöcken, Räume und Fächer.
 - Protokoll aller Änderungen für die Schulleitung.
 - Deutsch, Französisch, Italienisch und Englisch; heller und dunkler Modus; auf dem Handy und am Computer.
@@ -114,7 +114,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Jede Person wählt, ob sie Benachrichtigungen einzeln oder als tägliche Zusammenfassung bekommt.
 - Der Modulkatalog lässt sich bei der Einrichtung mit einem Befehl auf dem Server aus einer Datei einlesen, zuerst als Probelauf.
 - Module und Angebote lassen sich auf eine Stufe an einem Standort eingrenzen; vorgewählt ist die Stufe der eigenen Klasse.
-- Die Schulleitung legt in den Einstellungen die Stufen der Schule selbst fest (zum Beispiel Unterstufe, Mittelstufe, Oberstufe mit ihren Klassenstufen, bei Bedarf mit eigenen Bezeichnungen, auf Wunsch mit einem Klick *1H* bis *11H*) und erstellt, benennt und archiviert Klassen selbst, auch ohne Import; eine umbenannte Klasse behält ihren Namen nach dem nächsten Import.
+- Die Schulleitung legt in den Einstellungen die Stufen der Schule selbst fest (zum Beispiel Unterstufe, Mittelstufe, Oberstufe mit ihren Klassenstufen, bei Bedarf mit eigenen Bezeichnungen, auf Wunsch mit einem Klick *1H* bis *11H*) und erstellt, benennt und archiviert Klassen selbst, auch ohne Import.
 - Eigene Zeitraster pro Standort und Stufe: Jede Schüler:in sieht im Epochenplan das Raster ihres Standorts und ihrer Stufe und nur dessen Angebote. Pro Raster gibt es eigene Arten von Angeboten mit selbst gewählten Namen und Farben. Eine Schule ohne Standorte und Stufen merkt davon nichts.
 - Coach und Schulleitung ändern die Stufe eines Kindes für das laufende Schuljahr von Hand; Coach, Büro und Schulleitung schalten für einzelne Kinder die Angebote einer anderen Stufe am selben Standort bis Ende Schuljahr frei.
 - Mehrere Schüler:innen oder eine ganze Klasse lassen sich auf einmal einschreiben.
@@ -192,7 +192,7 @@ Wird ein Termin verschoben oder abgesagt, erhalten alle, für die er gilt, eine 
 
 Unter *Brief mit den Terminen* zeigt *Brief ansehen* den Brief für eine Familie oder für einen Standort und eine Stufe, mit einem Begleittext, den die Schulleitung einmal pro Schuljahr schreibt, und druckt ihn als PDF. Ein Haushalt bekommt einen Brief für alle Kinder, und bei jedem Termin steht, für welches Kind er gilt. Leben die Eltern getrennt, bekommt jede Seite einen eigenen Brief mit den Kindern, über die sie lesen darf. Auf derselben Seite haken Schulleitung und Sekretariat ab, welche Familie den Brief schon hat.
 
-Beim Kind sieht die Schulleitung neben der Klasse der Schule die offizielle Klasse laut Kanton, zum Beispiel «5H (offiziell 6H)». Niemand sonst sieht sie. Die tatsächliche Klasse ändern Schulleitung und Sekretariat mit *Klasse ändern*; Familie, Coach und Klassenlehrpersonen erhalten eine Mitteilung, und der nächste Import lässt sie stehen. Stichtag und Alter stehen in den Einstellungen unter *Einschulung laut Kanton*.
+Beim Kind sieht die Schulleitung neben der Klasse der Schule die offizielle Klasse laut Kanton, zum Beispiel «5H (offiziell 6H)». Niemand sonst sieht sie. Die tatsächliche Klasse ändern Schulleitung und Sekretariat mit *Klasse ändern*; Familie, Coach und Klassenlehrpersonen erhalten eine Mitteilung. Stichtag und Alter stehen in den Einstellungen unter *Einschulung laut Kanton*.
 
 ## Wochenplan
 

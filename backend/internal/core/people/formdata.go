@@ -9,7 +9,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
@@ -17,12 +16,10 @@ import (
 // What the directory of the data of a child reads and writes here (package childdata; REQ-CUST-GOV-074). It has no rights of its own: whoever calls it
 // has asked.
 
-// SetBirthDate changes the birth date of a student; the zero time removes it. On an imported record it is a correction with the reason, as the office
-// makes one (UpdateStudent).
-func SetBirthDate(ctx context.Context, db TxDB, now time.Time, actor Actor, id string, day time.Time, reason string) error {
+// SetBirthDate changes the birth date of a student; the zero time removes it.
+func SetBirthDate(ctx context.Context, db TxDB, now time.Time, actor Actor, id string, day time.Time) error {
 	var have string
-	var imported bool
-	err := db.QueryRow(ctx, `SELECT coalesce(birth_date::text, ''), external_id IS NOT NULL FROM students WHERE student_id = $1::uuid FOR NO KEY UPDATE`, id).Scan(&have, &imported)
+	err := db.QueryRow(ctx, `SELECT coalesce(birth_date::text, '') FROM students WHERE student_id = $1::uuid FOR NO KEY UPDATE`, id).Scan(&have)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNotFound
 	}
@@ -36,18 +33,10 @@ func SetBirthDate(ctx context.Context, db TxDB, now time.Time, actor Actor, id s
 	if next == have {
 		return nil
 	}
-	sources, err := overrides(ctx, db, audit.KindStudent, id)
-	if err != nil {
+	if err := SetStudentField(ctx, db, id, "birth_date", next); err != nil {
 		return err
 	}
-	entry := audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, SubjectKind: audit.KindStudent, SubjectID: id, Field: "birth_date", Before: have, After: next}
-	if err := correct(ctx, db, now, &entry, imported, sources, have, next, reason, "reason"); err != nil {
-		return err
-	}
-	if err := setStudentField(ctx, db, id, "birth_date", next); err != nil {
-		return err
-	}
-	if err := audit.Append(ctx, db, now, entry); err != nil {
+	if err := auditStudent(ctx, db, now, actor, id, "birth_date", have, next); err != nil {
 		return err
 	}
 	return touchStudent(ctx, db, now, id)

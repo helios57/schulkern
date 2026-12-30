@@ -230,7 +230,7 @@ func (s *Service) ListPeople(ctx context.Context, req *corev1.ListPeopleRequest)
 
 // GetPerson returns a person's page. The office reads every person's. Every teacher reads a student's, read-only
 // (slice 2D.16; ADR-27, *Every teacher reads every student's school data*): the answer for her leaves out the AHV
-// number, the tick *Im Bericht Vorname statt sie/er* (REQ-CUST-GOV-046), the external ID, the local corrections, the account and
+// number, the tick *Im Bericht Vorname statt sie/er* (REQ-CUST-GOV-046), the external ID, the account and
 // invitation and the guardians' rights, and the plan standing, so the server never sends what the page does not show. A teacher asking for a guardian's or a
 // staff member's page is refused. Of a child who is her own she reads herself alone among the guardians, no address or number of the child
 // (OwnChildren). Reading tells nobody and writes no audit row.
@@ -331,15 +331,6 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 			}
 			out.OfficialGrade = &corev1.OfficialGrade{Grade: int32(start.Grade(*p.BirthDate, settings.YearOf(s.today()))), EntryYear: int32(start.EntryYear(*p.BirthDate))}
 		}
-		found, err := corrections(ctx, s.pool, s.today(), p)
-		if err != nil {
-			return nil, s.internal("the corrections", err)
-		}
-		for _, c := range found {
-			out.Corrections = append(out.Corrections, &corev1.Correction{
-				Field: c.Field, Value: c.Value, SourceValue: c.SourceValue, Reason: c.Reason, ByName: c.ByName, At: timestamppb.New(c.At),
-			})
-		}
 	}
 	switch p.Kind {
 	case KindStudent:
@@ -407,7 +398,7 @@ func teacherView(p *corev1.Person, st Statistics) *corev1.Person {
 
 func schoolClass(c Class) *corev1.SchoolClass {
 	return &corev1.SchoolClass{Id: c.ID, Name: c.Name, ClassTeacherId: c.ClassTeacherID, ClassTeacherName: c.ClassTeacherName, SiteId: c.SiteID,
-		ImportName: c.ImportName, Students: int32(c.Students), Levels: c.Levels, CoachedByTeacher: int32(c.CoachedByTeacher)}
+		Students: int32(c.Students), Levels: c.Levels, CoachedByTeacher: int32(c.CoachedByTeacher)}
 }
 
 // ListClasses returns the classes of the current year and the teachers.
@@ -865,7 +856,7 @@ func childrenProto(children []Child) []*corev1.ChildLink {
 func rowProto(r Row) *corev1.PersonRow {
 	return &corev1.PersonRow{
 		Id: r.ID, Kind: kindProto(r.Kind), FirstName: r.FirstName, LastName: r.LastName, Status: statusProto(r.Status),
-		Imported: r.Imported, Grade: int32(r.Grade), ClassName: r.ClassName, CoachName: r.CoachName, Email: r.Email,
+		Grade: int32(r.Grade), ClassName: r.ClassName, CoachName: r.CoachName, Email: r.Email,
 		Children: childrenProto(r.Children), Roles: session.Roles(r.Roles), Coachees: int32(r.Coachees),
 		ClassTeacherOf: r.ClassTeacherOf, SecondFactor: r.SecondFactor,
 	}
@@ -876,7 +867,7 @@ func personProto(p Person) *corev1.Person {
 		Id: p.ID, Kind: kindProto(p.Kind), FirstName: p.FirstName, LastName: p.LastName, BirthDate: dateProto(p.BirthDate),
 		Grade: int32(p.Grade), ClassName: p.ClassName, ClassTeacherName: p.ClassTeacherName, CoachName: p.CoachName,
 		CoachIsClassTeacher: p.CoachIsClassTeacher, Email: p.Email, Locale: p.Locale, ExternalId: p.ExternalID,
-		LastSyncedAt: timeProto(p.LastSyncedAt), CreatedByName: p.CreatedByName, CreatedAt: timestamppb.New(p.CreatedAt),
+		CreatedByName: p.CreatedByName, CreatedAt: timestamppb.New(p.CreatedAt),
 		Account: &corev1.Account{
 			Status:               statusProto(p.Status),
 			SecondFactorRequired: p.Kind == KindStaff,
@@ -888,7 +879,7 @@ func personProto(p Person) *corev1.Person {
 			HasAccount:           p.HasAccount,
 		},
 		Children: childrenProto(p.Children), Roles: session.Roles(p.Roles), Coachees: int32(p.Coachees),
-		ClassTeacherOf: p.ClassTeacherOf, Imported: p.Imported, SignInEmail: p.SignInEmail, MissingSince: timeProto(p.MissingSince),
+		ClassTeacherOf: p.ClassTeacherOf, SignInEmail: p.SignInEmail,
 		CoachUserId: p.CoachUserID, Mobile: p.Mobile,
 	}
 	for _, g := range p.Guardians {

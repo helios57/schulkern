@@ -118,7 +118,7 @@ func Core(keys *crypto.Keys, hooks *people.Hooks, changed func(ctx context.Conte
 		{Key: "core.birth_date", Block: BlockPersonal, Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_DAY, Protection: plain, ReadBy: Teachers(hooks), ReadByEach: TeachersEach(hooks),
 			Read: readBirth, ReadEach: readBirths, Check: checkBirth, Take: func(ctx context.Context, tx pgx.Tx, t Taking) error {
 				day, _ := command.Day(t.After.GetDay())
-				return people.SetBirthDate(ctx, tx, t.Now, people.Actor{UserID: t.Actor.UserID, Roles: t.Actor.Roles}, t.Student, day, reasonOf(t))
+				return people.SetBirthDate(ctx, tx, t.Now, people.Actor{UserID: t.Actor.UserID, Roles: t.Actor.Roles}, t.Student, day)
 			}},
 		{Key: "core.ahv_number", Block: BlockPersonal, Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_TEXT, Protection: office, ReadBy: ByOffice,
 			Read: func(ctx context.Context, tx pgx.Tx, _ time.Time, _, student string) (*corev1.ChildValue, error) {

@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-30: the import of the people is for the start (issue 586)
+
+The files with the children, their parents and the team fill the school at the start and can be uploaded again until the school works with Schulkern; each time they hold for what they say, an empty cell takes nothing away, and nobody is deleted. From then on Schulkern leads. So the local corrections with their reasons are gone (table `field_overrides`, *Korrektur aufheben*, *Im Import*, *Ausnahme bleibt*), the source and the last sync of a person, the mark *Fehlt im Import* and the name a class has in the files (migration 0730, which also deletes the reports of the imports so far). Whoever changes a name, a class or an address gives no reason. The tool `import_file` of the MCP server is gone; `/api/v1` still takes the files for a dry run.
+
+*Vorbereitung zurücksetzen* for a whole school year is gone. What was set by hand goes back to the proposal at the single child, and a year in which nothing is planned can still be removed.
+
 ## 2026-12-30: no school bus and no booked after-school care (issue 586)
 
 The school of the partner runs no bus of its own and books no after-school care in the program, and nobody had ordered either. Both features go completely: the lines with stops and timetables, who rides when, the groups of the care with places and price, their settings, notices, calls, tables and example data (migrations 0720 and 0721), and everything planned on top of them: the trip with the list in the bus, delays, the alarms of a trip, booking and waitlist of the care. The slices 6C.0, 6C.3, 6C.4 and 6C.12 are dropped, 6C.5 keeps the settings of daily operation. The role *Betreuung* stays with the check-in, the attendance, the lists and what is planned for picking up a child; the transport passes stay too.

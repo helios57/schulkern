@@ -126,8 +126,6 @@ const API_ACCESS: Readonly<Record<string, I18nKey>> = {
 const ACTIONS: Readonly<Record<string, I18nKey>> = {
   PERSON_CREATED: 'people.trail.action.PERSON_CREATED',
   PERSON_UPDATED: 'people.trail.action.PERSON_UPDATED',
-  FIELD_CORRECTED: 'people.trail.action.FIELD_CORRECTED',
-  CORRECTION_REMOVED: 'people.trail.action.CORRECTION_REMOVED',
   GUARDIAN_LINKED: 'people.trail.action.GUARDIAN_LINKED',
   GUARDIAN_FLAGS_CHANGED: 'people.trail.action.GUARDIAN_FLAGS_CHANGED',
   GUARDIAN_UNLINKED: 'people.trail.action.GUARDIAN_UNLINKED',
@@ -150,7 +148,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   YEAR_STUDENT_SET: 'people.trail.action.YEAR_STUDENT_SET',
   YEAR_GROUP_MOVED: 'people.trail.action.YEAR_GROUP_MOVED',
   YEAR_CLASS_SET: 'people.trail.action.YEAR_CLASS_SET',
-  YEAR_RESET: 'people.trail.action.YEAR_RESET',
+  YEAR_REMOVED: 'people.trail.action.YEAR_REMOVED',
   STUDENT_GRID_UNLOCKED: 'people.trail.action.STUDENT_GRID_UNLOCKED',
   STUDENT_GRID_UNLOCK_REMOVED: 'people.trail.action.STUDENT_GRID_UNLOCK_REMOVED',
   COACH_DEPUTY_SET: 'people.trail.action.COACH_DEPUTY_SET',
@@ -249,9 +247,9 @@ export interface ActionGroup {
 export const ACTION_GROUPS: readonly ActionGroup[] = [
   { id: 'override', key: 'people.trail.group.override', actions: [], overrides: true },
   {
-    id: 'corrections',
-    key: 'people.trail.group.corrections',
-    actions: ['FIELD_CORRECTED', 'CORRECTION_REMOVED', 'PERSON_UPDATED', 'STATISTICS_CHANGED', 'CONTACT_CHANGED'],
+    id: 'changes',
+    key: 'people.trail.group.changes',
+    actions: ['PERSON_UPDATED', 'STATISTICS_CHANGED', 'CONTACT_CHANGED'],
     overrides: false,
   },
   { id: 'created', key: 'people.trail.group.created', actions: ['PERSON_CREATED', 'STUDENT_ENTERS'], overrides: false },
@@ -333,7 +331,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
       'YEAR_STUDENT_SET',
       'YEAR_GROUP_MOVED',
       'YEAR_CLASS_SET',
-      'YEAR_RESET',
+      'YEAR_REMOVED',
     ],
     overrides: false,
   },
@@ -1183,9 +1181,7 @@ export class AuditText {
     switch (entry.action) {
       case 'API_CALL':
         return this.i18n.t('people.trail.change.apiCall', { method: entry.field, code: entry.after });
-      case 'FIELD_CORRECTED':
       case 'PERSON_UPDATED':
-      case 'CORRECTION_REMOVED':
         return this.i18n.t('people.trail.change.field', {
           field: this.field(entry),
           before: this.shown(entry.field, entry.before),

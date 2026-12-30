@@ -387,24 +387,14 @@ func (s *suite) seen(yearID string) schoolyear.Seen {
 	return schoolyear.Seen{State: p.State}
 }
 
-// UJ-07.E27 (Go side): what goes and what stays, the first proposal again, and an empty year that can be removed.
-func TestResetAndRemove(t *testing.T) {
+// UJ-07.E27 (Go side): an empty year is removed, also with changes by hand; one with a child who enters or something a feature planned stays.
+func TestRemove(t *testing.T) {
 	s := newSuite(t)
 	y := s.next()
-	first := s.groups(y.ID)
-	classes := `SELECT string_agg(concat_ws('|', c.name, u.last_name, c.places), ',' ORDER BY c.name) FROM classes c LEFT JOIN users u ON u.user_id = c.class_teacher_user_id WHERE academic_year_id = $1::uuid`
-	firstClasses := s.text(classes, y.ID)
 	s.mustEnter(schoolyear.Waiting, schoolyear.Entry{StudentID: s.child("Noa"), FirstDay: y.First, Grade: 1, ClassID: s.class(y, "Basisstufe")})
 	s.must(s.set(y, schoolyear.Choice{Goes: of(true)}, "Ida", "Noa"))
-	s.exec(`UPDATE year_class_moves SET to_class_id = NULL, set_at = $1 WHERE new_grade = 11`, s.now)
-	// Two names change places, one class goes, one is new.
-	s.exec(`UPDATE classes SET name = 'x' WHERE academic_year_id = $1::uuid AND name = 'OS 7/8'`, y.ID)
-	s.exec(`UPDATE classes SET name = 'OS 7/8', places = 3 WHERE academic_year_id = $1::uuid AND name = 'OS 8/9'`, y.ID)
-	s.exec(`UPDATE classes SET name = 'OS 8/9', class_teacher_user_id = NULL WHERE academic_year_id = $1::uuid AND name = 'x'`, y.ID)
-	s.exec(`DELETE FROM classes WHERE academic_year_id = $1::uuid AND name = '5./6. Klasse'`, y.ID)
-	s.exec(`INSERT INTO classes (academic_year_id, name) VALUES ($1::uuid, 'Neu')`, y.ID)
 	p, err := schoolyear.Count(context.Background(), s.pool, y.ID)
-	if err != nil || p != (schoolyear.Prepared{Choices: 2, Moves: 2, Classes: 4, Entries: 1, Holidays: p.Holidays, State: p.State}) || p.State == "" {
+	if err != nil || p != (schoolyear.Prepared{Holidays: p.Holidays, State: p.State}) || p.State == "" {
 		t.Errorf("before: %+v %v", p, err)
 	}
 	remove := func(keeps ...schoolyear.Keeps) error {
@@ -415,30 +405,18 @@ func TestResetAndRemove(t *testing.T) {
 	if err := remove(); !errors.Is(err, schoolyear.ErrNotEmpty) {
 		t.Errorf("removing a year with a child who enters: %v", err)
 	}
-	reset := func(seen schoolyear.Seen) error {
-		return s.tx(func(ctx context.Context, tx pgx.Tx) error {
-			_, err := schoolyear.Reset(ctx, tx, s.now, s.actor, y.ID, seen)
-			return err
-		})
-	}
 	// She read what goes, and then somebody changed a child again: the numbers are the same, and still nothing goes that she has not seen.
 	seen := s.seen(y.ID)
 	s.must(s.set(y, schoolyear.Choice{Grade: of(5)}, "Ida"))
-	if err := reset(seen); !errors.Is(err, schoolyear.ErrStale) {
-		t.Errorf("a reset of something she has not seen: %v", err)
-	}
-	s.must(reset(s.seen(y.ID)))
-	if got := s.groups(y.ID); got != first {
-		t.Errorf("the groups after the reset:\n%s\nwant\n%s", got, first)
-	}
-	if got := s.text(classes, y.ID); got != firstClasses {
-		t.Errorf("the classes after the reset: %s, want %s", got, firstClasses)
-	}
-	s.want(y.ID, map[string]string{"Noa Zimmerli": "ENTERS 1 Basisstufe Kindergarten Hofer", "Ida Kälin": "STAYS 4 Basisstufe Primarschule Hofer"})
-	if p, err := schoolyear.Count(context.Background(), s.pool, y.ID); err != nil || p != (schoolyear.Prepared{Entries: 1, Holidays: p.Holidays, State: p.State}) {
-		t.Errorf("after: %+v %v", p, err)
+	if s.seen(y.ID) == seen {
+		t.Error("a change is not in the state")
 	}
 	s.exec(`DELETE FROM student_entries`)
+	if err := s.tx(func(ctx context.Context, tx pgx.Tx) error {
+		return schoolyear.Remove(ctx, tx, s.now, s.actor, y.ID, seen, nil)
+	}); !errors.Is(err, schoolyear.ErrStale) {
+		t.Errorf("a removal of something she has not seen: %v", err)
+	}
 	kept := func(v bool, err error) schoolyear.Keeps {
 		return func(context.Context, schoolyear.Querier, string) (bool, error) { return v, err }
 	}
@@ -479,10 +457,6 @@ func TestChanges_everyStatementFails(t *testing.T) {
 		},
 		"a class": func(ctx context.Context, tx pgx.Tx) error {
 			_, err := schoolyear.SaveClass(ctx, tx, s.now, s.actor, y.ID, os78, schoolyear.ClassFields{Name: "OS 7"}, nil)
-			return err
-		},
-		"a reset": func(ctx context.Context, tx pgx.Tx) error {
-			_, err := schoolyear.Reset(ctx, tx, s.now, s.actor, y.ID, s.seen(y.ID))
 			return err
 		},
 		"a remove": func(ctx context.Context, tx pgx.Tx) error {

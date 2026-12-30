@@ -215,7 +215,7 @@ func TestSpecialDay_whoBelongsNoMore(t *testing.T) {
 	who := func() string {
 		return s.id(`SELECT coalesce(string_agg(st.first_name || ' ' || en.status, ', ' ORDER BY en.status, en.draw_position), '') FROM special_enrolments en JOIN students st USING (student_id) WHERE en.offering_id = $1::uuid`, hut.Id)
 	}
-	must[*corev1.SetStudentClassResponse](t)(office.SetStudentClass(admin, &corev1.SetStudentClassRequest{IdempotencyKey: key(), StudentId: emma, Grade: 9, ClassId: s.class("OS 8/9"), Reason: "test"}))
+	must[*corev1.SetStudentClassResponse](t)(office.SetStudentClass(admin, &corev1.SetStudentClassRequest{IdempotencyKey: key(), StudentId: emma, Grade: 9, ClassId: s.class("OS 8/9")}))
 	if got := who(); got != "Julia CONFIRMED, Ben WAITLISTED" {
 		t.Fatalf("after Emma changed the class: %s", got)
 	}

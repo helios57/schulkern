@@ -103,12 +103,11 @@ export async function openPerson(page: Page, name: string): Promise<void> {
   await expect(page.getByTestId('people.person.name')).toHaveText(name);
 }
 
-/** Corrects a person's first name locally with a reason, as the office does in UJ-17.S5. */
-export async function correctFirstName(page: Page, name: string, first: string, reason: string): Promise<void> {
+/** Changes a person's first name, as the office does in UJ-17.S5. */
+export async function correctFirstName(page: Page, name: string, first: string): Promise<void> {
   await openPerson(page, name);
   await page.getByTestId('people.person.edit').click();
   await page.getByTestId('people.edit.firstName').fill(first);
-  await page.getByTestId('people.edit.reason.first_name').fill(reason);
   await page.getByTestId('people.edit.save').click();
   await expect(page.getByTestId('people.person.name')).toHaveText(`${first} ${name.split(' ').slice(1).join(' ')}`);
 }

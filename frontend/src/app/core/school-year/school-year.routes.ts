@@ -69,8 +69,8 @@ export const schoolYearRoutes: Routes = [
         },
         loadComponent: () => import('../dates/part.page').then((m) => m.PartPage),
       },
-      // Only the school admin starts again; the server refuses everybody else.
-      { path: 'reset', loadComponent: () => import('./reset.page').then((m) => m.YearResetPage) },
+      // Only the school admin removes a year; the server refuses everybody else.
+      { path: 'remove', loadComponent: () => import('./remove.page').then((m) => m.YearRemovePage) },
     ],
   },
 ];

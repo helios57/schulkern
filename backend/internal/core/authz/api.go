@@ -185,7 +185,7 @@ var reads = map[string]bool{
 	"/schulkern.core.v1.SchoolYearService/GetYearPreparation":                   true,
 	"/schulkern.core.v1.SchoolYearService/GetYearSettings":                      true,
 	"/schulkern.core.v1.SchoolYearService/ListYearStudents":                     true,
-	"/schulkern.core.v1.SchoolYearService/PreviewYearReset":                     true,
+	"/schulkern.core.v1.SchoolYearService/PreviewYearRemoval":                   true,
 	"/schulkern.core.v1.ChoreService/ListChoreClasses":                          true,
 	"/schulkern.core.v1.ChoreService/GetClassChores":                            true,
 	"/schulkern.core.v1.ChoreService/ListFamilyChores":                          true,

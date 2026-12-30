@@ -52,7 +52,6 @@ export interface RosterGuardian {
   children: string;
   /** UNDELIVERABLE: invited, and the mail server refused the address (slice 1A.7). */
   status: 'NOT_INVITED' | 'INVITED' | 'ACTIVE' | 'UNDELIVERABLE';
-  imported: boolean;
 }
 
 /** A sent invitation wave as the invitations page shows it (slice 1A.7). */
@@ -142,7 +141,7 @@ export interface Seed {
     classes: { name: string; classTeacher: string }[];
     students: RosterStudent[];
     guardians: RosterGuardian[];
-    staff: { name: string; email: string; imported: boolean }[];
+    staff: { name: string; email: string }[];
     invitationsOpen: number;
     notInvited: number;
     additions: { milan: Addition; jana: Addition; nadia: Addition; lina: Addition; anna: Addition; daniel: Addition };
@@ -163,7 +162,6 @@ export interface Seed {
       errorColumn: string;
       /** The student no longer in the file, and his row as the next upload has it again. */
       missing: RosterStudent;
-      missingRow: string;
     };
     /** The sent invitation waves, newest first (UJ-17 preconditions, slice 1A.7). */
     waves: SeedWave[];

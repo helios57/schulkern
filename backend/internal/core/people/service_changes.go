@@ -68,8 +68,7 @@ func requireAdmin(p session.Principal) error {
 	return nil
 }
 
-// UpdateStudent changes a student's master data; a changed imported field is a local correction
-// with a reason. The open pages follow live; nobody is told personally (PROFILES §3).
+// UpdateStudent changes a student's master data. The open pages follow live; nobody is told personally (PROFILES §3).
 func (s *Service) UpdateStudent(ctx context.Context, req *corev1.UpdateStudentRequest) (*corev1.UpdateStudentResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
@@ -113,7 +112,7 @@ func (s *Service) UpdateStudent(ctx context.Context, req *corev1.UpdateStudentRe
 		}
 		changed, err := UpdateStudent(ctx, tx, now, actorOf(p), req.GetId(), StudentChange{
 			FirstName: req.GetFirstName(), LastName: req.GetLastName(), BirthDate: birth, Email: req.GetEmail(),
-			Locale: i18n.Locale(req.GetLocale()), Reasons: req.GetReasons(),
+			Locale: i18n.Locale(req.GetLocale()),
 		})
 		if err != nil {
 			return err
@@ -169,59 +168,6 @@ func (s *Service) UpdateStudent(ctx context.Context, req *corev1.UpdateStudentRe
 	})
 	if err != nil {
 		return nil, s.commandError(err, "changing a student")
-	}
-	return out, nil
-}
-
-// RemoveCorrection gives a corrected field the source's value again.
-func (s *Service) RemoveCorrection(ctx context.Context, req *corev1.RemoveCorrectionRequest) (*corev1.RemoveCorrectionResponse, error) {
-	p, err := principal(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := &corev1.RemoveCorrectionResponse{}
-	var facts []string
-	err = s.command(ctx, p, req.GetIdempotencyKey(), "RemoveCorrection", out, func(tx pgx.Tx, now time.Time) error {
-		if f := req.GetField(); f == FieldGrade || f == FieldClass {
-			c, same, err := uncorrected(ctx, tx, s.today(), req.GetId(), f)
-			if err != nil {
-				return err
-			}
-			if same {
-				// The source has caught up with the office: only the correction goes, her enrolment stays and nobody is told.
-				if err := dropCorrection(ctx, tx, now, actorOf(p), req.GetId(), f); err != nil {
-					return err
-				}
-				return s.studentChanged(ctx, tx, now, req.GetId())
-			}
-			facts, _, err = s.changeClass(ctx, tx, now, actorOf(p), req.GetId(), c)
-			return err
-		}
-		texts, err := ReportTexts(ctx, tx, req.GetId())
-		if err != nil {
-			return err
-		}
-		seen, err := kitchen.See(ctx, tx, now, req.GetId())
-		if err != nil {
-			return err
-		}
-		if err := RemoveCorrection(ctx, tx, now, actorOf(p), req.GetId(), req.GetField()); err != nil {
-			return err
-		}
-		if err := s.hooks.ReportTextsChanged(ctx, tx, now, texts); err != nil {
-			return err
-		}
-		if err := seen.Tell(ctx, tx, now); err != nil {
-			return err
-		}
-		return s.studentChanged(ctx, tx, now, req.GetId())
-	})
-	if err != nil {
-		return nil, s.commandError(err, "removing a correction")
-	}
-	if len(facts) > 0 {
-		s.facts(facts...)
-		s.wake()
 	}
 	return out, nil
 }

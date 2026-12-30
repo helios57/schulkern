@@ -520,9 +520,8 @@ func TestWaves_databaseDown(t *testing.T) {
 	}
 }
 
-// A record added by hand and a staff member keep no correction of a refused address: the roster
-// sync never matches them by address.
-func TestCorrectEmail_manualAndStaffKeepNoCorrection(t *testing.T) {
+// The refused address of a guardian and of a staff member is corrected.
+func TestCorrectEmail_guardianAndStaff(t *testing.T) {
 	s := newSite(t)
 	ctx, bg := s.as("UP-09"), context.Background()
 	helene, heleneUser := s.guardian("helene.favre@example.ch")
@@ -544,8 +543,5 @@ func TestCorrectEmail_manualAndStaffKeepNoCorrection(t *testing.T) {
 		if got := s.id(`SELECT email::text FROM users WHERE user_id = $1::uuid`, c.user); got != c.email {
 			t.Errorf("address: %s", got)
 		}
-	}
-	if n := s.count(`SELECT count(*) FROM field_overrides WHERE field = 'email'`); n != 0 {
-		t.Errorf("%d corrections stored", n)
 	}
 }

@@ -34,10 +34,6 @@ func guideFiles(readme, glossary, profiles string) ([]guide, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", readme, err)
 	}
-	importing, err := section(start, "## 7. Importing People")
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", readme, err)
-	}
 	gloss, err := read(glossary)
 	if err != nil {
 		return nil, err
@@ -53,7 +49,6 @@ func guideFiles(readme, glossary, profiles string) ([]guide, error) {
 	return []guide{
 		{"guide-start.md", start},
 		{"guide-warnings.md", warnings},
-		{"guide-import.md", importing},
 		{"guide-glossary.md", gloss},
 		{"personas.md", "# Personas\n\nThe fictional people of the *Spiel-Schule*: use them in examples, never real people.\n\n" + personas},
 	}, nil

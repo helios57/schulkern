@@ -103,8 +103,7 @@ var matrix = map[string]map[string]bool{
 	// secretary's ◐ (contact changes) does not cover adding staff with roles.
 	"/schulkern.core.v1.MasterDataService/CreateStaff": schoolAdmin,
 	// Local corrections (slice 1A.2): the office.
-	"/schulkern.core.v1.MasterDataService/UpdateStudent":    office,
-	"/schulkern.core.v1.MasterDataService/RemoveCorrection": office,
+	"/schulkern.core.v1.MasterDataService/UpdateStudent": office,
 	// The real grade and class (UJ-17.E145): UP-09 and UP-12; UP-04, her coach, UP-01 and she herself are refused.
 	"/schulkern.core.v1.MasterDataService/SetStudentClass": office,
 	// Guardian links and flags, account locks (slice 1A.2): the school admin.
@@ -431,18 +430,17 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.CatalogService/ListLevelWorkloadBands": schoolAdmin,
 	"/schulkern.epochs.v1.CatalogService/SaveLevelWorkloadBands": schoolAdmin,
 	// The next school year (slice 11A.2a), "School year in preparation: read": the office; for everybody else there is none.
-	"/schulkern.core.v1.SchoolYearService/GetYearPreparation":   office,
-	"/schulkern.core.v1.SchoolYearService/ListYearStudents":     office,
-	"/schulkern.core.v1.SchoolYearService/SaveYearStudents":     office,
-	"/schulkern.core.v1.SchoolYearService/SetYearClassMove":     office,
-	"/schulkern.core.v1.SchoolYearService/AddYearStudent":       office,
-	"/schulkern.core.v1.SchoolYearService/SaveYearClass":        office,
-	"/schulkern.core.v1.SchoolYearService/RemoveYearClass":      office,
-	"/schulkern.core.v1.SchoolYearService/GetYearSettings":      schoolAdmin,
-	"/schulkern.core.v1.SchoolYearService/SaveYearSettings":     schoolAdmin,
-	"/schulkern.core.v1.SchoolYearService/PreviewYearReset":     schoolAdmin,
-	"/schulkern.core.v1.SchoolYearService/ResetYearPreparation": schoolAdmin,
-	"/schulkern.core.v1.SchoolYearService/RemoveSchoolYear":     schoolAdmin,
+	"/schulkern.core.v1.SchoolYearService/GetYearPreparation": office,
+	"/schulkern.core.v1.SchoolYearService/ListYearStudents":   office,
+	"/schulkern.core.v1.SchoolYearService/SaveYearStudents":   office,
+	"/schulkern.core.v1.SchoolYearService/SetYearClassMove":   office,
+	"/schulkern.core.v1.SchoolYearService/AddYearStudent":     office,
+	"/schulkern.core.v1.SchoolYearService/SaveYearClass":      office,
+	"/schulkern.core.v1.SchoolYearService/RemoveYearClass":    office,
+	"/schulkern.core.v1.SchoolYearService/GetYearSettings":    schoolAdmin,
+	"/schulkern.core.v1.SchoolYearService/SaveYearSettings":   schoolAdmin,
+	"/schulkern.core.v1.SchoolYearService/PreviewYearRemoval": schoolAdmin,
+	"/schulkern.core.v1.SchoolYearService/RemoveSchoolYear":   schoolAdmin,
 	// Chore lists (slice 1D.1, 1D.15): R own children, R own, R every class (every teacher, ADR-27), R secretary, ✓ school admin; the
 	// changes: ◐ own class (the class teacher; the service refuses another class, UJ-19.E1) and ✓
 	// school admin.

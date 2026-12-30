@@ -10,7 +10,7 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import type { Level } from '../../../gen/schulkern/core/v1/settings';
 import { SessionStore } from '../rpc/session.store';
-import { FIELD_KEYS, GRADES, gradePick, gradeText, zurichDateTime } from './labels';
+import { FIELD_KEYS, GRADES, gradePick, zurichDateTime } from './labels';
 import { PeopleApi } from './people.api';
 import { AuditText } from './audit-text';
 import {
@@ -27,17 +27,14 @@ import {
 type Step = 1 | 2 | 3;
 type FileName = (typeof ROSTER_FILES)[number]['file'];
 
-/** The labels of the fields a change names (the four of a correction and those of the roster). */
+/** The labels of the fields a change names (those of a person and those of the roster). */
 const CHANGE_FIELDS: Readonly<Record<string, I18nKey>> = {
   ...FIELD_KEYS,
   grade: 'people.import.field.grade',
   class: 'people.import.field.class',
-  class_name: 'people.import.field.class_name',
-  class_teacher: 'people.import.field.class_teacher',
   guardian1: 'people.import.field.guardian1',
   guardian2: 'people.import.field.guardian2',
   person: 'people.import.field.person',
-  missing: 'people.import.field.missing',
   // The optional columns of slice 1A.10: they fill only what is empty.
   sex: 'people.stats.sex',
   nationality: 'people.stats.nationality',
@@ -56,18 +53,15 @@ const CHANGE_FIELDS: Readonly<Record<string, I18nKey>> = {
 /** How a result is shown: icon and word, never colour alone. */
 const RESULTS: Readonly<Record<number, { key: I18nKey; tone: ChipTone; icon: IconName }>> = {
   [RosterResult.ROSTER_RESULT_APPLY]: { key: 'people.import.result.apply', tone: 'ok', icon: 'check' },
-  [RosterResult.ROSTER_RESULT_KEEP_OVERRIDE]: { key: 'people.import.result.keep', tone: 'warn', icon: 'alert' },
   [RosterResult.ROSTER_RESULT_NEW]: { key: 'people.import.result.new', tone: 'accent', icon: 'plus' },
-  [RosterResult.ROSTER_RESULT_BACK]: { key: 'people.import.result.back', tone: 'ok', icon: 'check' },
   [RosterResult.ROSTER_RESULT_NOTE]: { key: 'people.import.result.note', tone: 'neutral', icon: 'info' },
 };
 
 /**
  * The roster sync in three steps (board RosterImport, UJ-17.S11–S13, E2–E4): the two files are
  * chosen and read in the browser (rows, size, separator); the dry run shows the counts, the
- * problems by file, line and column, the people missing from the files and every change, and
- * changes nothing; the commit applies it in one transaction and shows its stored report. The step
- * buttons go back without losing the files; *Neuen Abgleich starten* begins again with none. The
+ * problems by file, line and column and every change, and changes nothing; the commit applies it in one transaction and shows its stored report. The step
+ * buttons go back without losing the files; *Neuen Import starten* begins again with none. The
  * newest committed report stays retrievable here.
  */
 @Component({
@@ -305,7 +299,6 @@ export class RosterImportPage {
 
   /** A value of a change as the office reads it: a date as dd.MM.yyyy, a grade as its name. */
   protected shown(c: RosterChange, value: string, before: boolean): string {
-    if (c.field === 'missing') return this.i18n.t(before ? 'people.import.missingMark' : 'people.import.inFile');
     // The AHV number is never in the report, nor the tick for reports, only that the sync enters it.
     if (c.field === 'ahv_number' || c.field === 'report_first_name')
       return this.i18n.t(before ? 'people.none' : 'people.stats.ahvChanged');
@@ -316,29 +309,12 @@ export class RosterImportPage {
     if (c.field === 'birth_date' || c.field === 'entered_on') return value.split('-').reverse().join('.');
     // The report keeps the number; the screen adds the school's label, live (REQ-CUST-GOV-028).
     if (c.field === 'grade') return gradePick(this.i18n, Number(value));
-    if (before && c.result === RosterResult.ROSTER_RESULT_KEEP_OVERRIDE)
-      return this.i18n.t('people.import.locallyCorrected', { value });
     return value;
-  }
-
-  /** The local corrections the run kept (the report lists them, UJ-13.E1). */
-  protected kept(r: SyncRun): RosterChange[] {
-    return r.changes.filter((c) => c.result === RosterResult.ROSTER_RESULT_KEEP_OVERRIDE);
   }
 
   /** The notes about archived and restored classes of a run (UJ-17.E51), in the order of the report. */
   protected classNotes(r: SyncRun): RosterChange[] {
     return r.changes.filter((c) => c.result === RosterResult.ROSTER_RESULT_NOTE);
-  }
-
-  protected missingLine(m: SyncRun['missing'][number]): string {
-    const parts = [m.externalId];
-    if (m.grade >= 0) {
-      const g = gradeText(m.grade);
-      parts.push(this.i18n.t(g.key, g.params));
-    }
-    if (m.className) parts.push(m.className);
-    return parts.join(' · ');
   }
 
   /** The counted texts of a report, each in its singular or plural. */
@@ -348,20 +324,15 @@ export class RosterImportPage {
     const guardians = p(r.guardiansCreated, 'people.import.guardians.one', 'people.import.guardians.other');
     return {
       issues: p(r.errorCount, 'people.import.issues.one', 'people.import.issues.other'),
-      missing: p(r.missing.length, 'people.import.missing.one', 'people.import.missing.other'),
       changes: p(r.changedCount + r.newCount, 'people.import.changes.one', 'people.import.changes.other'),
       previewChanged: p(r.changedCount, 'people.import.preview.changed.one', 'people.import.preview.changed.other', {
         guardians,
       }),
       previewNew: p(r.newCount, 'people.import.preview.new.one', 'people.import.preview.new.other'),
-      previewKept: p(r.overridesKept, 'people.import.preview.kept.one', 'people.import.preview.kept.other'),
-      previewMissing: p(r.missingCount, 'people.import.preview.missing.one', 'people.import.preview.missing.other'),
       previewErrors: p(r.errorCount, 'people.import.preview.errors.one', 'people.import.preview.errors.other'),
       changedPeople: p(r.changedCount, 'people.import.people.one', 'people.import.people.other'),
       guardians,
       newPeople: p(r.newCount, 'people.import.people.one', 'people.import.people.other'),
-      keptFields: p(r.overridesKept, 'people.import.fields.one', 'people.import.fields.other'),
-      missingPeople: p(r.missingCount, 'people.import.people.one', 'people.import.people.other'),
       notInvited: p(r.notInvited.length, 'people.import.notInvited.one', 'people.import.notInvited.other'),
     };
   }

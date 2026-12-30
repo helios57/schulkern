@@ -1,11 +1,11 @@
 // Package adapters is the core's import runner (REQ-TECH-SYS-011, ADR-24; DATA-MODEL, Roster files):
 // an upload is read, compared with the school's data in a dry run that changes nothing, stored with
 // its report (sync_runs, sync_issues) and committed in one transaction. The first import kind is the
-// roster (RosterSource CSV: students.csv and staff.csv), the same code path for the day-1 import and
-// every later sync (REQ-CUST-GOV-009). Students and staff are matched only on external_id, guardians
-// by email; valid rows apply, invalid rows become problems of the report; local corrections survive
-// (people.WriteFromSource); a record missing from the files is marked, never deleted; records added
-// by hand have no external ID and are never touched. A sync tells nobody personally (PROFILES §3).
+// roster (RosterSource CSV: students.csv and staff.csv): it fills the school at the start and can be
+// repeated until everything is right (REQ-CUST-GOV-009). Students and staff are matched only on external_id,
+// guardians by email; valid rows apply and a value of the files replaces the one stored here, invalid rows
+// become problems of the report; whoever is not in the files stays as she is. An import tells nobody
+// personally (PROFILES §3).
 package adapters
 
 import (

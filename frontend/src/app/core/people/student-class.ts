@@ -18,27 +18,9 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { GRADES, gradePick, value } from './labels';
 import { PeopleApi } from './people.api';
 
-/** Whether a grade and a class differ from what the import holds for the child: then the change needs a reason. */
-export function differsFromSource(
-  p: Pick<Person, 'imported' | 'grade' | 'className' | 'corrections'>,
-  classes: readonly SchoolClass[],
-  grade: number,
-  classId: string,
-): boolean {
-  if (!p.imported) return false;
-  const source = (field: string) => p.corrections.find((c) => c.field === field)?.sourceValue;
-  const imported = (c: SchoolClass | undefined) => c?.importName || c?.name;
-  const now = imported(classes.find((c) => c.name === p.className));
-  return (
-    grade !== Number(source('grade') ?? p.grade) ||
-    imported(classes.find((c) => c.id === classId)) !== (source('class') ?? now)
-  );
-}
-
 /**
  * *Klasse ändern* on a child's page (board PersonDetail; REQ-CUST-GOV-069; UJ-17.S149): the office gives her another grade, another class or both from
- * today on. What then differs from the import needs a reason and stays at the next one. Her epoch plans stay; a hint says when some of it lies in the old
- * time grid.
+ * today on. Her epoch plans stay; a hint says when some of it lies in the old time grid.
  */
 @Component({
   selector: 'sk-student-class',
@@ -77,23 +59,6 @@ export function differsFromSource(
               }
             </select>
           </sk-field>
-          @if (needsReason()) {
-            <sk-field
-              [label]="i18n.t('people.correction.reason')"
-              [help]="i18n.t('people.class.reasonHelp')"
-              [error]="tried() && !reason().trim() ? i18n.t('people.error.reason') : undefined"
-            >
-              <input
-                skInput
-                type="text"
-                autocomplete="off"
-                maxlength="500"
-                [value]="reason()"
-                (input)="reason.set(value($event))"
-                data-e2e="studentClass.reason"
-              />
-            </sk-field>
-          }
           <!-- Right above the button: whoever saves has read who will know of it. -->
           <p class="sk-notice-line sk-m0" data-e2e="studentClass.told">
             <sk-icon name="bell" /><span>{{ i18n.t('people.class.lead') }}</span>
@@ -130,17 +95,12 @@ export class StudentClassPanel {
   protected readonly classes = signal<readonly SchoolClass[]>([]);
   protected readonly grade = signal(0);
   protected readonly classId = signal('');
-  protected readonly reason = signal('');
-  protected readonly tried = signal(false);
   protected readonly busy = signal(false);
   protected readonly saved = signal(false);
   /** How many of her enrolments the last save left in the old time grid. */
   protected readonly stayed = signal(0);
   protected readonly failed = signal<I18nKey | null>(null);
   private readonly id = computed(() => this.person().id);
-  protected readonly needsReason = computed(() =>
-    differsFromSource(this.person(), this.classes(), this.grade(), this.classId()),
-  );
 
   constructor() {
     // The next child on the same page starts with nothing of the one before.
@@ -164,8 +124,6 @@ export class StudentClassPanel {
     this.saved.set(false);
     this.stayed.set(0);
     this.failed.set(null);
-    this.tried.set(false);
-    this.reason.set('');
     try {
       const { classes } = await this.api.classes();
       this.classes.set(classes);
@@ -179,13 +137,11 @@ export class StudentClassPanel {
   }
 
   protected async save(): Promise<void> {
-    this.tried.set(true);
     if (this.busy()) return;
     this.failed.set(null);
-    if (this.needsReason() && !this.reason().trim()) return;
     this.busy.set(true);
     try {
-      this.stayed.set(await this.api.setClass(this.id(), this.grade(), this.classId(), this.reason().trim()));
+      this.stayed.set(await this.api.setClass(this.id(), this.grade(), this.classId()));
       this.open.set(false);
       this.saved.set(true);
       this.changed.emit();

@@ -14,35 +14,31 @@ import (
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
-// REQ-CUST-GOV-074: the birth date from the form is a change by the office like any other: of a child of the roster a correction with its reason.
+// REQ-CUST-GOV-074: the birth date from the form is a change by the office like any other: one row of the trail for each.
 func TestSetBirthDate(t *testing.T) {
 	s := newSite(t)
 	lara := s.student("Lara", "Wenger")
 	bg := context.Background()
 	andrea := people.Actor{UserID: s.user("Andrea", "Brunner"), Roles: authz.RoleSecretary}
-	set := func(id, day, reason string) error {
+	set := func(id, day string) error {
 		var d time.Time
 		if day != "" {
 			d, _ = time.Parse(time.DateOnly, day)
 		}
-		return pgx.BeginFunc(bg, s.pool, func(tx pgx.Tx) error { return people.SetBirthDate(bg, tx, s.clock.Now(), andrea, id, d, reason) })
+		return pgx.BeginFunc(bg, s.pool, func(tx pgx.Tx) error { return people.SetBirthDate(bg, tx, s.clock.Now(), andrea, id, d) })
 	}
 	stands := func() string {
-		return s.id(`SELECT coalesce(birth_date::text, '-') || ' ' || (SELECT count(*) FROM field_overrides WHERE entity_id = student_id) FROM students WHERE student_id = $1::uuid`, lara)
+		return s.id(`SELECT coalesce(birth_date::text, '-') || ' ' || (SELECT count(*) FROM admin_audit_log WHERE subject_id = student_id AND field = 'birth_date') FROM students WHERE student_id = $1::uuid`, lara)
 	}
-	if err := set(key(1), "2016-01-02", "x"); !errors.Is(err, people.ErrNotFound) {
+	if err := set(key(1), "2016-01-02"); !errors.Is(err, people.ErrNotFound) {
 		t.Errorf("nobody: %v", err)
 	}
-	s.exec(`UPDATE students SET birth_date = '2016-01-01', external_source = 'roster', external_id = 'S-x' WHERE student_id = $1::uuid`, lara)
-	err := set(lara, "2016-01-02", "")
-	if field, ok := people.InvalidField(err); !ok || field != "reason" {
-		t.Errorf("without a reason: %v", err)
-	}
+	s.exec(`UPDATE students SET birth_date = '2016-01-01' WHERE student_id = $1::uuid`, lara)
 	if _, ok := people.InvalidField(people.ErrNotFound); ok {
 		t.Error("another error names a field")
 	}
-	for _, c := range [][2]string{{"2016-01-01", "2016-01-01 0"}, {"2016-01-02", "2016-01-02 1"}, {"2016-01-01", "2016-01-01 0"}, {"", "- 1"}} {
-		if err := set(lara, c[0], "Formular"); err != nil || stands() != c[1] {
+	for _, c := range [][2]string{{"2016-01-01", "2016-01-01 0"}, {"2016-01-02", "2016-01-02 1"}, {"2016-01-01", "2016-01-01 2"}, {"", "- 3"}} {
+		if err := set(lara, c[0]); err != nil || stands() != c[1] {
 			t.Errorf("%s: %s, %v, want %s", c[0], stands(), err, c[1])
 		}
 	}

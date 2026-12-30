@@ -191,7 +191,7 @@
 
 ### AdapterService
 
-- /api/v1/schulkern.core.v1.AdapterService/ApplyRoster  [step-up; roles SECRETARY,SCHOOL_ADMIN]: Commits a dry run in one transaction: compared again with the people as they are now, valid rows applied, invalid rows not, missing records flagged and never deleted, local corrections kept.
+- /api/v1/schulkern.core.v1.AdapterService/ApplyRoster  [step-up; roles SECRETARY,SCHOOL_ADMIN]: Commits a dry run in one transaction: compared again with the people as they are now, valid rows applied, invalid rows not; a value of the files replaces the one stored here, and nobody is deleted.
 - /api/v1/schulkern.core.v1.AdapterService/DryRunRoster  [read only; roles SECRETARY,SCHOOL_ADMIN]: Reads both roster files, compares them with the school's people and stores the run with the files and its report.
 - /api/v1/schulkern.core.v1.AdapterService/GetSyncRun  [read only; roles SECRETARY,SCHOOL_ADMIN]: A stored run with its report; without an ID the newest committed roster run (run unset when there is none).
 
@@ -339,7 +339,6 @@
 - /api/v1/schulkern.core.v1.MasterDataService/LockAccount  [roles SCHOOL_ADMIN]: Locks the account of a person (student, guardian or staff): every session ends, nothing is sent to the person but the neutral email "Konto gesperrt"; her open invitation and her personal API keys end too.
 - /api/v1/schulkern.core.v1.MasterDataService/MoveCoachees  [roles SECRETARY,SCHOOL_ADMIN]: Moves students to another coach: one audit row per student, and a notice for each student with an own login, her guardians with custody or academic view (never an info-only one), the old and the new coach, with the op...
 - /api/v1/schulkern.core.v1.MasterDataService/RemoveCoachDeputy  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Removes a coach's deputy whose period has not ended: one that has started ends yesterday, so the days that have passed stay hers; allowed, told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.
-- /api/v1/schulkern.core.v1.MasterDataService/RemoveCorrection  [roles SECRETARY,SCHOOL_ADMIN]: Removes the local correction of a field: the field takes the source value again.
 - /api/v1/schulkern.core.v1.MasterDataService/ResendInvitations  [roles SECRETARY,SCHOOL_ADMIN]: Sends the open invitations of a wave again, or one person's: a new link valid 7 days, the old one stops working; accepted invitations and addresses the mail server refused are left out.
 - /api/v1/schulkern.core.v1.MasterDataService/RestoreClass  [roles SCHOOL_ADMIN]: Brings an archived class back (INVALID_ARGUMENT "class_id" for an active or unknown one).
 - /api/v1/schulkern.core.v1.MasterDataService/SaveClass  [roles SCHOOL_ADMIN]: Creates or changes a class of the school year in the settings: name, site and class teacher; one audit row per changed field.
@@ -349,7 +348,7 @@
 - /api/v1/schulkern.core.v1.MasterDataService/SetCoachRole  [roles SCHOOL_ADMIN]: Gives a teacher the role coach or takes it away; whoever has coachees keeps them.
 - /api/v1/schulkern.core.v1.MasterDataService/SetGuardianFlags  [roles SCHOOL_ADMIN]: Sets the six rights of a guardian for a student, from today or from a later day on.
 - /api/v1/schulkern.core.v1.MasterDataService/SetRoles  [step-up; roles SECRETARY,SCHOOL_ADMIN]: Sets the roles of a staff member (slices 1A.3 and 9B.9): the whole set, each from and until its day; a role of the staff that is not named goes, and what she is besides (a guardian) stays.
-- /api/v1/schulkern.core.v1.MasterDataService/SetStudentClass  [roles SECRETARY,SCHOOL_ADMIN]: Changes the real grade and class of a student from today on: her enrolment of today ends yesterday and one with the new grade and class runs to its end, as after a roster sync, so her level, her time grid and a coach ...
+- /api/v1/schulkern.core.v1.MasterDataService/SetStudentClass  [roles SECRETARY,SCHOOL_ADMIN]: Changes the real grade and class of a student from today on: her enrolment of today ends yesterday and one with the new grade and class runs to its end, as after an import, so her level, her time grid and a coach who ...
 - /api/v1/schulkern.core.v1.MasterDataService/SetStudentLevel  [roles TEACHER,SCHOOL_ADMIN]: Sets a student's level by hand from from_day on until the end of the current school year, or, with an empty level_id, resets it from that day on to the level of her grade (issue #361).
 - /api/v1/schulkern.core.v1.MasterDataService/UndoCoachMove  [roles SECRETARY,SCHOOL_ADMIN]: Restores the coach a student had before an undoable move: one audit row, and nobody is told of either; what an earlier change of the same minute left untold is told a minute from now.
 - /api/v1/schulkern.core.v1.MasterDataService/UnlinkGuardian  [roles SCHOOL_ADMIN]: Ends a guardian's link to a student from today on; the history keeps it.
@@ -411,10 +410,9 @@
 - /api/v1/schulkern.core.v1.SchoolYearService/GetYearPreparation  [read only; roles SECRETARY,SCHOOL_ADMIN]: Reads the school year in preparation: its days, how many children go up, finish and enter, where each group goes and the classes with their children.
 - /api/v1/schulkern.core.v1.SchoolYearService/GetYearSettings  [read only; roles SCHOOL_ADMIN]: Reads the settings of the preparation and what each last grade would mean, for the school admin (PERMISSION_DENIED for the secretary).
 - /api/v1/schulkern.core.v1.SchoolYearService/ListYearStudents  [browser only]: Lists the children of the year in preparation by name: where each is today, what the proposal says and what stands by hand; student_id for one of them.
-- /api/v1/schulkern.core.v1.SchoolYearService/PreviewYearReset  [read only; roles SCHOOL_ADMIN]: Counts what a reset would take back and what stays, for the school admin (PERMISSION_DENIED for the secretary).
+- /api/v1/schulkern.core.v1.SchoolYearService/PreviewYearRemoval  [read only; roles SCHOOL_ADMIN]: Says whether the year in preparation can be removed and what goes with it, for the school admin (PERMISSION_DENIED for the secretary).
 - /api/v1/schulkern.core.v1.SchoolYearService/RemoveSchoolYear  [roles SCHOOL_ADMIN]: Removes a year in preparation that nobody has planned anything in, for the school admin (PERMISSION_DENIED for the secretary).
 - /api/v1/schulkern.core.v1.SchoolYearService/RemoveYearClass  [roles SECRETARY,SCHOOL_ADMIN]: Takes a class out of the new year once nobody is in it.
-- /api/v1/schulkern.core.v1.SchoolYearService/ResetYearPreparation  [roles SCHOOL_ADMIN]: Takes back everything that stands by hand: the choices, where the groups go and the changes of the classes; children who enter, holidays and epochs stay.
 - /api/v1/schulkern.core.v1.SchoolYearService/SaveYearClass  [roles SECRETARY,SCHOOL_ADMIN]: Adds a class to the new year or changes one; the class of the current year stays as it is, and nobody is told.
 - /api/v1/schulkern.core.v1.SchoolYearService/SaveYearSettings  [roles SCHOOL_ADMIN]: Saves the settings of the preparation, for the school admin (PERMISSION_DENIED for the secretary); one audit row per setting that changes, and nobody is told.
 - /api/v1/schulkern.core.v1.SchoolYearService/SaveYearStudents  [roles SECRETARY,SCHOOL_ADMIN]: Saves what stands by hand for one or many children, all of them or none; one audit row per child, and nobody is told.

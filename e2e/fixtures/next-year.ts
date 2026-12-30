@@ -96,7 +96,6 @@ export async function changesClass(rpc: RawRpc, name: string, grade: number, cla
       studentId,
       grade,
       classId: classes.find((c) => c.name === className)!.id,
-      reason: 'Wechsel während des Jahres',
     }),
   );
 }

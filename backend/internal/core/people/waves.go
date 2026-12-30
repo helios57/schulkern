@@ -334,9 +334,6 @@ func CorrectEmail(ctx context.Context, db TxDB, now time.Time, actor Actor, id, 
 			return "", fmt.Errorf("people: correcting an address: %w", err)
 		}
 	}
-	if err := keepCorrectedEmail(ctx, db, now, actor, kind, id, before); err != nil {
-		return "", err
-	}
 	// Out of its wave, without a link and without the refusal: the next wave reaches the new address.
 	if _, err := db.Exec(ctx, `
 		WITH refusal AS (DELETE FROM email_delivery_status WHERE user_id = $1::uuid),
@@ -349,29 +346,6 @@ func CorrectEmail(ctx context.Context, db TxDB, now time.Time, actor Actor, id, 
 		return "", err
 	}
 	return userID, accountChanged(ctx, db, now, userID)
-}
-
-// ReasonRefused is the reason of the local correction a corrected refused address leaves.
-const ReasonRefused = "Adresse vom Mailserver abgewiesen"
-
-// keepCorrectedEmail records the corrected address of an imported student or guardian as a local
-// correction (field_overrides, field email), so the next roster sync keeps it: for a student the
-// sync then leaves her address, for a guardian it reads the refused address in the files as hers.
-// An earlier correction keeps its source value. Records added by hand and staff (matched by their
-// external ID, their address is the school admin's) need none.
-func keepCorrectedEmail(ctx context.Context, db DB, now time.Time, actor Actor, kind audit.Kind, id, before string) error {
-	_, err := db.Exec(ctx, `
-		INSERT INTO field_overrides (entity, entity_id, field, source_value, reason, created_by, created_at)
-		SELECT $1, $2::uuid, 'email', $3, $4, NULLIF($5, '')::uuid, $6
-		WHERE EXISTS (SELECT 1 FROM students WHERE $1 = 'STUDENT' AND student_id = $2::uuid AND external_id IS NOT NULL)
-		   OR EXISTS (SELECT 1 FROM guardians WHERE $1 = 'GUARDIAN' AND guardian_id = $2::uuid AND external_id IS NOT NULL)
-		ON CONFLICT (entity, entity_id, field) DO UPDATE
-		SET reason = EXCLUDED.reason, created_by = EXCLUDED.created_by, created_at = EXCLUDED.created_at`,
-		string(kind), id, before, ReasonRefused, actor.UserID, now)
-	if err != nil {
-		return fmt.Errorf("people: storing a correction: %w", err)
-	}
-	return nil
 }
 
 // Invitation is what the person page shows of a person's invitation: her wave, when its link last

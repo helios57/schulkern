@@ -321,7 +321,7 @@
       "core/dates/letter.page",
       "core/family-form/form-settings.page",
       "core/permissions/permission-settings.page",
-      "core/school-year/reset.page",
+      "core/school-year/remove.page",
       "core/school-year/school-year.page",
       "core/school-year/settings.page",
       "features/weekplans/levels.page",

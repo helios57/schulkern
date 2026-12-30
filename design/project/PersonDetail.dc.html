@@ -122,9 +122,6 @@ a{color:inherit}
           <sc-if value="{{isActive}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aktiv</span></sc-if>
           <sc-if value="{{isInvited}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>Eingeladen</span></sc-if>
           <sc-if value="{{xPlanned}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Austritt am 31.07.2027</span></sc-if><sc-if value="{{xDone}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Ausgetreten</span></sc-if><sc-if value="{{rWaiting}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Wiederherstellung offen</span></sc-if>
-          <sc-if value="{{isImport}}" hint-placeholder-val="{{ true }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg>Import</span></sc-if>
-          <sc-if value="{{isManual}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Manuell</span></sc-if>
-          <sc-if value="{{isStudent}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>1 lokale Korrektur</span></sc-if>
         </div>
       </div>
       <div class="sk-actions">
@@ -205,7 +202,7 @@ a{color:inherit}
             <h2 class="sk-h3" id="pd-master">Stammdaten</h2>
             <dl class="sk-kv">
               <dt>Vorname</dt>
-              <dd>Nora <span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Ausnahme</span></dd>
+              <dd>Nora</dd>
               <dt>Nachname</dt>
               <dd>Keller</dd>
               <dt>Geburtsdatum</dt>
@@ -232,8 +229,8 @@ a{color:inherit}
               <dd>Deutsch</dd>
               <dt>Externe ID</dt>
               <dd class="sk-num">S-1042</dd>
-              <dt>Quelle</dt>
-              <dd>Import aus der Schulverwaltung (students.csv) · letzter Abgleich 14.09.2026</dd>
+              <dt>Erfasst</dt>
+              <dd>Von Karin Tobler am 14.09.2026</dd>
             </dl>
             <button class="sk-btn" style="min-height: 44px; align-self: flex-start">Klasse ändern</button>
             <div class="sk-notice-line"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7zM2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg><span>Wechselt das Kind während des Jahres in eine andere Stufe? Mit «Stufe ändern» gilt sie ab einem gewählten Tag. Klasse und Klassenstufe bleiben.</span></div>
@@ -257,27 +254,6 @@ a{color:inherit}
             <a href="ContactRoles.dc.html" style="color: var(--sk-primary-text); font-weight: 650">Rollen der Bezugspersonen</a>
           </section>
 
-          <section class="sk-card" aria-labelledby="pd-over" style="display: flex; flex-direction: column; gap: 10px">
-            <h2 class="sk-h3" id="pd-over">Lokale Korrekturen</h2>
-            <p class="sk-sm sk-muted" style="margin: 0">Importierte Felder gehören der Schulverwaltung. Eine lokale Korrektur bleibt beim nächsten Import erhalten und steht im Abgleichsbericht.</p>
-            <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-sunken)">
-              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-                <span class="sk-strong" style="flex: 1 1 120px">Vorname</span>
-                <span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Ausnahme</span>
-              </div>
-              <dl class="sk-kv">
-                <dt>Hier</dt>
-                <dd>Nora</dd>
-                <dt>Im Import</dt>
-                <dd>Norah</dd>
-                <dt>Begründung</dt>
-                <dd>Schreibweise gemäss Pass</dd>
-                <dt>Korrigiert von</dt>
-                <dd class="sk-num">Karin Tobler · 06.10.2026, 11:15</dd>
-              </dl>
-              <div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush">Korrektur aufheben</button></div>
-            </div>
-          </section>
           <!-- Angaben der Familie (slice 9B.18, UJ-17.S163): what the office took over from the form -->
           <section class="sk-card" aria-labelledby="pd-form" style="display: flex; flex-direction: column; gap: 8px">
             <h2 class="sk-h3" id="pd-form">Angaben der Familie</h2>
@@ -553,10 +529,10 @@ class Component extends DCLogic {
     const kv = (k, v) => ({ k: k, v: v });
     const role = (label, sub, on, days) => ({ label: label, sub: sub, on: on && !days, off: !on, days: days });
     const people = {
-      student: { name: 'Nora Keller', kind: 'Schülerin', status: 'active', source: 'import' },
-      read: { name: 'Nora Keller', kind: 'Schülerin', status: 'none', source: 'none' },
+      student: { name: 'Nora Keller', kind: 'Schülerin', status: 'active' },
+      read: { name: 'Nora Keller', kind: 'Schülerin', status: 'none' },
       teacher: {
-        name: 'Lukas Meier', kind: 'Mitarbeiter', status: 'active', source: 'import',
+        name: 'Lukas Meier', kind: 'Mitarbeiter', status: 'active',
         roles: [
           role('Lehrperson', 'Coach von 10 · Klassenlehrperson 3./4. Klasse', true),
           role('Betreuung', 'Tagesliste, Abholen, Kinder der Betreuung', true, 'ab 01.02.2027 bis 31.03.2027'),
@@ -564,7 +540,7 @@ class Component extends DCLogic {
         ],
         staffKv: [
           kv('E-Mail', 'lukas.meier@example.ch'), kv('Sprache', 'Deutsch'), kv('Externe ID', 'P-104'),
-          kv('Quelle', 'Import aus der Schulverwaltung (staff.csv) · letzter Abgleich 14.09.2026')
+          kv('Erfasst', 'Von Karin Tobler am 14.09.2026')
         ],
         mfaOk: true, mfaNote: 'Pflicht für Mitarbeitende · Passkey und TOTP',
         accountKv: [
@@ -573,13 +549,13 @@ class Component extends DCLogic {
         ]
       },
       office: {
-        name: 'Nadia Röthlisberger', kind: 'Mitarbeiterin', status: 'invited', source: 'manual',
+        name: 'Nadia Röthlisberger', kind: 'Mitarbeiterin', status: 'invited',
         roles: [
           role('Sekretariat', 'Stammdaten, Import, Einschreiben in Vertretung', true)
         ],
         staffKv: [
           kv('E-Mail', 'nadia.roethlisberger@example.ch'), kv('Sprache', 'Deutsch'), kv('Externe ID', 'keine'),
-          kv('Quelle', 'Manuell erfasst von Karin Tobler · 01.10.2026')
+          kv('Erfasst', 'Von Karin Tobler am 01.10.2026')
         ],
         mfaOk: false, mfaNote: 'Pflicht für Mitarbeitende · wird bei der ersten Anmeldung eingerichtet',
         accountKv: [
@@ -613,7 +589,6 @@ class Component extends DCLogic {
       name: p.name, kind: p.kind, withEpochs: (this.props.module ?? 'mit Modulen') === 'mit Modulen',
       isStudent: st.who === 'student', isRead: st.who === 'read', canEdit: st.who !== 'read', isStaff: isStaff, isTeacher: st.who === 'teacher',
       isActive: p.status === 'active' && !at('Ausgetreten', 'Übergabe offen'), isInvited: p.status === 'invited',
-      isImport: p.source === 'import', isManual: p.source === 'manual',
       roles: at('Ausgetreten', 'Übergabe offen') ? (p.roles || []).map((r) => role(r.label, r.sub, false)) : p.roles || [], staffKv: p.staffKv || [], accountKv: p.accountKv || [],
       mfaOk: !!p.mfaOk && !at('Wiederherstellung bewilligt'), mfaMissing: isStaff && (!p.mfaOk || at('Wiederherstellung bewilligt')), mfaNote: at('Wiederherstellung bewilligt') ? 'Widerrufen am 26.10.2026 · richtet Lukas Meier über den Link neu ein' : (p.mfaNote || ''),
       reinvited: st.reinvited,

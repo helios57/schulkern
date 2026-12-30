@@ -297,10 +297,10 @@ func (s *Service) RemoveYearClass(ctx context.Context, req *corev1.RemoveYearCla
 	return out, nil
 }
 
-// PreviewYearReset counts what a reset would take back.
-func (s *Service) PreviewYearReset(ctx context.Context, req *corev1.PreviewYearResetRequest) (*corev1.PreviewYearResetResponse, error) {
-	out := &corev1.PreviewYearResetResponse{}
-	err := s.run.Read(ctx, "counting the preparation", func(tx pgx.Tx, _ time.Time) error {
+// PreviewYearRemoval says whether the year can be removed and what goes with it.
+func (s *Service) PreviewYearRemoval(ctx context.Context, req *corev1.PreviewYearRemovalRequest) (*corev1.PreviewYearRemovalResponse, error) {
+	out := &corev1.PreviewYearRemovalResponse{}
+	err := s.run.Read(ctx, "asking what goes with a year", func(tx pgx.Tx, _ time.Time) error {
 		y, ok, err := schoolyear.InPreparation(ctx, tx)
 		if err != nil {
 			return err
@@ -312,7 +312,6 @@ func (s *Service) PreviewYearReset(ctx context.Context, req *corev1.PreviewYearR
 		if err != nil {
 			return err
 		}
-		out.Choices, out.Moves, out.Classes, out.Entries = int32(c.Choices), int32(c.Moves), int32(c.Classes), int32(c.Entries)
 		out.Holidays, out.TeamHasParts, out.State = int32(c.Holidays), c.Parts > 0, c.State
 		awaits, err := schoolyear.Awaits(ctx, tx, y.ID)
 		if err != nil {
@@ -329,18 +328,6 @@ func (s *Service) PreviewYearReset(ctx context.Context, req *corev1.PreviewYearR
 		return nil
 	})
 	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-// ResetYearPreparation takes back everything that stands by hand.
-func (s *Service) ResetYearPreparation(ctx context.Context, req *corev1.ResetYearPreparationRequest) (*corev1.ResetYearPreparationResponse, error) {
-	out := &corev1.ResetYearPreparationResponse{}
-	if err := s.change(ctx, req.GetIdempotencyKey(), "ResetYearPreparation", req.GetYearId(), out, func(tx pgx.Tx, now time.Time, actor schoolyear.Actor) error {
-		_, err := schoolyear.Reset(ctx, tx, now, actor, req.GetYearId(), schoolyear.Seen{State: req.GetState()})
-		return err
-	}); err != nil {
 		return nil, err
 	}
 	return out, nil

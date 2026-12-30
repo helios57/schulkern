@@ -25,14 +25,6 @@ const (
 // maxCodes is the most nationalities or languages of a child.
 const maxCodes = 5
 
-// reasonOf is what a correction of an imported field keeps: the reason the office gave, else that the family said so.
-func reasonOf(t Taking) string {
-	if t.Reason != "" {
-		return t.Reason
-	}
-	return "Formular der Familie"
-}
-
 // refusal turns the errors of core's packages into answers.
 func refusal(err error) error {
 	var field contacts.InvalidError

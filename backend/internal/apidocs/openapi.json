@@ -10777,36 +10777,6 @@
         "properties": {},
         "type": "object"
       },
-      "schulkern.core.v1.Correction": {
-        "description": "A local correction of an imported field: the value here, the source's value and why.",
-        "properties": {
-          "at": {
-            "$ref": "#/components/schemas/google.protobuf.Timestamp",
-            "description": "When the correction was made."
-          },
-          "byName": {
-            "description": "Who corrected it (\"\" when the account no longer exists) and when.",
-            "type": "string"
-          },
-          "field": {
-            "description": "first_name, last_name, birth_date, email, grade or class.",
-            "type": "string"
-          },
-          "reason": {
-            "description": "The reason the office gave for the correction.",
-            "type": "string"
-          },
-          "sourceValue": {
-            "description": "The value the roster holds, as text.",
-            "type": "string"
-          },
-          "value": {
-            "description": "The values as text (\"\" for none; a date as YYYY-MM-DD).",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
       "schulkern.core.v1.CreatePersonCalendarFeedRequest": {
         "description": "Asks to create a person's subscription.",
         "properties": {
@@ -11640,7 +11610,7 @@
         "type": "object"
       },
       "schulkern.core.v1.DryRunRosterRequest": {
-        "description": "Asks for a dry run of the roster sync with two uploaded CSV files.",
+        "description": "Asks for a dry run of the import with two uploaded CSV files.",
         "properties": {
           "staffCsv": {
             "contentEncoding": "base64",
@@ -13835,7 +13805,7 @@
           },
           "plan": {
             "$ref": "#/components/schemas/schulkern.core.v1.PlanStanding",
-            "description": "A student's plan of the epoch for the office (feature epochs); unset otherwise and for a teacher, who reads the person page without the plan (the answer leaves out the AHV number, the external ID, the corrections, the account and the guardians' rights)."
+            "description": "A student's plan of the epoch for the office (feature epochs); unset otherwise and for a teacher, who reads the person page without the plan (the answer leaves out the AHV number, the external ID, the account and the guardians' rights)."
           }
         },
         "type": "object"
@@ -13999,7 +13969,7 @@
         "type": "object"
       },
       "schulkern.core.v1.GetSyncRunRequest": {
-        "description": "Asks for a stored sync run with its report.",
+        "description": "Asks for a stored import run with its report.",
         "properties": {
           "runId": {
             "description": "Empty for the newest committed roster run.",
@@ -14009,7 +13979,7 @@
         "type": "object"
       },
       "schulkern.core.v1.GetSyncRunResponse": {
-        "description": "A stored sync run with its report.",
+        "description": "A stored import run with its report.",
         "properties": {
           "run": {
             "$ref": "#/components/schemas/schulkern.core.v1.SyncRun",
@@ -16958,16 +16928,9 @@
             "format": "int32",
             "type": "integer"
           },
-          "corrections": {
-            "description": "The local corrections of imported fields, in the order of the form.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.core.v1.Correction"
-            },
-            "type": "array"
-          },
           "createdAt": {
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
-            "description": "When the record was added by hand; unset for imported records."
+            "description": "When the record was added by hand; unset for a student from the import."
           },
           "createdByName": {
             "description": "Records added by hand: who added them and when.",
@@ -16982,7 +16945,7 @@
             "description": "Students: the day she came to the school as the office entered it; unset: unknown, never taken from an enrolment."
           },
           "externalId": {
-            "description": "Imported records: the roster's ID and when the roster last confirmed the record.",
+            "description": "The ID she has in the roster files, by which the import finds her; empty without one.",
             "type": "string"
           },
           "firstName": {
@@ -17005,10 +16968,6 @@
             "description": "The ID of the person.",
             "type": "string"
           },
-          "imported": {
-            "description": "The record comes from the roster.",
-            "type": "boolean"
-          },
           "kind": {
             "description": "The group of the person.",
             "enum": [
@@ -17023,10 +16982,6 @@
             "description": "The last name.",
             "type": "string"
           },
-          "lastSyncedAt": {
-            "$ref": "#/components/schemas/google.protobuf.Timestamp",
-            "description": "When the roster last confirmed the record; unset for records added by hand."
-          },
           "level": {
             "$ref": "#/components/schemas/schulkern.common.v1.StudentLevel",
             "description": "Students: her level and how she has it, unset while she is not enrolled."
@@ -17034,10 +16989,6 @@
           "locale": {
             "description": "de-CH, fr-CH, it-CH or en.",
             "type": "string"
-          },
-          "missingSince": {
-            "$ref": "#/components/schemas/google.protobuf.Timestamp",
-            "description": "Students and staff from the roster: since when the committed syncs have not found the record in the files (Fehlt im Import); unset while the source has it. Nothing is deleted."
           },
           "mobile": {
             "description": "Students: her own mobile number in E.164, empty for none.",
@@ -17097,7 +17048,7 @@
             "type": "string"
           },
           "signInEmail": {
-            "description": "Students: the sign-in address of the own account (\"\" without one). email is the student's contact address, which a correction changes; the sign-in address is not changed by it.",
+            "description": "Students: the sign-in address of the own account (\"\" without one). email is the student's contact address, which the office changes; the sign-in address is not changed by it.",
             "type": "string"
           },
           "statistics": {
@@ -17236,10 +17187,6 @@
           "id": {
             "description": "The ID of the person.",
             "type": "string"
-          },
-          "imported": {
-            "description": "From the roster (Import) rather than added by hand (Manuell).",
-            "type": "boolean"
           },
           "kind": {
             "description": "The group of the person.",
@@ -17562,8 +17509,8 @@
         },
         "type": "object"
       },
-      "schulkern.core.v1.PreviewYearResetRequest": {
-        "description": "Asks what a reset would take back.",
+      "schulkern.core.v1.PreviewYearRemovalRequest": {
+        "description": "Asks whether a year in preparation can be removed.",
         "properties": {
           "yearId": {
             "description": "The school year (UUID).",
@@ -17572,44 +17519,24 @@
         },
         "type": "object"
       },
-      "schulkern.core.v1.PreviewYearResetResponse": {
-        "description": "What goes and what stays.",
+      "schulkern.core.v1.PreviewYearRemovalResponse": {
+        "description": "What goes with the year.",
         "properties": {
-          "choices": {
-            "description": "Children with something set by hand: gone after a reset.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "classes": {
-            "description": "Classes that were added, changed or removed: as in the current year after a reset.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "entries": {
-            "description": "Children who enter: they stay.",
-            "format": "int32",
-            "type": "integer"
-          },
           "holidays": {
-            "description": "Its holidays: they stay after a reset and go with the year.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "moves": {
-            "description": "Groups that somebody sent to a class: gone after a reset.",
+            "description": "Its holidays: they go with the year.",
             "format": "int32",
             "type": "integer"
           },
           "removable": {
-            "description": "Nothing is planned in the year, so it can be removed. It says nothing about why not, also when it is false and entries is 0.",
+            "description": "Nothing is planned in the year, so it can be removed. It says nothing about why not.",
             "type": "boolean"
           },
           "state": {
-            "description": "What was read, for the reset or the removal: another one as soon as something changed.",
+            "description": "What was read, for the removal: another one as soon as something changed.",
             "type": "string"
           },
           "teamHasParts": {
-            "description": "Something of the year is released to the team already (the dates, the coaches or the classes): it stays after a reset; when the year is removed, whoever has it is told.",
+            "description": "Something of the year is released to the team already (the dates, the coaches or the classes); when the year is removed, whoever has it is told.",
             "type": "boolean"
           }
         },
@@ -17790,29 +17717,6 @@
             "type": "integer"
           }
         },
-        "type": "object"
-      },
-      "schulkern.core.v1.RemoveCorrectionRequest": {
-        "description": "Asks to remove the local correction of an imported field.",
-        "properties": {
-          "field": {
-            "description": "The corrected field: first_name, last_name, birth_date or email.",
-            "type": "string"
-          },
-          "id": {
-            "description": "The student.",
-            "type": "string"
-          },
-          "idempotencyKey": {
-            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.RemoveCorrectionResponse": {
-        "description": "Empty answer: the field takes the source value again.",
-        "properties": {},
         "type": "object"
       },
       "schulkern.core.v1.RemoveDateKindRequest": {
@@ -18039,7 +17943,7 @@
             "type": "string"
           },
           "state": {
-            "description": "The state PreviewYearReset answered with; ABORTED stale when something changed since.",
+            "description": "The state PreviewYearRemoval answered with; ABORTED stale when something changed since.",
             "type": "string"
           },
           "yearId": {
@@ -18214,29 +18118,6 @@
             "type": "integer"
           }
         },
-        "type": "object"
-      },
-      "schulkern.core.v1.ResetYearPreparationRequest": {
-        "description": "Takes back everything that stands by hand.",
-        "properties": {
-          "idempotencyKey": {
-            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
-            "type": "string"
-          },
-          "state": {
-            "description": "The state PreviewYearReset answered with; ABORTED stale when something changed since.",
-            "type": "string"
-          },
-          "yearId": {
-            "description": "The school year (UUID).",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.ResetYearPreparationResponse": {
-        "description": "The first proposal holds again.",
-        "properties": {},
         "type": "object"
       },
       "schulkern.core.v1.RestoreClassRequest": {
@@ -18447,11 +18328,7 @@
             "type": "string"
           },
           "field": {
-            "description": "first_name, last_name, birth_date, email, grade, class, guardian1, guardian2, person (a new student or staff member) or missing.",
-            "type": "string"
-          },
-          "note": {
-            "description": "The reason of the local correction that stands.",
+            "description": "first_name, last_name, birth_date, email, grade, class, guardian1, guardian2, or person (a new student or staff member).",
             "type": "string"
           },
           "personName": {
@@ -18463,42 +18340,9 @@
             "enum": [
               "ROSTER_RESULT_UNSPECIFIED",
               "ROSTER_RESULT_APPLY",
-              "ROSTER_RESULT_KEEP_OVERRIDE",
               "ROSTER_RESULT_NEW",
-              "ROSTER_RESULT_BACK",
               "ROSTER_RESULT_NOTE"
             ],
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.RosterMissing": {
-        "description": "A person known from the source who is missing from the files.",
-        "properties": {
-          "className": {
-            "description": "Name of the student's class; empty for staff.",
-            "type": "string"
-          },
-          "externalId": {
-            "description": "External ID of the person in the source.",
-            "type": "string"
-          },
-          "grade": {
-            "description": "The student's grade; -1 without a current enrolment and for staff.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "kind": {
-            "description": "STUDENT or STAFF.",
-            "type": "string"
-          },
-          "name": {
-            "description": "Name of the person.",
-            "type": "string"
-          },
-          "personId": {
-            "description": "UUID of the person.",
             "type": "string"
           }
         },
@@ -20180,10 +20024,6 @@
             "description": "The ID of the class.",
             "type": "string"
           },
-          "importName": {
-            "description": "The name the import calls the class by while a local rename made it differ; empty otherwise.",
-            "type": "string"
-          },
           "levels": {
             "description": "The levels of its students' grades in grade order, each once.",
             "items": {
@@ -21106,10 +20946,6 @@
           },
           "idempotencyKey": {
             "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
-            "type": "string"
-          },
-          "reason": {
-            "description": "Why it differs from the source; needed for an imported student unless she gets the values of the source again.",
             "type": "string"
           },
           "studentId": {
@@ -22057,7 +21893,7 @@
         "type": "object"
       },
       "schulkern.core.v1.SyncIssue": {
-        "description": "A problem of the files. code is one of: encoding, missing_column (column), columns (a row with the wrong number of fields), value_missing (column), value_invalid (an optional column of slice 1A.10 whose value is none: sex, an ISO code, an AHV number, a phone number, an address; only that field is left out, the row applies), grade_missing, grade_invalid, date_invalid, email_invalid, roles_invalid, duplicate_id, email_taken (the address of a student's own sign-in account or of another person), class_unknown_year (no school year today), mail_domain (outside the demo's domain), needs_admin (adding staff or linking a guardian, which only the school admin may: the row is not applied when someone else runs the sync).",
+        "description": "A problem of the files. code is one of: encoding, missing_column (column), columns (a row with the wrong number of fields), value_missing (column), value_invalid (an optional column of slice 1A.10 whose value is none: sex, an ISO code, an AHV number, a phone number, an address; only that field is left out, the row applies), grade_missing, grade_invalid, date_invalid, email_invalid, roles_invalid, duplicate_id, email_taken (the address of a student's own sign-in account or of another person), class_unknown_year (no school year today), mail_domain (outside the demo's domain), needs_admin (adding staff or linking a guardian, which only the school admin may: the row is not applied when someone else runs the import).",
         "properties": {
           "code": {
             "description": "Machine-readable kind of the problem, one of the codes listed above.",
@@ -22084,7 +21920,7 @@
         "type": "object"
       },
       "schulkern.core.v1.SyncRun": {
-        "description": "A run of the roster sync and its report.",
+        "description": "A run of the import and its report.",
         "properties": {
           "appliedAt": {
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
@@ -22150,18 +21986,6 @@
             },
             "type": "array"
           },
-          "missing": {
-            "description": "The people missing from the files.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.core.v1.RosterMissing"
-            },
-            "type": "array"
-          },
-          "missingCount": {
-            "description": "People of the source that are missing from the files (students and staff).",
-            "format": "int32",
-            "type": "integer"
-          },
           "newCount": {
             "description": "Number of rows that create a person. Every row of both files is new, changed, unchanged or has an error.",
             "format": "int32",
@@ -22173,11 +21997,6 @@
               "$ref": "#/components/schemas/schulkern.core.v1.RosterNewPerson"
             },
             "type": "array"
-          },
-          "overridesKept": {
-            "description": "Number of local corrections the sync kept instead of the source's value.",
-            "format": "int32",
-            "type": "integer"
           },
           "staffRows": {
             "description": "Number of data rows in the staff file, without the header line.",
@@ -22569,7 +22388,7 @@
             "type": "string"
           },
           "firstName": {
-            "description": "The first name; required; an imported name that differs from the source needs a reason.",
+            "description": "The first name; required.",
             "type": "string"
           },
           "id": {
@@ -22581,7 +22400,7 @@
             "type": "string"
           },
           "lastName": {
-            "description": "The last name; required; an imported name that differs from the source needs a reason.",
+            "description": "The last name; required.",
             "type": "string"
           },
           "locale": {
@@ -22592,20 +22411,13 @@
             "description": "Her own mobile number as typed, empty for none; absent leaves it as it is. INVALID_ARGUMENT \"mobile\" for text that is no number.",
             "type": "string"
           },
-          "reasons": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "description": "The reason for each imported field (first_name, last_name, birth_date, email) that differs from the source after the change, at most 500 characters each; none is needed for a record added by hand.",
-            "type": "object"
-          },
           "reportFacts": {
             "$ref": "#/components/schemas/schulkern.core.v1.ReportFacts",
             "description": "What a text about the child needs; what is absent stays as it is. INVALID_ARGUMENT \"entered_on\" for a day before 1950 or after today."
           },
           "statistics": {
             "$ref": "#/components/schemas/schulkern.core.v1.StudentStatistics",
-            "description": "The data for the official statistics; absent leaves them as they are. They are the school's own: changing them needs no reason. INVALID_ARGUMENT \"ahv_number\" for a number without a valid check digit, \"sex\", \"nationality\", \"first_language\" or \"curriculum_status\" for another value."
+            "description": "The data for the official statistics; absent leaves them as they are. INVALID_ARGUMENT \"ahv_number\" for a number without a valid check digit, \"sex\", \"nationality\", \"first_language\" or \"curriculum_status\" for another value."
           }
         },
         "type": "object"
@@ -60507,7 +60319,7 @@
     },
     "/api/v1/schulkern.core.v1.AdapterService/ApplyRoster": {
       "post": {
-        "description": "Commits a dry run in one transaction: compared again with the people as they are now, valid rows applied, invalid rows not, missing records flagged and never deleted, local corrections kept. The run's ID is the command's idempotency key: committing a committed run answers with its report and changes nothing. A sensitive action: with a second factor older than 10 minutes it answers FAILED_PRECONDITION \"STEP_UP_REQUIRED\" and changes nothing; the page asks for the code and sends the same request again. NOT_FOUND \"no such run\" for an unknown run or an ID that is not a UUID, FAILED_PRECONDITION \"not_committable\" for a run whose files cannot be read, are gone (24 hours) or do not open. ABORTED \"conflict\" when a concurrent change touched the same people: send it again.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Roster import/sync, exports, pupil lists\" of PROFILES §3); asks for a second factor: not through a key.",
+        "description": "Commits a dry run in one transaction: compared again with the people as they are now, valid rows applied, invalid rows not; a value of the files replaces the one stored here, and nobody is deleted. The run's ID is the command's idempotency key: committing a committed run answers with its report and changes nothing. A sensitive action: with a second factor older than 10 minutes it answers FAILED_PRECONDITION \"STEP_UP_REQUIRED\" and changes nothing; the page asks for the code and sends the same request again. NOT_FOUND \"no such run\" for an unknown run or an ID that is not a UUID, FAILED_PRECONDITION \"not_committable\" for a run whose files cannot be read, are gone (24 hours) or do not open. ABORTED \"conflict\" when a concurrent change touched the same people: send it again.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Roster import/sync, exports, pupil lists\" of PROFILES §3); asks for a second factor: not through a key.",
         "operationId": "AdapterService_ApplyRoster",
         "requestBody": {
           "content": {
@@ -60549,7 +60361,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Commits a dry run in one transaction: compared again with the people as they are now, valid rows applied, invalid rows not, missing records flagged and never deleted, local corrections kept.",
+        "summary": "Commits a dry run in one transaction: compared again with the people as they are now, valid rows applied, invalid rows not; a value of the files replaces the one stored here, and nobody is deleted.",
         "tags": [
           "AdapterService"
         ],
@@ -69889,85 +69701,6 @@
         "x-schulkern-warnings": []
       }
     },
-    "/api/v1/schulkern.core.v1.MasterDataService/RemoveCorrection": {
-      "post": {
-        "description": "Removes the local correction of a field: the field takes the source value again. NOT_FOUND when the field has no correction, for a field other than first_name, last_name, birth_date, email, grade or class, or for an unknown student (reason \"not found\").\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
-        "operationId": "MasterDataService_RemoveCorrection",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "id": "\u003cid from a List... answer\u003e",
-                "field": "\u003cfield\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.core.v1.RemoveCorrectionRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.core.v1.RemoveCorrectionResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Removes the local correction of a field: the field takes the source value again.",
-        "tags": [
-          "MasterDataService"
-        ],
-        "x-schulkern-action": "people.office",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "NOT_FOUND"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "People list, manual entry, local corrections",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [],
-        "x-schulkern-roles": [
-          "SECRETARY",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
     "/api/v1/schulkern.core.v1.MasterDataService/ResendInvitations": {
       "post": {
         "description": "Sends the open invitations of a wave again, or one person's: a new link valid 7 days, the old one stops working; accepted invitations and addresses the mail server refused are left out. INVALID_ARGUMENT \"wave_id\" unless exactly one of wave_id and person_id is set; NOT_FOUND \"not found\" for an unknown wave or person; FAILED_PRECONDITION \"not_invited\" when the person's invitation is not open.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
@@ -70133,7 +69866,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/SaveClass": {
       "post": {
-        "description": "Creates or changes a class of the school year in the settings: name, site and class teacher; one audit row per changed field. A rename of an imported class is a local correction that the sync keeps (field_overrides CLASS). INVALID_ARGUMENT \"class_name_empty\", \"class_name_long\", \"class_name_taken\" (a class of the year has the name) or \"class_name_taken:\u003cclass\u003e\" (the import calls that class by it), \"site_id\" (unknown), \"class_teacher\" (not an unlocked teacher), \"class_id\" (no UUID or unknown), \"year\" (no school year holds today); a name has at most 40 characters; FAILED_PRECONDITION \"class_archived\", \"class_year_over\" (the class belongs to a school year that is over) and \"no_coach:\u003cnames joined by |\u003e\" (a | inside a name shows as /) while the clearing of the class teacher would leave students without a coach and confirm_no_coach is not set (no reason, no override request). A new or another class teacher is told; a change of the class teacher is a coach change for the students without an own assignment, told as in MoveCoachees. Only the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
+        "description": "Creates or changes a class of the school year in the settings: name, site and class teacher; one audit row per changed field. INVALID_ARGUMENT \"class_name_empty\", \"class_name_long\", \"class_name_taken\" (a class of the year has the name), \"site_id\" (unknown), \"class_teacher\" (not an unlocked teacher), \"class_id\" (no UUID or unknown), \"year\" (no school year holds today); a name has at most 40 characters; FAILED_PRECONDITION \"class_archived\", \"class_year_over\" (the class belongs to a school year that is over) and \"no_coach:\u003cnames joined by |\u003e\" (a | inside a name shows as /) while the clearing of the class teacher would leave students without a coach and confirm_no_coach is not set (no reason, no override request). A new or another class teacher is told; a change of the class teacher is a coach change for the students without an own assignment, told as in MoveCoachees. Only the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
         "operationId": "MasterDataService_SaveClass",
         "parameters": [
           {
@@ -70162,7 +69895,6 @@
                   "classTeacherId": "\u003cid from a List... answer\u003e",
                   "classTeacherName": "\u003cclass teacher name\u003e",
                   "siteId": "\u003cid from a List... answer\u003e",
-                  "importName": "\u003cimport name\u003e",
                   "students": "\u003cnumber\u003e",
                   "levels": [
                     "\u003clevels\u003e"
@@ -70221,7 +69953,6 @@
           "class_name_empty",
           "class_name_long",
           "class_name_taken",
-          "class_name_taken:\u003cclass\u003e",
           "site_id",
           "class_teacher",
           "class_id",
@@ -70817,7 +70548,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/SetStudentClass": {
       "post": {
-        "description": "Changes the real grade and class of a student from today on: her enrolment of today ends yesterday and one with the new grade and class runs to its end, as after a roster sync, so her level, her time grid and a coach who is the class teacher follow; a level set by hand, her epoch plans and enrolments stay. For an imported student what differs from the source is a local correction that the sync keeps until the end of the school year. INVALID_ARGUMENT \"grade\" outside 0 to 12, \"class_id\" for no class of her school year, \"reason\" for a correction without a reason or with one over 500 characters; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"same_class\" when nothing would change and \"class_archived\". One audit row for the grade and one for the class, each when it changes; her family, she herself with a login, her coach and the class teachers, before and after, are told. Only the office.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
+        "description": "Changes the real grade and class of a student from today on: her enrolment of today ends yesterday and one with the new grade and class runs to its end, as after an import, so her level, her time grid and a coach who is the class teacher follow; a level set by hand, her epoch plans and enrolments stay. INVALID_ARGUMENT \"grade\" outside 0 to 12, \"class_id\" for no class of her school year; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"same_class\" when nothing would change and \"class_archived\". One audit row for the grade and one for the class, each when it changes; her family, she herself with a login, her coach and the class teachers, before and after, are told. Only the office.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
         "operationId": "MasterDataService_SetStudentClass",
         "parameters": [
           {
@@ -70837,8 +70568,7 @@
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
                 "grade": "\u003cnumber\u003e",
-                "classId": "\u003cid from a List... answer\u003e",
-                "reason": "\u003cfree text from the person\u003e"
+                "classId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetStudentClassRequest"
@@ -70874,7 +70604,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Changes the real grade and class of a student from today on: her enrolment of today ends yesterday and one with the new grade and class runs to its end, as after a roster sync, so her level, her time grid and a coach who is the class teacher follow; a level set by hand, her epoch plans and enrolments stay.",
+        "summary": "Changes the real grade and class of a student from today on: her enrolment of today ends yesterday and one with the new grade and class runs to its end, as after an import, so her level, her time grid and a coach who is the class teacher follow; a level set by hand, her epoch plans and enrolments stay.",
         "tags": [
           "MasterDataService"
         ],
@@ -70891,7 +70621,6 @@
         "x-schulkern-reasons": [
           "grade",
           "class_id",
-          "reason",
           "same_class",
           "class_archived"
         ],
@@ -71345,7 +71074,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/UpdateStudent": {
       "post": {
-        "description": "Changes a student's master data. An imported field that then differs from the source is a local correction and needs a reason (INVALID_ARGUMENT \"reason:\u003cfield\u003e\" without one); a field set back to the source value drops its correction. Every change is audited; nobody is notified personally (PROFILES §3), the open pages follow live. INVALID_ARGUMENT \"first_name\", \"last_name\" (empty), \"locale\", \"email\", \"birth_date\" (not valid), \"reason:\u003cfield\u003e\" (no reason, or one over 500 characters), or the field of the statistics (see UpdateStudentRequest); NOT_FOUND \"not found\" for an unknown student; FAILED_PRECONDITION \"no_field_keys\" for an AHV number on an installation without field keys. Through an API key the AHV number is neither read nor changed: the stored one stays, whatever the request says.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
+        "description": "Changes a student's master data. Every change is audited; nobody is notified personally (PROFILES §3), the open pages follow live. INVALID_ARGUMENT \"first_name\", \"last_name\" (empty), \"locale\", \"email\", \"birth_date\" (not valid), or the field of the statistics (see UpdateStudentRequest); NOT_FOUND \"not found\" for an unknown student; FAILED_PRECONDITION \"no_field_keys\" for an AHV number on an installation without field keys. Through an API key the AHV number is neither read nor changed: the stored one stays, whatever the request says.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
         "operationId": "MasterDataService_UpdateStudent",
         "parameters": [
           {
@@ -71373,9 +71102,6 @@
                 },
                 "email": "\u003cemail address\u003e",
                 "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
-                "reasons": {
-                  "\u003ckey\u003e": "\u003cvalue\u003e"
-                },
                 "statistics": {
                   "sex": "\u003csex\u003e",
                   "nationality": "\u003cnationality\u003e",
@@ -71443,7 +71169,6 @@
         "x-schulkern-profiles-row": "People list, manual entry, local corrections",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
-          "reason:\u003cfield\u003e",
           "first_name",
           "last_name",
           "locale",
@@ -74511,10 +74236,10 @@
         "x-schulkern-warnings": []
       }
     },
-    "/api/v1/schulkern.core.v1.SchoolYearService/PreviewYearReset": {
+    "/api/v1/schulkern.core.v1.SchoolYearService/PreviewYearRemoval": {
       "post": {
-        "description": "Counts what a reset would take back and what stays, for the school admin (PERMISSION_DENIED for the secretary). NOT_FOUND for a year that is not in preparation.\n\nRights: roles SCHOOL_ADMIN (row \"School year: create, reset or remove the preparation\" of PROFILES §3); a read-only key may call it.",
-        "operationId": "SchoolYearService_PreviewYearReset",
+        "description": "Says whether the year in preparation can be removed and what goes with it, for the school admin (PERMISSION_DENIED for the secretary). NOT_FOUND for a year that is not in preparation.\n\nRights: roles SCHOOL_ADMIN (row \"School year: create, reset or remove the preparation\" of PROFILES §3); a read-only key may call it.",
+        "operationId": "SchoolYearService_PreviewYearRemoval",
         "requestBody": {
           "content": {
             "application/json": {
@@ -74522,7 +74247,7 @@
                 "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
-                "$ref": "#/components/schemas/schulkern.core.v1.PreviewYearResetRequest"
+                "$ref": "#/components/schemas/schulkern.core.v1.PreviewYearRemovalRequest"
               }
             }
           },
@@ -74533,7 +74258,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/schulkern.core.v1.PreviewYearResetResponse"
+                  "$ref": "#/components/schemas/schulkern.core.v1.PreviewYearRemovalResponse"
                 }
               }
             },
@@ -74555,7 +74280,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Counts what a reset would take back and what stays, for the school admin (PERMISSION_DENIED for the secretary).",
+        "summary": "Says whether the year in preparation can be removed and what goes with it, for the school admin (PERMISSION_DENIED for the secretary).",
         "tags": [
           "SchoolYearService"
         ],
@@ -74732,87 +74457,6 @@
         "x-schulkern-reasons": [],
         "x-schulkern-roles": [
           "SECRETARY",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.core.v1.SchoolYearService/ResetYearPreparation": {
-      "post": {
-        "description": "Takes back everything that stands by hand: the choices, where the groups go and the changes of the classes; children who enter, holidays and epochs stay. For the school admin (PERMISSION_DENIED for the secretary); one audit row with the numbers. NOT_FOUND for a year that is none; FAILED_PRECONDITION year_released; INVALID_ARGUMENT idempotency_key.\n\nRights: roles SCHOOL_ADMIN (row \"School year: create, reset or remove the preparation\" of PROFILES §3).",
-        "operationId": "SchoolYearService_ResetYearPreparation",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "yearId": "\u003cid from a List... answer\u003e",
-                "state": "\u003cstate\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.core.v1.ResetYearPreparationRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.core.v1.ResetYearPreparationResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Takes back everything that stands by hand: the choices, where the groups go and the changes of the classes; children who enter, holidays and epochs stay.",
-        "tags": [
-          "SchoolYearService"
-        ],
-        "x-schulkern-action": "year.decide",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "PERMISSION_DENIED",
-          "NOT_FOUND",
-          "FAILED_PRECONDITION",
-          "INVALID_ARGUMENT"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "School year: create, reset or remove the preparation",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [],
-        "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,

@@ -15,11 +15,8 @@ export function yearChange(
       return arrow((v) => group(i18n, v));
     case 'YEAR_CLASS_SET':
       return arrow((v) => schoolClass(i18n, v));
-    case 'YEAR_RESET': {
-      if (entry.field === 'year_removed') return i18n.t('people.trail.year.removed', { value: entry.before });
-      const [choices = '0', moves = '0', classes = '0'] = entry.before.split('|');
-      return i18n.t('people.trail.year.reset', { choices, moves, classes });
-    }
+    case 'YEAR_REMOVED':
+      return i18n.t('people.trail.year.removed', { value: entry.before });
   }
   return undefined;
 }

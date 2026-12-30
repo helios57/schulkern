@@ -152,10 +152,6 @@ func TestCore(t *testing.T) {
 			t.Errorf("%s: %v, %v, want %v", c.key, got, err, c.want)
 		}
 	}
-	// The family of an imported child corrects the source: the correction has a reason, the family's or the office's.
-	if got := s.text(`SELECT count(*)::text FROM field_overrides WHERE field = 'birth_date' AND reason = 'Formular der Familie'`); got != s.text(`SELECT count(*)::text FROM students WHERE student_id = $1::uuid AND external_id IS NOT NULL AND birth_date IS NULL`, s.mael) {
-		t.Errorf("%s corrections", got)
-	}
 	if o := s.field("core.contacts").Options; len(o) == 0 || o[0].Name == "" {
 		t.Errorf("the roles of a contact: %v", o)
 	}

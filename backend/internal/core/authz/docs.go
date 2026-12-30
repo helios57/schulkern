@@ -8,7 +8,7 @@ package authz
 var actionRows = map[Action]string{
 	ActionOwnSession:            "Own account and notifications",
 	ActionOwnFeedback:           "Feedback on the test instance",
-	ActionPeople:                "People list, manual entry, local corrections",
+	ActionPeople:                "People list, manual entry, changing the data of a person",
 	ActionStaffAndLinks:         "Roles, staff lifecycle, guardian links and flags, account locks",
 	ActionStaffRoles:            "Roles of a staff member: give and take, from and until a day, with a step-up",
 	ActionNoHandover:            "Nicht an … übergeben: enter and remove the note",
@@ -34,7 +34,7 @@ var actionRows = map[Action]string{
 	ActionSettingsRead:          "School settings, rooms, subjects",
 	ActionSettings:              "School settings, rooms, subjects",
 	ActionYearPrepare:           "School year in preparation: classes",
-	ActionYearDecide:            "School year: create, reset or remove the preparation",
+	ActionYearDecide:            "School year: create, remove the preparation while it is empty",
 	ActionChoresRead:            "Chore lists (Ämtli): keep chores, assign, check",
 	ActionChoresWrite:           "Chore lists (Ämtli): keep chores, assign, check",
 	ActionChoresTeam:            "Chore lists (Ämtli): keep chores, assign, check",

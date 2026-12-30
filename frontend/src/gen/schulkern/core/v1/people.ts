@@ -18,7 +18,7 @@ export const protobufFileName = "schulkern/core/v1/people.proto";
 
 /**
  * MasterDataService: the people of the school as the office sees them (PROTO-CONTRACTS §3, core.v1).
- * REQ-CUST-GOV-025, REQ-CUST-GOV-015, REQ-CUST-COMM-005, REQ-TECH-SYS-011, REQ-TECH-SEC-005; UJ-17.S1–S10,
+ * REQ-CUST-GOV-025, REQ-CUST-GOV-015, REQ-CUST-COMM-005, REQ-TECH-SEC-005; UJ-17.S1–S10,
  * S17, S18, S49, S58–S60, E1, E8, E30.
  */
 
@@ -320,8 +320,6 @@ export interface SetStudentClassRequest {
   grade: number;
   /** The ID of her class from today on; it may be the one she is in. */
   classId: string;
-  /** Why it differs from the source; needed for an imported student unless she gets the values of the source again. */
-  reason: string;
 }
 
 /** What the office should look at after the change. */
@@ -720,8 +718,6 @@ export interface PersonRow {
   lastName: string;
   /** The status of the person's account. */
   status: PersonStatus;
-  /** From the roster (Import) rather than added by hand (Manuell). */
-  imported: boolean;
   /**
    * Students: the grade (0 playgroup, HarmoS 1–11, 12 voluntary 10th year; -1 without a current
    * enrolment), class and coach.
@@ -774,7 +770,7 @@ export interface GetPersonResponse {
     | undefined;
   /**
    * A student's plan of the epoch for the office (feature epochs); unset otherwise and for a teacher, who reads the
-   * person page without the plan (the answer leaves out the AHV number, the external ID, the corrections,
+   * person page without the plan (the answer leaves out the AHV number, the external ID,
    * the account and the guardians' rights).
    */
   plan: PlanStanding | undefined;
@@ -824,15 +820,11 @@ export interface Person {
   email: string;
   /** de-CH, fr-CH, it-CH or en. */
   locale: string;
-  /** Imported records: the roster's ID and when the roster last confirmed the record. */
+  /** The ID she has in the roster files, by which the import finds her; empty without one. */
   externalId: string;
-  /** When the roster last confirmed the record; unset for records added by hand. */
-  lastSyncedAt:
-    | Date
-    | undefined;
   /** Records added by hand: who added them and when. */
   createdByName: string;
-  /** When the record was added by hand; unset for imported records. */
+  /** When the record was added by hand; unset for a student from the import. */
   createdAt:
     | Date
     | undefined;
@@ -850,22 +842,11 @@ export interface Person {
   coachees: number;
   /** Staff: the names of the classes she teaches as class teacher. */
   classTeacherOf: string[];
-  /** The record comes from the roster. */
-  imported: boolean;
-  /** The local corrections of imported fields, in the order of the form. */
-  corrections: Correction[];
   /**
    * Students: the sign-in address of the own account ("" without one). email is the student's
-   * contact address, which a correction changes; the sign-in address is not changed by it.
+   * contact address, which the office changes; the sign-in address is not changed by it.
    */
   signInEmail: string;
-  /**
-   * Students and staff from the roster: since when the committed syncs have not found the record in
-   * the files (Fehlt im Import, slice 1A.4); unset while the source has it. Nothing is deleted.
-   */
-  missingSince:
-    | Date
-    | undefined;
   /** Students: the coach's account (Coach wechseln opens the class list on her, slice 1A.8). */
   coachUserId: string;
   /** Students: the data for the official statistics (slice 1A.10). */
@@ -914,22 +895,6 @@ export interface Person {
    * (LinkGuardianRequest.trial_address); unset when there is none.
    */
   trialAddress: Address | undefined;
-}
-
-/** A local correction of an imported field: the value here, the source's value and why. */
-export interface Correction {
-  /** first_name, last_name, birth_date, email, grade or class. */
-  field: string;
-  /** The values as text ("" for none; a date as YYYY-MM-DD). */
-  value: string;
-  /** The value the roster holds, as text. */
-  sourceValue: string;
-  /** The reason the office gave for the correction. */
-  reason: string;
-  /** Who corrected it ("" when the account no longer exists) and when. */
-  byName: string;
-  /** When the correction was made. */
-  at: Date | undefined;
 }
 
 /** The account behind a person. */
@@ -1053,8 +1018,6 @@ export interface SchoolClass {
   classTeacherName: string;
   /** Its site; empty while the school has no site (a class without one is at the first site). */
   siteId: string;
-  /** The name the import calls the class by while a local rename made it differ; empty otherwise (slice 1D.17). */
-  importName: string;
   /** The number of its students today (slice 1D.17). */
   students: number;
   /** The levels of its students' grades in grade order, each once. */
@@ -1498,9 +1461,9 @@ export interface UpdateStudentRequest {
   idempotencyKey: string;
   /** The ID of the student. */
   id: string;
-  /** The first name; required; an imported name that differs from the source needs a reason. */
+  /** The first name; required. */
   firstName: string;
-  /** The last name; required; an imported name that differs from the source needs a reason. */
+  /** The last name; required. */
   lastName: string;
   /** Absent: none. */
   birthDate:
@@ -1511,13 +1474,7 @@ export interface UpdateStudentRequest {
   /** de-CH, fr-CH, it-CH or en. */
   locale: string;
   /**
-   * The reason for each imported field (first_name, last_name, birth_date, email) that differs
-   * from the source after the change, at most 500 characters each; none is needed for a record added by hand.
-   */
-  reasons: { [key: string]: string };
-  /**
-   * The data for the official statistics (slice 1A.10); absent leaves them as they are. They are
-   * the school's own: changing them needs no reason. INVALID_ARGUMENT "ahv_number" for a number
+   * The data for the official statistics (slice 1A.10); absent leaves them as they are. INVALID_ARGUMENT "ahv_number" for a number
    * without a valid check digit, "sex", "nationality", "first_language" or "curriculum_status"
    * for another value.
    */
@@ -1533,11 +1490,6 @@ export interface UpdateStudentRequest {
     | undefined;
   /** Her own mobile number as typed, empty for none (REQ-CUST-GOV-049); absent leaves it as it is. INVALID_ARGUMENT "mobile" for text that is no number. */
   mobile?: string | undefined;
-}
-
-export interface UpdateStudentRequest_ReasonsEntry {
-  key: string;
-  value: string;
 }
 
 /** What a text that Schulkern puts together about a child needs from her master data, besides her sex and her day of birth. */
@@ -1559,20 +1511,6 @@ export interface ReportFacts {
 
 /** Empty answer: the changes were saved and audited. */
 export interface UpdateStudentResponse {
-}
-
-/** Asks to remove the local correction of an imported field. */
-export interface RemoveCorrectionRequest {
-  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
-  idempotencyKey: string;
-  /** The student. */
-  id: string;
-  /** The corrected field: first_name, last_name, birth_date or email. */
-  field: string;
-}
-
-/** Empty answer: the field takes the source value again. */
-export interface RemoveCorrectionResponse {
 }
 
 /** Asks to link a guardian to a student with the given rights. */
@@ -1882,7 +1820,7 @@ export interface CorrectEmailResponse {
 }
 
 function createBaseSetStudentClassRequest(): SetStudentClassRequest {
-  return { idempotencyKey: "", studentId: "", grade: 0, classId: "", reason: "" };
+  return { idempotencyKey: "", studentId: "", grade: 0, classId: "" };
 }
 
 export const SetStudentClassRequest: MessageFns<SetStudentClassRequest> = {
@@ -1898,9 +1836,6 @@ export const SetStudentClassRequest: MessageFns<SetStudentClassRequest> = {
     }
     if (message.classId !== "") {
       writer.uint32(34).string(message.classId);
-    }
-    if (message.reason !== "") {
-      writer.uint32(42).string(message.reason);
     }
     return writer;
   },
@@ -1950,14 +1885,6 @@ export const SetStudentClassRequest: MessageFns<SetStudentClassRequest> = {
             message.classId = reader.string();
             continue;
           }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.reason = reader.string();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1988,7 +1915,6 @@ export const SetStudentClassRequest: MessageFns<SetStudentClassRequest> = {
         : isSet(object.class_id)
         ? globalThis.String(object.class_id)
         : "",
-      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
     };
   },
 
@@ -2006,9 +1932,6 @@ export const SetStudentClassRequest: MessageFns<SetStudentClassRequest> = {
     if (message.classId !== "") {
       obj.classId = message.classId;
     }
-    if (message.reason !== "") {
-      obj.reason = message.reason;
-    }
     return obj;
   },
 
@@ -2021,7 +1944,6 @@ export const SetStudentClassRequest: MessageFns<SetStudentClassRequest> = {
     message.studentId = object.studentId ?? "";
     message.grade = object.grade ?? 0;
     message.classId = object.classId ?? "";
-    message.reason = object.reason ?? "";
     return message;
   },
 };
@@ -5252,7 +5174,6 @@ function createBasePersonRow(): PersonRow {
     firstName: "",
     lastName: "",
     status: 0,
-    imported: false,
     grade: 0,
     className: "",
     coachName: "",
@@ -5281,9 +5202,6 @@ export const PersonRow: MessageFns<PersonRow> = {
     }
     if (message.status !== 0) {
       writer.uint32(40).int32(message.status);
-    }
-    if (message.imported !== false) {
-      writer.uint32(48).bool(message.imported);
     }
     if (message.grade !== 0) {
       writer.uint32(56).int32(message.grade);
@@ -5370,14 +5288,6 @@ export const PersonRow: MessageFns<PersonRow> = {
             }
 
             message.status = reader.int32() as any;
-            continue;
-          }
-          case 6: {
-            if (tag !== 48) {
-              break;
-            }
-
-            message.imported = reader.bool();
             continue;
           }
           case 7: {
@@ -5489,7 +5399,6 @@ export const PersonRow: MessageFns<PersonRow> = {
         ? globalThis.String(object.last_name)
         : "",
       status: isSet(object.status) ? personStatusFromJSON(object.status) : 0,
-      imported: isSet(object.imported) ? globalThis.Boolean(object.imported) : false,
       grade: isSet(object.grade) ? globalThis.Number(object.grade) : 0,
       className: isSet(object.className)
         ? globalThis.String(object.className)
@@ -5539,9 +5448,6 @@ export const PersonRow: MessageFns<PersonRow> = {
     if (message.status !== 0) {
       obj.status = personStatusToJSON(message.status);
     }
-    if (message.imported !== false) {
-      obj.imported = message.imported;
-    }
     if (message.grade !== 0) {
       obj.grade = Math.round(message.grade);
     }
@@ -5582,7 +5488,6 @@ export const PersonRow: MessageFns<PersonRow> = {
     message.firstName = object.firstName ?? "";
     message.lastName = object.lastName ?? "";
     message.status = object.status ?? 0;
-    message.imported = object.imported ?? false;
     message.grade = object.grade ?? 0;
     message.className = object.className ?? "";
     message.coachName = object.coachName ?? "";
@@ -6064,7 +5969,6 @@ function createBasePerson(): Person {
     email: "",
     locale: "",
     externalId: "",
-    lastSyncedAt: undefined,
     createdByName: "",
     createdAt: undefined,
     account: undefined,
@@ -6073,10 +5977,7 @@ function createBasePerson(): Person {
     roles: [],
     coachees: 0,
     classTeacherOf: [],
-    imported: false,
-    corrections: [],
     signInEmail: "",
-    missingSince: undefined,
     coachUserId: "",
     statistics: undefined,
     address: undefined,
@@ -6137,9 +6038,6 @@ export const Person: MessageFns<Person> = {
     if (message.externalId !== "") {
       writer.uint32(106).string(message.externalId);
     }
-    if (message.lastSyncedAt !== undefined) {
-      Timestamp.encode(toTimestamp(message.lastSyncedAt), writer.uint32(114).fork()).join();
-    }
     if (message.createdByName !== "") {
       writer.uint32(122).string(message.createdByName);
     }
@@ -6168,17 +6066,8 @@ export const Person: MessageFns<Person> = {
     for (const v of message.classTeacherOf) {
       writer.uint32(178).string(v!);
     }
-    if (message.imported !== false) {
-      writer.uint32(184).bool(message.imported);
-    }
-    for (const v of message.corrections) {
-      Correction.encode(v!, writer.uint32(194).fork()).join();
-    }
     if (message.signInEmail !== "") {
       writer.uint32(202).string(message.signInEmail);
-    }
-    if (message.missingSince !== undefined) {
-      Timestamp.encode(toTimestamp(message.missingSince), writer.uint32(210).fork()).join();
     }
     if (message.coachUserId !== "") {
       writer.uint32(218).string(message.coachUserId);
@@ -6348,14 +6237,6 @@ export const Person: MessageFns<Person> = {
             message.externalId = reader.string();
             continue;
           }
-          case 14: {
-            if (tag !== 114) {
-              break;
-            }
-
-            message.lastSyncedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-            continue;
-          }
           case 15: {
             if (tag !== 122) {
               break;
@@ -6430,36 +6311,12 @@ export const Person: MessageFns<Person> = {
             message.classTeacherOf.push(reader.string());
             continue;
           }
-          case 23: {
-            if (tag !== 184) {
-              break;
-            }
-
-            message.imported = reader.bool();
-            continue;
-          }
-          case 24: {
-            if (tag !== 194) {
-              break;
-            }
-
-            message.corrections.push(Correction.decode(reader, reader.uint32()));
-            continue;
-          }
           case 25: {
             if (tag !== 202) {
               break;
             }
 
             message.signInEmail = reader.string();
-            continue;
-          }
-          case 26: {
-            if (tag !== 210) {
-              break;
-            }
-
-            message.missingSince = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
             continue;
           }
           case 27: {
@@ -6649,11 +6506,6 @@ export const Person: MessageFns<Person> = {
         : isSet(object.external_id)
         ? globalThis.String(object.external_id)
         : "",
-      lastSyncedAt: isSet(object.lastSyncedAt)
-        ? fromJsonTimestamp(object.lastSyncedAt)
-        : isSet(object.last_synced_at)
-        ? fromJsonTimestamp(object.last_synced_at)
-        : undefined,
       createdByName: isSet(object.createdByName)
         ? globalThis.String(object.createdByName)
         : isSet(object.created_by_name)
@@ -6680,20 +6532,11 @@ export const Person: MessageFns<Person> = {
         : globalThis.Array.isArray(object?.class_teacher_of)
         ? object.class_teacher_of.map((e: any) => globalThis.String(e))
         : [],
-      imported: isSet(object.imported) ? globalThis.Boolean(object.imported) : false,
-      corrections: globalThis.Array.isArray(object?.corrections)
-        ? object.corrections.map((e: any) => Correction.fromJSON(e))
-        : [],
       signInEmail: isSet(object.signInEmail)
         ? globalThis.String(object.signInEmail)
         : isSet(object.sign_in_email)
         ? globalThis.String(object.sign_in_email)
         : "",
-      missingSince: isSet(object.missingSince)
-        ? fromJsonTimestamp(object.missingSince)
-        : isSet(object.missing_since)
-        ? fromJsonTimestamp(object.missing_since)
-        : undefined,
       coachUserId: isSet(object.coachUserId)
         ? globalThis.String(object.coachUserId)
         : isSet(object.coach_user_id)
@@ -6800,9 +6643,6 @@ export const Person: MessageFns<Person> = {
     if (message.externalId !== "") {
       obj.externalId = message.externalId;
     }
-    if (message.lastSyncedAt !== undefined) {
-      obj.lastSyncedAt = message.lastSyncedAt.toISOString();
-    }
     if (message.createdByName !== "") {
       obj.createdByName = message.createdByName;
     }
@@ -6827,17 +6667,8 @@ export const Person: MessageFns<Person> = {
     if (message.classTeacherOf?.length) {
       obj.classTeacherOf = message.classTeacherOf;
     }
-    if (message.imported !== false) {
-      obj.imported = message.imported;
-    }
-    if (message.corrections?.length) {
-      obj.corrections = message.corrections.map((e) => Correction.toJSON(e));
-    }
     if (message.signInEmail !== "") {
       obj.signInEmail = message.signInEmail;
-    }
-    if (message.missingSince !== undefined) {
-      obj.missingSince = message.missingSince.toISOString();
     }
     if (message.coachUserId !== "") {
       obj.coachUserId = message.coachUserId;
@@ -6910,7 +6741,6 @@ export const Person: MessageFns<Person> = {
     message.email = object.email ?? "";
     message.locale = object.locale ?? "";
     message.externalId = object.externalId ?? "";
-    message.lastSyncedAt = object.lastSyncedAt ?? undefined;
     message.createdByName = object.createdByName ?? "";
     message.createdAt = object.createdAt ?? undefined;
     message.account = (object.account !== undefined && object.account !== null)
@@ -6921,10 +6751,7 @@ export const Person: MessageFns<Person> = {
     message.roles = object.roles?.map((e) => e) || [];
     message.coachees = object.coachees ?? 0;
     message.classTeacherOf = object.classTeacherOf?.map((e) => e) || [];
-    message.imported = object.imported ?? false;
-    message.corrections = object.corrections?.map((e) => Correction.fromPartial(e)) || [];
     message.signInEmail = object.signInEmail ?? "";
-    message.missingSince = object.missingSince ?? undefined;
     message.coachUserId = object.coachUserId ?? "";
     message.statistics = (object.statistics !== undefined && object.statistics !== null)
       ? StudentStatistics.fromPartial(object.statistics)
@@ -6953,163 +6780,6 @@ export const Person: MessageFns<Person> = {
     message.trialAddress = (object.trialAddress !== undefined && object.trialAddress !== null)
       ? Address.fromPartial(object.trialAddress)
       : undefined;
-    return message;
-  },
-};
-
-function createBaseCorrection(): Correction {
-  return { field: "", value: "", sourceValue: "", reason: "", byName: "", at: undefined };
-}
-
-export const Correction: MessageFns<Correction> = {
-  encode(message: Correction, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.field !== "") {
-      writer.uint32(10).string(message.field);
-    }
-    if (message.value !== "") {
-      writer.uint32(18).string(message.value);
-    }
-    if (message.sourceValue !== "") {
-      writer.uint32(26).string(message.sourceValue);
-    }
-    if (message.reason !== "") {
-      writer.uint32(34).string(message.reason);
-    }
-    if (message.byName !== "") {
-      writer.uint32(42).string(message.byName);
-    }
-    if (message.at !== undefined) {
-      Timestamp.encode(toTimestamp(message.at), writer.uint32(50).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): Correction {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseCorrection();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.field = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.value = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.sourceValue = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.reason = reader.string();
-            continue;
-          }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.byName = reader.string();
-            continue;
-          }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.at = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): Correction {
-    return {
-      field: isSet(object.field) ? globalThis.String(object.field) : "",
-      value: isSet(object.value) ? globalThis.String(object.value) : "",
-      sourceValue: isSet(object.sourceValue)
-        ? globalThis.String(object.sourceValue)
-        : isSet(object.source_value)
-        ? globalThis.String(object.source_value)
-        : "",
-      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
-      byName: isSet(object.byName)
-        ? globalThis.String(object.byName)
-        : isSet(object.by_name)
-        ? globalThis.String(object.by_name)
-        : "",
-      at: isSet(object.at) ? fromJsonTimestamp(object.at) : undefined,
-    };
-  },
-
-  toJSON(message: Correction): unknown {
-    const obj: any = {};
-    if (message.field !== "") {
-      obj.field = message.field;
-    }
-    if (message.value !== "") {
-      obj.value = message.value;
-    }
-    if (message.sourceValue !== "") {
-      obj.sourceValue = message.sourceValue;
-    }
-    if (message.reason !== "") {
-      obj.reason = message.reason;
-    }
-    if (message.byName !== "") {
-      obj.byName = message.byName;
-    }
-    if (message.at !== undefined) {
-      obj.at = message.at.toISOString();
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<Correction>): Correction {
-    return Correction.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<Correction>): Correction {
-    const message = createBaseCorrection();
-    message.field = object.field ?? "";
-    message.value = object.value ?? "";
-    message.sourceValue = object.sourceValue ?? "";
-    message.reason = object.reason ?? "";
-    message.byName = object.byName ?? "";
-    message.at = object.at ?? undefined;
     return message;
   },
 };
@@ -7961,7 +7631,6 @@ function createBaseSchoolClass(): SchoolClass {
     classTeacherId: "",
     classTeacherName: "",
     siteId: "",
-    importName: "",
     students: 0,
     levels: [],
     coachedByTeacher: 0,
@@ -7984,9 +7653,6 @@ export const SchoolClass: MessageFns<SchoolClass> = {
     }
     if (message.siteId !== "") {
       writer.uint32(42).string(message.siteId);
-    }
-    if (message.importName !== "") {
-      writer.uint32(50).string(message.importName);
     }
     if (message.students !== 0) {
       writer.uint32(56).int32(message.students);
@@ -8053,14 +7719,6 @@ export const SchoolClass: MessageFns<SchoolClass> = {
             message.siteId = reader.string();
             continue;
           }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.importName = reader.string();
-            continue;
-          }
           case 7: {
             if (tag !== 56) {
               break;
@@ -8116,11 +7774,6 @@ export const SchoolClass: MessageFns<SchoolClass> = {
         : isSet(object.site_id)
         ? globalThis.String(object.site_id)
         : "",
-      importName: isSet(object.importName)
-        ? globalThis.String(object.importName)
-        : isSet(object.import_name)
-        ? globalThis.String(object.import_name)
-        : "",
       students: isSet(object.students) ? globalThis.Number(object.students) : 0,
       levels: globalThis.Array.isArray(object?.levels)
         ? object.levels.map((e: any) => globalThis.String(e))
@@ -8150,9 +7803,6 @@ export const SchoolClass: MessageFns<SchoolClass> = {
     if (message.siteId !== "") {
       obj.siteId = message.siteId;
     }
-    if (message.importName !== "") {
-      obj.importName = message.importName;
-    }
     if (message.students !== 0) {
       obj.students = Math.round(message.students);
     }
@@ -8175,7 +7825,6 @@ export const SchoolClass: MessageFns<SchoolClass> = {
     message.classTeacherId = object.classTeacherId ?? "";
     message.classTeacherName = object.classTeacherName ?? "";
     message.siteId = object.siteId ?? "";
-    message.importName = object.importName ?? "";
     message.students = object.students ?? 0;
     message.levels = object.levels?.map((e) => e) || [];
     message.coachedByTeacher = object.coachedByTeacher ?? 0;
@@ -12457,7 +12106,6 @@ function createBaseUpdateStudentRequest(): UpdateStudentRequest {
     birthDate: undefined,
     email: "",
     locale: "",
-    reasons: {},
     statistics: undefined,
     reportFacts: undefined,
     mobile: undefined,
@@ -12487,9 +12135,6 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
     if (message.locale !== "") {
       writer.uint32(58).string(message.locale);
     }
-    globalThis.Object.entries(message.reasons).forEach(([key, value]: [string, string]) => {
-      UpdateStudentRequest_ReasonsEntry.encode({ key: key as any, value }, writer.uint32(66).fork()).join();
-    });
     if (message.statistics !== undefined) {
       StudentStatistics.encode(message.statistics, writer.uint32(74).fork()).join();
     }
@@ -12571,17 +12216,6 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
             message.locale = reader.string();
             continue;
           }
-          case 8: {
-            if (tag !== 66) {
-              break;
-            }
-
-            const entry8 = UpdateStudentRequest_ReasonsEntry.decode(reader, reader.uint32());
-            if (entry8.value !== undefined) {
-              message.reasons[entry8.key] = entry8.value;
-            }
-            continue;
-          }
           case 9: {
             if (tag !== 74) {
               break;
@@ -12643,20 +12277,6 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
         : undefined,
       email: isSet(object.email) ? globalThis.String(object.email) : "",
       locale: isSet(object.locale) ? globalThis.String(object.locale) : "",
-      reasons: isObject(object.reasons)
-        ? (globalThis.Object.entries(object.reasons) as [string, any][]).reduce(
-          (acc: { [key: string]: string }, [key, value]: [string, any]) => {
-            globalThis.Object.defineProperty(acc, key, {
-              value: globalThis.String(value),
-              enumerable: true,
-              configurable: true,
-              writable: true,
-            });
-            return acc;
-          },
-          {},
-        )
-        : {},
       statistics: isSet(object.statistics) ? StudentStatistics.fromJSON(object.statistics) : undefined,
       reportFacts: isSet(object.reportFacts)
         ? ReportFacts.fromJSON(object.reportFacts)
@@ -12690,15 +12310,6 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
     if (message.locale !== "") {
       obj.locale = message.locale;
     }
-    if (message.reasons) {
-      const entries = globalThis.Object.entries(message.reasons) as [string, string][];
-      if (entries.length > 0) {
-        obj.reasons = {};
-        entries.forEach(([k, v]) => {
-          obj.reasons[k] = v;
-        });
-      }
-    }
     if (message.statistics !== undefined) {
       obj.statistics = StudentStatistics.toJSON(message.statistics);
     }
@@ -12725,15 +12336,6 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
       : undefined;
     message.email = object.email ?? "";
     message.locale = object.locale ?? "";
-    message.reasons = (globalThis.Object.entries(object.reasons ?? {}) as [string, string][]).reduce(
-      (acc: { [key: string]: string }, [key, value]: [string, string]) => {
-        if (value !== undefined) {
-          acc[key] = globalThis.String(value);
-        }
-        return acc;
-      },
-      {},
-    );
     message.statistics = (object.statistics !== undefined && object.statistics !== null)
       ? StudentStatistics.fromPartial(object.statistics)
       : undefined;
@@ -12741,91 +12343,6 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
       ? ReportFacts.fromPartial(object.reportFacts)
       : undefined;
     message.mobile = object.mobile ?? undefined;
-    return message;
-  },
-};
-
-function createBaseUpdateStudentRequest_ReasonsEntry(): UpdateStudentRequest_ReasonsEntry {
-  return { key: "", value: "" };
-}
-
-export const UpdateStudentRequest_ReasonsEntry: MessageFns<UpdateStudentRequest_ReasonsEntry> = {
-  encode(message: UpdateStudentRequest_ReasonsEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.key !== "") {
-      writer.uint32(10).string(message.key);
-    }
-    if (message.value !== "") {
-      writer.uint32(18).string(message.value);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): UpdateStudentRequest_ReasonsEntry {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseUpdateStudentRequest_ReasonsEntry();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.key = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.value = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): UpdateStudentRequest_ReasonsEntry {
-    return {
-      key: isSet(object.key) ? globalThis.String(object.key) : "",
-      value: isSet(object.value) ? globalThis.String(object.value) : "",
-    };
-  },
-
-  toJSON(message: UpdateStudentRequest_ReasonsEntry): unknown {
-    const obj: any = {};
-    if (message.key !== "") {
-      obj.key = message.key;
-    }
-    if (message.value !== "") {
-      obj.value = message.value;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<UpdateStudentRequest_ReasonsEntry>): UpdateStudentRequest_ReasonsEntry {
-    return UpdateStudentRequest_ReasonsEntry.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<UpdateStudentRequest_ReasonsEntry>): UpdateStudentRequest_ReasonsEntry {
-    const message = createBaseUpdateStudentRequest_ReasonsEntry();
-    message.key = object.key ?? "";
-    message.value = object.value ?? "";
     return message;
   },
 };
@@ -12993,163 +12510,6 @@ export const UpdateStudentResponse: MessageFns<UpdateStudentResponse> = {
   },
   fromPartial(_: DeepPartial<UpdateStudentResponse>): UpdateStudentResponse {
     const message = createBaseUpdateStudentResponse();
-    return message;
-  },
-};
-
-function createBaseRemoveCorrectionRequest(): RemoveCorrectionRequest {
-  return { idempotencyKey: "", id: "", field: "" };
-}
-
-export const RemoveCorrectionRequest: MessageFns<RemoveCorrectionRequest> = {
-  encode(message: RemoveCorrectionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.idempotencyKey !== "") {
-      writer.uint32(10).string(message.idempotencyKey);
-    }
-    if (message.id !== "") {
-      writer.uint32(18).string(message.id);
-    }
-    if (message.field !== "") {
-      writer.uint32(26).string(message.field);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): RemoveCorrectionRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseRemoveCorrectionRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.idempotencyKey = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.id = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.field = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): RemoveCorrectionRequest {
-    return {
-      idempotencyKey: isSet(object.idempotencyKey)
-        ? globalThis.String(object.idempotencyKey)
-        : isSet(object.idempotency_key)
-        ? globalThis.String(object.idempotency_key)
-        : "",
-      id: isSet(object.id) ? globalThis.String(object.id) : "",
-      field: isSet(object.field) ? globalThis.String(object.field) : "",
-    };
-  },
-
-  toJSON(message: RemoveCorrectionRequest): unknown {
-    const obj: any = {};
-    if (message.idempotencyKey !== "") {
-      obj.idempotencyKey = message.idempotencyKey;
-    }
-    if (message.id !== "") {
-      obj.id = message.id;
-    }
-    if (message.field !== "") {
-      obj.field = message.field;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<RemoveCorrectionRequest>): RemoveCorrectionRequest {
-    return RemoveCorrectionRequest.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<RemoveCorrectionRequest>): RemoveCorrectionRequest {
-    const message = createBaseRemoveCorrectionRequest();
-    message.idempotencyKey = object.idempotencyKey ?? "";
-    message.id = object.id ?? "";
-    message.field = object.field ?? "";
-    return message;
-  },
-};
-
-function createBaseRemoveCorrectionResponse(): RemoveCorrectionResponse {
-  return {};
-}
-
-export const RemoveCorrectionResponse: MessageFns<RemoveCorrectionResponse> = {
-  encode(_: RemoveCorrectionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): RemoveCorrectionResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseRemoveCorrectionResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(_: any): RemoveCorrectionResponse {
-    return {};
-  },
-
-  toJSON(_: RemoveCorrectionResponse): unknown {
-    const obj: any = {};
-    return obj;
-  },
-
-  create(base?: DeepPartial<RemoveCorrectionResponse>): RemoveCorrectionResponse {
-    return RemoveCorrectionResponse.fromPartial(base ?? {});
-  },
-  fromPartial(_: DeepPartial<RemoveCorrectionResponse>): RemoveCorrectionResponse {
-    const message = createBaseRemoveCorrectionResponse();
     return message;
   },
 };
@@ -16171,8 +15531,8 @@ export const CorrectEmailResponse: MessageFns<CorrectEmailResponse> = {
 };
 
 /**
- * Authorization rows (PROFILES §3, PROTO-CONTRACTS §5): "People list, manual entry, local
- * corrections, coach assignment, invitation waves" (secretary and school admin) for every RPC but
+ * Authorization rows (PROFILES §3, PROTO-CONTRACTS §5): "People list, manual entry,
+ * coach assignment, invitation waves" (secretary and school admin) for every RPC but
  * CreateStaff, LinkGuardian, SetGuardianFlags, UnlinkGuardian, LockAccount, UnlockAccount and SetRoles, which
  * are "Roles, staff lifecycle, guardian links and flags, account locks" (school admin). Inside
  * CreateStudent, linking guardians is the school admin's alone (PERMISSION_DENIED for the
@@ -16359,10 +15719,8 @@ export const MasterDataServiceDefinition = {
     },
     /**
      * Creates or changes a class of the school year in the settings (slice 1D.17, UJ-17.S72, S73, E48, E49,
-     * E53): name, site and class teacher; one audit row per changed field. A rename of an imported class
-     * is a local correction that the sync keeps (field_overrides CLASS). INVALID_ARGUMENT "class_name_empty",
-     * "class_name_long", "class_name_taken" (a class of the year has the name) or "class_name_taken:<class>"
-     * (the import calls that class by it), "site_id" (unknown), "class_teacher" (not an unlocked teacher),
+     * E53): name, site and class teacher; one audit row per changed field. INVALID_ARGUMENT "class_name_empty",
+     * "class_name_long", "class_name_taken" (a class of the year has the name), "site_id" (unknown), "class_teacher" (not an unlocked teacher),
      * "class_id" (no UUID or unknown), "year" (no school year holds today); a name has at most 40 characters;
      * FAILED_PRECONDITION "class_archived", "class_year_over" (the class belongs to a school year that is over) and
      * "no_coach:<names joined by |>" (a | inside a name shows as /) while the clearing of the class teacher would leave
@@ -16436,12 +15794,9 @@ export const MasterDataServiceDefinition = {
       options: {},
     },
     /**
-     * Changes a student's master data (slice 1A.2). An imported field that then differs from the
-     * source is a local correction and needs a reason (INVALID_ARGUMENT "reason:<field>" without
-     * one); a field set back to the source value drops its correction. Every change is audited;
+     * Changes a student's master data (slice 1A.2). Every change is audited;
      * nobody is notified personally (PROFILES §3), the open pages follow live. INVALID_ARGUMENT "first_name",
-     * "last_name" (empty), "locale", "email", "birth_date" (not valid), "reason:<field>" (no reason, or one over
-     * 500 characters), or the field of the statistics (see UpdateStudentRequest); NOT_FOUND "not found" for an
+     * "last_name" (empty), "locale", "email", "birth_date" (not valid), or the field of the statistics (see UpdateStudentRequest); NOT_FOUND "not found" for an
      * unknown student; FAILED_PRECONDITION "no_field_keys" for an AHV number on an installation without field keys.
      * Through an API key the AHV number is neither read nor changed: the stored one stays, whatever the request says.
      */
@@ -16450,19 +15805,6 @@ export const MasterDataServiceDefinition = {
       requestType: UpdateStudentRequest as typeof UpdateStudentRequest,
       requestStream: false,
       responseType: UpdateStudentResponse as typeof UpdateStudentResponse,
-      responseStream: false,
-      options: {},
-    },
-    /**
-     * Removes the local correction of a field: the field takes the source value again. NOT_FOUND
-     * when the field has no correction, for a field other than first_name, last_name, birth_date, email, grade or class, or for
-     * an unknown student (reason "not found").
-     */
-    removeCorrection: {
-      name: "RemoveCorrection",
-      requestType: RemoveCorrectionRequest as typeof RemoveCorrectionRequest,
-      requestStream: false,
-      responseType: RemoveCorrectionResponse as typeof RemoveCorrectionResponse,
       responseStream: false,
       options: {},
     },
@@ -16702,10 +16044,8 @@ export const MasterDataServiceDefinition = {
     },
     /**
      * Changes the real grade and class of a student from today on (REQ-CUST-GOV-069, UJ-17.S149, E145): her enrolment of today ends yesterday and one with the
-     * new grade and class runs to its end, as after a roster sync, so her level, her time grid and a coach who is the class teacher follow; a level set by hand,
-     * her epoch plans and enrolments stay. For an imported student what differs from the source is a local correction that the sync keeps until the end of the
-     * school year. INVALID_ARGUMENT "grade" outside 0 to 12, "class_id" for no class of her school year, "reason" for a correction without a reason or with one
-     * over 500 characters; NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_class" when nothing would change and
+     * new grade and class runs to its end, as after an import, so her level, her time grid and a coach who is the class teacher follow; a level set by hand,
+     * her epoch plans and enrolments stay. INVALID_ARGUMENT "grade" outside 0 to 12, "class_id" for no class of her school year; NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_class" when nothing would change and
      * "class_archived". One audit row for the grade and one for the class, each when it changes; her family, she herself with a login, her coach and the class
      * teachers, before and after, are told. Only the office.
      */
@@ -16749,10 +16089,6 @@ function fromJsonTimestamp(o: any): Date {
   } else {
     return fromTimestamp(Timestamp.fromJSON(o));
   }
-}
-
-function isObject(value: any): boolean {
-  return typeof value === "object" && value !== null;
 }
 
 function isSet(value: any): boolean {

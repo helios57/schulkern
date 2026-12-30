@@ -86,9 +86,6 @@ test.describe('UJ-17 the office: contact and statistics data', () => {
     await page.getByTestId('people.edit.firstLanguage').selectOption({ label: 'Deutsch' });
     await page.getByTestId('people.edit.ahv').fill(AHV);
     await page.getByTestId('people.edit.curriculum').selectOption({ label: 'Regulärer Lehrplan' });
-    // No imported value changes: no reason is asked for.
-    await expect(page.getByTestId('people.edit.diff')).toHaveCount(0);
-    await expect(page.getByTestId('people.edit.save')).toHaveText('Speichern');
     await shot('UJ-17.S58', 'PersonEdit');
     await page.getByTestId('people.edit.save').click();
 
@@ -99,7 +96,6 @@ test.describe('UJ-17 the office: contact and statistics data', () => {
     await expect(stats.getByTestId('people.person.stats.firstLanguage')).toHaveText('Deutsch');
     await expect(stats.getByTestId('people.person.stats.ahv')).toHaveText(AHV);
     await expect(stats.getByTestId('people.person.stats.curriculum')).toHaveText('Regulärer Lehrplan');
-    await expect(page.getByTestId('people.person.correctionCount')).toHaveCount(0);
     await shot('UJ-17.S58', 'PersonDetail');
 
     // Never in a list: the people list holds no AHV number.
@@ -349,7 +345,7 @@ test.describe('UJ-17 the office: contact and statistics data', () => {
     await expect(page.getByTestId('people.list.select').first()).toBeHidden();
     // The filtered list at full width with all columns.
     const table = page.getByTestId('people.list.table');
-    await expect(table.locator('thead th')).toHaveText(['Name', 'Klasse', 'Coach', 'Status', 'Quelle']);
+    await expect(table.locator('thead th')).toHaveText(['Name', 'Klasse', 'Coach', 'Status']);
     for (const th of await table.locator('thead th').all()) await expect(th).toBeVisible();
     await expect(page.getByTestId('people.list.row')).toHaveCount(10);
     const widths = await page.evaluate(() => {

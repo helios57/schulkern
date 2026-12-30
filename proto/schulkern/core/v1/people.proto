@@ -1,5 +1,5 @@
 // MasterDataService: the people of the school as the office sees them (PROTO-CONTRACTS §3, core.v1).
-// REQ-CUST-GOV-025, REQ-CUST-GOV-015, REQ-CUST-COMM-005, REQ-TECH-SYS-011, REQ-TECH-SEC-005; UJ-17.S1–S10,
+// REQ-CUST-GOV-025, REQ-CUST-GOV-015, REQ-CUST-COMM-005, REQ-TECH-SEC-005; UJ-17.S1–S10,
 // S17, S18, S49, S58–S60, E1, E8, E30.
 syntax = "proto3";
 
@@ -13,8 +13,8 @@ import "schulkern/core/v1/staff.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
 
-// Authorization rows (PROFILES §3, PROTO-CONTRACTS §5): "People list, manual entry, local
-// corrections, coach assignment, invitation waves" (secretary and school admin) for every RPC but
+// Authorization rows (PROFILES §3, PROTO-CONTRACTS §5): "People list, manual entry,
+// coach assignment, invitation waves" (secretary and school admin) for every RPC but
 // CreateStaff, LinkGuardian, SetGuardianFlags, UnlinkGuardian, LockAccount, UnlockAccount and SetRoles, which
 // are "Roles, staff lifecycle, guardian links and flags, account locks" (school admin). Inside
 // CreateStudent, linking guardians is the school admin's alone (PERMISSION_DENIED for the
@@ -87,10 +87,8 @@ service MasterDataService {
   // whose period has not ended. PERMISSION_DENIED for everyone but a teacher.
   rpc GetOwnDeputies(GetOwnDeputiesRequest) returns (GetOwnDeputiesResponse);
   // Creates or changes a class of the school year in the settings (slice 1D.17, UJ-17.S72, S73, E48, E49,
-  // E53): name, site and class teacher; one audit row per changed field. A rename of an imported class
-  // is a local correction that the sync keeps (field_overrides CLASS). INVALID_ARGUMENT "class_name_empty",
-  // "class_name_long", "class_name_taken" (a class of the year has the name) or "class_name_taken:<class>"
-  // (the import calls that class by it), "site_id" (unknown), "class_teacher" (not an unlocked teacher),
+  // E53): name, site and class teacher; one audit row per changed field. INVALID_ARGUMENT "class_name_empty",
+  // "class_name_long", "class_name_taken" (a class of the year has the name), "site_id" (unknown), "class_teacher" (not an unlocked teacher),
   // "class_id" (no UUID or unknown), "year" (no school year holds today); a name has at most 40 characters;
   // FAILED_PRECONDITION "class_archived", "class_year_over" (the class belongs to a school year that is over) and
   // "no_coach:<names joined by |>" (a | inside a name shows as /) while the clearing of the class teacher would leave
@@ -119,19 +117,12 @@ service MasterDataService {
   // outside its domain. Giving roles needs a second factor not older than 10 minutes: FAILED_PRECONDITION
   // "STEP_UP_REQUIRED", so a key cannot do it.
   rpc CreateStaff(CreateStaffRequest) returns (CreateStaffResponse);
-  // Changes a student's master data (slice 1A.2). An imported field that then differs from the
-  // source is a local correction and needs a reason (INVALID_ARGUMENT "reason:<field>" without
-  // one); a field set back to the source value drops its correction. Every change is audited;
+  // Changes a student's master data (slice 1A.2). Every change is audited;
   // nobody is notified personally (PROFILES §3), the open pages follow live. INVALID_ARGUMENT "first_name",
-  // "last_name" (empty), "locale", "email", "birth_date" (not valid), "reason:<field>" (no reason, or one over
-  // 500 characters), or the field of the statistics (see UpdateStudentRequest); NOT_FOUND "not found" for an
+  // "last_name" (empty), "locale", "email", "birth_date" (not valid), or the field of the statistics (see UpdateStudentRequest); NOT_FOUND "not found" for an
   // unknown student; FAILED_PRECONDITION "no_field_keys" for an AHV number on an installation without field keys.
   // Through an API key the AHV number is neither read nor changed: the stored one stays, whatever the request says.
   rpc UpdateStudent(UpdateStudentRequest) returns (UpdateStudentResponse);
-  // Removes the local correction of a field: the field takes the source value again. NOT_FOUND
-  // when the field has no correction, for a field other than first_name, last_name, birth_date, email, grade or class, or for
-  // an unknown student (reason "not found").
-  rpc RemoveCorrection(RemoveCorrectionRequest) returns (RemoveCorrectionResponse);
   // Links a guardian to a student with the given rights: a known email is linked, never
   // duplicated. ALREADY_EXISTS "linked" when the guardian is linked to the student already, "email" when the
   // address is that of a student's own sign-in account; INVALID_ARGUMENT "guardian_email" (not valid) or
@@ -232,10 +223,8 @@ service MasterDataService {
   // acted; her grid, and with it her live scopes, follow.
   rpc SetStudentLevel(SetStudentLevelRequest) returns (SetStudentLevelResponse);
   // Changes the real grade and class of a student from today on (REQ-CUST-GOV-069, UJ-17.S149, E145): her enrolment of today ends yesterday and one with the
-  // new grade and class runs to its end, as after a roster sync, so her level, her time grid and a coach who is the class teacher follow; a level set by hand,
-  // her epoch plans and enrolments stay. For an imported student what differs from the source is a local correction that the sync keeps until the end of the
-  // school year. INVALID_ARGUMENT "grade" outside 0 to 12, "class_id" for no class of her school year, "reason" for a correction without a reason or with one
-  // over 500 characters; NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_class" when nothing would change and
+  // new grade and class runs to its end, as after an import, so her level, her time grid and a coach who is the class teacher follow; a level set by hand,
+  // her epoch plans and enrolments stay. INVALID_ARGUMENT "grade" outside 0 to 12, "class_id" for no class of her school year; NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_class" when nothing would change and
   // "class_archived". One audit row for the grade and one for the class, each when it changes; her family, she herself with a login, her coach and the class
   // teachers, before and after, are told. Only the office.
   rpc SetStudentClass(SetStudentClassRequest) returns (SetStudentClassResponse);
@@ -243,6 +232,7 @@ service MasterDataService {
 
 // Asks to change the real grade and class of a student.
 message SetStudentClassRequest {
+  reserved 5;
   // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
   // The ID of the student.
@@ -251,8 +241,6 @@ message SetStudentClassRequest {
   int32 grade = 3;
   // The ID of her class from today on; it may be the one she is in.
   string class_id = 4;
-  // Why it differs from the source; needed for an imported student unless she gets the values of the source again.
-  string reason = 5;
 }
 
 // What the office should look at after the change.
@@ -632,6 +620,7 @@ message ListPeopleResponse {
 
 // One row of the people list.
 message PersonRow {
+  reserved 6;
   // The ID of the person.
   string id = 1;
   // The group of the person.
@@ -642,8 +631,6 @@ message PersonRow {
   string last_name = 4;
   // The status of the person's account.
   PersonStatus status = 5;
-  // From the roster (Import) rather than added by hand (Manuell).
-  bool imported = 6;
   // Students: the grade (0 playgroup, HarmoS 1–11, 12 voluntary 10th year; -1 without a current
   // enrolment), class and coach.
   int32 grade = 7;
@@ -689,7 +676,7 @@ message GetPersonResponse {
   // The person's page.
   Person person = 1;
   // A student's plan of the epoch for the office (feature epochs); unset otherwise and for a teacher, who reads the
-  // person page without the plan (the answer leaves out the AHV number, the external ID, the corrections,
+  // person page without the plan (the answer leaves out the AHV number, the external ID,
   // the account and the guardians' rights).
   PlanStanding plan = 2;
 }
@@ -712,6 +699,7 @@ message NotTo {
 
 // A person's page.
 message Person {
+  reserved 14, 23, 24, 26;
   // The ID of the person.
   string id = 1;
   // The group of the person.
@@ -736,13 +724,11 @@ message Person {
   string email = 11;
   // de-CH, fr-CH, it-CH or en.
   string locale = 12;
-  // Imported records: the roster's ID and when the roster last confirmed the record.
+  // The ID she has in the roster files, by which the import finds her; empty without one.
   string external_id = 13;
-  // When the roster last confirmed the record; unset for records added by hand.
-  google.protobuf.Timestamp last_synced_at = 14;
   // Records added by hand: who added them and when.
   string created_by_name = 15;
-  // When the record was added by hand; unset for imported records.
+  // When the record was added by hand; unset for a student from the import.
   google.protobuf.Timestamp created_at = 16;
   // The account behind the person.
   Account account = 17;
@@ -756,16 +742,9 @@ message Person {
   int32 coachees = 21;
   // Staff: the names of the classes she teaches as class teacher.
   repeated string class_teacher_of = 22;
-  // The record comes from the roster.
-  bool imported = 23;
-  // The local corrections of imported fields, in the order of the form.
-  repeated Correction corrections = 24;
   // Students: the sign-in address of the own account ("" without one). email is the student's
-  // contact address, which a correction changes; the sign-in address is not changed by it.
+  // contact address, which the office changes; the sign-in address is not changed by it.
   string sign_in_email = 25;
-  // Students and staff from the roster: since when the committed syncs have not found the record in
-  // the files (Fehlt im Import, slice 1A.4); unset while the source has it. Nothing is deleted.
-  google.protobuf.Timestamp missing_since = 26;
   // Students: the coach's account (Coach wechseln opens the class list on her, slice 1A.8).
   string coach_user_id = 27;
   // Students: the data for the official statistics (slice 1A.10).
@@ -800,22 +779,6 @@ message Person {
   // A student who came for a trial: the address that was given then, for the school admin alone, who says for which guardian it holds
   // (LinkGuardianRequest.trial_address); unset when there is none.
   Address trial_address = 61;
-}
-
-// A local correction of an imported field: the value here, the source's value and why.
-message Correction {
-  // first_name, last_name, birth_date, email, grade or class.
-  string field = 1;
-  // The values as text ("" for none; a date as YYYY-MM-DD).
-  string value = 2;
-  // The value the roster holds, as text.
-  string source_value = 3;
-  // The reason the office gave for the correction.
-  string reason = 4;
-  // Who corrected it ("" when the account no longer exists) and when.
-  string by_name = 5;
-  // When the correction was made.
-  google.protobuf.Timestamp at = 6;
 }
 
 // The account behind a person.
@@ -902,6 +865,7 @@ message ListClassesResponse {
 
 // A class of the current school year.
 message SchoolClass {
+  reserved 6;
   // The ID of the class.
   string id = 1;
   // The name of the class.
@@ -912,8 +876,6 @@ message SchoolClass {
   string class_teacher_name = 4;
   // Its site; empty while the school has no site (a class without one is at the first site).
   string site_id = 5;
-  // The name the import calls the class by while a local rename made it differ; empty otherwise (slice 1D.17).
-  string import_name = 6;
   // The number of its students today (slice 1D.17).
   int32 students = 7;
   // The levels of its students' grades in grade order, each once.
@@ -1315,13 +1277,14 @@ message CreateStaffResponse {
 
 // Asks to change a student's master data.
 message UpdateStudentRequest {
+  reserved 8;
   // A UUID the client makes once per form: a repeated request returns the first answer.
   string idempotency_key = 1;
   // The ID of the student.
   string id = 2;
-  // The first name; required; an imported name that differs from the source needs a reason.
+  // The first name; required.
   string first_name = 3;
-  // The last name; required; an imported name that differs from the source needs a reason.
+  // The last name; required.
   string last_name = 4;
   // Absent: none.
   schulkern.common.v1.LocalDate birth_date = 5;
@@ -1329,11 +1292,7 @@ message UpdateStudentRequest {
   string email = 6;
   // de-CH, fr-CH, it-CH or en.
   string locale = 7;
-  // The reason for each imported field (first_name, last_name, birth_date, email) that differs
-  // from the source after the change, at most 500 characters each; none is needed for a record added by hand.
-  map<string, string> reasons = 8;
-  // The data for the official statistics (slice 1A.10); absent leaves them as they are. They are
-  // the school's own: changing them needs no reason. INVALID_ARGUMENT "ahv_number" for a number
+  // The data for the official statistics (slice 1A.10); absent leaves them as they are. INVALID_ARGUMENT "ahv_number" for a number
   // without a valid check digit, "sex", "nationality", "first_language" or "curriculum_status"
   // for another value.
   StudentStatistics statistics = 9;
@@ -1357,19 +1316,6 @@ message ReportFacts {
 
 // Empty answer: the changes were saved and audited.
 message UpdateStudentResponse {}
-
-// Asks to remove the local correction of an imported field.
-message RemoveCorrectionRequest {
-  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
-  string idempotency_key = 1;
-  // The student.
-  string id = 2;
-  // The corrected field: first_name, last_name, birth_date or email.
-  string field = 3;
-}
-
-// Empty answer: the field takes the source value again.
-message RemoveCorrectionResponse {}
 
 // Asks to link a guardian to a student with the given rights.
 message LinkGuardianRequest {

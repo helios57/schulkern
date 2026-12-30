@@ -144,7 +144,6 @@
           <th scope="col">{{ i18n.t(group().c2) }}</th>
           <th scope="col">{{ i18n.t(group().c3) }}</th>
           <th scope="col">{{ i18n.t('people.col.status') }}</th>
-          <th scope="col">{{ i18n.t('people.col.source') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -172,17 +171,6 @@
               @if (status[row.status]; as look) {
                 <span skChip [tone]="look.tone" data-e2e="people.list.status.chip"
                   ><sk-icon [name]="look.icon" />{{ i18n.t(look.key) }}</span
-                >
-              }
-            </td>
-            <td [attr.data-label]="i18n.t('people.col.source')">
-              @if (row.imported) {
-                <span skChip data-e2e="people.list.source"
-                  ><sk-icon name="import" />{{ i18n.t('people.source.import') }}</span
-                >
-              } @else {
-                <span skChip tone="primary" data-e2e="people.list.source"
-                  ><sk-icon name="edit" />{{ i18n.t('people.source.manual') }}</span
                 >
               }
             </td>

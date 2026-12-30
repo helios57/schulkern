@@ -27,7 +27,7 @@ import { levelLine, nextLine } from './student-level';
  * A student's page for a teacher, read-only (board PersonDetail, slice 2D.16, UJ-17.S78; PersonDetailPhone): the master
  * data, the class and coach, the parents with address, phone numbers and email, and the data for the statistics, in
  * cards in one column (phone first), with the way to her report. No action, no link to a parent's page, and nothing the server leaves out of her
- * answer (AHV number, external ID, corrections, account, rights).
+ * answer (AHV number, external ID, account, rights).
  */
 @Component({
   selector: 'sk-person-read-page',

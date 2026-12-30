@@ -80,12 +80,12 @@ func reasons(entries []*corev1.AuditEntry) []string {
 func TestListAuditEntries_filtersCombine(t *testing.T) {
 	s := newSite(t)
 	karin, andrea := seed.Karin.Persona, seed.Andrea.Persona
-	s.appendAt(zurich(2026, 9, 30, 23, 59), karin, audit.FieldCorrected, true, "before the period")
-	s.appendAt(zurich(2026, 10, 1, 0, 0), karin, audit.FieldCorrected, true, "first day")
-	s.appendAt(zurich(2026, 10, 12, 9, 0), andrea, audit.FieldCorrected, true, "andrea")
+	s.appendAt(zurich(2026, 9, 30, 23, 59), karin, audit.StudentLevelSet, true, "before the period")
+	s.appendAt(zurich(2026, 10, 1, 0, 0), karin, audit.StudentLevelSet, true, "first day")
+	s.appendAt(zurich(2026, 10, 12, 9, 0), andrea, audit.StudentLevelSet, true, "andrea")
 	s.appendAt(zurich(2026, 10, 19, 9, 0), karin, audit.RolesChanged, false, "")
-	s.appendAt(zurich(2026, 10, 27, 23, 59), karin, audit.FieldCorrected, true, "last day")
-	s.appendAt(zurich(2026, 10, 28, 0, 0), karin, audit.FieldCorrected, true, "after the period")
+	s.appendAt(zurich(2026, 10, 27, 23, 59), karin, audit.StudentLevelSet, true, "last day")
+	s.appendAt(zurich(2026, 10, 28, 0, 0), karin, audit.StudentLevelSet, true, "after the period")
 
 	got, err := s.svc.ListAuditEntries(s.as(karin), &corev1.ListAuditEntriesRequest{
 		From: date(2026, 10, 1), To: date(2026, 10, 27), ActorUserId: s.ids[karin], OverridesOnly: true,
@@ -99,7 +99,7 @@ func TestListAuditEntries_filtersCombine(t *testing.T) {
 	first := got.GetEntries()[0]
 	if first.GetActorName() != "Karin Tobler" || !slices.Contains(first.GetActorRoles(), corev1.Role_ROLE_SCHOOL_ADMIN) ||
 		first.GetSubjectName() != "Lukas Meier" || first.GetSubjectKind() != corev1.PersonKind_PERSON_KIND_STAFF ||
-		first.GetBefore() != "Lukas" || first.GetAfter() != "Luk" || !first.GetOverride() || first.GetAction() != string(audit.FieldCorrected) {
+		first.GetBefore() != "Lukas" || first.GetAfter() != "Luk" || !first.GetOverride() || first.GetAction() != string(audit.StudentLevelSet) {
 		t.Fatalf("an entry: %+v", first)
 	}
 	var names []string

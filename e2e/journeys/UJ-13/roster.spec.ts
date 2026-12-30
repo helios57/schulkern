@@ -74,9 +74,7 @@ test.describe('UJ-13 core alone: the roster from the existing system', () => {
       await openImport(page);
       await dryRun(page, rosterFiles.firstStudents);
       // Every pupil is new; the teachers are known (some take their classes); one row has an error.
-      expect(await countsLine(page)).toMatch(
-        new RegExp(`^Neu ${valid.length} · .* · Fehlt in der Datei 0 · Fehler 1$`),
-      );
+      expect(await countsLine(page)).toMatch(new RegExp(`^Neu ${valid.length} · .* · Fehler 1$`));
       const issue = page.getByTestId('people.import.issue');
       await expect(issue.getByTestId('people.import.issue.problem')).toHaveText('Klassenstufe fehlt');
       await expect(issue.getByTestId('people.import.issue.line')).toHaveText(String(sync.errorLine));
@@ -100,27 +98,24 @@ test.describe('UJ-13 core alone: the roster from the existing system', () => {
       await page.getByTestId('people.list.search').fill(`${errorRow['first_name']} ${errorRow['last_name']}`);
       await expect(page.getByTestId('search.none')).toBeVisible();
       await page.getByTestId('people.list.search').fill('');
-      // Every student comes from the import; pupils below the login grade have no login.
+      // Pupils below the login grade have no login.
       await showAll(page, valid.length);
-      await expect(page.getByTestId('people.list.source')).toHaveText(valid.map(() => 'Import'));
       await page.getByTestId('people.list.status').selectOption({ label: 'Ohne Login' });
       await expect(page.getByTestId('people.list.count')).toHaveText(`${withoutLogin.length} Treffer`);
       await shot('UJ-13.S1', 'People');
 
-      // The guardians: all imported, none invited yet.
+      // The guardians: none invited yet.
       await page.getByTestId('people.list.group.guardians').click();
       await page.getByTestId('people.list.status').selectOption({ label: 'Noch nicht eingeladen' });
       await expect(page.getByTestId('people.list.count')).toHaveText(`${guardianEmails.size} Treffer`);
       await page.getByTestId('people.list.status').selectOption({ label: 'Alle Status' });
       await showAll(page, guardianEmails.size);
-      await expect(page.getByTestId('people.list.source')).toHaveText([...guardianEmails].map(() => 'Import'));
 
-      // The teachers of staff.csv carry their external IDs.
+      // The teachers of staff.csv are there.
       await page.getByTestId('people.list.group.staff').click();
       for (const teacher of staffRows) {
         await page.getByTestId('people.list.search').fill(`${teacher['first_name']} ${teacher['last_name']}`);
         await expect(page.getByTestId('people.list.row')).toHaveCount(1);
-        await expect(page.getByTestId('people.list.source')).toHaveText('Import');
       }
       await page.getByTestId('people.list.search').fill('');
       await page.getByTestId('people.list.group.students').click();
@@ -129,7 +124,6 @@ test.describe('UJ-13 core alone: the roster from the existing system', () => {
       const nora = valid.find((p) => p['external_id'] === roster.students.find((s) => s.persona)!.externalId)!;
       await openPerson(page, `${nora['first_name']} ${nora['last_name']}`);
       await expect(page.getByTestId('people.person.externalId')).toHaveText(nora['external_id']!);
-      await expect(page.getByTestId('people.person.source')).toHaveText('Import');
       const guardian = page.getByTestId('people.person.guardian');
       await expect(guardian).toHaveCount([nora['guardian1_email'], nora['guardian2_email']].filter(Boolean).length);
       await expect(guardian.first().getByTestId('people.person.guardian.right')).toHaveText([
@@ -148,55 +142,46 @@ test.describe('UJ-13 core alone: the roster from the existing system', () => {
     });
   });
 
-  test('a local correction survives the next sync @UJ-13.E1', async ({ page, shot }) => {
+  test('until the start the import is repeated: what the files say holds, an empty cell takes nothing away @UJ-13.E1', async ({
+    page,
+    shot,
+  }) => {
     const nora = roster.students.find((s) => s.persona === seed.people.nora.persona)!;
     const passport = seed.people.nora.firstName;
-    const reason = 'Schreibweise gemäss Pass';
-    const corrected = `${passport} ${nora.lastName}`;
+    const changed = `${passport} ${nora.lastName}`;
     await useSession(page, 'karin');
-    await correctFirstName(page, nora.name, passport, reason);
+    await correctFirstName(page, nora.name, passport);
 
-    // The next upload still says "Norah" and moves her to OS 8/9.
+    // The next upload still says "Norah", moves her to OS 8/9 and has no address for her.
+    const column = rosterFiles.students.toString().split('\n')[0]!.split(';').indexOf('student_email');
+    const students = rosterFiles.students
+      .toString()
+      .split('\n')
+      .map((line) => {
+        const cells = line.split(';');
+        if (cells[0] === nora.externalId) cells[column] = '';
+        return cells.join(';');
+      })
+      .join('\n');
     await openImport(page);
-    await dryRun(page);
-    const cls = change(page, corrected, 'Klasse');
+    await dryRun(page, students);
+    const cls = change(page, changed, 'Klasse');
     await expect(cls.getByTestId('people.import.change.after')).toHaveText(sync.class.after);
-    await expect(cls.getByTestId('people.import.change.result')).toHaveText('Wird übernommen');
-    const first = change(page, corrected, 'Vorname');
+    const first = change(page, changed, 'Vorname');
+    await expect(first.getByTestId('people.import.change.before')).toHaveText(passport);
     await expect(first.getByTestId('people.import.change.after')).toHaveText(nora.firstName);
-    await expect(first.getByTestId('people.import.change.result')).toHaveText('Ausnahme bleibt');
+    await expect(first.getByTestId('people.import.change.result')).toHaveText('Wird übernommen');
+    await expect(change(page, changed, 'E-Mail')).toHaveCount(0);
     await shot('UJ-13.E1', 'RosterImport');
     await commitShown(page);
-
-    // The sync report lists the correction that stands.
-    const kept = page.getByTestId('people.import.summary.keptField');
-    await expect(page.getByTestId('people.import.summary.kept')).toHaveText('1 Feld');
-    await expect(kept).toHaveCount(1);
-    await expect(kept.getByTestId('people.import.summary.keptField.name')).toHaveText(corrected);
-    await expect(kept.getByTestId('people.import.summary.keptField.field')).toHaveText('Vorname');
-    await expect(kept.getByTestId('people.import.summary.keptField.value')).toHaveText(
-      `${passport} (Datei: ${nora.firstName})`,
-    );
-    await expect(kept.getByTestId('people.import.summary.keptField.note')).toHaveText(reason);
     await shot('UJ-13.E1', 'RosterImport');
-    // It stays retrievable with the stored report.
-    await page.reload();
-    await page.getByTestId('people.import.latest.open').click();
-    await expect(page.getByTestId('people.import.summary.keptField.name')).toHaveText(corrected);
 
-    // The class follows the source; the name stays as the correction, with badge and reason.
-    await openPerson(page, corrected);
+    // Matched on external_id only: her record, with the name and the class of the file and the address she had.
+    await openPerson(page, nora.name);
     await expect(page.getByTestId('people.person.class')).toContainText(sync.class.after);
-    await expect(page.getByTestId('people.person.override.first_name')).toHaveText('Ausnahme');
-    const correction = page.getByTestId('people.person.correction');
-    await expect(correction.getByTestId('people.person.correction.value')).toHaveText(passport);
-    await expect(correction.getByTestId('people.person.correction.source')).toHaveText(nora.firstName);
-    await expect(correction.getByTestId('people.person.correction.reason')).toHaveText(reason);
-    // Matched on external_id only: her record, not a new "Norah".
     await expect(page.getByTestId('people.person.externalId')).toHaveText(nora.externalId);
+    await expect(page.getByTestId('people.person.email')).toHaveText(nora.email);
     await shot('UJ-13.E1', 'PersonDetail');
-    await page.getByTestId('shell.nav.people').click();
-    await page.getByTestId('people.list.search').fill(nora.name);
-    await expect(page.getByTestId('search.none')).toBeVisible();
+    await expect(page.getByTestId('people.person.name')).toHaveText(nora.name);
   });
 });

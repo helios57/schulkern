@@ -11,7 +11,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/kitchen"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
@@ -19,52 +18,32 @@ import (
 )
 
 // The real class of a student by hand (REQ-CUST-GOV-069; UJ-17.S149, E145): the office gives her another grade, another class or both from today on, as the
-// roster sync does (SetEnrolment, Hooks.EnrolmentsChanged). For an imported student what differs from the source is a local correction of the field grade
-// or class, which the sync keeps; it belongs to the school year of the change, and the source gives her class of the next one.
-
-// The fields of a correction of her enrolment.
-const (
-	FieldGrade = "grade"
-	FieldClass = "class"
-)
+// import does (SetEnrolment, Hooks.EnrolmentsChanged).
 
 // ErrSameClass: the student has that grade and class already (nothing changes).
 var ErrSameClass = errors.New("people: the student has that grade and class already")
 
-// ClassCorrectionHolds is the condition that a correction o (field_overrides) of a grade or class was made in the school year of the class she has on the
-// day of the parameter; it is true for every other field.
-func ClassCorrectionHolds(day string) string {
-	return `(o.field NOT IN ('grade', 'class') OR EXISTS (
-		SELECT 1 FROM student_enrollments e JOIN classes c ON c.class_id = e.class_id
-		JOIN classes d ON d.academic_year_id = c.academic_year_id
-		JOIN student_enrollments f ON f.class_id = d.class_id AND f.student_id = e.student_id
-		WHERE e.student_id = o.entity_id AND e.active_period @> ` + day + `::date AND lower(f.active_period) <= (o.created_at AT TIME ZONE 'Europe/Zurich')::date))`
-}
-
-// ClassChange is the grade and the class a student gets; Reason is for what then differs from the source.
+// ClassChange is the grade and the class a student gets.
 type ClassChange struct {
-	Grade           int
-	ClassID, Reason string
+	Grade   int
+	ClassID string
 }
 
 // enrolled is the enrolment of today that a change of the class reads.
 type enrolled struct {
-	grade                                  int
-	classID, className, importName, yearID string
-	coach, teacher, userID                 string
-	imported                               bool
+	grade                      int
+	classID, className, yearID string
+	coach, teacher, userID     string
 }
 
 func readEnrolled(ctx context.Context, db Querier, today time.Time, studentID string) (enrolled, error) {
 	var e enrolled
 	err := db.QueryRow(ctx, `
-		SELECT e.grade::int, c.class_id::text, c.name, coalesce(o.source_value, c.name), c.academic_year_id::text,
-		       coalesce(coalesce(e.coach_user_id, c.class_teacher_user_id)::text, ''), coalesce(c.class_teacher_user_id::text, ''), coalesce(s.user_id::text, ''),
-		       s.external_id IS NOT NULL
+		SELECT e.grade::int, c.class_id::text, c.name, c.academic_year_id::text,
+		       coalesce(coalesce(e.coach_user_id, c.class_teacher_user_id)::text, ''), coalesce(c.class_teacher_user_id::text, ''), coalesce(s.user_id::text, '')
 		FROM student_enrollments e JOIN students s USING (student_id) JOIN classes c USING (class_id)
-		LEFT JOIN field_overrides o ON o.entity = 'CLASS' AND o.entity_id = c.class_id AND o.field = 'name'
 		WHERE e.student_id = $1::uuid AND e.active_period @> $2::date`, studentID, today.Format(time.DateOnly)).
-		Scan(&e.grade, &e.classID, &e.className, &e.importName, &e.yearID, &e.coach, &e.teacher, &e.userID, &e.imported)
+		Scan(&e.grade, &e.classID, &e.className, &e.yearID, &e.coach, &e.teacher, &e.userID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return e, ErrNotFound
 	}
@@ -74,8 +53,8 @@ func readEnrolled(ctx context.Context, db Querier, today time.Time, studentID st
 	return e, nil
 }
 
-// ChangeClass gives a student the grade and the class from today on. ErrNotFound for a student who is not enrolled today; ErrInvalid "grade", "class_id" (a
-// class of another school year) or "reason"; ErrClassArchived; ErrSameClass. It audits the grade and the class, each when it changes, and tells the family,
+// ChangeClass gives a student the grade and the class from today on. ErrNotFound for a student who is not enrolled today; ErrInvalid "grade" or "class_id" (a
+// class of another school year); ErrClassArchived; ErrSameClass. It audits the grade and the class, each when it changes, and tells the family,
 // the coach and the class teachers, before and after. It returns the coach and the class teacher she had: they see less of her now.
 func ChangeClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, studentID string, c ClassChange, batch *notify.Batch) ([]string, error) {
 	if !isUUID(studentID) {
@@ -94,12 +73,11 @@ func ChangeClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor
 	if err != nil {
 		return nil, err
 	}
-	var name, importName, yearID string
+	var name, yearID string
 	var archived bool
 	err = db.QueryRow(ctx, `
-		SELECT c.name, coalesce(o.source_value, c.name), c.academic_year_id::text, c.archived_at IS NOT NULL
-		FROM classes c LEFT JOIN field_overrides o ON o.entity = 'CLASS' AND o.entity_id = c.class_id AND o.field = 'name'
-		WHERE c.class_id = $1::uuid FOR SHARE OF c`, c.ClassID).Scan(&name, &importName, &yearID, &archived)
+		SELECT name, academic_year_id::text, archived_at IS NOT NULL
+		FROM classes WHERE class_id = $1::uuid FOR SHARE`, c.ClassID).Scan(&name, &yearID, &archived)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows) || err == nil && yearID != was.yearID:
 		return nil, invalid("class_id")
@@ -110,27 +88,11 @@ func ChangeClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor
 	case archived && !strings.EqualFold(c.ClassID, was.classID):
 		return nil, ErrClassArchived
 	}
-	// A correction of an earlier school year says nothing about this one.
-	if _, err := db.Exec(ctx, `DELETE FROM field_overrides o WHERE o.entity = 'STUDENT' AND o.entity_id = $1::uuid AND NOT `+ClassCorrectionHolds("$2"),
-		studentID, today.Format(time.DateOnly)); err != nil {
-		return nil, fmt.Errorf("people: removing an old correction: %w", err)
-	}
-	sources, err := overrides(ctx, db, audit.KindStudent, studentID)
-	if err != nil {
-		return nil, err
-	}
-	for _, f := range []struct{ field, before, after, have, next string }{
-		{FieldGrade, strconv.Itoa(was.grade), strconv.Itoa(c.Grade), strconv.Itoa(was.grade), strconv.Itoa(c.Grade)},
-		{FieldClass, was.className, name, was.importName, importName},
-	} {
-		if f.have == f.next {
+	for _, f := range [][3]string{{"grade", strconv.Itoa(was.grade), strconv.Itoa(c.Grade)}, {"class", was.className, name}} {
+		if f[1] == f[2] {
 			continue
 		}
-		entry := audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, SubjectKind: audit.KindStudent, SubjectID: studentID, Field: f.field, Before: f.before, After: f.after}
-		if err := correct(ctx, db, now, &entry, was.imported, sources, f.have, f.next, c.Reason, "reason"); err != nil {
-			return nil, err
-		}
-		if err := audit.Append(ctx, db, now, entry); err != nil {
+		if err := auditStudent(ctx, db, now, actor, studentID, f[0], f[1], f[2]); err != nil {
 			return nil, err
 		}
 	}
@@ -258,7 +220,7 @@ func (s *Service) SetStudentClass(ctx context.Context, req *corev1.SetStudentCla
 	out := &corev1.SetStudentClassResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SetStudentClass", out, func(tx pgx.Tx, now time.Time) (err error) {
 		facts, out.OldGridEnrolments, err = s.changeClass(ctx, tx, now, actorOf(p), req.GetStudentId(),
-			ClassChange{Grade: int(req.GetGrade()), ClassID: req.GetClassId(), Reason: req.GetReason()})
+			ClassChange{Grade: int(req.GetGrade()), ClassID: req.GetClassId()})
 		return err
 	})
 	if err != nil {
@@ -267,60 +229,4 @@ func (s *Service) SetStudentClass(ctx context.Context, req *corev1.SetStudentCla
 	s.facts(facts...)
 	s.wake()
 	return out, nil
-}
-
-// uncorrected is the enrolment a student has without the correction of the field: the source's grade with the class she is in, or the other way round.
-// same: it is the one she has.
-func uncorrected(ctx context.Context, db TxDB, today time.Time, studentID, field string) (c ClassChange, same bool, err error) {
-	if !isUUID(studentID) {
-		return c, false, ErrNotFound
-	}
-	if err := LockStudents(ctx, db, []string{studentID}); err != nil {
-		return c, false, err
-	}
-	var source string
-	err = db.QueryRow(ctx, `SELECT coalesce(o.source_value, '') FROM field_overrides o
-		WHERE o.entity = 'STUDENT' AND o.entity_id = $1::uuid AND o.field = $2 AND `+ClassCorrectionHolds("$3"), studentID, field, today.Format(time.DateOnly)).Scan(&source)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return c, false, ErrNotFound
-	}
-	if err != nil {
-		return c, false, fmt.Errorf("people: reading a correction: %w", err)
-	}
-	e, err := readEnrolled(ctx, db, today, studentID)
-	if err != nil {
-		return c, false, err
-	}
-	c = ClassChange{Grade: e.grade, ClassID: e.classID}
-	if field == FieldGrade {
-		c.Grade, err = strconv.Atoi(source)
-		return c, c.Grade == e.grade, err
-	}
-	err = db.QueryRow(ctx, `
-		SELECT c.class_id::text FROM classes c LEFT JOIN field_overrides o ON o.entity = 'CLASS' AND o.entity_id = c.class_id AND o.field = 'name'
-		WHERE c.academic_year_id = $1::uuid AND coalesce(o.source_value, c.name) = $2`, e.yearID, source).Scan(&c.ClassID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return c, false, invalid("class_id") // the source's class is gone
-	}
-	return c, c.ClassID == e.classID, err
-}
-
-// dropCorrection removes the correction of a grade or class that says the same as the source; the trail has the value she keeps.
-func dropCorrection(ctx context.Context, db TxDB, now time.Time, actor Actor, studentID, field string) error {
-	if _, err := db.Exec(ctx, `DELETE FROM field_overrides WHERE entity = 'STUDENT' AND entity_id = $1::uuid AND field = $2`, studentID, field); err != nil {
-		return fmt.Errorf("people: removing a correction: %w", err)
-	}
-	e, err := readEnrolled(ctx, db, calendarDay(now), studentID)
-	if err != nil {
-		return err
-	}
-	value := e.className
-	if field == FieldGrade {
-		value = strconv.Itoa(e.grade)
-	}
-	if err := touchStudent(ctx, db, now, studentID); err != nil {
-		return err
-	}
-	return audit.Append(ctx, db, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.CorrectionRemoved,
-		SubjectKind: audit.KindStudent, SubjectID: studentID, Field: field, Before: value, After: value})
 }

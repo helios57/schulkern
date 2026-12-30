@@ -161,7 +161,7 @@ a{color:inherit}
                 <div class="sk-help" id="pe-mobile-h">Eigenes Natel des Kindes, auf jeder Stufe möglich. Es steht auf der Telefonliste.</div>
               </div>
               <sc-if value="{{isEdit}}" hint-placeholder-val="{{ true }}">
-                <div class="sk-sm sk-muted">Externe ID <span class="sk-num sk-strong">S-1042</span> · ordnet die Person dem Import zu und ist nicht änderbar. Name, Geburtsdatum, Stufe, Klasse und E-Mail kommen aus dem Import.</div>
+                <div class="sk-sm sk-muted">Externe ID <span class="sk-num sk-strong">S-1042</span> · ordnet die Person dem Import zu und ist nicht änderbar.</div>
               </sc-if>
               <sc-if value="{{isNew}}" hint-placeholder-val="{{ false }}">
                 <div class="sk-sm sk-muted">Manuell erfasste Personen haben keine externe ID. Der Import verändert sie nicht.</div>
@@ -407,28 +407,11 @@ a{color:inherit}
         </div>
       </div>
 
-      <sc-if value="{{hasDiff}}" hint-placeholder-val="{{ true }}">
-        <div class="sk-banner" role="group" aria-labelledby="pe-diff-h">
-          <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
-          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px">
-            <div><span class="sk-strong" id="pe-diff-h">{{diffTitle}}</span> Der nächste Import überschreibt die Korrektur nicht; sie erscheint im Abgleichsbericht und mit Ausnahme-Kennzeichen bei der Person. Dafür braucht es eine Begründung.</div>
-            <sc-for list="{{diffs}}" as="d" hint-placeholder-count="1">
-              <div class="sk-field" style="max-width: 560px">
-                <label class="sk-label" for="{{d.id}}">{{d.label}}</label>
-                <input class="sk-input" id="{{d.id}}" type="text" autocomplete="off" value="{{d.reason}}" onChange="{{d.set}}" aria-invalid="{{d.bad}}">
-                <sc-if value="{{d.bad}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Begründung fehlt.</div></sc-if>
-                <div class="sk-help">{{d.help}}</div>
-              </div>
-            </sc-for>
-          </div>
-        </div>
-      </sc-if>
-
       <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px">
         <div class="sk-sm" role="status" style="flex: 1 1 220px; min-width: 0; color: {{statusColor}}">{{status}}</div>
         <div class="sk-actions">
           <a class="sk-btn" href="PersonDetail.dc.html">Abbrechen</a>
-          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Ändern sich Rechte oder Verknüpfungen eines Elternteils, wird dieser Elternteil informiert. Korrekturen an Name, Geburtsdatum oder Klasse informieren niemanden persönlich.</span></div>
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Ändern sich Rechte oder Verknüpfungen eines Elternteils, wird dieser Elternteil informiert. Änderungen an Name, Geburtsdatum oder Klasse informieren niemanden persönlich.</span></div>
           <button type="button" class="sk-btn sk-btn--primary" onClick="{{save}}">{{saveLabel}}</button>
         </div>
       </div>
@@ -451,7 +434,6 @@ class Component extends DCLogic {
       f: edit
         ? { first: 'Nora', last: 'Keller', birth: '14.03.2012', mail: 'nora.keller@example.ch', grade: 'OS 8', cls: 'OS 7/8', gFirst: 'Peter', gLast: 'Keller', gMail: 'peter.keller@example' }
         : { first: '', last: '', birth: '', mail: '', grade: '', cls: '', gFirst: '', gLast: '', gMail: '' },
-      reasons: { first: 'Schreibweise gemäss Pass' },
       flags: { custody: true, academic: true }
     };
   }
@@ -465,18 +447,6 @@ class Component extends DCLogic {
     const edit = st.mode === 'edit';
     const set = (key) => (e) => this.setState({ f: Object.assign({}, f, { [key]: e.target.value }), saved: false });
 
-    const source = { first: 'Norah', last: 'Keller', birth: '14.03.2012', mail: 'nora.keller@example.ch', grade: 'OS 8', cls: 'OS 7/8' };
-    const names = { first: 'Vorname', last: 'Nachname', birth: 'Geburtsdatum', mail: 'E-Mail', grade: 'Stufe', cls: 'Klasse' };
-    const diffs = !edit ? [] : Object.keys(source).filter((k) => f[k].trim() !== source[k]).map((k) => {
-      const reason = st.reasons[k] || '';
-      return {
-        id: 'pe-reason-' + k, label: 'Begründung für ' + names[k], reason: reason,
-        help: 'Hier «' + f[k] + '» · im Import «' + source[k] + '»',
-        missing: !reason.trim(), bad: st.tried && !reason.trim(),
-        set: (e) => this.setState({ reasons: Object.assign({}, st.reasons, { [k]: e.target.value }), saved: false })
-      };
-    });
-
     const mailOk = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim());
     const gMailBad = f.gMail.trim() !== '' && !mailOk(f.gMail);
     const firstBad = st.tried && !f.first.trim();
@@ -485,7 +455,6 @@ class Component extends DCLogic {
     if (!f.first.trim()) problems.push('Vorname');
     if (!f.last.trim()) problems.push('Nachname');
     if (gMailBad) problems.push('E-Mail des neuen Elternteils');
-    diffs.forEach((d) => { if (d.missing) problems.push(d.label); });
 
     const flagNames = [['custody', 'Sorgerecht'], ['academic', 'Schulisches'], ['billing', 'Rechnungen'], ['pickup', 'Abholen'], ['consent', 'Einwilligungen'], ['info', 'Nur Information']];
     let status = '';
@@ -506,7 +475,7 @@ class Component extends DCLogic {
       modes: [['edit', 'Bearbeiten'], ['new', 'Neu erfassen']].map((m) => ({ label: m[1], on: st.mode === m[0], pick: () => this.setState(this.startState(m[0])) })),
       isEdit: edit, isNew: !edit,
       title: edit ? 'Nora Keller bearbeiten' : 'Schülerin oder Schüler erfassen',
-      lead: edit ? 'Schülerin · OS 8 · aus dem Import' : 'Für Personen, die nicht aus dem Import kommen.',
+      lead: edit ? 'Schülerin · OS 8' : '',
       first: f.first, last: f.last, birth: f.birth, mail: f.mail,
       setFirst: set('first'), setLast: set('last'), setBirth: set('birth'), setMail: set('mail'),
       setGrade: set('grade'), setCls: set('cls'),
@@ -519,12 +488,9 @@ class Component extends DCLogic {
         label: n[1], on: !!st.flags[n[0]],
         toggle: () => this.setState({ flags: Object.assign({}, st.flags, { [n[0]]: !st.flags[n[0]] }), saved: false })
       })),
-      hasDiff: diffs.length > 0,
-      diffTitle: diffs.length === 1 ? '1 Feld weicht vom Import ab.' : diffs.length + ' Felder weichen vom Import ab.',
-      diffs: diffs,
       status: status,
       statusColor: st.saved ? 'var(--sk-ok)' : 'var(--sk-danger)',
-      saveLabel: diffs.length ? 'Mit Korrektur speichern' : 'Speichern',
+      saveLabel: 'Speichern',
       save: () => this.setState(problems.length ? { tried: true, saved: false } : { tried: false, saved: true })
     };
   }

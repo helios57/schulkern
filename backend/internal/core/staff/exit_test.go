@@ -217,8 +217,8 @@ func TestExit_handsOverAtTheEndOfTheDay(t *testing.T) {
 	if left, now := f.count(t, coachees, lukas), f.count(t, coachees, petra); left != 0 || now != before+hers {
 		t.Errorf("%d coachees left, %d with the successor, want %d", left, now, before+hers)
 	}
-	if got := f.text(t, `SELECT c.class_teacher_user_id::text || ':' || (SELECT source_value FROM field_overrides WHERE entity = 'CLASS' AND entity_id = c.class_id AND field = 'class_teacher')
-		FROM classes c WHERE c.name = '3./4. Klasse'`); got != petra+":"+lukas {
+	if got := f.text(t, `SELECT c.class_teacher_user_id::text
+		FROM classes c WHERE c.name = '3./4. Klasse'`); got != petra {
 		t.Errorf("the class: %s", got)
 	}
 	if got := f.text(t, `SELECT string_agg(coach_user_id || '>' || deputy_user_id || ' ' || period, ';' ORDER BY lower(period), upper(period)) FROM coach_deputies`); got !=

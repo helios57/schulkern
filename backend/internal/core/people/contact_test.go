@@ -111,7 +111,7 @@ func TestCheckAddress_typeS(t *testing.T) {
 
 // statistics is Nora's statistics as the form of UJ-17.S58 sends them.
 func noraStatistics(n int, id, ahv string) *corev1.UpdateStudentRequest {
-	req := norahUpdate(n, "Norah", nil)
+	req := norahUpdate(n, "Norah")
 	req.Id = id
 	req.Statistics = &corev1.StudentStatistics{Sex: "F", Nationality: "CH", FirstLanguage: "de", AhvNumber: ahv, CurriculumStatus: "REGULAR"}
 	return req
@@ -467,7 +467,7 @@ func TestFill_onlyWhatIsEmpty(t *testing.T) {
 	bg := context.Background()
 	nora := s.nora()
 	if _, err := s.svc.UpdateStudent(s.as("UP-09"), &corev1.UpdateStudentRequest{IdempotencyKey: key(1), Id: nora, FirstName: "Norah",
-		LastName: "Keller", Email: "nora.keller@example.ch", Locale: "de-CH", BirthDate: norahUpdate(1, "", nil).GetBirthDate(),
+		LastName: "Keller", Email: "nora.keller@example.ch", Locale: "de-CH", BirthDate: norahUpdate(1, "").GetBirthDate(),
 		Statistics: &corev1.StudentStatistics{Sex: "F"}}); err != nil {
 		t.Fatal(err)
 	}

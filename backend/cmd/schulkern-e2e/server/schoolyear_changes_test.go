@@ -51,8 +51,8 @@ func TestSchoolYear_whatIsPlannedStays(t *testing.T) {
 		"the date of the planning": `INSERT INTO epoch_year_settings (academic_year_id, year_planning_from, updated_at) VALUES ($1::uuid, '2027-06-01', '2027-01-11')`,
 	} {
 		h.exec(sql, year)
-		var seen corev1.PreviewYearResetResponse
-		unary(t, karin, "/schulkern.core.v1.SchoolYearService/PreviewYearReset", &corev1.PreviewYearResetRequest{YearId: year}, &seen)
+		var seen corev1.PreviewYearRemovalResponse
+		unary(t, karin, "/schulkern.core.v1.SchoolYearService/PreviewYearRemoval", &corev1.PreviewYearRemovalRequest{YearId: year}, &seen)
 		if seen.GetRemovable() {
 			t.Errorf("a year with %s can be removed", what)
 		}
