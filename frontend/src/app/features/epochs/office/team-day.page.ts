@@ -45,7 +45,6 @@ const PLACE = 'sk.daysheet.place';
 const REFUSED: Readonly<Record<string, I18nKey>> = {
   stale: 'epochs.td.error.stale',
   own: 'epochs.td.error.own',
-  kept: 'epochs.td.error.kept',
   outside_epoch: 'epochs.ds.error.outside_epoch',
   other_epoch: 'epochs.ds.error.other_epoch',
   weekend: 'epochs.ds.error.weekend',

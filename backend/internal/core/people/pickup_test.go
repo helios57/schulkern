@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -25,8 +24,8 @@ import (
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
-// The pickup restriction, who may collect a child, and the rights of a guardian from a day on (slice 9B.2; REQ-CUST-SAFE-012,
-// REQ-CUST-GOV-010; UJ-10.S2, S3, S50–S52, E50, E51).
+// Whom a child is not handed over to, who may collect her, and the rights of a guardian from a day on (REQ-CUST-SAFE-012, REQ-CUST-GOV-010;
+// UJ-10.S2, S3, S52).
 
 func ymd(y, m, d int) *commonv1.LocalDate {
 	return &commonv1.LocalDate{Year: int32(y), Month: int32(m), Day: int32(d)}
@@ -42,24 +41,6 @@ func (s *site) want(what string, err error, want codes.Code, message string) {
 	if status.Code(err) != want || status.Convert(err).Message() != message {
 		s.t.Errorf("%s: %v, want %s %q", what, err, want, message)
 	}
-}
-
-func (s *site) restricts(n int, student, guardian string, change func(*corev1.SavePickupRestrictionRequest)) (string, error) {
-	req := &corev1.SavePickupRestrictionRequest{IdempotencyKey: key(n), StudentId: student, GuardianId: guardian, Reference: "KESB 2027-014"}
-	if change != nil {
-		change(req)
-	}
-	got, err := s.svc.Pickup().SavePickupRestriction(s.as("UP-09"), req)
-	return got.GetRestrictionId(), err
-}
-
-func (s *site) restrictions(ctx context.Context, student string) []*corev1.PickupRestriction {
-	s.t.Helper()
-	got, err := s.svc.Pickup().ListPickupRestrictions(ctx, &corev1.ListPickupRestrictionsRequest{StudentId: student})
-	if err != nil {
-		s.t.Fatal(err)
-	}
-	return got.GetRestrictions()
 }
 
 func (s *site) child(user, student string) *corev1.MyChild {
@@ -83,77 +64,88 @@ func lastDay(d *commonv1.LocalDate) string {
 	return fmt.Sprintf("%04d-%02d-%02d", d.GetYear(), d.GetMonth(), d.GetDay())
 }
 
-// UJ-10.S3, S50, E50: recorded, changed and ended in one form, each with one audit row; it holds at once, and nobody is told.
-func TestPickupRestriction(t *testing.T) {
+// REQ-CUST-SAFE-012: the office notes at a child whom she is not handed over to, a guardian of hers or a name, and removes it again. The care staff and the office
+// read it, the person herself does not; nobody is told, and as a guardian she reads the child as before.
+func TestNoHandover(t *testing.T) {
 	s := newSite(t)
-	mael := s.student("Mael", "Wyss")
+	mael, leo := s.student("Mael", "Wyss"), s.student("Leo", "Keller")
 	reto, retoUser := s.guardian("reto@example.ch")
-	id, err := s.restricts(1, mael, reto, func(r *corev1.SavePickupRestrictionRequest) {
-		r.ValidFrom, r.ValidUntil = ymd(2026, 9, 18), ymd(2027, 7, 31)
-	})
-	if err != nil || id == "" {
-		t.Fatal(id, err)
+	add := func(who string, n int, student, guardian, name string) error {
+		_, err := s.svc.Pickup().AddNoHandover(s.as(who), &corev1.AddNoHandoverRequest{IdempotencyKey: key(n), StudentId: student, GuardianId: guardian, PersonName: name})
+		return err
 	}
-	// The same key again gives the first answer and records nothing.
-	if again, err := s.restricts(1, mael, reto, nil); err != nil || again != id {
-		t.Errorf("the same key: %s, %v", again, err)
+	notes := func(ctx context.Context, student string) (out []*corev1.NotTo) {
+		t.Helper()
+		got, err := s.svc.GetPerson(ctx, &corev1.GetPersonRequest{Id: student})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.GetPerson().GetNotTo()
 	}
-	for _, who := range []string{"UP-09", "UP-12"} {
-		list := s.restrictions(s.as(who), mael)
-		if len(list) != 1 || list[0].GetPersonName() != "Reto Wyss" || list[0].GetStudentName() != "Mael Wyss" || list[0].GetReference() != "KESB 2027-014" ||
-			list[0].GetState() != corev1.PickupRestrictionState_PICKUP_RESTRICTION_STATE_ACTIVE || lastDay(list[0].GetValidFrom()) != "2026-09-18" ||
-			lastDay(list[0].GetValidUntil()) != "2027-07-31" || list[0].GetRecordedByName() != "Karin Tobler" || list[0].GetRowVersion() != 1 {
-			t.Fatalf("%s reads %v", who, list)
+	names := func(list []*corev1.NotTo) string {
+		var out []string
+		for _, n := range list {
+			out = append(out, n.GetName())
+		}
+		return strings.Join(out, ", ")
+	}
+	for i, x := range []struct{ student, guardian, name, message string }{
+		{"x", "", "Peter Muster", "student_id"}, {key(1), "", "Peter Muster", "student_id"}, {mael, "", " ", "person"}, {mael, reto, "Peter Muster", "person"},
+		{mael, "x", "", "person"}, {leo, reto, "", "person"}, {mael, "", strings.Repeat("a", 121), "person"},
+	} {
+		s.want(fmt.Sprint(x), add("UP-09", 10+i, x.student, x.guardian, x.name), codes.InvalidArgument, x.message)
+	}
+	for i, x := range []struct{ who, guardian, name string }{
+		{"UP-12", reto, ""}, {"UP-09", "", " Peter Muster "}, {"UP-09", reto, ""}, {"UP-09", "", "Peter Muster"}, // the last two stand already
+	} {
+		if err := add(x.who, 30+i, mael, x.guardian, x.name); err != nil {
+			t.Fatal(err)
 		}
 	}
-	if c := s.child(retoUser, mael); !c.GetAskSchool() || c.GetSeesTimetable() {
+	list := notes(s.as("UP-12"), mael)
+	if names(list) != "Peter Muster, Reto Wyss" || len(notes(s.as("UP-12"), leo)) != 0 {
+		t.Fatalf("the notes: %v", list)
+	}
+	if got := names(notes(s.asRoles(retoUser, authz.RoleGuardian|authz.RoleTeacher), mael)); got != "" {
+		t.Errorf("Reto reads %q", got)
+	}
+	seen := func(ctx context.Context) string {
+		t.Helper()
+		out, err := s.svc.Pickup().GetPickupList(ctx, &corev1.GetPickupListRequest{Query: "Mael Wyss"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := out.GetChildren()[0]
+		var may []string
+		for _, p := range c.GetAllowed() {
+			may = append(may, p.GetName())
+		}
+		return strings.Join(may, ", ") + " | " + strings.Join(c.GetNotTo(), ", ")
+	}
+	if got := seen(s.as("UP-07")); got != "Sandra Wyss | Peter Muster, Reto Wyss" {
+		t.Errorf("the care staff reads %s", got)
+	}
+	if got := seen(s.asRoles(retoUser, authz.RoleCareStaff)); got != "Sandra Wyss | Peter Muster" {
+		t.Errorf("Reto reads %s", got)
+	}
+	if c := s.child(retoUser, mael); c == nil || !c.GetRights().GetCustody() {
 		t.Errorf("Reto's child: %v", c)
 	}
 	if n := s.count(`SELECT count(*) FROM notifications`); n != 0 {
 		t.Errorf("%d notices", n)
 	}
-	// Whoever is named gets the empty events any change of a child sends; none holds a name, a day or a document.
-	if n := s.count(`SELECT count(*) FROM domain_events WHERE 'user:' || $1 = ANY(scopes) AND length(payload) > 0`, retoUser); n != 0 {
-		t.Errorf("%d events to Reto say something", n)
+	for i := range 2 { // the second time it is gone already
+		if _, err := s.svc.Pickup().RemoveNoHandover(s.as("UP-12"), &corev1.RemoveNoHandoverRequest{IdempotencyKey: key(50 + i), Id: list[1].GetId()}); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = $1 AND scopes @> ARRAY['office', 'care']`, people.EventPickup); n != 1 {
+	_, err := s.svc.Pickup().RemoveNoHandover(s.as("UP-12"), &corev1.RemoveNoHandoverRequest{IdempotencyKey: key(52), Id: "x"})
+	s.want("no ID", err, codes.InvalidArgument, "id")
+	if got := seen(s.as("UP-07")); got != "Reto Wyss, Sandra Wyss | Peter Muster" {
+		t.Errorf("after the removal: %s", got)
+	}
+	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = $1 AND scopes @> ARRAY['office', 'care'] AND length(payload) = 0`, people.EventPickup); n != 3 {
 		t.Errorf("%d events to the office and the care", n)
-	}
-	// Two pages have it open: the first save wins, the second is refused and changes nothing (UJ-10.E51).
-	change := func(n int, version int64, reference string) error {
-		_, err := s.restricts(n, "", "", func(r *corev1.SavePickupRestrictionRequest) {
-			r.RestrictionId, r.RowVersion, r.Reference, r.ValidUntil = id, version, reference, ymd(2027, 12, 31)
-		})
-		return err
-	}
-	if err := change(2, 1, "KESB 2027-020"); err != nil {
-		t.Fatal(err)
-	}
-	s.want("the older page", change(3, 1, "KESB 2027-999"), codes.Aborted, "stale")
-	now := s.restrictions(s.as("UP-09"), "")
-	// The first day was left out, so it stays.
-	if len(now) != 1 || now[0].GetReference() != "KESB 2027-020" || lastDay(now[0].GetValidFrom()) != "2026-09-18" || lastDay(now[0].GetValidUntil()) != "2027-12-31" {
-		t.Errorf("after the change: %v", now)
-	}
-	// Saved as it is: no second audit row.
-	if err := change(4, 2, "KESB 2027-020"); err != nil {
-		t.Fatal(err)
-	}
-	end := func(n int, version int64) error {
-		_, err := s.svc.Pickup().EndPickupRestriction(s.as("UP-09"), &corev1.EndPickupRestrictionRequest{IdempotencyKey: key(n), RestrictionId: id, RowVersion: version})
-		return err
-	}
-	s.want("ended on an old page", end(5, 1), codes.Aborted, "stale")
-	if err := end(6, 2); err != nil {
-		t.Fatal(err)
-	}
-	s.want("ended twice", end(7, 3), codes.Aborted, "stale")
-	s.want("changed after its end", change(8, 3, "x"), codes.Aborted, "stale")
-	if c := s.child(retoUser, mael); c.GetAskSchool() || !c.GetSeesTimetable() {
-		t.Errorf("Reto's child after the end: %v", c)
-	}
-	if over := s.restrictions(s.as("UP-09"), mael); len(over) != 1 || over[0].GetState() != corev1.PickupRestrictionState_PICKUP_RESTRICTION_STATE_OVER {
-		t.Errorf("after the end: %v", over)
 	}
 	rows, err := audit.Recent(context.Background(), s.pool, 10)
 	if err != nil {
@@ -161,260 +153,11 @@ func TestPickupRestriction(t *testing.T) {
 	}
 	var trail []string
 	for _, r := range rows {
-		trail = append(trail, string(r.Action)+": "+r.SubjectName+", "+r.RelatedName+": "+r.Before+" → "+r.After)
+		trail = append(trail, string(r.Action)+" "+r.Field+" "+r.SubjectName+": "+r.Before+" → "+r.After)
 	}
-	if want := []string{
-		"PICKUP_RESTRICTION_ENDED: Mael Wyss, Reto Wyss: KESB 2027-020 · 2026-09-18|2027-12-31 → ",
-		"PICKUP_RESTRICTION_CHANGED: Mael Wyss, Reto Wyss: KESB 2027-014 · 2026-09-18|2027-07-31 → KESB 2027-020 · 2026-09-18|2027-12-31",
-		"PICKUP_RESTRICTION_RECORDED: Mael Wyss, Reto Wyss:  → KESB 2027-014 · 2026-09-18|2027-07-31",
-	}; !slices.Equal(trail, want) {
+	if want := []string{"PERSON_UPDATED no_handover Mael Wyss: Reto Wyss → ", "PERSON_UPDATED no_handover Mael Wyss:  → Peter Muster",
+		"PERSON_UPDATED no_handover Mael Wyss:  → Reto Wyss"}; !slices.Equal(trail, want) {
 		t.Errorf("the audit trail:\n%s", strings.Join(trail, "\n"))
-	}
-}
-
-// UJ-10.E50: the child's own calendar link ends with a restriction that is recorded, also one that begins later, or that names another account; the page
-// says so until the office has given her a new one, and no other link ends.
-func TestPickupRestriction_endsTheCalendarLink(t *testing.T) {
-	s := newSite(t)
-	mael := s.student("Mael", "Wyss")
-	reto, retoUser := s.guardian("reto@example.ch")
-	_, sandraUser := s.guardian("sandra@example.ch")
-	other := s.id(`SELECT student_id::text FROM students WHERE student_id <> $1::uuid AND user_id IS NULL ORDER BY 1 LIMIT 1`, mael)
-	link := func(student string, n int) {
-		s.exec(`INSERT INTO ical_feeds (student_id, kind, token_hash, created_at) VALUES ($1::uuid, 'STUDENT', decode(repeat($2, 32), 'hex'), $3)`, student, fmt.Sprintf("%02x", n), s.clock.Now())
-	}
-	links := func() int { return s.count(`SELECT count(*) FROM ical_feeds WHERE student_id = $1::uuid`, mael) }
-	link(mael, 1)
-	link(other, 2)
-	s.exec(`INSERT INTO ical_feeds (user_id, kind, token_hash, created_at) VALUES ($1::uuid, 'FAMILY', decode(repeat('03', 32), 'hex'), $2)`, sandraUser, s.clock.Now())
-	id, err := s.restricts(1, mael, "", func(r *corev1.SavePickupRestrictionRequest) {
-		r.PersonName, r.ValidFrom = "Peter Beispiel", ymd(2027, 3, 1)
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if links() != 0 || !s.restrictions(s.as("UP-09"), mael)[0].GetCalendarEnded() || s.count(`SELECT count(*) FROM ical_feeds`) != 2 {
-		t.Errorf("after it was recorded: %d links, %v", links(), s.restrictions(s.as("UP-09"), mael))
-	}
-	link(mael, 4)
-	if s.restrictions(s.as("UP-09"), mael)[0].GetCalendarEnded() {
-		t.Error("a new link is there")
-	}
-	change := func(n int, version int64, account string) {
-		t.Helper()
-		if _, err := s.restricts(n, "", "", func(r *corev1.SavePickupRestrictionRequest) {
-			r.RestrictionId, r.RowVersion, r.UserId, r.Reference = id, version, account, fmt.Sprint("KESB ", n)
-		}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	change(2, 1, "")
-	if links() != 1 {
-		t.Error("another reference ended the new link")
-	}
-	change(3, 2, retoUser)
-	if links() != 0 || !s.restrictions(s.as("UP-09"), mael)[0].GetCalendarEnded() {
-		t.Error("the account that is named now keeps the link")
-	}
-	if _, err := s.restricts(4, other, "", func(r *corev1.SavePickupRestrictionRequest) { r.PersonName = "Peter Beispiel" }); err != nil || s.count(`SELECT count(*) FROM ical_feeds`) != 1 {
-		t.Errorf("the other child: %v", err)
-	}
-	_ = reto
-}
-
-// REQ-CUST-SAFE-012: when a restriction holds, by its first and last day.
-func TestPickupRestriction_states(t *testing.T) {
-	s := newSite(t)
-	mael := s.student("Mael", "Wyss")
-	reto, retoUser := s.guardian("reto@example.ch")
-	if _, err := s.restricts(1, mael, reto, func(r *corev1.SavePickupRestrictionRequest) {
-		r.ValidFrom, r.ValidUntil = ymd(2027, 1, 13), ymd(2027, 1, 14)
-	}); err != nil {
-		t.Fatal(err)
-	}
-	for _, c := range []struct {
-		day    int
-		state  corev1.PickupRestrictionState
-		hidden bool
-		banner int
-	}{
-		{11, corev1.PickupRestrictionState_PICKUP_RESTRICTION_STATE_COMING, true, 0},
-		{12, corev1.PickupRestrictionState_PICKUP_RESTRICTION_STATE_COMING, true, 0},
-		{13, corev1.PickupRestrictionState_PICKUP_RESTRICTION_STATE_ACTIVE, true, 1},
-		{14, corev1.PickupRestrictionState_PICKUP_RESTRICTION_STATE_ACTIVE, true, 1},
-		{15, corev1.PickupRestrictionState_PICKUP_RESTRICTION_STATE_OVER, false, 0},
-	} {
-		s.clock.Set(time.Date(2027, 1, c.day, 9, 0, 0, 0, testfx.FixtureStart().Location()))
-		if got := s.restrictions(s.as("UP-09"), mael)[0].GetState(); got != c.state {
-			t.Errorf("on the %d: %v", c.day, got)
-		}
-		if got := s.child(retoUser, mael).GetAskSchool(); got != c.hidden {
-			t.Errorf("on the %d: ask the school %v", c.day, got)
-		}
-		list, err := s.svc.Pickup().GetPickupList(s.as("UP-07"), &corev1.GetPickupListRequest{Query: "Mael Wy"})
-		if err != nil || len(list.GetChildren()) != 1 || len(list.GetChildren()[0].GetRestrictions()) != c.banner {
-			t.Errorf("on the %d: the list %v, %v", c.day, list, err)
-		}
-	}
-}
-
-// Every refusal, and nothing is written by any.
-func TestPickupRestriction_refused(t *testing.T) {
-	s := newSite(t)
-	mael := s.student("Mael", "Wyss")
-	reto, _ := s.guardian("reto@example.ch")
-	mirjam, _ := s.guardian("mirjam@example.ch")
-	type req = corev1.SavePickupRestrictionRequest
-	for i, c := range []struct {
-		what    string
-		change  func(*req)
-		code    codes.Code
-		message string
-	}{
-		{"no child", func(r *req) { r.StudentId = "x" }, codes.InvalidArgument, "student_id"},
-		{"an unknown child", func(r *req) { r.StudentId = key(77) }, codes.InvalidArgument, "student_id"},
-		{"nobody", func(r *req) { r.GuardianId = "" }, codes.InvalidArgument, "person"},
-		{"a guardian and a name", func(r *req) { r.PersonName = "Peter" }, codes.InvalidArgument, "person"},
-		{"a guardian of another child", func(r *req) { r.GuardianId = mirjam }, codes.InvalidArgument, "person"},
-		{"no ID", func(r *req) { r.GuardianId = "x" }, codes.InvalidArgument, "person"},
-		{"a long name", func(r *req) { r.GuardianId, r.PersonName = "", strings.Repeat("ä", 121) }, codes.InvalidArgument, "person"},
-		{"no document", func(r *req) { r.Reference = "  " }, codes.InvalidArgument, "reference"},
-		{"a long document", func(r *req) { r.Reference = strings.Repeat("ä", 201) }, codes.InvalidArgument, "reference"},
-		{"no day", func(r *req) { r.ValidFrom = ymd(2027, 2, 30) }, codes.InvalidArgument, "period"},
-		{"no last day", func(r *req) { r.ValidUntil = ymd(2027, 13, 1) }, codes.InvalidArgument, "period"},
-		{"the wrong way round", func(r *req) { r.ValidFrom, r.ValidUntil = ymd(2027, 3, 2), ymd(2027, 3, 1) }, codes.InvalidArgument, "period"},
-		{"over already", func(r *req) { r.ValidFrom, r.ValidUntil = ymd(2026, 9, 1), ymd(2027, 1, 10) }, codes.InvalidArgument, "period"},
-		{"an unknown restriction", func(r *req) { r.RestrictionId = key(78) }, codes.NotFound, "not found"},
-		{"a restriction without an ID", func(r *req) { r.RestrictionId = "x" }, codes.NotFound, "not found"},
-		{"a bad key", func(r *req) { r.IdempotencyKey = "x" }, codes.InvalidArgument, "idempotency_key"},
-	} {
-		_, err := s.restricts(100+i, mael, reto, c.change)
-		s.want(c.what, err, c.code, c.message)
-	}
-	for _, who := range []string{"UP-12", "UP-07", "UP-04"} {
-		if _, err := s.svc.Pickup().SavePickupRestriction(s.as(who), &req{IdempotencyKey: key(200), StudentId: mael, GuardianId: reto, Reference: "x"}); code(err) != codes.PermissionDenied {
-			t.Errorf("%s records: %v", who, err)
-		}
-		if _, err := s.svc.Pickup().EndPickupRestriction(s.as(who), &corev1.EndPickupRestrictionRequest{IdempotencyKey: key(201)}); code(err) != codes.PermissionDenied {
-			t.Errorf("%s ends: %v", who, err)
-		}
-	}
-	if _, err := s.svc.Pickup().EndPickupRestriction(s.as("UP-09"), &corev1.EndPickupRestrictionRequest{IdempotencyKey: key(202), RestrictionId: "x"}); code(err) != codes.NotFound {
-		t.Errorf("ending nothing: %v", err)
-	}
-	if _, err := s.svc.Pickup().ListPickupRestrictions(s.as("UP-09"), &corev1.ListPickupRestrictionsRequest{StudentId: "x"}); code(err) != codes.InvalidArgument {
-		t.Errorf("a list of no child: %v", err)
-	}
-	if _, err := s.svc.Pickup().GetPickupList(s.as("UP-07"), &corev1.GetPickupListRequest{Query: strings.Repeat("a", 101)}); code(err) != codes.InvalidArgument {
-		t.Errorf("a long search: %v", err)
-	}
-	if n := s.count(`SELECT count(*) FROM pickup_restrictions`) + s.count(`SELECT count(*) FROM admin_audit_log`); n != 0 {
-		t.Errorf("%d rows were written", n)
-	}
-	// Somebody without an account is named by hand; nobody is linked, so nothing changes for a guardian.
-	if _, err := s.restricts(300, mael, "", func(r *req) { r.PersonName = " Peter Muster " }); err != nil {
-		t.Fatal(err)
-	}
-	if got := s.restrictions(s.as("UP-12"), mael); len(got) != 1 || got[0].GetPersonName() != "Peter Muster" || got[0].GetGuardianId() != "" || got[0].GetValidUntil() != nil {
-		t.Errorf("somebody else: %v", got)
-	}
-}
-
-// UJ-10.E50: the named person never learns that a restriction exists, in no role she has: not in the list, not by a missing number, not by a
-// command, not in the audit trail and its count.
-func TestPickupRestriction_theNamedPersonLearnsNothing(t *testing.T) {
-	s := newSite(t)
-	mael := s.student("Mael", "Wyss")
-	reto, retoUser := s.guardian("reto@example.ch")
-	sandra, _ := s.guardian("sandra@example.ch")
-	before, err := s.svc.Pickup().GetPickupList(s.as("UP-07"), &corev1.GetPickupListRequest{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	id, err := s.restricts(1, mael, reto, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, role := range []authz.Role{authz.RoleSchoolAdmin, authz.RoleSecretary, authz.RoleCareStaff} {
-		ctx := s.asRoles(retoUser, authz.RoleGuardian|role)
-		if role != authz.RoleCareStaff {
-			if got := s.restrictions(ctx, ""); len(got) != 0 {
-				t.Errorf("%s reads %v", role, got)
-			}
-			if got := s.restrictions(ctx, mael); len(got) != 0 {
-				t.Errorf("%s reads of his child %v", role, got)
-			}
-		}
-		list, err := s.svc.Pickup().GetPickupList(ctx, &corev1.GetPickupListRequest{})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if slices.ContainsFunc(list.GetChildren(), func(c *corev1.PickupChild) bool { return c.GetStudentId() == mael }) || list.GetTotal() != before.GetTotal()-1 ||
-			int(list.GetTotal()) != len(list.GetChildren()) {
-			t.Errorf("%s: the list of %d of %d children holds Mael", role, len(list.GetChildren()), list.GetTotal())
-		}
-	}
-	admin := s.asRoles(retoUser, authz.RoleGuardian|authz.RoleSchoolAdmin)
-	_, err = s.svc.Pickup().EndPickupRestriction(admin, &corev1.EndPickupRestrictionRequest{IdempotencyKey: key(2), RestrictionId: id, RowVersion: 1})
-	s.want("he ends it", err, codes.NotFound, "not found")
-	_, err = s.svc.Pickup().SavePickupRestriction(admin, &corev1.SavePickupRestrictionRequest{IdempotencyKey: key(3), RestrictionId: id, RowVersion: 1, Reference: "x"})
-	s.want("he changes it", err, codes.NotFound, "not found")
-	_, err = s.svc.Pickup().SavePickupRestriction(admin, &corev1.SavePickupRestrictionRequest{IdempotencyKey: key(4), StudentId: mael, GuardianId: reto, Reference: "x"})
-	s.want("he records one about himself", err, codes.InvalidArgument, "person")
-	// The trail and its count: he finds neither the entry nor a gap; another admin does.
-	for _, c := range []struct {
-		reader string
-		want   int
-	}{{retoUser, 0}, {s.id(`SELECT user_id::text FROM users WHERE email = 'karin.tobler@example.ch'`), 1}} {
-		rows, total, err := audit.List(context.Background(), s.pool, audit.Filter{Reader: c.reader}, 10)
-		if err != nil || len(rows) != c.want || total != c.want {
-			t.Errorf("the trail for %s: %d of %d, %v", c.reader, len(rows), total, err)
-		}
-		if rows, err := audit.RecentFor(context.Background(), s.pool, c.reader, 10); err != nil || len(rows) != c.want {
-			t.Errorf("the newest entries: %v, %v", rows, err)
-		}
-	}
-	if d, err := s.svc.GetDashboard(admin, &corev1.GetDashboardRequest{}); err != nil || len(d.GetRecentAudit()) != 0 {
-		t.Errorf("his dashboard: %v, %v", d.GetRecentAudit(), err)
-	}
-	// Sandra's restriction he reads like anybody else of the office: only his own are kept from him.
-	if _, err := s.restricts(5, mael, sandra, nil); err != nil {
-		t.Fatal(err)
-	}
-	if got := s.restrictions(admin, ""); len(got) != 1 || got[0].GetPersonName() != "Sandra Wyss" {
-		t.Errorf("he reads %v", got)
-	}
-}
-
-// The relations: where a child is, is withheld in every role, also once the link has ended.
-func TestRelations_withheld(t *testing.T) {
-	s := newSite(t)
-	mael := s.student("Mael", "Wyss")
-	reto, retoUser := s.guardian("reto@example.ch")
-	ctx := context.Background()
-	read := func() authz.Relations {
-		t.Helper()
-		r, err := people.Relations(ctx, s.pool, today, retoUser)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return r
-	}
-	s.exec(`UPDATE student_enrollments SET coach_user_id = $1::uuid WHERE student_id = $2::uuid`, retoUser, mael)
-	if r := read(); r.WhereaboutsWithheld(mael) || !r.SeesCalendarOf(mael) || !r.CoachOf(mael) {
-		t.Fatalf("before: %+v", r)
-	}
-	if _, err := s.restricts(1, mael, reto, nil); err != nil {
-		t.Fatal(err)
-	}
-	if r := read(); !r.WhereaboutsWithheld(mael) || r.SeesCalendarOf(mael) || r.CoachOf(mael) || !r.ActsFor(mael) {
-		t.Errorf("with it: %+v", r)
-	}
-	if _, err := s.svc.UnlinkGuardian(s.as("UP-09"), &corev1.UnlinkGuardianRequest{IdempotencyKey: key(2), StudentId: mael, GuardianId: reto}); err != nil {
-		t.Fatal(err)
-	}
-	if r := read(); !r.WhereaboutsWithheld(mael) || r.GuardianOf(mael) {
-		t.Errorf("without the link: %+v", r)
 	}
 }
 
@@ -699,79 +442,6 @@ func TestSetGuardianFlags_twoAtOnce(t *testing.T) {
 	}
 }
 
-// familyFollower is a feature that keeps something for a guardian.
-type familyFollower struct {
-	rights []people.RightsChange
-	held   []people.Days
-	err    error
-}
-
-func (f *familyFollower) RightsChanged(_ context.Context, _ pgx.Tx, _ time.Time, c people.RightsChange) error {
-	f.rights = append(f.rights, c)
-	return f.err
-}
-
-func (f *familyFollower) PickupRestricted(_ context.Context, _ pgx.Tx, _ time.Time, _ people.Actor, _, _ string, d people.Days) error {
-	f.held = append(f.held, d)
-	return f.err
-}
-
-// UJ-10.S3 (Go): the features hear of a change of the rights and of a restriction, and an error of theirs takes the change back.
-func TestFollowRights(t *testing.T) {
-	s := newSite(t)
-	mael := s.student("Mael", "Wyss")
-	reto, retoUser := s.guardian("reto@example.ch")
-	f := &familyFollower{}
-	hooks := &people.Hooks{}
-	hooks.AddFamilies(f)
-	s.svc.WithHooks(hooks)
-	set := func(n int, version int64, flags *corev1.GuardianFlags) {
-		t.Helper()
-		if _, err := s.svc.SetGuardianFlags(s.as("UP-09"), &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(n), StudentId: mael, GuardianId: reto, Flags: flags, RowVersion: version, Reason: "KESB"}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	set(1, 1, &corev1.GuardianFlags{Custody: true, Billing: true})
-	set(2, 2, &corev1.GuardianFlags{InfoOnly: true, Billing: true})
-	set(3, 3, &corev1.GuardianFlags{InfoOnly: true})
-	set(4, 4, &corev1.GuardianFlags{Custody: true})
-	s.clock.Advance(31 * 24 * time.Hour)
-	if len(f.rights) != 4 || f.rights[1].UserID != retoUser || !f.rights[1].Before.Billing || !f.rights[1].After.InfoOnly {
-		t.Errorf("the features heard %+v", f.rights)
-	}
-	// Nothing about why reaches finance.
-	if n := s.count(`SELECT count(*) FROM domain_events WHERE 'finance' = ANY(scopes) AND length(payload) > 0`); n != 0 {
-		t.Errorf("%d events to finance say something", n)
-	}
-	id, err := s.restricts(30, mael, reto, func(r *corev1.SavePickupRestrictionRequest) {
-		r.ValidFrom, r.ValidUntil = ymd(2026, 9, 1), ymd(2027, 3, 1)
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(f.held) != 1 || f.held[0].From.Format(time.DateOnly) != "2027-02-11" || f.held[0].To.Format(time.DateOnly) != "2027-03-02" {
-		t.Errorf("the features heard of %v", f.held)
-	}
-	f.err = errors.New("no")
-	if _, err := s.restricts(31, "", "", func(r *corev1.SavePickupRestrictionRequest) {
-		r.RestrictionId, r.RowVersion, r.Reference = id, 1, "other"
-	}); code(err) != codes.Internal {
-		t.Errorf("a feature that fails: %v", err)
-	}
-	if _, err := s.svc.SetGuardianFlags(s.as("UP-09"), &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(32), StudentId: mael, GuardianId: reto, RowVersion: 5}); code(err) != codes.Internal {
-		t.Errorf("a feature that fails: %v", err)
-	}
-	if got := s.restrictions(s.as("UP-09"), mael)[0]; got.GetReference() == "other" {
-		t.Error("the change stayed")
-	}
-	// The end of a restriction asks nothing of the features.
-	f.err = nil
-	n := len(f.held)
-	if _, err := s.svc.Pickup().EndPickupRestriction(s.as("UP-09"), &corev1.EndPickupRestrictionRequest{IdempotencyKey: key(33), RestrictionId: id, RowVersion: 1}); err != nil || len(f.held) != n {
-		t.Errorf("the end: %v", err)
-	}
-}
-
 // week is a feature that keeps the half-days: Monday the whole day, Tuesday in the afternoon.
 type week struct{ err error }
 
@@ -780,15 +450,14 @@ func (w week) Attended(_ context.Context, _ halfdays.Querier, students []string,
 		halfdays.HalfDay{Weekday: 2, Afternoon: true}.Mask()}}}, w.err
 }
 
-// UJ-10.S2: what somebody reads who only collects a child: today, tomorrow and the holidays, nothing else; and a pickup restriction takes even that.
+// UJ-10.S2: what somebody reads who only collects a child: today, tomorrow and the holidays, nothing else.
 func TestListMyChildren_whoOnlyCollects(t *testing.T) {
 	s := newSite(t)
 	hooks := &halfdays.Hooks{}
 	s.svc.WithHalfDays(hooks)
 	mael := s.student("Mael", "Wyss")
-	got, err := s.svc.LinkGuardian(s.as("UP-09"), &corev1.LinkGuardianRequest{IdempotencyKey: key(1), StudentId: mael, FirstName: "Marco", LastName: "Lehmann",
-		Email: "marco.lehmann@example.ch", Flags: &corev1.GuardianFlags{Pickup: true}})
-	if err != nil {
+	if _, err := s.svc.LinkGuardian(s.as("UP-09"), &corev1.LinkGuardianRequest{IdempotencyKey: key(1), StudentId: mael, FirstName: "Marco", LastName: "Lehmann",
+		Email: "marco.lehmann@example.ch", Flags: &corev1.GuardianFlags{Pickup: true}}); err != nil {
 		t.Fatal(err)
 	}
 	_, marco := s.guardian("marco.lehmann@example.ch")
@@ -827,7 +496,7 @@ func TestListMyChildren_whoOnlyCollects(t *testing.T) {
 	if err != nil || all.GetHolidays().GetName() != "Sportferien" || lastDay(all.GetHolidays().GetFirst()) != "2027-02-22" || lastDay(all.GetHolidays().GetLast()) != "2027-02-26" {
 		t.Errorf("the holidays: %v, %v", all.GetHolidays(), err)
 	}
-	if c := s.child(marco, mael); c.GetSeesTimetable() || c.GetAskSchool() || !c.GetRights().GetPickup() {
+	if c := s.child(marco, mael); c.GetSeesTimetable() || !c.GetRights().GetPickup() {
 		t.Errorf("his child: %v", c)
 	}
 	// Sandra, who sees the timetable, gets no days of this kind.
@@ -839,12 +508,7 @@ func TestListMyChildren_whoOnlyCollects(t *testing.T) {
 	if _, err := s.svc.Family().ListMyChildren(s.asUser(marco), &corev1.ListMyChildrenRequest{}); code(err) != codes.Internal {
 		t.Errorf("without the half-days: %v", err)
 	}
-	if _, err := s.restricts(2, mael, got.GetGuardianId(), nil); err != nil {
-		t.Fatal(err)
-	}
-	if c := s.child(marco, mael); len(c.GetDays()) != 0 || !c.GetAskSchool() {
-		t.Errorf("with a restriction: %v", c)
-	}
+	hooks.SetPresence(week{})
 	s.exec(`DELETE FROM school_holidays`)
 	if all, err := s.svc.Family().ListMyChildren(s.asUser(marco), &corev1.ListMyChildrenRequest{}); err != nil || all.GetHolidays() != nil {
 		t.Errorf("without holidays: %v, %v", all.GetHolidays(), err)
@@ -900,16 +564,12 @@ func TestPickup_failures(t *testing.T) {
 		t.Error("who may collect without a database")
 	}
 	calls := map[string]func(context.Context) error{
-		"ListPickupRestrictions": func(ctx context.Context) error {
-			_, err := s.svc.Pickup().ListPickupRestrictions(ctx, &corev1.ListPickupRestrictionsRequest{})
+		"AddNoHandover": func(ctx context.Context) error {
+			_, err := s.svc.Pickup().AddNoHandover(ctx, &corev1.AddNoHandoverRequest{IdempotencyKey: key(1), StudentId: key(2), PersonName: "x"})
 			return err
 		},
-		"SavePickupRestriction": func(ctx context.Context) error {
-			_, err := s.svc.Pickup().SavePickupRestriction(ctx, &corev1.SavePickupRestrictionRequest{IdempotencyKey: key(1), StudentId: key(2), GuardianId: key(3), Reference: "x"})
-			return err
-		},
-		"EndPickupRestriction": func(ctx context.Context) error {
-			_, err := s.svc.Pickup().EndPickupRestriction(ctx, &corev1.EndPickupRestrictionRequest{IdempotencyKey: key(1), RestrictionId: key(2)})
+		"RemoveNoHandover": func(ctx context.Context) error {
+			_, err := s.svc.Pickup().RemoveNoHandover(ctx, &corev1.RemoveNoHandoverRequest{IdempotencyKey: key(1), Id: key(2)})
 			return err
 		},
 		"GetPickupList": func(ctx context.Context) error {

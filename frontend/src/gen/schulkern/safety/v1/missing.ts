@@ -241,13 +241,11 @@ export interface MissingCase {
   openedBy: string;
   /**
    * The numbers of the parents, once the reader may call them: the office at once, the coach and whoever ended the alarm after the first take-over
-   * time, or at once when nobody of the parents could be reached. Never those of a guardian whom a pickup restriction names.
+   * time, or at once when nobody of the parents could be reached.
    */
   numbers: MissingNumber[];
   /** The number of the school. */
   schoolPhone: string;
-  /** Nobody hands her over to these people (a pickup restriction). */
-  notTo: string[];
   /** How it ended. */
   outcome: MissingOutcome;
   /** When, "HH:MM". */
@@ -258,7 +256,7 @@ export interface MissingCase {
   numbersLater: boolean;
   /** The parents should have been told, and nobody could be reached: somebody has to call. */
   nobodyReached: boolean;
-  /** The parents whom nothing reached, by name; never one whom a pickup restriction names. Empty for a guardian. */
+  /** The parents whom nothing reached, by name. Empty for a guardian. */
   notReached: string[];
   /** Where it comes from. */
   source: MissingSource;
@@ -827,7 +825,6 @@ function createBaseMissingCase(): MissingCase {
     openedBy: "",
     numbers: [],
     schoolPhone: "",
-    notTo: [],
     outcome: 0,
     closed: "",
     closedBy: "",
@@ -932,9 +929,6 @@ export const MissingCase: MessageFns<MissingCase> = {
     }
     if (message.schoolPhone !== "") {
       writer.uint32(210).string(message.schoolPhone);
-    }
-    for (const v of message.notTo) {
-      writer.uint32(218).string(v!);
     }
     if (message.outcome !== 0) {
       writer.uint32(224).int32(message.outcome);
@@ -1226,14 +1220,6 @@ export const MissingCase: MessageFns<MissingCase> = {
             message.schoolPhone = reader.string();
             continue;
           }
-          case 27: {
-            if (tag !== 218) {
-              break;
-            }
-
-            message.notTo.push(reader.string());
-            continue;
-          }
           case 28: {
             if (tag !== 224) {
               break;
@@ -1510,11 +1496,6 @@ export const MissingCase: MessageFns<MissingCase> = {
         : isSet(object.school_phone)
         ? globalThis.String(object.school_phone)
         : "",
-      notTo: globalThis.Array.isArray(object?.notTo)
-        ? object.notTo.map((e: any) => globalThis.String(e))
-        : globalThis.Array.isArray(object?.not_to)
-        ? object.not_to.map((e: any) => globalThis.String(e))
-        : [],
       outcome: isSet(object.outcome) ? missingOutcomeFromJSON(object.outcome) : 0,
       closed: isSet(object.closed) ? globalThis.String(object.closed) : "",
       closedBy: isSet(object.closedBy)
@@ -1676,9 +1657,6 @@ export const MissingCase: MessageFns<MissingCase> = {
     if (message.schoolPhone !== "") {
       obj.schoolPhone = message.schoolPhone;
     }
-    if (message.notTo?.length) {
-      obj.notTo = message.notTo;
-    }
     if (message.outcome !== 0) {
       obj.outcome = missingOutcomeToJSON(message.outcome);
     }
@@ -1781,7 +1759,6 @@ export const MissingCase: MessageFns<MissingCase> = {
     message.openedBy = object.openedBy ?? "";
     message.numbers = object.numbers?.map((e) => MissingNumber.fromPartial(e)) || [];
     message.schoolPhone = object.schoolPhone ?? "";
-    message.notTo = object.notTo?.map((e) => e) || [];
     message.outcome = object.outcome ?? 0;
     message.closed = object.closed ?? "";
     message.closedBy = object.closedBy ?? "";

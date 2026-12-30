@@ -13,7 +13,7 @@ import "schulkern/core/v1/session.proto";
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1;loginsv1";
 
 // Authorization (PROFILES §3, "Logins of the children for external services"): the office every child; a teacher the children she teaches in the running epoch and her
-// coachees; a student her own; a guardian with custody her children, never one a pickup restriction names. The server decides at every call.
+// coachees; a student her own; a guardian with custody her children, never one the school does not hand over to her. The server decides at every call.
 service LoginsService {
   // Lists the children with the state of their logins, never a value. The office reads every child, also one who left in the last 30 days; a
   // teacher reads the children she may open and the names of the others (readable false); a family its own. PERMISSION_DENIED for everyone else.
@@ -372,7 +372,7 @@ message PrintLoginsResponse {
   string file_name = 3;
   // The children of the class without a login: they have no page.
   repeated string without = 4;
-  // The caller's own children in the class: somebody else prints their pages. A child a pickup restriction keeps from the caller is named nowhere.
+  // The caller's own children in the class: somebody else prints their pages.
   repeated string barred = 5;
 }
 

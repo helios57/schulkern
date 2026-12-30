@@ -24,8 +24,6 @@ type sheet struct {
 	monday       time.Time
 	days         []onsite.Day
 	phone        string
-	noNumbers    bool
-	ask          string
 	columns      []column
 	sums         [][2]int // the children and the adults of each column
 	names        map[string]string
@@ -255,17 +253,15 @@ func (w *sheet) render() []byte {
 			page.Line(pdf.Margin, y, pdf.Margin+weekWidth, y, .2)
 		}
 	}
-	if !w.noNumbers {
-		room(4)
-		y -= 4
-		for i, k := range []i18n.Key{i18n.AttendanceChildren, i18n.AttendanceAdults, i18n.AttendanceAll} {
-			page.TextIn(true, weekSize, pdf.Margin+2, y-weekSize, weekName-4, w.t(k, nil))
-			for c, n := range w.sums {
-				page.TextCentre(true, weekSize, x(c), y-weekSize, cell, itoa([]int{n[0], n[1], n[0] + n[1]}[i]))
-			}
-			y -= weekRow
-			page.Line(pdf.Margin, y, pdf.Margin+weekWidth, y, .4)
+	room(4)
+	y -= 4
+	for i, k := range []i18n.Key{i18n.AttendanceChildren, i18n.AttendanceAdults, i18n.AttendanceAll} {
+		page.TextIn(true, weekSize, pdf.Margin+2, y-weekSize, weekName-4, w.t(k, nil))
+		for c, n := range w.sums {
+			page.TextCentre(true, weekSize, x(c), y-weekSize, cell, itoa([]int{n[0], n[1], n[0] + n[1]}[i]))
 		}
+		y -= weekRow
+		page.Line(pdf.Margin, y, pdf.Margin+weekWidth, y, .4)
 	}
 	lines()
 	for i, p := range pages {
@@ -284,9 +280,6 @@ func (w *sheet) notes() []string {
 	var out []string
 	if w.missingStaff {
 		out = append(out, w.t(i18n.AttendanceNoPlan, map[string]string{"site": w.site.Name}))
-	}
-	if w.noNumbers {
-		out = append(out, w.t(i18n.AttendanceAsk, map[string]string{"name": w.ask}))
 	}
 	return out
 }

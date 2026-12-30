@@ -214,10 +214,9 @@ type guardian struct {
 	access bool
 }
 
-// told reads the guardians who are told about the students today (PROFILES §3, *Family*), once per child: never one whom a pickup
-// restriction names for the child (REQ-CUST-SAFE-012).
+// told reads the guardians who are told about the students today (PROFILES §3, *Family*), once per child.
 func told(ctx context.Context, db querier, today time.Time, students []string) ([]guardian, error) {
-	return guardiansOf(ctx, db, today, students, `guardian_is_told(sg.info_only, sg.informed, sg.custody, sg.academic_view) AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL))`)
+	return guardiansOf(ctx, db, today, students, `guardian_is_told(sg.info_only, sg.informed, sg.custody, sg.academic_view)`)
 }
 
 // conferring reads the guardians a teacher may talk to about the students in a conference (may_confer).

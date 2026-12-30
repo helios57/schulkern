@@ -9,7 +9,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
-	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -81,7 +80,7 @@ func readersOf(c *missingCase) string {
 	return everybodyOf
 }
 
-// tellCase writes one notice to each of them; whom a pickup restriction names for the child gets none (notify.Batch).
+// tellCase writes one notice to each of them.
 func tellCase(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c *missingCase, what, who string) error {
 	if who == everybodyOf {
 		who = readersOf(c)
@@ -186,14 +185,14 @@ func lastWord(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c *mi
 }
 
 // handOver puts everybody who still waits for the end of a case on the open cases of the child, because one of them took its place: there they read the end, and
-// can open what they read. It lets nobody in whom a pickup restriction names.
+// can open what they read.
 func handOver(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase) error {
 	_, err := tx.Exec(ctx, `
 		INSERT INTO missing_child_told (case_id, user_id, parent)
 		SELECT m.case_id, k.user_id, EXISTS (SELECT 1 FROM missing_child_told t WHERE t.case_id = $1::uuid AND t.user_id = k.user_id AND t.parent)
 		FROM missing_child_cases m CROSS JOIN (`+owedTheEnd+`) k
-		WHERE m.student_id = $4::uuid AND m.closed_at IS NULL AND k.user_id IS NOT NULL AND NOT pickup_restricted(m.student_id, k.user_id, daterange($5::date, NULL))
-		ON CONFLICT (case_id, user_id) DO UPDATE SET parent = missing_child_told.parent OR EXCLUDED.parent`, c.id, now, int32(authz.RoleSchoolAdmin), c.student, command.Today(now))
+		WHERE m.student_id = $4::uuid AND m.closed_at IS NULL AND k.user_id IS NOT NULL
+		ON CONFLICT (case_id, user_id) DO UPDATE SET parent = missing_child_told.parent OR EXCLUDED.parent`, c.id, now, int32(authz.RoleSchoolAdmin), c.student)
 	return err
 }
 

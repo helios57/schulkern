@@ -99,9 +99,7 @@ service MasterDataService {
   // without an own assignment, told as in MoveCoachees. Only the school admin.
   rpc SaveClass(SaveClassRequest) returns (SaveClassResponse);
   // Archives a class without students (FAILED_PRECONDITION "class_in_use:<n>" otherwise): it leaves the
-  // lists and the forms. INVALID_ARGUMENT "class_id" for an unknown class or one that is archived already. A caller
-  // whom a pickup restriction names reads the number of the other students and archives no class: without any it is FAILED_PRECONDITION
-  // "someone_else", whether it is empty or not (somebody else of the office does it). Only the school admin.
+  // lists and the forms. INVALID_ARGUMENT "class_id" for an unknown class or one that is archived already. Only the school admin.
   rpc ArchiveClass(ArchiveClassRequest) returns (ArchiveClassResponse);
   // Brings an archived class back (INVALID_ARGUMENT "class_id" for an active or unknown one). Only the school
   // admin.
@@ -483,8 +481,6 @@ message GetDashboardResponse {
   // The handovers of staff members who left that are still open (slice 5C.3; UJ-11.E49), the oldest first; for the school
   // admin only.
   repeated StaffHandover handovers = 10;
-  // How many pickup restrictions name a person who may have an account by now (REQ-CUST-SAFE-012); for the school admin only.
-  int32 restriction_matches = 11;
 }
 
 // The request that has waited longest: since when, and who owns the rule.
@@ -706,6 +702,14 @@ message OfficialGrade {
   int32 entry_year = 2;
 }
 
+// Whom the school does not hand a child over to (REQ-CUST-SAFE-012).
+message NotTo {
+  // The note, for PickupService.RemoveNoHandover.
+  string id = 1;
+  // The name.
+  string name = 2;
+}
+
 // A person's page.
 message Person {
   // The ID of the person.
@@ -781,8 +785,8 @@ message Person {
   // Students with a birth date: the class the canton's rule gives her in the school year of her class (REQ-CUST-GOV-068). The school admin alone
   // gets it; unset for everybody else.
   OfficialGrade official_grade = 60;
-  // Whom the school does not hand the student over to today (REQ-CUST-SAFE-012), by name; empty for a reader whose own child she is.
-  repeated string not_to = 41;
+  // Whom the school does not hand the student over to (REQ-CUST-SAFE-012), by name; empty for a reader whose own child she is.
+  repeated NotTo not_to = 41;
   // A staff member: she has the role coach.
   bool coach_role = 42;
   // A staff member: only a person with the role coach can be chosen as one.
@@ -1301,8 +1305,6 @@ message CreateStaffRequest {
   string locale = 5;
   // At least one of TEACHER, SECRETARY and SCHOOL_ADMIN.
   repeated Role roles = 6;
-  // The caller read that a pickup restriction may name this person, and saves anyway.
-  bool restricted_person_confirmed = 7;
 }
 
 // The staff member that was created.
@@ -1389,8 +1391,6 @@ message LinkGuardianRequest {
   schulkern.common.v1.LocalDate valid_until = 8;
   // An account that waits for its invitation is invited in the same transaction (UJ-10.S2).
   bool invite = 9;
-  // The caller read that a pickup restriction may name this person, and saves anyway.
-  bool restricted_person_confirmed = 10;
   // The caller says that the address of the trial (Person.trial_address) is this guardian's; whoever has an address keeps it. False: she gets none.
   bool trial_address = 11;
 }

@@ -33,8 +33,8 @@ type override struct {
 	AbsentLate bool
 	// AbsenceOver: the absence was withdrawn after finance had credited the meal, which therefore does not come back by itself.
 	AbsenceOver bool
-	// Waived: finance credited it. Waits: not yet, because somebody who pays must not learn before the day is over that the child is absent.
-	Waived, Waits bool
+	// Waived: finance credited it.
+	Waived bool
 	// An extra day: a single meal with its own menu and site.
 	Extra      bool
 	Menu, Site string
@@ -55,8 +55,6 @@ type state struct {
 	site          string // of the student's class
 	// adult is whose lunch it is when it is no pupil's (weekly.go).
 	adult *adult
-	// hidden are the days whose absence the reader must not learn of (readFor); nil for whoever may know all of it.
-	hidden map[string]bool
 }
 
 func readChild(ctx context.Context, db querier, studentID string, r rules) (child, error) {
@@ -95,7 +93,7 @@ func readState(ctx context.Context, db querier, studentID string, r rules, today
 		return nil, err
 	}
 	rows, err = db.Query(ctx, `
-		SELECT override_id::text, meal_date, cancelled_at, cancelled_late, absent_at, absent_late, absence_over, waived_at IS NOT NULL, waiver_untold IS NOT NULL,
+		SELECT override_id::text, meal_date, cancelled_at, cancelled_late, absent_at, absent_late, absence_over, waived_at IS NOT NULL,
 		       extra, coalesce(menu, ''), coalesce(site_id::text, '')
 		FROM meal_day_overrides WHERE student_id = $1::uuid`, studentID)
 	if err != nil {
@@ -160,7 +158,7 @@ func (st *state) meal(d time.Time) (meal, bool) {
 
 func (st *state) wire(now time.Time, r rules, c caller) *mealsv1.StudentMeals {
 	today := dayOf(now)
-	out := &mealsv1.StudentMeals{StudentId: st.id, FirstName: st.firstName, LastName: st.lastName, ShowsBilling: c.billing, SiteId: st.site, MayWeekdays: (c.staff || !r.ByOffice) && !c.byPhone}
+	out := &mealsv1.StudentMeals{StudentId: st.id, FirstName: st.firstName, LastName: st.lastName, ShowsBilling: c.billing, SiteId: st.site, MayWeekdays: c.staff || !r.ByOffice}
 	list := st.coming(today)
 	for _, x := range list {
 		w := wireSubscription(x)
@@ -201,15 +199,6 @@ func (st *state) wire(now time.Time, r rules, c caller) *mealsv1.StudentMeals {
 	out.SingleMeals = st.singles(today)
 	if c.billing {
 		out.Lines, out.TotalRappen = st.wireLines(today, c.waives)
-	}
-	if c.byPhone {
-		out.ByPhone, out.EndDays = true, nil
-		for _, x := range out.Subscriptions {
-			x.CanWithdraw, x.WeekdaysUnconfirmed = false, false
-		}
-		for _, d := range out.Days {
-			d.CanCancel, d.CanSignIn = false, false
-		}
 	}
 	return out
 }
@@ -303,7 +292,7 @@ func wireSubscription(s subscription) *mealsv1.MealSubscription {
 
 // answer reads the student's lunch as the caller sees it.
 func answer(ctx context.Context, db querier, now time.Time, r rules, c caller, studentID string) (*mealsv1.StudentMeals, error) {
-	st, err := readFor(ctx, db, c, studentID, r, dayOf(now))
+	st, err := readState(ctx, db, studentID, r, dayOf(now))
 	if err != nil {
 		return nil, err
 	}
@@ -332,15 +321,15 @@ func (s *Service) GetFamilyMeals(ctx context.Context, _ *mealsv1.GetFamilyMealsR
 		}
 		out.Rules = r.wire(now)
 		rows, err := tx.Query(ctx, `
-			SELECT s.student_id::text, bool_or(sg.billing), pickup_restricted(s.student_id, $1::uuid, daterange($2::date, NULL)) FROM students s JOIN student_guardians sg USING (student_id) JOIN guardians g USING (guardian_id)
+			SELECT s.student_id::text, bool_or(sg.billing) FROM students s JOIN student_guardians sg USING (student_id) JOIN guardians g USING (guardian_id)
 			WHERE g.user_id = $1::uuid AND sg.valid_period @> $2::date AND NOT sg.info_only AND (sg.custody OR sg.academic_view)
 			GROUP BY s.student_id, s.first_name, s.last_name ORDER BY s.first_name, s.last_name, s.student_id`, p.UserID, iso(dayOf(now)))
 		if err != nil {
 			return err
 		}
 		type kid struct {
-			ID               string
-			Billing, ByPhone bool
+			ID      string
+			Billing bool
 		}
 		kids, err := pgx.CollectRows(rows, pgx.RowToStructByPos[kid])
 		if err != nil {
@@ -350,8 +339,8 @@ func (s *Service) GetFamilyMeals(ctx context.Context, _ *mealsv1.GetFamilyMealsR
 			kids = nil
 		}
 		for _, k := range kids {
-			c := caller{Principal: p, billing: k.Billing, byPhone: k.ByPhone}
-			st, err := readFor(ctx, tx, c, k.ID, r, dayOf(now))
+			c := caller{Principal: p, billing: k.Billing}
+			st, err := readState(ctx, tx, k.ID, r, dayOf(now))
 			if err != nil {
 				return err
 			}

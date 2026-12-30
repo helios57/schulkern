@@ -162,8 +162,7 @@ func (s *Communes) RemoveCommune(ctx context.Context, req *corev1.RemoveCommuneR
 		if err != nil {
 			return err
 		}
-		// The number leaves out a child whom a pickup restriction keeps from the caller, like the list she read it in.
-		if err := tx.QueryRow(ctx, `SELECT count(*) FROM student_communes WHERE commune_id = $1::uuid AND student_id <> ALL($2::uuid[])`, id, append([]string{}, people.KeptBack(ctx)...)).Scan(&out.Children); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM student_communes WHERE commune_id = $1::uuid`, id).Scan(&out.Children); err != nil {
 			return err
 		}
 		if out.Children != 0 && out.Children != req.GetConfirmedChildren() {

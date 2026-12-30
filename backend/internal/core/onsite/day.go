@@ -136,8 +136,7 @@ type Hooks struct {
 	followers []Follower
 }
 
-// On is the day as it is known now: with the absences, the days that differ and, until the day is over at now, the visits. It is read on the
-// connection of the caller, so for somebody whom a pickup restriction names the child is not in it (people.Keeper).
+// On is the day as it is known now: with the absences, the days that differ and, until the day is over at now, the visits.
 func (h *Hooks) On(ctx context.Context, db Querier, now, day time.Time) (Day, error) {
 	out, err := h.read(ctx, db, day, false)
 	if err != nil {

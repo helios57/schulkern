@@ -130,7 +130,7 @@ func TestSchool(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The contacts have the numbers of the guardians, and nobody whom a pickup restriction names.
+	// The contacts have the numbers of the guardians.
 	contacts := func() (out string) {
 		f := s.field("core.contacts")
 		if err := s.in(func(tx pgx.Tx) error {
@@ -144,13 +144,6 @@ func TestSchool(t *testing.T) {
 	}
 	if got := contacts(); !strings.Contains(got, "Sandra Wyss") || !strings.Contains(got, "Reto Wyss") {
 		t.Errorf("the contacts: %s", got)
-	}
-	if _, err := s.pool.Exec(bg, `INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'KESB 2027-1', '[2027-01-01,)', $2 FROM guardians JOIN users USING (user_id) WHERE first_name = 'Reto' AND last_name = 'Wyss'`, s.mael, s.now); err != nil {
-		t.Fatal(err)
-	}
-	if got := contacts(); !strings.Contains(got, "Sandra Wyss") || strings.Contains(got, "Reto Wyss") {
-		t.Errorf("the contacts with a restriction: %s", got)
 	}
 
 	if _, err := s.put("core.ahv_number", text("7561234567897")); err != nil {

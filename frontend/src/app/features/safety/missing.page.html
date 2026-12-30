@@ -87,12 +87,6 @@
     </section>
   }
   @if (!c.asParent) {
-    @if (c.notTo.length > 0) {
-      <section class="sk-card sk-vstack sk-as-case" role="note" data-e2e="missing.notTo">
-        <strong>{{ i18n.t('missing.notTo', { names: c.notTo.join(', ') }) }}</strong>
-        <span>{{ i18n.t('missing.notTo.text') }}</span>
-      </section>
-    }
     <dl class="sk-kv">
       @for (a of c.answers; track a.name) {
         <dt>{{ i18n.t('missing.answer') }}</dt>

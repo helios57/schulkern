@@ -62,16 +62,6 @@ type Renderer struct {
 	// MessageInText: the text says what Params.Message holds in words of its own, or it is a name, so the list never shows it as the message of the
 	// person who made the change. A message that stands in the text as it is needs no mark (Registry.Message).
 	MessageInText bool
-	// Own: the entry is also written to a guardian about a matter of her own (her rights, her conference), with her account as the subject and the
-	// student as the other record. Nothing else about a student is listed for a reader whom a pickup restriction names for her, in no role, also
-	// when the restriction begins later (REQ-CUST-SAFE-012): a new kind is closed to her.
-	Own bool
-	// Whereabouts: the entry tells when or where a student is without naming her (an offering of her plan moved). It disappears for a guardian
-	// whom a pickup restriction names for any student.
-	Whereabouts bool
-	// Children: the text holds the names of several students, for a member of the staff. It disappears for a reader whom a pickup restriction names
-	// for any student, in every role.
-	Children bool
 	// Care: it is also for the care staff, about a child at the school whose matter they share with a teacher (a conference with her parents). Every other
 	// entry about a student is closed to them.
 	Care bool
@@ -99,9 +89,9 @@ func NewRegistry() *Registry {
 	r := &Registry{renderers: map[string]Renderer{}}
 	r.Register(KindCoachChanged, Renderer{AboutStudent: true, Render: renderCoach})
 	r.Register(KindContactRoleGone, Renderer{AboutStudent: true, Render: renderContactRole})
-	r.Register(KindGuardianLinked, Renderer{AboutStudent: true, Own: true, Render: renderGuardian(i18n.NoticeGuardianLinked)})
-	r.Register(KindGuardianFlags, Renderer{AboutStudent: true, Own: true, Render: renderGuardian(i18n.NoticeGuardianFlags)})
-	r.Register(KindGuardianUnlinked, Renderer{Own: true, Render: renderGuardian(i18n.NoticeGuardianUnlinked)})
+	r.Register(KindGuardianLinked, Renderer{AboutStudent: true, Render: renderGuardian(i18n.NoticeGuardianLinked)})
+	r.Register(KindGuardianFlags, Renderer{AboutStudent: true, Render: renderGuardian(i18n.NoticeGuardianFlags)})
+	r.Register(KindGuardianUnlinked, Renderer{Render: renderGuardian(i18n.NoticeGuardianUnlinked)})
 	r.Register(KindRolesChanged, Renderer{Render: renderRoles})
 	r.Register(KindChoreAssigned, Renderer{AboutStudent: true, Render: renderChore(i18n.NoticeChoreAssigned, i18n.NoticeChoreAssignedOwn)})
 	r.Register(KindChoreRemoved, Renderer{AboutStudent: true, Render: renderChore(i18n.NoticeChoreRemoved, i18n.NoticeChoreRemovedOwn)})

@@ -137,20 +137,6 @@ func (s *Service) GetDashboard(ctx context.Context, _ *corev1.GetDashboardReques
 			out.OpenRequests, out.OldestRequest = int32(n), oldest
 		}
 	}
-	if p.Roles.Has(authz.RoleSchoolAdmin) {
-		list, err := restrictions(ctx, s.pool, s.today(), p.UserID, "", false)
-		if err == nil {
-			err = openNamesakes(ctx, s.pool, s.today(), p.UserID, list)
-		}
-		if err != nil {
-			return nil, s.internal("the pickup restrictions", err)
-		}
-		for _, r := range list {
-			if len(r.Matches) > 0 {
-				out.RestrictionMatches++
-			}
-		}
-	}
 	if s.recoveries != nil && p.Roles.Has(authz.RoleSchoolAdmin) {
 		if out.Recoveries, err = s.recoveries(ctx, s.pool, p.UserID); err != nil {
 			return nil, s.internal("the open recoveries", err)
@@ -165,7 +151,7 @@ func (s *Service) GetDashboard(ctx context.Context, _ *corev1.GetDashboardReques
 		return out, nil
 	}
 	out.AuditVisible = true
-	rows, err := audit.RecentFor(ctx, s.pool, p.UserID, RecentAudit)
+	rows, err := audit.Recent(ctx, s.pool, RecentAudit)
 	if err != nil {
 		return nil, s.internal("the audit entries", err)
 	}
@@ -281,17 +267,16 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 	}
 	own := map[string]bool{}
 	if p.Kind == KindStudent {
-		// Whom a restriction names, and a guardian of the child, never reads here that there is one (OwnChildren), whatever her role.
 		if own, err = OwnChildren(ctx, s.pool, s.today(), pr.UserID); err != nil {
 			return nil, s.internal("whose child she is", err)
 		}
-		notTo, err := NotToEach(ctx, s.pool, On(s.today()), []string{p.ID})
-		if err != nil {
-			return nil, s.internal("the pickup restrictions", err)
-		}
-		for _, n := range notTo[p.ID] {
-			if !own[p.ID] && !slices.Contains(out.NotTo, n.Name) {
-				out.NotTo = append(out.NotTo, n.Name)
+		if !own[p.ID] {
+			notTo, err := NotHandedTo(ctx, s.pool, []string{p.ID})
+			if err != nil {
+				return nil, s.internal("whom the child is not handed to", err)
+			}
+			for _, n := range notTo[p.ID] {
+				out.NotTo = append(out.NotTo, &corev1.NotTo{Id: n.ID, Name: n.Name})
 			}
 		}
 	}
@@ -309,7 +294,7 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 		}
 		stats := p.Statistics
 		stats.AHV = ""
-		// Her own child she reads as a guardian does, here as on the telephone list (REQ-CUST-GOV-049): herself, and not the other household.
+		// Of her own child she reads herself, here as on the telephone list, and not the other household (REQ-CUST-GOV-049).
 		if own[p.ID] {
 			var me string
 			if err := s.pool.QueryRow(ctx, `SELECT coalesce((SELECT guardian_id::text FROM guardians WHERE user_id = $1::uuid), '')`, pr.UserID).Scan(&me); err != nil {
@@ -317,10 +302,6 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 			}
 			out.Email, out.Mobile = "", ""
 			out.Guardians = slices.DeleteFunc(out.Guardians, func(g *corev1.GuardianLink) bool { return g.GuardianId != me })
-			if len(out.Guardians) == 0 {
-				// A restriction names her, and she is no guardian of the child: she reads who it is and her class.
-				return &corev1.GetPersonResponse{Person: &corev1.Person{Id: out.Id, Kind: out.Kind, FirstName: out.FirstName, LastName: out.LastName, ClassName: out.ClassName}}, nil
-			}
 		}
 		return &corev1.GetPersonResponse{Person: teacherView(out, stats)}, nil
 	}
@@ -610,13 +591,6 @@ func (s *Service) CreateStaff(ctx context.Context, req *corev1.CreateStaffReques
 		return nil, s.commandError(invalid("locale"), "adding a staff member")
 	}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "CreateStaff", out, func(tx pgx.Tx, now time.Time) error {
-		if !req.GetRestrictedPersonConfirmed() {
-			if may, err := mayBeRestricted(ctx, tx, s.today(), p.UserID, req.GetFirstName(), req.GetLastName(), req.GetEmail()); err != nil {
-				return err
-			} else if may {
-				return errRestrictedPerson
-			}
-		}
 		id, err := AddStaff(ctx, tx, now, NewStaff{
 			FirstName: req.GetFirstName(), LastName: req.GetLastName(), Email: req.GetEmail(), Locale: i18n.Locale(req.GetLocale()),
 			Roles: roles, CreatedBy: p.UserID,
@@ -736,9 +710,6 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 		if err := do(tx, now); err != nil {
 			return err
 		}
-		if err := AskAgain(ctx, tx); err != nil {
-			return err
-		}
 		response, err := proto.Marshal(out)
 		if err != nil {
 			return err
@@ -759,8 +730,6 @@ func (s *Service) commandError(err error, what string) error {
 	switch {
 	case errors.As(err, &inUse):
 		return status.Error(codes.FailedPrecondition, fmt.Sprintf("class_in_use:%d", inUse.Students))
-	case errors.Is(err, settings.ErrSomeoneElse):
-		return status.Error(codes.FailedPrecondition, "someone_else")
 	case errors.As(err, &noCoach):
 		// The names are joined by "|": one that holds it shows a "/" instead, so the list never breaks.
 		names := make([]string, len(noCoach.Names))
@@ -801,10 +770,6 @@ func (s *Service) commandError(err error, what string) error {
 		return status.Error(codes.PermissionDenied, "admin_role")
 	case errors.Is(err, ErrLastAdmin):
 		return status.Error(codes.FailedPrecondition, "last_admin")
-	case errors.Is(err, errSimilar):
-		return status.Error(codes.FailedPrecondition, "similar_person")
-	case errors.Is(err, errRestrictedPerson):
-		return status.Error(codes.FailedPrecondition, "restricted_person")
 	case errors.Is(err, errLinked):
 		return status.Error(codes.AlreadyExists, "linked")
 	case errors.Is(err, ErrClassYearOver):

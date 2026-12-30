@@ -7,7 +7,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | Term (de-CH) | English / Code Name | Meaning |
 | :--- | :--- | :--- |
 | *Abholberechtigte* | `authorized_pickup_persons` | People allowed to pick up a child (e.g. grandparents), maintained by custodial guardians. |
-| *Abholverbot* | `pickup_restrictions` | Decision of the KESB or a court that a person may not collect a child; the one word on every screen, no exception by the school (`REQ-CUST-SAFE-012`). |
+| *Nicht an … übergeben* | `no_handovers` | Whom the school does not hand a child over to: a hint in red, without a reason (`REQ-CUST-SAFE-012`). |
 | *Abmeldung* | `absence` | A parent's notice that a child will not attend (half-day, day or range). |
 | *Anwesenheitsliste* · *Wer ist da* | attendance list (`core/onsite`) | Who is expected at a site in a part of the day: children, adults, visits, with the numbers per level (`REQ-CUST-SAFE-013`). The team checks in on the same page (next row). |
 | *Check-in* · *Check-in-Liste* · *Präsenzkontrolle* | roll call (`safety.roll_calls`) | The list of a level at a site for a half-day: who has come, ticked by the team, finished with *Fertig* (`REQ-CUST-SAFE-001`). The one of a module on *Tagblatt* is a list of its own (`REQ-CUST-SAFE-016`). |
@@ -62,7 +62,6 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Standort* | `sites` | A site of the school (school setting); each class and room belongs to one, and the people, class, kitchen and bus views filter by it (`REQ-CUST-GOV-024`). |
 | *Stufe* | level (`school_levels`) | One of the school's own levels: a name and a range of grades (`REQ-CUST-GOV-028`; defaults *Spielgruppe*, *Kindergarten*, *Primarschule*, *Orientierungsschule*); a student's level follows from her grade, unless her coach or the school admin set it by hand from a day of the school year on (`student_levels`). Each level has its time grids, workload bands and evaluation (completion sheet or *Rückmeldung*, `level_evaluations`, `REQ-CUST-ACAD-051`). The Swiss school types below are the default levels; student logins and Microsoft 365 start at a grade the school sets, never at a level. |
 | *10. Schuljahr* | grade `12` | Voluntary tenth school year after OS 9. |
-| *KESB* | child protection authority | *Kindes- und Erwachsenenschutzbehörde*; may issue contact or pickup restrictions. |
 | *Mitgenommene Kinder* | `taken_along` | The children a copy of an offering takes along into another epoch; they are enrolled when the draft is released (`REQ-CUST-ACAD-104`). |
 | *Epochen vorbereiten* | `epoch_preparers` | The right to make an epoch and copy into it, given by the school admin to single persons (`REQ-CUST-ACAD-105`). |
 | *Coach* / *Lernbegleitung* | `coach` (`coach_user_id`) | The teacher who accompanies a student: plans each epoch with them, confirms the epoch plan, approves self modules, decides pending enrolments (as does the offering's teacher) and owns the workload rule. |

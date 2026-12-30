@@ -96,16 +96,13 @@ func tellDecided(ctx context.Context, tx pgx.Tx, now time.Time, p session.Princi
 	return batch.Close(ctx, tx)
 }
 
-// changed writes the live event of a request: to the student's guardians and herself, the one who sent it and the office; every
-// teacher too when the timetable itself changed (each reads it). A guardian whom a pickup restriction names hears nothing.
+// changed writes the live event of a request: to the student's guardians and herself, who are the ones that send one, and the office; every
+// teacher too when the timetable itself changed (each reads it).
 func changed(ctx context.Context, tx pgx.Tx, now time.Time, r request, timetable bool) error {
 	rows, err := tx.Query(ctx, `
-		SELECT user_id::text FROM (
-		SELECT user_id FROM students WHERE student_id = $1::uuid AND user_id IS NOT NULL
-		UNION SELECT g.user_id FROM student_guardians sg JOIN guardians g USING (guardian_id)
-		      WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND (sg.custody OR sg.academic_view OR sg.info_only)
-		UNION SELECT $3::uuid) w
-		WHERE NOT pickup_restricted($1::uuid, w.user_id, daterange($2::date, NULL))`, r.student, iso(dayOf(now)), r.requester)
+		SELECT user_id::text FROM students WHERE student_id = $1::uuid AND user_id IS NOT NULL
+		UNION SELECT g.user_id::text FROM student_guardians sg JOIN guardians g USING (guardian_id)
+		      WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND (sg.custody OR sg.academic_view OR sg.info_only)`, r.student, iso(dayOf(now)))
 	if err != nil {
 		return err
 	}

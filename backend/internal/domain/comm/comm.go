@@ -64,7 +64,6 @@ func Feature() feature.Feature {
 			r.Job(JobPhones, s.phonesJob)
 			if r.People != nil {
 				r.People.AddContacts(s)
-				r.People.AddHidden(keptAway...)
 			}
 			if r.Overrides != nil {
 				r.Overrides.Register(s.lateKind())

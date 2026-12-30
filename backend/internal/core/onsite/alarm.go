@@ -54,28 +54,8 @@ func Concerned(ctx context.Context, db Querier, now time.Time, d Day, siteID, at
 	return out, nil
 }
 
-// ReadersWithoutNumbers are those of the accounts who read no number of a site, because a pickup restriction keeps a child of it from them, today or
-// later (REQ-CUST-SAFE-012).
-func ReadersWithoutNumbers(ctx context.Context, db Querier, today time.Time, siteID string, users []string) (map[string]bool, error) {
-	rows, err := db.Query(ctx, `
-		SELECT DISTINCT a.id::text FROM pickup_restrictions x LEFT JOIN guardians g ON g.guardian_id = x.guardian_id
-		CROSS JOIN LATERAL (VALUES (x.user_id), (g.user_id)) a (id)
-		JOIN student_enrollments e ON e.student_id = x.student_id AND e.active_period && daterange($1::date, NULL) JOIN classes c USING (class_id)
-		WHERE a.id = ANY($3::uuid[]) AND x.ended_at IS NULL AND (upper_inf(x.valid_period) OR upper(x.valid_period) > $1::date)
-		  AND coalesce(coalesce(c.site_id, (SELECT site_id FROM sites ORDER BY site_id LIMIT 1))::text, '') = $2`, today, siteID, users)
-	if err != nil {
-		return nil, fmt.Errorf("onsite: reading who reads no number: %w", err)
-	}
-	out := map[string]bool{}
-	var id string
-	if err := each(rows, []any{&id}, func() { out[id] = true }); err != nil {
-		return nil, fmt.Errorf("onsite: reading who reads no number: %w", err)
-	}
-	return out, nil
-}
-
 // Everybody are the people who may turn up at an assembly point although nobody expects them: every adult of the school, also without a plan, and
-// every child who is at the school, also before the classes of a new year are entered (attending.At), with the site and the level where she belongs; the list is as the reader may see it.
+// every child who is at the school, also before the classes of a new year are entered (attending.At), with the site and the level where she belongs.
 func Everybody(ctx context.Context, db Querier, now time.Time, d Day) ([]Entry, error) {
 	var out []Entry
 	for _, s := range d.People {

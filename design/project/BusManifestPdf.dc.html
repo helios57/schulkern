@@ -24,7 +24,7 @@ a{color:inherit}
   <footer style="margin-top: auto; display: flex; justify-content: space-between; gap: 16px; padding-top: 6px; border-top: 1px solid #000; font-size: 9pt"><span>Vertraulich. Nach Gebrauch vernichten. Busliste Route Nord, {{dir}}</span><span style="white-space: nowrap">Seite 1 von 1</span></footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"fahrt":{"editor":"enum","default":"Hinfahrt","options":["Hinfahrt","Rückfahrt mit Abholverbot"],"section":"Board state"},"$preview":{"width":794,"height":1123}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"fahrt":{"editor":"enum","default":"Hinfahrt","options":["Hinfahrt","Rückfahrt mit Hinweis"],"section":"Board state"},"$preview":{"width":794,"height":1123}}'>
 class Component extends DCLogic {
   renderVals() {
     const back = (this.props.fahrt ?? 'Hinfahrt') !== 'Hinfahrt';

@@ -14,7 +14,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
-// UJ-17.E200 through the whole wiring: a call about the documents of a child that never reaches their service, because the roles or a pickup restriction refuse it, stands in
+// UJ-17.E200 through the whole wiring: a call about the documents of a child that never reaches their service, because the roles refuse it, stands in
 // the access log, whether it answers once or with a stream, over the socket and through a personal key.
 func TestDocuments_refusedBeforeTheServiceIsLogged(t *testing.T) {
 	const rpc = "/schulkern.core.v1.DocumentService/"
@@ -27,7 +27,7 @@ func TestDocuments_refusedBeforeTheServiceIsLogged(t *testing.T) {
 		}
 		return v
 	}
-	leo, mael := text(`SELECT student_id::text FROM students WHERE first_name = 'Leo'`), text(`SELECT student_id::text FROM students WHERE first_name = 'Mael'`)
+	leo := text(`SELECT student_id::text FROM students WHERE first_name = 'Leo'`)
 	in := startInstallation(t, pool, nil, nil)
 	ask := func(who *testfx.RPC, student string, card bool, entries ...string) {
 		t.Helper()
@@ -53,19 +53,6 @@ func TestDocuments_refusedBeforeTheServiceIsLogged(t *testing.T) {
 	nora := in.socketOf(seed.Nora, false)
 	ask(nora, leo, true)
 	ask(nora, leo, false, "DENIED Nora Leo SCHOOL_DOCUMENTS", "DENIED Nora Leo DOCUMENT_OPENED")
-
-	// By a pickup restriction: she leads the school, and an authority keeps this child from her.
-	if _, err := pool.Exec(ctx, `
-		WITH g AS (INSERT INTO guardians (user_id, created_at, updated_at) SELECT user_id, $2, $2 FROM users WHERE email = $3 RETURNING guardian_id),
-		     l AS (INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
-		           SELECT $1::uuid, guardian_id, true, true, false, false, true, false, '[2026-08-17,)' FROM g)
-		INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at) SELECT $1::uuid, guardian_id, 'KESB 1', '[2026-11-01,)', $2 FROM g`,
-		mael, testfx.FixtureStart(), seed.Karin.Email); err != nil {
-		t.Fatal(err)
-	}
-	karin := in.staffSocket(seed.Karin)
-	ask(karin, mael, true)
-	ask(karin, mael, false, "DENIED Karin Mael SCHOOL_DOCUMENTS", "DENIED Karin Mael DOCUMENT_OPENED")
 
 	// Through a personal key, by the roles.
 	secret := personalKey(t, pool, seed.Mirjam.Email)

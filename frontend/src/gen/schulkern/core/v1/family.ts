@@ -77,11 +77,6 @@ export interface MyChild {
     | undefined;
   /** The caller has custody of the child: she keeps the child's health data and emergency contacts (PROFILES §3, "Emergency card"). */
   custody: boolean;
-  /**
-   * Where the child is or will be is told by the school by phone: the pages show no time and no place of hers, and say so. They never
-   * say why (REQ-CUST-SAFE-012).
-   */
-  askSchool: boolean;
   /** The caller's rights for the child. */
   rights:
     | GuardianFlags
@@ -391,7 +386,6 @@ function createBaseMyChild(): MyChild {
     deputyName: "",
     deputyUntil: undefined,
     custody: false,
-    askSchool: false,
     rights: undefined,
     rightsBefore: undefined,
     rightsSince: undefined,
@@ -439,9 +433,6 @@ export const MyChild: MessageFns<MyChild> = {
     }
     if (message.custody !== false) {
       writer.uint32(88).bool(message.custody);
-    }
-    if (message.askSchool !== false) {
-      writer.uint32(96).bool(message.askSchool);
     }
     if (message.rights !== undefined) {
       GuardianFlags.encode(message.rights, writer.uint32(106).fork()).join();
@@ -575,14 +566,6 @@ export const MyChild: MessageFns<MyChild> = {
             message.custody = reader.bool();
             continue;
           }
-          case 12: {
-            if (tag !== 96) {
-              break;
-            }
-
-            message.askSchool = reader.bool();
-            continue;
-          }
           case 13: {
             if (tag !== 106) {
               break;
@@ -690,11 +673,6 @@ export const MyChild: MessageFns<MyChild> = {
         ? LocalDate.fromJSON(object.deputy_until)
         : undefined,
       custody: isSet(object.custody) ? globalThis.Boolean(object.custody) : false,
-      askSchool: isSet(object.askSchool)
-        ? globalThis.Boolean(object.askSchool)
-        : isSet(object.ask_school)
-        ? globalThis.Boolean(object.ask_school)
-        : false,
       rights: isSet(object.rights) ? GuardianFlags.fromJSON(object.rights) : undefined,
       rightsBefore: isSet(object.rightsBefore)
         ? GuardianFlags.fromJSON(object.rightsBefore)
@@ -753,9 +731,6 @@ export const MyChild: MessageFns<MyChild> = {
     if (message.custody !== false) {
       obj.custody = message.custody;
     }
-    if (message.askSchool !== false) {
-      obj.askSchool = message.askSchool;
-    }
     if (message.rights !== undefined) {
       obj.rights = GuardianFlags.toJSON(message.rights);
     }
@@ -793,7 +768,6 @@ export const MyChild: MessageFns<MyChild> = {
       ? LocalDate.fromPartial(object.deputyUntil)
       : undefined;
     message.custody = object.custody ?? false;
-    message.askSchool = object.askSchool ?? false;
     message.rights = (object.rights !== undefined && object.rights !== null)
       ? GuardianFlags.fromPartial(object.rights)
       : undefined;

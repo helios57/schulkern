@@ -48,7 +48,7 @@ type SchoolYearServiceClient interface {
 	// year in preparation or not.
 	GetYearPreparation(ctx context.Context, in *GetYearPreparationRequest, opts ...grpc.CallOption) (*GetYearPreparationResponse, error)
 	// Lists the children of the year in preparation by name: where each is today, what the proposal says and what stands by hand; student_id for one
-	// of them. A child whom a pickup restriction keeps from the caller is left out. NOT_FOUND for a year that is not in preparation or a child who is
+	// of them. NOT_FOUND for a year that is not in preparation or a child who is
 	// not in it.
 	ListYearStudents(ctx context.Context, in *ListYearStudentsRequest, opts ...grpc.CallOption) (*ListYearStudentsResponse, error)
 	// Saves what stands by hand for one or many children, all of them or none; one audit row per child, and nobody is told. Each child carries her
@@ -229,7 +229,7 @@ type SchoolYearServiceServer interface {
 	// year in preparation or not.
 	GetYearPreparation(context.Context, *GetYearPreparationRequest) (*GetYearPreparationResponse, error)
 	// Lists the children of the year in preparation by name: where each is today, what the proposal says and what stands by hand; student_id for one
-	// of them. A child whom a pickup restriction keeps from the caller is left out. NOT_FOUND for a year that is not in preparation or a child who is
+	// of them. NOT_FOUND for a year that is not in preparation or a child who is
 	// not in it.
 	ListYearStudents(context.Context, *ListYearStudentsRequest) (*ListYearStudentsResponse, error)
 	// Saves what stands by hand for one or many children, all of them or none; one audit row per child, and nobody is told. Each child carries her

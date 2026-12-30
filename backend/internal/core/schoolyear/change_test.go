@@ -427,13 +427,7 @@ func TestResetAndRemove(t *testing.T) {
 	if err := reset(seen); !errors.Is(err, schoolyear.ErrStale) {
 		t.Errorf("a reset of something she has not seen: %v", err)
 	}
-	// Whoever a restriction names reads the numbers without the child kept from her, and confirms those.
-	ida := s.student(y, "Ida").StudentID
-	without, err := schoolyear.Count(context.Background(), s.pool, y.ID, ida)
-	if err != nil || without.Choices != 1 || without.State == s.seen(y.ID).State {
-		t.Errorf("without Ida: %+v %v", without, err)
-	}
-	s.must(reset(schoolyear.Seen{State: without.State, Without: []string{ida}}))
+	s.must(reset(s.seen(y.ID)))
 	if got := s.groups(y.ID); got != first {
 		t.Errorf("the groups after the reset:\n%s\nwant\n%s", got, first)
 	}

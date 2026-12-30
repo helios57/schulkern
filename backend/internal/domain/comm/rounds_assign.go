@@ -52,7 +52,7 @@ func (s *Service) assign(ctx context.Context, tx pgx.Tx, now time.Time, r round,
 	}
 	batch := notify.NewBatch("", now)
 	for _, b := range list {
-		if err := addToBatch(ctx, tx, now, batch, conferenceNotice(KindConferenceAssigned, b), append(slices.Clone(b.users), b.slot.people...)...); err != nil {
+		if _, err := batch.Add(ctx, tx, conferenceNotice(KindConferenceAssigned, b), append(slices.Clone(b.users), b.slot.people...)...); err != nil {
 			return err
 		}
 	}

@@ -2567,7 +2567,7 @@ export const PlanOverviewLevelsChanged: MessageFns<PlanOverviewLevelsChanged> = 
 /**
  * Authorization (PROFILES §3, "Week plans of the coachees: overview and one file"): the secretary and the school admin read every child; a teacher
  * the children of each site and level where she coaches somebody today, also as a deputy, whoever their coach is. Nobody finds her own child whose
- * plan she does not read as a guardian, nor a child a pickup restriction keeps from her. Everyone else is PERMISSION_DENIED "permission denied".
+ * plan she does not read as a guardian. Everyone else is PERMISSION_DENIED "permission denied".
  * The settings are the school admin's.
  */
 export type PlanOverviewServiceDefinition = typeof PlanOverviewServiceDefinition;

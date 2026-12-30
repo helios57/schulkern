@@ -55,13 +55,11 @@ type reporter struct {
 	session.Principal
 	// office may change every absence, also days that are over with a reason.
 	office bool
-	// withSchool: a pickup restriction names her for the child on one of the days or later, so what she reports waits (REQ-CUST-SAFE-012).
-	withSchool bool
 }
 
-// access decides whether the caller may report and change the child's absences of these days: a guardian with custody, not linked for information only, or
+// access decides whether the caller may report and change the child's absences: a guardian with custody, not linked for information only, or
 // the office. Everyone else gets PERMISSION_DENIED, also for an ID that does not exist.
-func access(ctx context.Context, db command.Querier, p session.Principal, student string, today time.Time, days span, officeToo bool) (reporter, error) {
+func access(ctx context.Context, db command.Querier, p session.Principal, student string, today time.Time, officeToo bool) (reporter, error) {
 	r := reporter{Principal: p, office: officeToo && p.Roles&authz.Office != 0}
 	if !command.IsUUID(student) {
 		return r, command.Invalid("student_id")
@@ -71,8 +69,7 @@ func access(ctx context.Context, db command.Querier, p session.Principal, studen
 		return r, err
 	}
 	if g, ok := rel.Guardian[student]; ok && p.Roles.Has(authz.RoleGuardian) && g.Custody && !g.InfoOnly {
-		r.withSchool, err = restricted(ctx, db, today, days, student, p.UserID)
-		return r, err
+		return r, nil
 	}
 	if !r.office {
 		return r, command.Denied("student")
@@ -80,26 +77,18 @@ func access(ctx context.Context, db command.Querier, p session.Principal, studen
 	return r, nil
 }
 
-// hold takes the child's lock and asks again who the caller is: a pickup restriction that was recorded while she waited counts, and from now on
-// its command waits for this one (PickupRestricted).
-func hold(ctx context.Context, tx pgx.Tx, p session.Principal, student string, today time.Time, days span, officeToo bool) (reporter, error) {
+// hold takes the child's lock and asks again who the caller is: what changed while she waited counts.
+func hold(ctx context.Context, tx pgx.Tx, p session.Principal, student string, today time.Time, officeToo bool) error {
 	if err := lockStudent(ctx, tx, student); err != nil {
-		return reporter{}, err
+		return err
 	}
-	return access(ctx, tx, p, student, today, days, officeToo)
+	_, err := access(ctx, tx, p, student, today, officeToo)
+	return err
 }
 
-// restricted reports whether a pickup restriction names the account for the child on one of the days or from a later one on. What a guardian may
-// report, read and change about an absence, and whether somebody tells her of it, is always asked for the days of that absence: one that ends before
-// them changes nothing about it (UJ-03.E73).
-func restricted(ctx context.Context, db command.Querier, today time.Time, days span, student, account string) (bool, error) {
-	held, err := people.RestrictedFor(ctx, db, days.period().Coming(today), account)
-	return held[student], err
-}
-
-// others are the guardians with custody who are told about an absence of these days, without the person who acts.
-func others(ctx context.Context, db command.Querier, today time.Time, days span, student, actor string) ([]people.Informed, error) {
-	list, err := people.InformedGuardians(ctx, db, today, days.period(), student)
+// others are the guardians with custody who are told about an absence, without the person who acts.
+func others(ctx context.Context, db command.Querier, today time.Time, student, actor string) ([]people.Informed, error) {
+	list, err := people.InformedGuardians(ctx, db, today, student)
 	if err != nil {
 		return nil, err
 	}
@@ -163,14 +152,8 @@ func (s *Service) PreviewAbsence(ctx context.Context, req *absencesv1.PreviewAbs
 	out := &absencesv1.PreviewAbsenceResponse{}
 	err = s.run.Read(ctx, "previewing a report", func(tx pgx.Tx, now time.Time) error {
 		today := command.Today(now)
-		r, err := access(ctx, tx, p, req.GetStudentId(), today, sp, false)
-		if err != nil {
+		if _, err := access(ctx, tx, p, req.GetStudentId(), today, false); err != nil {
 			return err
-		}
-		if r.withSchool {
-			// She reads that the school calls: neither on which half-days the child comes, nor what follows or somebody else has reported.
-			out.WithSchool = true
-			return nil
 		}
 		st, err := s.stand(ctx, tx, p.UserID, req.GetStudentId(), sp)
 		if err != nil {
@@ -199,7 +182,7 @@ func (s *Service) PreviewAbsence(ctx context.Context, req *absencesv1.PreviewAbs
 		if out.Effects, err = s.effects(ctx, tx, now, p, req.GetStudentId(), plan); err != nil {
 			return err
 		}
-		told, err := others(ctx, tx, today, span{First: plan[0].Day, Last: plan[len(plan)-1].Day}, req.GetStudentId(), p.UserID)
+		told, err := others(ctx, tx, today, req.GetStudentId(), p.UserID)
 		for _, g := range told {
 			out.Informed = append(out.Informed, g.Name)
 		}
@@ -217,7 +200,7 @@ func (s *Service) effects(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	if err != nil {
 		return nil, err
 	}
-	lines, err := s.Presence.AbsenceEffects(ctx, tx, now, presence.AbsencePlan{StudentID: student, Days: plan, Locale: l, Reader: p.UserID})
+	lines, err := s.Presence.AbsenceEffects(ctx, tx, now, presence.AbsencePlan{StudentID: student, Days: plan, Locale: l})
 	for _, e := range lines {
 		out = append(out, &absencesv1.AbsenceEffect{Title: e.Title, Text: e.Text, Warning: e.Warning, ToDo: e.ToDo})
 	}
@@ -228,8 +211,6 @@ func (s *Service) effects(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 type report struct {
 	span
 	student, category, note string
-	// was is the absence it was before a pickup restriction named whoever reported it.
-	was string
 }
 
 // ReportAbsence reports a child absent.
@@ -260,26 +241,13 @@ func (s *Service) ReportAbsence(ctx context.Context, req *absencesv1.ReportAbsen
 	}
 	err = s.run.ChangeWith(ctx, p, req.GetIdempotencyKey(), "ReportAbsence", out, recall, func(tx pgx.Tx, now time.Time) error {
 		today := command.Today(now)
-		if _, err := access(ctx, tx, p, rep.student, today, rep.span, false); err != nil {
+		if _, err := access(ctx, tx, p, rep.student, today, false); err != nil {
 			return err
 		}
 		if err := checkCategory(ctx, tx, rep.category); err != nil {
 			return err
 		}
-		r, err := hold(ctx, tx, p, rep.student, today, rep.span, false)
-		if err != nil {
-			return err
-		}
-		if r.withSchool {
-			// Only days on which nobody has school are refused. Whether this child comes then is for the office to see, which calls anyway.
-			open, err := presence.SchoolDays(ctx, tx, rep.First, rep.Last)
-			if err != nil {
-				return err
-			}
-			if len(open) == 0 {
-				return command.Refused("no_school_day")
-			}
-			out.Request, err = s.ask(ctx, tx, now, KindRestricted, p, rep)
+		if err := hold(ctx, tx, p, rep.student, today, false); err != nil {
 			return err
 		}
 		st, err := s.stand(ctx, tx, p.UserID, rep.student, rep.span)
@@ -304,7 +272,7 @@ func (s *Service) ReportAbsence(ctx context.Context, req *absencesv1.ReportAbsen
 			return command.ErrNothing
 		}
 		if pastOpen {
-			if out.Request, err = s.ask(ctx, tx, now, KindPast, p, report{span: *past, student: rep.student, category: rep.category, note: rep.note}); err != nil {
+			if out.Request, err = s.ask(ctx, tx, now, p, report{span: *past, student: rep.student, category: rep.category, note: rep.note}); err != nil {
 				return err
 			}
 		}
@@ -355,17 +323,11 @@ func (s *Service) recalled(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		if err != nil || len(list) == 0 {
 			return a, err
 		}
-		held, err := restricted(ctx, tx, today, list[0].span, list[0].student, p.UserID)
-		return list[0].wire(held), err
+		return list[0].wire(), nil
 	}
 	list, err := readAbsences(ctx, tx, today, counts+`a.absence_id = $2::uuid`, a.Id)
 	if err != nil || len(list) == 0 {
 		return a, err
-	}
-	if !office {
-		if held, err := restricted(ctx, tx, today, list[0].reach(), list[0].StudentID, p.UserID); err != nil || held {
-			return list[0].sent(), err
-		}
 	}
 	own, err := ownChildren(ctx, tx, now, p.UserID)
 	if err != nil {
@@ -408,13 +370,12 @@ func (s *Service) save(ctx context.Context, tx pgx.Tx, now time.Time, a saving) 
 			return command.Refused("no_school_day")
 		}
 		return tx.QueryRow(ctx, `
-			INSERT INTO absences (student_id, first_day, last_day, part, sent_first_day, sent_last_day, sent_part, category_id, note, reported_by, reported_at, counts_since, request_id,
+			INSERT INTO absences (student_id, first_day, last_day, part, category_id, note, reported_by, reported_at, counts_since, request_id,
 			                      override_reason, override_by, override_at)
-			VALUES ($1::uuid, $2::date, $3::date, $4, $13::date, $14::date, $4, $5::uuid, NULLIF($6, ''), $7::uuid, $8, $9::timestamptz, NULLIF($10, '')::uuid, NULLIF($11, ''),
+			VALUES ($1::uuid, $2::date, $3::date, $4, $5::uuid, NULLIF($6, ''), $7::uuid, $8, $9::timestamptz, NULLIF($10, '')::uuid, NULLIF($11, ''),
 			        CASE WHEN $11 <> '' THEN $12::uuid END, CASE WHEN $11 <> '' THEN $9::timestamptz END)
 			RETURNING absence_id::text`,
-			a.student, command.ISO(days.First), command.ISO(days.Last), a.Part, a.category, a.note, a.reporter, a.reportedAt, now, a.requestID, a.reason, a.actor.UserID,
-			command.ISO(a.First), command.ISO(a.Last)).Scan(&id)
+			a.student, command.ISO(days.First), command.ISO(days.Last), a.Part, a.category, a.note, a.reporter, a.reportedAt, now, a.requestID, a.reason, a.actor.UserID).Scan(&id)
 	})
 	return id, d, err
 }
@@ -478,14 +439,13 @@ func (s *Service) change(ctx context.Context, tx pgx.Tx, now time.Time, student 
 			return d, err
 		}
 	}
-	return d, announce(ctx, tx, now, student, sp, actor)
+	return d, announce(ctx, tx, now, student, actor)
 }
 
-// announce writes the live event of a change on these days: the teachers, the office, and the guardians who may know. A guardian whom a
-// pickup restriction names gets none, also not when the office decides about her report.
-func announce(ctx context.Context, tx pgx.Tx, now time.Time, student string, days span, actor string) error {
+// announce writes the live event of a change: the teachers, the office, and the guardians who may know.
+func announce(ctx context.Context, tx pgx.Tx, now time.Time, student, actor string) error {
 	scopes := []string{events.ScopeTeachers, events.ScopeOffice}
-	told, err := others(ctx, tx, command.Today(now), days, student, "")
+	told, err := others(ctx, tx, command.Today(now), student, "")
 	if err != nil {
 		return err
 	}

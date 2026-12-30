@@ -51,22 +51,7 @@ func TestRights_personChildTime(t *testing.T) {
 			s.exec(`UPDATE student_guardians sg SET custody = false FROM guardians g WHERE g.guardian_id = sg.guardian_id AND g.user_id = $1::uuid`, s.person("Reto Wyss"))
 			s.exec(`UPDATE student_guardians sg SET info_only = true FROM guardians g WHERE g.guardian_id = sg.guardian_id AND g.user_id = $1::uuid`, s.person("Sandra Wyss"))
 		}, []row{{"Reto Wyss", "- - - -"}, {"Sandra Wyss", "- - - -"}}},
-		{"a pickup restriction, also a coming one", func(s *site) {
-			s.restrict("Reto Wyss", "[2026-11-01,)")
-			s.restrict("Sandra Wyss", "[2027-02-01,2027-03-01)")
-		}, []row{{"Reto Wyss", "- - - -"}, {"Sandra Wyss", "- - - -"}}},
-		// The same for whoever is no guardian: what a person is at the school opens nothing a restriction keeps from her.
-		{"a restriction against the staff", func(s *site) {
-			deputy("[2026-11-18,2026-11-19)")(s)
-			s.bar("Karin Tobler", s.nora, "[2026-11-01,)")
-			s.bar("Andrea Brunner", s.leo, "[2027-02-01,)")
-			s.bar("Lukas Meier", s.mael, "[2026-11-01,)")
-			s.bar("Daniel Ryser", s.leo, "[2026-11-01,)")
-			s.bar("Petra Lang", s.jonas, "[2026-11-01,)")
-		}, []row{{"Karin Tobler", "- rw rw rw"}, {"Andrea Brunner", "rw rw - rw"}, {"Lukas Meier", "rw rw rw -"}, {"Daniel Ryser", "rw rw - rw"}, {"Petra Lang", "- - - -"},
-			{"Reto Wyss", "- - - r"}}},
-		{"a restriction against the staff that is over", func(s *site) { s.bar("Lukas Meier", s.mael, "[2026-11-01,2026-11-18)") }, []row{{"Lukas Meier", "rw rw rw rw"}}},
-		{"a pickup restriction that is over", func(s *site) { s.restrict("Reto Wyss", "[2026-11-01,2026-11-18)") }, []row{{"Reto Wyss", "- - - r"}, {"Sandra Wyss", "- - - r"}}},
+		{"a child who is not handed over to him", func(s *site) { s.notHandedTo("Reto Wyss", s.mael) }, []row{{"Reto Wyss", "- - - -"}, {"Sandra Wyss", "- - - r"}}},
 		// Whoever works at the school reads about her own child what she reads as its guardian: without custody nothing, with it nothing to change.
 		{"an own child of the staff", func(s *site) {
 			s.link("Lukas Meier", s.leo, true)

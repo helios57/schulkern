@@ -20,8 +20,6 @@
   "call.118": "Appeler le 118, pompiers",
   "call.144": "144 Ambulance",
   "call.117": "117 Police",
-  "ask": "{name} donne l'état aux pompiers.",
-  "ask.nobody": "La direction donne l'état aux pompiers.",
   "after": "La journée d'école est terminée depuis {time}.",
   "before": "La journée d'école commence à {time}.",
   "unknown": "Schulkern ne sait pas qui est dans le bâtiment. Comptez sur place.",

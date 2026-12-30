@@ -205,7 +205,7 @@ func (s *Service) rowsOf(ctx context.Context, tx pgx.Tx, now time.Time, r round,
 			}
 			out = append(out, w)
 		}
-		// A conference of somebody who is in none of them any more, because a pickup restriction names her.
+		// A conference of somebody who is in none of them any more, because she may not confer about the child.
 		for _, b := range booked {
 			if b.student == c.student && len(b.users) > 0 && !slices.Contains(used, b.id) && (!own || slices.Contains(b.users, x.user)) {
 				names := make([]string, len(b.names))
@@ -330,15 +330,11 @@ func (s RoundService) ExportConferenceRoundPdf(ctx context.Context, req *commv1.
 			return err
 		}
 		rows = slices.DeleteFunc(rows, func(w roundRow) bool {
-			if req.GetLevelId() != "" && w.LevelId != req.GetLevelId() || req.GetSiteId() != "" && w.SiteId != req.GetSiteId() ||
+			return req.GetLevelId() != "" && w.LevelId != req.GetLevelId() || req.GetSiteId() != "" && w.SiteId != req.GetSiteId() ||
 				req.GetStatus() != 0 && w.Status != req.GetStatus() ||
-				req.GetUserId() != "" && !slices.ContainsFunc(w.Team, func(m *commv1.ConferencePerson) bool { return m.UserId == req.GetUserId() }) {
-				return true
-			}
-			return false
+				req.GetUserId() != "" && !slices.ContainsFunc(w.Team, func(m *commv1.ConferencePerson) bool { return m.UserId == req.GetUserId() })
 		})
 		rows = lists.Found(search, rows, func(w roundRow) string { return w.StudentId })
-		// A list without anybody is printed as such: an error would tell somebody named in a pickup restriction that a child was left out.
 		var where []string
 		for _, x := range []struct{ id, sql string }{{req.GetSiteId(), sitesSQL}, {req.GetLevelId(), levelsSQL}} {
 			all, err := namedPlaces(ctx, tx, x.sql)

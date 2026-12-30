@@ -79,10 +79,7 @@ export enum OwnerRole {
   OWNER_ROLE_SCHOOL_ADMIN = 3,
   /** OWNER_ROLE_AUTHOR - The author of the event, a teacher or the office (a registration after the deadline, feature comm). */
   OWNER_ROLE_AUTHOR = 4,
-  /**
-   * OWNER_ROLE_OFFICE - The school office: the secretary, for days that are over in an absence (absences.past), with the school admins for a report that waits
-   * for a call (absences.restricted).
-   */
+  /** OWNER_ROLE_OFFICE - The school office: the secretary, for days that are over in an absence (absences.past). */
   OWNER_ROLE_OFFICE = 5,
   UNRECOGNIZED = -1,
 }
@@ -185,7 +182,7 @@ export interface OverrideRequest {
   id: string;
   /**
    * The registered kind: "comm.late_registration",
-   * "absences.past", "absences.restricted".
+   * "absences.past".
    */
   kind: string;
   /** Whether the request is open, approved or declined. */
@@ -205,10 +202,7 @@ export interface OverrideRequest {
    * DAY, AM or PM); empty for a kind whose feature is off.
    */
   subject: string;
-  /**
-   * The soft rules the command ran into: "REGISTRATION_CLOSED", "PAST_DATE",
-   * "PICKUP_RESTRICTION".
-   */
+  /** The soft rules the command ran into: "REGISTRATION_CLOSED", "PAST_DATE". */
   warnings: string[];
   /** Who owns the rule the command ran into; unspecified for a kind whose feature is off. */
   ownerRole: OwnerRole;
@@ -248,7 +242,7 @@ export interface OverrideRequest {
   /** The answers an open request changes, now and after it; empty for a request without questions. */
   answers: AnswerChange[];
   /**
-   * What the owner has to know to decide, in the order of the kind; empty for most. For "absences.past" and "absences.restricted": the
+   * What the owner has to know to decide, in the order of the kind; empty for most. For "absences.past": the
    * built-in category ("ILLNESS") or empty, the school's own category or empty, the note or empty, and those of its days on which the student
    * is absent already, written as in subject and separated by ";", or empty, and in the same way the school days on which the student does
    * not come at that time anyway.

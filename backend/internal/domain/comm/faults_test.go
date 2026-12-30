@@ -496,7 +496,7 @@ func TestCommands_areWholeOrNothing(t *testing.T) {
 		_, err := x.phones.SavePhoneEntry(guardian, &commv1.SavePhoneEntryRequest{IdempotencyKey: key(), StudentId: mael, EntryId: held2.Id, Version: held2.Version, Label: "Sandra", Number: sandraCell, TextVersion: 2, Per: byLevel})
 		return err
 	})
-	s.ban(mael, "", "Karl Hug")
+	s.exec(`INSERT INTO no_handovers (student_id, person_name, entered_at) VALUES ($1::uuid, 'Karl Hug', '2026-01-01')`, mael)
 	try("the phone list", func() error { _, err := x.phones.GetPhoneList(guardian, &commv1.GetPhoneListRequest{}); return err })
 	try("every list", func() error {
 		_, err := x.phones.GetSchoolPhoneList(teacher, &commv1.GetSchoolPhoneListRequest{})

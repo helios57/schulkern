@@ -171,22 +171,11 @@
             <sk-icon name="back" />{{ i18n.t('alarm.title') }}
           </button>
           <h1 class="sk-h1" data-e2e="alarm.end.title">
-            {{
-              missing().text && !v.answer.noNumbers
-                ? i18n.t('alarm.end.missing', { missing: missing().text })
-                : i18n.t('alarm.end')
-            }}
+            {{ missing().text ? i18n.t('alarm.end.missing', { missing: missing().text }) : i18n.t('alarm.end') }}
           </h1>
         </div>
       </header>
-      @if (v.answer.noNumbers) {
-        <div class="sk-row sk-row--info" role="note" data-e2e="alarm.end.ask">
-          <sk-icon name="info" /><span>{{
-            v.answer.askName ? i18n.t('alarm.end.ask', { name: v.answer.askName }) : i18n.t('alarm.end.ask.nobody')
-          }}</span>
-        </div>
-        <button skButton class="sk-self-start" (click)="mode.set('list')">{{ i18n.t('alarm.toList') }}</button>
-      } @else if (questions()[0]; as q) {
+      @if (questions()[0]; as q) {
         <div class="sk-banner" role="status" data-e2e="alarm.end.unsettled">
           <sk-icon name="alert" />
           <span class="sk-grow sk-min0"

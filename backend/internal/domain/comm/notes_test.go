@@ -247,7 +247,7 @@ func TestNotes_whoReads(t *testing.T) {
 	s.want("the parents share", s.shareAs(mirjam, lukas, leo), codes.PermissionDenied, "entry")
 	s.want("a colleague shares", s.shareAs(simon, lukas, leo), codes.PermissionDenied, "entry")
 
-	// About her own child she reads what a parent reads, also as the coach; whom a restriction names reads nothing.
+	// About her own child she reads what a parent reads, also as the coach.
 	s.father(lukas, leo)
 	s.eq("the coach is his father", s.may(lukas, leo), "-")
 	_, err = s.write(lukas, e, internalNote, "x", 0)
@@ -507,12 +507,6 @@ func TestNotes_separatedParents(t *testing.T) {
 	// What held when it was shared holds on: a later round in which they come together opens nothing.
 	s.exec(`UPDATE conference_round_students SET separate = false WHERE student_id = $1::uuid`, mael)
 	s.eq("still not his", s.received(reto), "Mael 08:50: für Reto")
-
-	// REQ-CUST-SAFE-012: whoever a restriction names reads nothing any more, and nothing is shared with him.
-	s.banReto(mael)
-	s.eq("a restriction names him", s.received(reto), "")
-	s.mustWrite(lukas, list[0], parentsNote, "mehr", 0)
-	s.want("sharing with him", s.share(lukas, mael, 1), codes.FailedPrecondition, "nobody")
 }
 
 // Parents who come together both read, also the one who was not there, never one who is only informed.

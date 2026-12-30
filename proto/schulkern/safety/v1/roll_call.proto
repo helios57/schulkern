@@ -22,7 +22,7 @@ service RollCallService {
   // "too_early" (the afternoon has not come); NOT_FOUND "student"; PERMISSION_DENIED "roll_call".
   rpc MarkRollCall(MarkRollCallRequest) returns (MarkRollCallResponse);
   // *Fertig*. INVALID_ARGUMENT "part", "site_id", "level_id"; ABORTED "stale" when other children are missing than the page said; FAILED_PRECONDITION "done",
-  // "too_early", "ask_office" for a reader who does not see everybody of the site; PERMISSION_DENIED "roll_call".
+  // "too_early"; PERMISSION_DENIED "roll_call".
   rpc FinishRollCall(FinishRollCallRequest) returns (FinishRollCallResponse);
   // The small window on a name: whom to call and who may fetch the child, and with open_info the important information, which is logged.
   // NOT_FOUND "student"; PERMISSION_DENIED "student", "info"; FAILED_PRECONDITION "STEP_UP_REQUIRED" for the information.
@@ -244,7 +244,7 @@ message GetRollCallChildResponse {
   string class_name = 2;
   // Whom the school calls, in the order of the family.
   repeated RollCallPerson persons = 3;
-  // Nobody hands her over to these people (a pickup restriction).
+  // Nobody hands her over to these people (REQ-CUST-SAFE-012).
   repeated string not_to = 4;
   // The reader may open the important information.
   bool may_open_info = 5;

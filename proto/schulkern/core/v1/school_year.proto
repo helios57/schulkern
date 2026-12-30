@@ -17,7 +17,7 @@ service SchoolYearService {
   // year in preparation or not.
   rpc GetYearPreparation(GetYearPreparationRequest) returns (GetYearPreparationResponse);
   // Lists the children of the year in preparation by name: where each is today, what the proposal says and what stands by hand; student_id for one
-  // of them. A child whom a pickup restriction keeps from the caller is left out. NOT_FOUND for a year that is not in preparation or a child who is
+  // of them. NOT_FOUND for a year that is not in preparation or a child who is
   // not in it.
   rpc ListYearStudents(ListYearStudentsRequest) returns (ListYearStudentsResponse);
   // Saves what stands by hand for one or many children, all of them or none; one audit row per child, and nobody is told. Each child carries her

@@ -96,7 +96,7 @@ type GetDiagnosisResponse struct {
 	RowVersion int64 `protobuf:"varint,3,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
 	// When it was changed last; unset while nobody has.
 	ChangedAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=changed_at,json=changedAt,proto3" json:"changed_at,omitempty"`
-	// Who changed it last, empty for nobody, and for a guardian whom a pickup restriction names.
+	// Who changed it last, empty for nobody.
 	ChangedByName string `protobuf:"bytes,5,opt,name=changed_by_name,json=changedByName,proto3" json:"changed_by_name,omitempty"`
 	// The documents have been handed in, says the office.
 	DocumentsHandedIn bool `protobuf:"varint,6,opt,name=documents_handed_in,json=documentsHandedIn,proto3" json:"documents_handed_in,omitempty"`
@@ -108,7 +108,7 @@ type GetDiagnosisResponse struct {
 	TeamReads bool `protobuf:"varint,9,opt,name=team_reads,json=teamReads,proto3" json:"team_reads,omitempty"`
 	// When they agreed or, when it does not hold, took it back; unset when nobody ever did.
 	ConsentAt *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=consent_at,json=consentAt,proto3" json:"consent_at,omitempty"`
-	// Who did; empty for a guardian whom a pickup restriction names.
+	// Who did.
 	ConsentByName string `protobuf:"bytes,11,opt,name=consent_by_name,json=consentByName,proto3" json:"consent_by_name,omitempty"`
 	// The caller changes the text, checks and deletes documents: the office.
 	CanChange bool `protobuf:"varint,12,opt,name=can_change,json=canChange,proto3" json:"can_change,omitempty"`
@@ -270,7 +270,7 @@ type DiagnosisDocument struct {
 	Size int64 `protobuf:"varint,4,opt,name=size,proto3" json:"size,omitempty"`
 	// When it arrived.
 	UploadedAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=uploaded_at,json=uploadedAt,proto3" json:"uploaded_at,omitempty"`
-	// Who sent it, empty for an account that is gone, and for a guardian whom a pickup restriction names, unless she did.
+	// Who sent it, empty for an account that is gone.
 	UploadedByName string `protobuf:"bytes,6,opt,name=uploaded_by_name,json=uploadedByName,proto3" json:"uploaded_by_name,omitempty"`
 	// The caller sent it.
 	Own bool `protobuf:"varint,7,opt,name=own,proto3" json:"own,omitempty"`

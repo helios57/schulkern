@@ -359,8 +359,7 @@ func TestRides_newDaysOnAFullTrip(t *testing.T) {
 	}
 }
 
-// Who is told: a child with an account of her own, and no guardian whom a pickup restriction names on one of the days, also one that begins
-// later. What such a guardian was told before disappears from her list when the restriction is recorded.
+// Who is told: a child with an account of her own and the guardians.
 func TestRides_whoIsTold(t *testing.T) {
 	d := newDepot(t)
 	r := d.save(d.north())
@@ -385,16 +384,6 @@ func TestRides_whoIsTold(t *testing.T) {
 	}
 	if entries(reto) != 1 || entries(sandra) != 1 {
 		t.Errorf("before: %d and %d entries", entries(reto), entries(sandra))
-	}
-	d.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'KESB 2026-1', '[2027-01-04,)', '2026-11-16' FROM guardians WHERE user_id = $2::uuid`, mael, d.user(reto))
-	if entries(reto) != 0 || entries(sandra) != 1 {
-		t.Errorf("with the restriction: %d and %d entries", entries(reto), entries(sandra))
-	}
-	d.exec(`DELETE FROM notifications`)
-	d.mustSet(mael, day(2026, 11, 18), 1, ride(4, out, now(r).Stops[0]))
-	if who := d.told(bus.KindRidesSet); who != "Sandra" {
-		t.Errorf("a ride without an end told %q", who)
 	}
 }
 

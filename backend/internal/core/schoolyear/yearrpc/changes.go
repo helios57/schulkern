@@ -37,7 +37,7 @@ func answer(err error) error {
 	case errors.As(err, &invalid):
 		return command.Invalid(invalid.Field)
 	case errors.As(err, &used):
-		return command.Refused("class_used") // without a number: whom a restriction names reads none of a child kept from her
+		return command.Refused("class_used")
 	case errors.Is(err, schoolyear.ErrNotFound):
 		return command.Missing("year")
 	case errors.Is(err, schoolyear.ErrReleased):
@@ -338,7 +338,7 @@ func (s *Service) PreviewYearReset(ctx context.Context, req *corev1.PreviewYearR
 func (s *Service) ResetYearPreparation(ctx context.Context, req *corev1.ResetYearPreparationRequest) (*corev1.ResetYearPreparationResponse, error) {
 	out := &corev1.ResetYearPreparationResponse{}
 	if err := s.change(ctx, req.GetIdempotencyKey(), "ResetYearPreparation", req.GetYearId(), out, func(tx pgx.Tx, now time.Time, actor schoolyear.Actor) error {
-		_, err := schoolyear.Reset(ctx, tx, now, actor, req.GetYearId(), schoolyear.Seen{State: req.GetState(), Without: people.KeptBack(ctx)})
+		_, err := schoolyear.Reset(ctx, tx, now, actor, req.GetYearId(), schoolyear.Seen{State: req.GetState()})
 		return err
 	}); err != nil {
 		return nil, err
@@ -350,7 +350,7 @@ func (s *Service) ResetYearPreparation(ctx context.Context, req *corev1.ResetYea
 func (s *Service) RemoveSchoolYear(ctx context.Context, req *corev1.RemoveSchoolYearRequest) (*corev1.RemoveSchoolYearResponse, error) {
 	out := &corev1.RemoveSchoolYearResponse{}
 	if err := s.change(ctx, req.GetIdempotencyKey(), "RemoveSchoolYear", req.GetYearId(), out, func(tx pgx.Tx, now time.Time, actor schoolyear.Actor) error {
-		return schoolyear.Remove(ctx, tx, now, actor, req.GetYearId(), schoolyear.Seen{State: req.GetState(), Without: people.KeptBack(ctx)}, s.leaving, s.keeps...)
+		return schoolyear.Remove(ctx, tx, now, actor, req.GetYearId(), schoolyear.Seen{State: req.GetState()}, s.leaving, s.keeps...)
 	}); err != nil {
 		return nil, err
 	}

@@ -10,7 +10,6 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/helios57/schulkern/backend/internal/core/command"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
 	absencesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/absences/v1"
 )
@@ -93,8 +92,6 @@ func parseSpan(text string) (s span, ok bool) {
 	last, err2 := time.Parse(time.DateOnly, p[1])
 	return span{First: first, Last: last, Part: p[2]}, err1 == nil && err2 == nil
 }
-
-func (s span) period() people.Days { return people.Days{From: s.First, To: s.Last.AddDate(0, 0, 1)} }
 
 // from is what is left of the span from the day on, and before the day.
 func (s span) split(day time.Time) (past, rest *span) {
@@ -183,15 +180,13 @@ type absence struct {
 	RequestID, Decider, Reason    string
 	Version                       int64
 	Withdrawn                     bool
-	// Sent are the days as the reporter left them.
-	Sent span
 }
 
 const selectAbsence = `
 	SELECT a.first_day, a.last_day, a.part, a.absence_id::text, a.student_id::text, s.first_name || ' ' || s.last_name,
 	       coalesce((SELECT c.name FROM student_enrollments e JOIN classes c USING (class_id) WHERE e.student_id = a.student_id AND e.active_period @> $1::date), ''),
 	       a.category_id::text, coalesce(k.builtin, ''), coalesce(k.label, ''), coalesce(a.note, ''), coalesce(a.reported_by::text, ''), coalesce(u.first_name || ' ' || u.last_name, ''), a.reported_at,
-	       coalesce(a.request_id::text, ''), coalesce(d.first_name || ' ' || d.last_name, ''), coalesce(r.decision_reason, ''), a.row_version, a.cancelled_at IS NOT NULL, a.sent_first_day, a.sent_last_day, a.sent_part
+	       coalesce(a.request_id::text, ''), coalesce(d.first_name || ' ' || d.last_name, ''), coalesce(r.decision_reason, ''), a.row_version, a.cancelled_at IS NOT NULL
 	FROM absences a JOIN students s USING (student_id) JOIN absence_categories k USING (category_id) LEFT JOIN users u ON u.user_id = a.reported_by
 	LEFT JOIN override_requests r ON r.request_id = a.request_id LEFT JOIN users d ON d.user_id = r.decided_by
 	WHERE `
@@ -206,7 +201,7 @@ func readAbsences(ctx context.Context, db command.Querier, day time.Time, where 
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (a absence, err error) {
 		err = row.Scan(&a.First, &a.Last, &a.Part, &a.ID, &a.StudentID, &a.Student, &a.Class, &a.CategoryID, &a.Builtin, &a.Label, &a.Note, &a.ReporterID, &a.Reporter,
-			&a.ReportedAt, &a.RequestID, &a.Decider, &a.Reason, &a.Version, &a.Withdrawn, &a.Sent.First, &a.Sent.Last, &a.Sent.Part)
+			&a.ReportedAt, &a.RequestID, &a.Decider, &a.Reason, &a.Version, &a.Withdrawn)
 		return
 	})
 }
@@ -227,25 +222,6 @@ func (a absence) wire(why, answer bool) *absencesv1.Absence {
 		out.DecisionReason = a.Reason
 	}
 	return out
-}
-
-// reach are all days the absence is or was about.
-func (a absence) reach() span {
-	s := a.span
-	if a.Sent.First.Before(s.First) {
-		s.First = a.Sent.First
-	}
-	if a.Sent.Last.After(s.Last) {
-		s.Last = a.Sent.Last
-	}
-	return s
-}
-
-// sent is the absence for its reporter while a pickup restriction names her: what she sent, and nothing about what became of it.
-func (a absence) sent() *absencesv1.Absence {
-	return &absencesv1.Absence{Id: a.ID, StudentId: a.StudentID, StudentName: a.Student, FirstDay: command.WireDay(a.Sent.First), LastDay: command.WireDay(a.Sent.Last), Half: wireHalf(a.Sent.Part),
-		ReportedBy: a.Reporter, ReportedAt: timestamppb.New(a.ReportedAt), State: absencesv1.AbsenceState_ABSENCE_STATE_SENT,
-		Category: &absencesv1.AbsenceCategory{Id: a.CategoryID, Builtin: a.Builtin, Label: a.Label}, Note: a.Note}
 }
 
 // covered are the half-days of each day from first to last on which the student is reported absent, without what came of the given requests.

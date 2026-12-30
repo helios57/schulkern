@@ -13,7 +13,6 @@ package presence
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"time"
@@ -22,7 +21,6 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -514,8 +512,6 @@ type AbsencePlan struct {
 	StudentID string
 	Days      []DayChange
 	Locale    i18n.Locale
-	// Reader is the account that reads the lines (AbsenceEffects).
-	Reader string
 }
 
 // Effect is one line of what follows by itself, already in the reader's language, as a notice is: the feature that owns it writes it, so the
@@ -536,21 +532,13 @@ type Effects interface {
 // AddEffects registers a feature that an absence touches.
 func (h *Hooks) AddEffects(e Effects) { h.effects = append(h.effects, e) }
 
-// AbsenceEffects are the lines of every registered feature, in the order of the features. A guardian whom a pickup restriction names on one of the
-// days or from a later one on reads none of them (REQ-CUST-SAFE-012), whatever feature writes them.
+// AbsenceEffects are the lines of every registered feature, in the order of the features.
 func (h *Hooks) AbsenceEffects(ctx context.Context, db Querier, now time.Time, p AbsencePlan) ([]Effect, error) {
 	if h == nil || len(h.effects) == 0 {
 		return nil, nil
 	}
-	if p.Reader == "" {
-		return nil, errors.New("presence: a preview without its reader")
-	}
 	if len(p.Days) == 0 {
 		return nil, nil
-	}
-	named, err := people.RestrictedFor(ctx, db, people.Days{From: p.Days[0].Day, To: p.Days[len(p.Days)-1].Day.AddDate(0, 0, 1)}.Coming(now.In(clock.Zurich)), p.Reader)
-	if err != nil || named[p.StudentID] {
-		return nil, err
 	}
 	var out []Effect
 	for _, e := range h.effects {

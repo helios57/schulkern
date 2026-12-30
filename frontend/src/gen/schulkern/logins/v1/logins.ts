@@ -485,7 +485,7 @@ export interface PrintLoginsResponse {
   fileName: string;
   /** The children of the class without a login: they have no page. */
   without: string[];
-  /** The caller's own children in the class: somebody else prints their pages. A child a pickup restriction keeps from the caller is named nowhere. */
+  /** The caller's own children in the class: somebody else prints their pages. */
   barred: string[];
 }
 
@@ -5185,7 +5185,7 @@ export const LoginsChanged: MessageFns<LoginsChanged> = {
 
 /**
  * Authorization (PROFILES §3, "Logins of the children for external services"): the office every child; a teacher the children she teaches in the running epoch and her
- * coachees; a student her own; a guardian with custody her children, never one a pickup restriction names. The server decides at every call.
+ * coachees; a student her own; a guardian with custody her children, never one the school does not hand over to her. The server decides at every call.
  */
 export type LoginsServiceDefinition = typeof LoginsServiceDefinition;
 export const LoginsServiceDefinition = {

@@ -250,22 +250,17 @@ export class AssemblyPage {
       told: end.told,
       missing: sum(n) > 0 ? missingText(this.i18n, n!) : '',
       allThere: !!n && sum(n) === 0 && !view.answer.unknown && !end.notEnded,
-      still: view.answer.noNumbers
-        ? []
-        : still.map((p) => ({
-            id: p.id,
-            text: fullText(this.i18n, p),
-            child: p.who === EvacuationWho.EVACUATION_WHO_CHILD,
-            late: p.late
-              ? this.i18n.t(
-                  p.late.state === EvacuationState.EVACUATION_STATE_PRESENT ? 'alarm.late' : 'alarm.late.left',
-                  {
-                    time: p.late.clock,
-                    name: p.late.by,
-                  },
-                )
-              : '',
-          })),
+      still: still.map((p) => ({
+        id: p.id,
+        text: fullText(this.i18n, p),
+        child: p.who === EvacuationWho.EVACUATION_WHO_CHILD,
+        late: p.late
+          ? this.i18n.t(p.late.state === EvacuationState.EVACUATION_STATE_PRESENT ? 'alarm.late' : 'alarm.late.left', {
+              time: p.late.clock,
+              name: p.late.by,
+            })
+          : '',
+      })),
       mayAnswer: view.answer.mayAnswer,
     };
   });

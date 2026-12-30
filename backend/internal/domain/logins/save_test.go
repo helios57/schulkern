@@ -81,12 +81,12 @@ func TestSave_oneSaveForAClass(t *testing.T) {
 	same(t, "told", s.told(), "Mirjam Keller, Nora Keller, Reto Wyss, Sandra Wyss")
 }
 
-// The family that is told is the one that may read: never a guardian whom a restriction names or who is only informed.
+// The family that is told is the one that may read: never a guardian the child is not handed to or who is only informed.
 func TestSave_tellsNobodyElse(t *testing.T) {
 	s := newSite(t)
 	ctx := s.as("Andrea Brunner")
 	s.ok(s.save(ctx, s.mael, s.account, set(s.covered2, "Neu-1")))
-	s.restrict("Reto Wyss", "[2026-11-01,)")
+	s.notHandedTo("Reto Wyss", s.mael)
 	s.exec(`UPDATE student_guardians sg SET info_only = true FROM guardians g WHERE g.guardian_id = sg.guardian_id AND g.user_id = $1::uuid`, s.person("Sandra Wyss"))
 	s.ok(s.save(ctx, s.mael, s.account, set(s.covered2, "Neu-2")))
 	same(t, "told", s.told(), "")

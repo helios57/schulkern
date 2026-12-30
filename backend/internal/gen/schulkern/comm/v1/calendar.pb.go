@@ -269,8 +269,6 @@ type GetChildCalendarResponse struct {
 	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The entries that touch the days, by time.
 	Entries []*CalendarEntry `protobuf:"bytes,3,rep,name=entries,proto3" json:"entries,omitempty"`
-	// The school's pages say nothing about this child to the caller: she asks the school by phone.
-	Withheld bool `protobuf:"varint,4,opt,name=withheld,proto3" json:"withheld,omitempty"`
 	// The types of the live events after which the entries can be other ones: each enabled feature names its own.
 	Live          []string `protobuf:"bytes,5,rep,name=live,proto3" json:"live,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -328,13 +326,6 @@ func (x *GetChildCalendarResponse) GetEntries() []*CalendarEntry {
 	return nil
 }
 
-func (x *GetChildCalendarResponse) GetWithheld() bool {
-	if x != nil {
-		return x.Withheld
-	}
-	return false
-}
-
 func (x *GetChildCalendarResponse) GetLive() []string {
 	if x != nil {
 		return x.Live
@@ -365,13 +356,12 @@ const file_schulkern_comm_v1_calendar_proto_rawDesc = "" +
 	"\tfirst_day\x18\x05 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +
 	"\blast_day\x18\x06 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\x12\x1b\n" +
 	"\tstarts_at\x18\a \x01(\tR\bstartsAt\x12\x17\n" +
-	"\aends_at\x18\b \x01(\tR\x06endsAt\"\xe3\x01\n" +
+	"\aends_at\x18\b \x01(\tR\x06endsAt\"\xc7\x01\n" +
 	"\x18GetChildCalendarResponse\x12<\n" +
 	"\bchildren\x18\x01 \x03(\v2 .schulkern.comm.v1.CalendarChildR\bchildren\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12:\n" +
-	"\aentries\x18\x03 \x03(\v2 .schulkern.comm.v1.CalendarEntryR\aentries\x12\x1a\n" +
-	"\bwithheld\x18\x04 \x01(\bR\bwithheld\x12\x12\n" +
+	"\aentries\x18\x03 \x03(\v2 .schulkern.comm.v1.CalendarEntryR\aentries\x12\x12\n" +
 	"\x04live\x18\x05 \x03(\tR\x04live2\x83\x01\n" +
 	"\x14ChildCalendarService\x12k\n" +
 	"\x10GetChildCalendar\x12*.schulkern.comm.v1.GetChildCalendarRequest\x1a+.schulkern.comm.v1.GetChildCalendarResponseBMZKgithub.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1;commv1b\x06proto3"

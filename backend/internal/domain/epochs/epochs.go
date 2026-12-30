@@ -225,8 +225,6 @@ func Feature() feature.Feature {
 				r.People.AddLifecycle(special.Handover{})
 				// A child who changes the class or the level gives her place in a special day back (issue #562).
 				r.People.AddContacts(specialSvc)
-				// The appointments of children who are kept from the reader (REQ-CUST-SAFE-012).
-				r.People.AddHidden(plans.Hidden...)
 			}
 			// Whom a teacher teaches, for whoever asks (the allergies on a student's page, slice 6A.1).
 			if r.Duty != nil {

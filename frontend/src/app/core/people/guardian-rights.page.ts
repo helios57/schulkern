@@ -3,16 +3,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { GuardianFlags, GuardianLink, Person } from '../../../gen/schulkern/core/v1/people';
 import { BackLink } from '../back-link';
-import type { PickupRestriction } from '../../../gen/schulkern/core/v1/pickup';
-import { PickupRestrictionState } from '../../../gen/schulkern/core/v1/pickup';
 import { Button } from '../../ui/button';
 import { DateDots } from '../../ui/date-input';
 import { EffectLine } from '../../ui/effect-line';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
-import { PickupApi } from '../family/pickup.api';
-import { restrictionDays } from '../family/restriction-text';
 import { NoFlags, FLAGS, checked, numericDate, parseDate, plausibleEmail, value, zurichDateTime } from './labels';
 import { injectOwnNavigation } from '../own-navigation';
 import { Attempt, contentOf } from '../rpc/attempt';
@@ -35,7 +31,6 @@ import { PeopleApi } from './people.api';
 export class GuardianRightsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(PeopleApi);
-  private readonly pickup = inject(PickupApi);
   /** The way back after the save, which never calls off a link she clicked meanwhile. */
   private readonly lead = injectOwnNavigation();
   private readonly params = inject(ActivatedRoute).snapshot.paramMap;
@@ -61,9 +56,6 @@ export class GuardianRightsPage {
   protected readonly invite = signal(true);
   /** Who changed the rights meanwhile, and what: the page shows the new state already. */
   protected readonly overtaken = signal<{ who: string; at: string; changes: string } | null>(null);
-  /** The pickup restrictions that name this guardian for the child; null while nobody knows. */
-  protected readonly restrictions = signal<readonly PickupRestriction[] | null>(null);
-  protected readonly restrictionsFailed = signal(false);
   protected readonly firstName = signal('');
   protected readonly lastName = signal('');
   protected readonly email = signal('');
@@ -77,10 +69,6 @@ export class GuardianRightsPage {
   protected readonly serverError = signal<I18nKey | null>(null);
   /** A repeat after a lost answer keeps its key, a corrected form gets a new one. */
   private readonly attempt = new Attempt();
-  /** The person a pickup restriction may name: the warning stands until another person is typed or she is saved anyway. */
-  protected readonly warned = signal('');
-  protected readonly typed = computed(() => [this.firstName(), this.lastName(), this.email()].join('\n'));
-
   protected readonly childName = computed(() => {
     const p = this.student();
     return p ? `${p.firstName} ${p.lastName}` : '';
@@ -132,20 +120,7 @@ export class GuardianRightsPage {
         (flags) => this.flags.update((f) => (FLAGS.some((x) => f[x.flag]) ? f : { ...NoFlags, ...flags })),
         (error: unknown) => console.warn('the proposed rights did not load', error),
       );
-      return;
     }
-    this.pickup.restrictions(this.id).then(
-      (list) =>
-        this.restrictions.set(
-          list.filter(
-            (r) => r.guardianId === this.guardianId && r.state !== PickupRestrictionState.PICKUP_RESTRICTION_STATE_OVER,
-          ),
-        ),
-      (error: unknown) => {
-        console.warn('the pickup restrictions did not load', error);
-        this.restrictionsFailed.set(true);
-      },
-    );
   }
 
   /** The stored state in the form; what is planned for a later day is what the form changes. */
@@ -155,14 +130,6 @@ export class GuardianRightsPage {
     this.informed.set(g.plannedFlags ? g.plannedInformed : g.informed);
     this.from.set(numericDate(g.plannedFrom ?? g.validFrom));
     this.until.set(numericDate(g.validUntil));
-  }
-
-  protected restrictionText(r: PickupRestriction): string {
-    return this.i18n.t('people.rights.restriction.text', {
-      name: r.personName,
-      reference: r.reference,
-      days: restrictionDays(this.i18n, r),
-    });
   }
 
   /** "geändert am 11.01.2027, 08:15 von Karin Tobler". */
@@ -205,8 +172,7 @@ export class GuardianRightsPage {
     this.flags.update((f) => ({ ...f, [flag]: on }));
   }
 
-  /** Saves; anyway: the warning that a pickup restriction may name the person was read. */
-  protected async save(anyway = false): Promise<void> {
+  protected async save(): Promise<void> {
     if (this.saving()) return;
     this.tried.set(true);
     this.serverError.set(null);
@@ -223,7 +189,6 @@ export class GuardianRightsPage {
           validFrom: parseDate(this.from()),
           validUntil: parseDate(this.until()),
           invite: this.invite(),
-          restrictedPersonConfirmed: anyway,
           trialAddress: this.hasTrialAddress(),
         };
         await this.api.linkGuardian({ ...request, idempotencyKey: this.keyFor(request) });
@@ -243,10 +208,6 @@ export class GuardianRightsPage {
       await this.lead(() => ({ commands: ['/people', this.id], extras: { replaceUrl: true } }));
     } catch (error) {
       console.warn('saving the rights failed', error);
-      if (error instanceof GrpcError && error.message === 'restricted_person') {
-        this.warned.set(this.typed());
-        return;
-      }
       if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED && error.message === 'stale') {
         await this.takeNewState().catch(() => this.serverError.set('people.error.save'));
       } else this.serverError.set(errorKey(error));

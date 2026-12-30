@@ -73,17 +73,11 @@ func TestWhoSeesWhat(t *testing.T) {
 		t.Errorf("the calendar of the school admin: %s", got)
 	}
 
-	// A teacher who is a mother sees in her view as a guardian what a guardian sees; whom a restriction names learns nothing about the child.
+	// A teacher who is a mother sees in her view as a guardian what a guardian sees.
 	s.exec(`UPDATE users SET roles = roles | $2 WHERE user_id = $1::uuid`, s.user(mirjam), int32(authz.RoleTeacher))
 	out, err := s.svc.ListSchoolDates(s.as(mirjam), &corev1.ListSchoolDatesRequest{View: corev1.Role_ROLE_GUARDIAN.Enum()})
 	if err != nil || slices.ContainsFunc(out.GetDates(), func(d *corev1.SchoolDate) bool { return d.TeamOnly || d.Title == "OS-Spielhausen" }) {
 		t.Errorf("in her view as a guardian: %v %v", out.GetDates(), err)
-	}
-	s.exec(`UPDATE users SET roles = $2 WHERE user_id = $1::uuid`, s.user(mirjam), int32(authz.RoleGuardian))
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-			SELECT $1::uuid, guardian_id, 'KESB 1', '[2026-10-01,)', $3 FROM guardians WHERE user_id = $2::uuid`, s.student("Leo Keller"), s.user(mirjam), s.clock.Now())
-	if got := s.titles(mirjam); got != "Alle:Norah OS-Lernwil:Norah" {
-		t.Errorf("a restricted guardian sees %s", got)
 	}
 }
 

@@ -135,12 +135,6 @@ func (s *school) category(builtin string) string {
 	return s.one(`SELECT category_id::text FROM absence_categories WHERE builtin = $1`, builtin)
 }
 
-// restrict records that a pickup restriction names the guardian for Mael from Monday 2026-11-16 on.
-func (s *school) restrict(address string) {
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'KESB 2026-9', '[2026-11-16,)', '2026-11-16' FROM guardians g JOIN users u USING (user_id) WHERE u.email = $2`, s.mael, address)
-}
-
 func (s *school) report(who, student string, d *absencesv1.AbsenceDays, note string, send bool) (*absencesv1.ReportAbsenceResponse, error) {
 	return s.svc.ReportAbsence(s.as(who), &absencesv1.ReportAbsenceRequest{IdempotencyKey: key(), StudentId: student, Days: d, CategoryId: s.category("ILLNESS"), Note: note, SendRequest: send})
 }

@@ -203,13 +203,12 @@ func (p party) holds(users []string) bool {
 }
 
 // parties are the conferences there are to hold: one per child with all who may confer about her (may_confer), or with separate one per household; only a
-// shared household record makes two guardians one. Whoever a pickup restriction names comes with nobody else and is in none of them (REQ-CUST-SAFE-012).
+// shared household record makes two guardians one.
 func parties(ctx context.Context, db querier, today time.Time, separate map[string]bool) (map[string][]party, error) {
 	rows, err := db.Query(ctx, `
 		SELECT sg.student_id::text, g.user_id::text, u.first_name, coalesce(g.household_id::text, '')
 		FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN users u ON u.user_id = g.user_id
 		WHERE sg.student_id = ANY($1::uuid[]) AND sg.valid_period @> $2::date AND may_confer(g.user_id, sg.student_id, $2::date)
-		  AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL))
 		ORDER BY sg.student_id, u.last_name, u.first_name, g.user_id`, keys(separate), iso(today))
 	if err != nil {
 		return nil, err
@@ -238,7 +237,7 @@ func parties(ctx context.Context, db querier, today time.Time, separate map[stri
 	return out, err
 }
 
-// partyOf is the party of a guardian for one child: herself alone when she is in none, because a pickup restriction names her.
+// partyOf is the party of a guardian for one child: herself alone when she is in none, because she may not confer about her any more.
 func partyOf(ctx context.Context, db querier, today time.Time, student, user string, separate bool) (party, error) {
 	all, err := parties(ctx, db, today, map[string]bool{student: separate})
 	if err != nil {

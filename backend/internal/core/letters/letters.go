@@ -85,8 +85,7 @@ func aboutOf(student, trial string) (about, error) {
 	return a, nil
 }
 
-// keeps refuses a letter about a child to somebody of the staff who reads about her only as a guardian, also before she enters the school, and about one whom a pickup
-// restriction keeps from her.
+// keeps refuses a letter about a child to somebody of the staff who reads about her only as a guardian, also before she enters the school.
 func keeps(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, a about) error {
 	if a.student == "" {
 		return nil

@@ -8,7 +8,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
@@ -26,7 +25,7 @@ func TestReport_overAWeekendAndAHoliday(t *testing.T) {
 	s.clock.Set(at(2027, 5, 13, 18, 0))
 	span := days(date(2027, 5, 14), date(2027, 5, 18), whole)
 	pre, err := s.preview(reto, s.mael, span)
-	if err != nil || len(pre.Days) != 2 || pre.Days[0].Day != 14 || pre.Days[1].Day != 18 || len(pre.PastDays) != 0 || strings.Join(pre.Informed, ",") != "Sandra Wyss" || pre.WithSchool {
+	if err != nil || len(pre.Days) != 2 || pre.Days[0].Day != 14 || pre.Days[1].Day != 18 || len(pre.PastDays) != 0 || strings.Join(pre.Informed, ",") != "Sandra Wyss" {
 		t.Fatalf("the preview: %v, %v", pre, err)
 	}
 	res, err := s.report(reto, s.mael, span, "38.8 °C Fieber", false)
@@ -204,117 +203,6 @@ func TestReport_daysThatAreOver(t *testing.T) {
 	if _, err = s.report(mirjam, s.leo, days(date(2026, 11, 12), date(2026, 11, 12), whole), "", true); err != nil || strings.Join(s.open(karin)[0].OwnerNames, ",") != "Karin Tobler" {
 		t.Errorf("without a secretary: %v", err)
 	}
-}
-
-// REQ-CUST-SAFE-012, UJ-09.E56: what a guardian reports whom a pickup restriction names waits for the office. She reads no effect, no reason
-// and no decision; the other guardian hears of it only once it is confirmed.
-func TestReport_ofARestrictedGuardian(t *testing.T) {
-	s := newSchool(t)
-	s.mustReport(sandra, s.mael, days(date(2026, 11, 19), date(2026, 11, 19), whole))
-	own := s.mustReport(reto, s.mael, days(date(2026, 11, 20), date(2026, 11, 20), whole))
-	s.restrict(reto)
-	s.exec(`DELETE FROM notifications`)
-	s.exec(`DELETE FROM domain_events`)
-	s.facts = nil
-	s.hooks.AddSource(absences.Source())
-	span := days(date(2026, 11, 17), date(2026, 11, 19), whole)
-	pre, err := s.preview(reto, s.mael, span)
-	if err != nil || !proto.Equal(pre, &absencesv1.PreviewAbsenceResponse{WithSchool: true}) {
-		t.Fatalf("the preview: %v, %v", pre, err)
-	}
-	with, sent := absencesv1.AbsenceState_ABSENCE_STATE_WITH_SCHOOL, absencesv1.AbsenceState_ABSENCE_STATE_SENT
-	res, err := s.report(reto, s.mael, span, "", false)
-	if err != nil || res.Absence != nil || res.Already || res.Request.GetState() != with {
-		t.Fatalf("the report: %v, %v", res, err)
-	}
-	if len(s.facts) != 0 || s.told(absences.KindReported) != "" || s.told(absences.KindRestrictedReported) != "Andrea,Karin" {
-		t.Errorf("before the call: %d facts, told %q and %q", len(s.facts), s.told(absences.KindReported), s.told(absences.KindRestrictedReported))
-	}
-	if d, err := s.hooks.On(context.Background(), s.pool, time.Date(2026, 11, 17, 0, 0, 0, 0, time.UTC), []string{s.mael}); err != nil || !d[s.mael].Morning.Expected() {
-		t.Errorf("Mael is not expected before the call: %+v, %v", d, err)
-	}
-	// His page holds his two reports, the earlier one as he sent it, and not what Sandra reported.
-	page := s.family(reto)
-	if len(page.Children) != 1 || len(page.Absences) != 2 || page.Absences[0].State != sent || page.Absences[1].State != with || page.Absences[0].Changeable {
-		t.Errorf("Reto's page: %v", page)
-	}
-	if r := s.open(andrea); len(r) != 1 || r[0].Warnings[0] != absences.WarnRestricted {
-		t.Errorf("what Andrea reads: %v", r)
-	}
-	s.decide(andrea, true, "Gesprochen mit Sandra Wyss")
-	if f := s.lastFact(); len(f.Days) != 2 || s.told(absences.KindReported) != "Sandra" {
-		t.Errorf("after the call: %+v, told %q", f, s.told(absences.KindReported))
-	}
-	// His page is the same as before; no notice and no event reached him after his own report.
-	if again := s.family(reto); len(again.Absences) != 2 || again.Absences[1].State != with || again.Absences[1].DecidedBy+again.Absences[1].DecisionReason != "" {
-		t.Errorf("Reto's page after the decision: %v", again.Absences)
-	}
-	user := s.one(`SELECT user_id::text FROM users WHERE email = $1`, reto)
-	if n := s.one(`SELECT count(*)::text FROM notifications WHERE user_id = $1::uuid`, user); n != "0" {
-		t.Errorf("Reto has %s notices", n)
-	}
-	if n := s.one(`SELECT count(*)::text FROM domain_events WHERE 'user:' || $1 = ANY(scopes)`, user); n != "1" {
-		t.Errorf("%s events reached Reto, want the one of his own report", n)
-	}
-	_, err = s.cancel(reto, own.Id, 1, "")
-	want(t, "Reto withdraws his own earlier report", err, codes.FailedPrecondition, "with_school")
-	// Without another guardian with custody there is nobody to call: only the school admin decides.
-	s.exec(`UPDATE student_guardians SET custody = false WHERE student_id = $1::uuid AND guardian_id = (SELECT guardian_id FROM guardians g JOIN users u USING (user_id) WHERE u.email = $2)`, s.mael, sandra)
-	if res, err = s.report(reto, s.mael, days(date(2026, 11, 24), date(2026, 11, 24), whole), "", false); err != nil || len(s.open(andrea)) != 0 || len(s.open(karin)) != 1 {
-		t.Errorf("without another guardian: %v, %v, %v", res, err, s.open(andrea))
-	}
-}
-
-// Mael does not come on Thursdays from next week on, and Reto must not learn it from the form: it opens on the next day of the school, lists no days
-// and takes a report about such a day like any other. The office reads that Mael has no lessons then and closes the report; nothing changes.
-func TestReport_ofARestrictedGuardianAboutADayWithoutLessons(t *testing.T) {
-	s := newSchool(t)
-	s.hooks.SetAttends(func(context.Context, presence.Querier, []string, time.Time, time.Time) (func(string, time.Time) presence.Halves, error) {
-		return func(_ string, d time.Time) presence.Halves {
-			switch d.Weekday() {
-			case time.Wednesday:
-				return presence.Halves{Morning: true}
-			case time.Thursday:
-				return presence.None
-			}
-			return presence.Whole
-		}, nil
-	})
-	s.clock.Set(at(2026, 11, 18, 21, 0))
-	s.restrict(reto)
-	for who, next := range map[string]int32{reto: 19, sandra: 20} {
-		if c := s.family(who).Children[0]; c.NextDay.GetDay() != next {
-			t.Errorf("%s: the form opens on %v, want the %dth", who, c.NextDay, next)
-		}
-	}
-	for _, x := range []struct {
-		span *absencesv1.AbsenceDays
-		free string
-	}{
-		{days(date(2026, 11, 19), date(2026, 11, 19), whole), "2026-11-19|2026-11-19|DAY"},
-		{days(date(2026, 11, 25), date(2026, 11, 26), pm), "2026-11-25|2026-11-26|PM"},
-		{days(date(2026, 11, 24), date(2026, 11, 24), whole), ""},
-		{days(date(2026, 11, 24), date(2026, 11, 27), whole), "2026-11-26|2026-11-26|DAY"},
-	} {
-		if pre, err := s.preview(reto, s.mael, x.span); err != nil || !proto.Equal(pre, &absencesv1.PreviewAbsenceResponse{WithSchool: true}) {
-			t.Errorf("the preview of %v: %v, %v", x.span, pre, err)
-		}
-		res, err := s.report(reto, s.mael, x.span, "", false)
-		if err != nil || res.Request.GetState() != absencesv1.AbsenceState_ABSENCE_STATE_WITH_SCHOOL {
-			t.Fatalf("the report of %v: %v, %v", x.span, res, err)
-		}
-		if r := s.open(andrea); len(r) != 1 || r[0].Facts[4] != x.free {
-			t.Errorf("the office reads of %v: %v", x.span, r)
-		}
-		s.facts = nil
-		s.decide(andrea, true, "Gesprochen mit Sandra Wyss")
-		if comes := x.free != "2026-11-19|2026-11-19|DAY" && x.free != "2026-11-25|2026-11-26|PM"; (len(s.facts) > 0) != comes {
-			t.Errorf("confirmed %v: %+v", x.span, s.facts)
-		}
-	}
-	// Days on which nobody has school are refused, for him as for everyone.
-	_, err := s.report(reto, s.mael, days(date(2026, 11, 21), date(2026, 11, 22), whole), "", false)
-	want(t, "a weekend", err, codes.FailedPrecondition, "no_school_day")
 }
 
 // Two guardians report the same day in the same moment: one absence, one notice, one cascade.

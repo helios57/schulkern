@@ -35,10 +35,7 @@ a{color:inherit}
   <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></span></div>
   <main class="sk-main">
 <header class="sk-pagehead"><div><a class="sk-btn sk-btn--ghost sk-btn--flush" href="Dashboard.dc.html" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Übersicht</a><div class="sk-over">{{when}}</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">{{title}}</h1></div></header><div class="sk-vstack" style="max-width: 720px; gap: 16px">
- <sc-if value="{{onAbholverbotOrAbgelehnt}}" hint-placeholder-val="{{ true }}">
-<section class="sk-card" role="note" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger); overflow-wrap: anywhere">Abholverbot für Daniel Graf (KESB-Entscheid)</h2><p style="margin: 4px 0 0">Dokument KESB 2026-114, gültig bis 31.07.2027. Lina geht nicht mit ihm mit.</p></div></div></section>
-</sc-if>
- <sc-if value="{{onAnfrageOrAbholverbot}}" hint-placeholder-val="{{ true }}">
+ <sc-if value="{{onAnfrage}}" hint-placeholder-val="{{ true }}">
 <section class="sk-card sk-vstack" aria-labelledby="pr-t-who"><h2 class="sk-h2" id="pr-t-who">{{ask}}</h2><dl class="sk-kv"><dt>Kind</dt><dd>{{child}}</dd><dt>Wo</dt><dd>Hort, Claudia Schmid</dd><dt>Da ist</dt><dd>{{person}}</dd></dl><sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
 <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{take}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Ich übernehme</button>
 </sc-if><sc-if value="{{taken}}" hint-placeholder-val="{{ true }}">
@@ -47,27 +44,23 @@ a{color:inherit}
  <section class="sk-card sk-vstack" aria-labelledby="pr-t-call"><h2 class="sk-h2" id="pr-t-call">1. Anrufen</h2><sc-for list="{{call}}" as="c" hint-placeholder-count="1">
 <div class="sk-cluster"><span class="sk-grow"><span class="sk-strong" style="display: block">{{c.name}}</span><span class="sk-sm sk-muted">{{c.rel}}</span></span><a class="sk-btn sk-btn--soft" href="tel:{{c.num}}" aria-label="{{c.name}} anrufen, {{c.num}}" style="min-height: 64px; font-size: var(--sk-fs-md)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><span class="sk-num">{{c.num}}</span></a></div>
 </sc-for><label class="sk-check" style="min-height: 56px"><input type="checkbox" checked="{{called}}" onChange="{{setCalled}}"><span>Ich habe mit {{first}} telefoniert</span></label></section>
- <section class="sk-card sk-vstack" aria-labelledby="pr-t-dec"><h2 class="sk-h2" id="pr-t-dec">2. Entscheiden</h2><sc-if value="{{onAbholverbot}}" hint-placeholder-val="{{ true }}">
-<p style="margin: 0">Ein Entscheid der KESB oder eines Gerichts lässt keine Ausnahme zu, auch nicht für heute. Gibt es einen neuen Entscheid, erfasse ihn zuerst.</p><a class="sk-btn sk-btn--ghost sk-btn--flush" href="PickupRestrictions.dc.html" style="align-self: flex-start">Abholverbote öffnen</a>
-</sc-if><div class="sk-field"><label class="sk-label" for="pr-why">Was wurde vereinbart?</label><input class="sk-input" id="pr-why" type="text" autocomplete="off" value="{{why}}"><div class="sk-help">Steht im Protokoll.</div></div><sc-if value="{{missing}}" hint-placeholder-val="{{ true }}">
+ <section class="sk-card sk-vstack" aria-labelledby="pr-t-dec"><h2 class="sk-h2" id="pr-t-dec">2. Entscheiden</h2><div class="sk-field"><label class="sk-label" for="pr-why">Was wurde vereinbart?</label><input class="sk-input" id="pr-why" type="text" autocomplete="off" value="{{why}}"><div class="sk-help">Steht im Protokoll.</div></div><sc-if value="{{missing}}" hint-placeholder-val="{{ true }}">
 <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Zuerst anrufen und bestätigen, mit wem.</div>
 </sc-if><sc-if value="{{onAnfrage}}" hint-placeholder-val="{{ true }}">
 <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{approve}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Für heute bewilligen</button><button type="button" class="sk-btn sk-btn--danger sk-btn--block" onClick="{{goAbgelehnt}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Nicht mitgeben</button>
-</sc-if><sc-if value="{{onAbholverbot}}" hint-placeholder-val="{{ true }}">
-<button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{goAbgelehnt}}" style="min-height: 64px; font-size: var(--sk-fs-md)">Nicht mitgeben</button>
 </sc-if></section>
 </sc-if>
  <sc-if value="{{onBewilligt}}" hint-placeholder-val="{{ true }}">
 <section class="sk-card" role="status" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-ok); background: var(--sk-ok-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-ok)"><path d="M5 12l5 5 9-10"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="overflow-wrap: anywhere">Bewilligt für heute, 17:14</h2><p style="margin: 4px 0 0">Peter Wenger darf Leo heute abholen. Der Hort sieht es sofort. Die Bewilligung gilt nur für heute und steht im Protokoll.</p></div></div><a class="sk-btn sk-btn--block" href="Dashboard.dc.html" style="min-height: 64px; font-size: var(--sk-fs-md)">Zur Übersicht</a></section>
 </sc-if>
  <sc-if value="{{onAbgelehnt}}" hint-placeholder-val="{{ true }}">
-<section class="sk-card sk-vstack" role="status"><h2 class="sk-h2">Lina bleibt im Hort</h2><p style="margin: 0">Claudia Schmid sieht den Entscheid sofort. Anna Graf holt Lina um 17:30 ab.</p><a class="sk-btn sk-btn--block" href="Dashboard.dc.html" style="min-height: 64px; font-size: var(--sk-fs-md)">Zur Übersicht</a></section>
+<section class="sk-card sk-vstack" role="status"><h2 class="sk-h2">Leo bleibt im Hort</h2><p style="margin: 0">Claudia Schmid sieht den Entscheid sofort. Mirjam Keller holt Leo um 17:30 ab.</p><a class="sk-btn sk-btn--block" href="Dashboard.dc.html" style="min-height: 64px; font-size: var(--sk-fs-md)">Zur Übersicht</a></section>
 </sc-if></div>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Anfrage","options":["Anfrage","Bewilligt","Abholverbot","Abgelehnt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1140}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Anfrage","options":["Anfrage","Bewilligt","Abgelehnt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1140}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
@@ -79,24 +72,20 @@ class Component extends DCLogic {
     const V = st.view;
     const is = (...v) => v.includes(V);
     const go = (v) => () => this.setState({ view: v });
-    const role = ({"Anfrage":"admin","Bewilligt":"admin","Abholverbot":"admin","Abgelehnt":"admin"})[V];
-    const ban = is('Abholverbot', 'Abgelehnt');
+    const role = ({"Anfrage":"admin","Bewilligt":"admin","Abgelehnt":"admin"})[V];
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1140px',
-      onAbholverbotOrAbgelehnt: is("Abholverbot", "Abgelehnt"),
       goAbgelehnt: go("Abgelehnt"),
       onAnfrage: is("Anfrage"), open: !st.taken, taken: !!st.taken, take: () => this.setState({ taken: true }),
-      onAbholverbot: is("Abholverbot"),
-      onAnfrageOrAbholverbot: is("Anfrage", "Abholverbot"),
       onBewilligt: is("Bewilligt"),
       onAbgelehnt: is("Abgelehnt"),
-      title: ban ? 'Lina Graf' : 'Leo Keller', when: ban ? 'Dienstag, 17.11.2026, 17:05' : 'Dienstag, 17.11.2026, 17:11',
-      ask: ban ? 'Der Vater steht im Hort' : 'Darf diese Person Leo heute abholen?', child: ban ? 'Lina Graf, Kindergarten' : 'Leo Keller, 3. Klasse', person: ban ? 'Daniel Graf, Vater' : 'Peter Wenger, Nachbar, nicht auf der Abholliste',
-      call: ban ? [{ name: 'Anna Graf', rel: 'Mutter, Sorgerecht', num: '079 000 61 62' }] : [{ name: 'Mirjam Keller', rel: 'Mutter, Sorgerecht', num: '079 000 11 22' }],
-      first: ban ? 'Anna Graf' : 'Mirjam Keller', why: ban ? '' : 'Peter Wenger holt Leo heute ab, Mirjam ist im Stau.',
+      title: 'Leo Keller', when: 'Dienstag, 17.11.2026, 17:11',
+      ask: 'Darf diese Person Leo heute abholen?', child: 'Leo Keller, 3. Klasse', person: 'Peter Wenger, Nachbar, nicht auf der Abholliste',
+      call: [{ name: 'Mirjam Keller', rel: 'Mutter, Sorgerecht', num: '079 000 11 22' }],
+      first: 'Mirjam Keller', why: 'Peter Wenger holt Leo heute ab, Mirjam ist im Stau.',
       called: st.called, setCalled: (e) => this.setState({ called: e.target.checked, missing: false }), missing: st.missing,
       approve: () => this.setState(st.called ? { view: 'Bewilligt' } : { missing: true })
     };

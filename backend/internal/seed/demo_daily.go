@@ -1,6 +1,6 @@
 package seed
 
-// The daily life of the public demo (features absences, bus, care and safety, who is there, and the pickup restriction; REQ-TECH-QA-012, REQ-CUST-OPS-001, -006, -010,
+// The daily life of the public demo (features absences, bus, care and safety, who is there, and whom a child is not handed to; REQ-TECH-QA-012, REQ-CUST-OPS-001, -006, -010,
 // REQ-CUST-SAFE-012): a few invented examples for each page, written with the commands of the features. The tables exist whether a feature is on or
 // not, and with it off nobody sees them. In the summer, without a school day ahead, there are the lines and the groups alone.
 
@@ -177,8 +177,8 @@ func (d *daily) bus() error {
 	return nil
 }
 
-// absences are reported by the guardians for the next school day; the demo's parent reports one child for a day after it and asks for one that is over, and a
-// guardian whom a pickup restriction names has reported his child, so the office has one request of each kind.
+// absences are reported by the guardians for the next school day; the demo's parent reports one child for a day after it and asks for one that is over, so the
+// office has a request.
 func (d *daily) absences() error {
 	hooks, reg := &presence.Hooks{}, override.NewRegistry()
 	hooks.SetAttends(presence.ByWeek(nil))
@@ -264,27 +264,17 @@ func (d *daily) absences() error {
 		}
 		others++
 	}
-	return d.restriction(func(who context.Context, student string) error {
-		return report(who, student, "FAMILY", "Ausflug mit mir", day, absencesv1.AbsenceHalf_ABSENCE_HALF_DAY)
-	})
+	return d.noHandover()
 }
 
-// restriction names the father of a child who lives in two homes: the pages of the office and the care show it in red, and what he reports waits.
-func (d *daily) restriction(report func(who context.Context, student string) error) error {
-	var student, user string
-	err := d.tx.QueryRow(d.ctx, `
-		INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_by, recorded_at)
-		SELECT s.student_id, g.guardian_id, 'KESB 2026-114', daterange($1::date, NULL), $2::uuid, $3
+// noHandover names the father of a child who lives in two homes: the pages of the office and the care show it in red.
+func (d *daily) noHandover() error {
+	_, err := d.tx.Exec(d.ctx, `
+		INSERT INTO no_handovers (student_id, guardian_id, entered_by, entered_at)
+		SELECT s.student_id, g.guardian_id, $2::uuid, $3
 		FROM students s JOIN student_guardians sg USING (student_id) JOIN guardians g USING (guardian_id) JOIN users u ON u.user_id = g.user_id
-		WHERE s.first_name = 'Mael' AND s.last_name = 'Wyss' AND u.first_name = 'Reto' AND sg.valid_period @> $1::date
-		RETURNING student_id::text, (SELECT x.user_id::text FROM guardians x WHERE x.guardian_id = pickup_restrictions.guardian_id)`, d.today, d.users[Karin.Persona], d.now).Scan(&student, &user)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	return report(session.WithPrincipal(d.ctx, session.Principal{UserID: user, SessionID: "demo-seed", Roles: authz.RoleGuardian}), student)
+		WHERE s.first_name = 'Mael' AND s.last_name = 'Wyss' AND u.first_name = 'Reto' AND sg.valid_period @> $1::date`, d.today, d.users[Karin.Persona], d.now)
+	return err
 }
 
 // silent takes back what the commands would tell: the notices, their neutral emails and the live events. The trail begins empty, as after Reset.

@@ -21,7 +21,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/safety"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	safetyv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1"
-	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 const (
@@ -417,27 +416,6 @@ func TestRollCall_hintAndReport(t *testing.T) {
 		t.Errorf("the list afterwards: %v", e)
 	}
 	report()
-}
-
-// Claudia Schmid may not know of Emma: Emma is not on her list, she ticks whom she sees and does not finish it (REQ-CUST-SAFE-012).
-func TestRollCall_restricted(t *testing.T) {
-	t.Parallel()
-	s := newCheckIn(t, true, true)
-	emma, ctx := s.id("Emma Vogel"), s.as(claudia)
-	pool, guard := namedfx.Named(t, ctx, s.pool, s.clock, emma)
-	svc := s.rollCalls(pool, s.keys)
-	req := &safetyv1.GetRollCallsRequest{SiteId: s.lernwil}
-	out, err := svc.GetRollCalls(guard(ctx, rollOf+"GetRollCalls", req), req)
-	if err != nil || len(out.Lists) == 0 {
-		t.Fatalf("%v, %v", out, err)
-	}
-	for _, l := range out.Lists {
-		if l.MayFinish || slices.ContainsFunc(l.Entries, func(e *safetyv1.RollCallEntry) bool { return e.StudentId == emma || strings.HasPrefix(e.Name, "Emma") }) {
-			t.Errorf("what she reads: %v", l)
-		}
-	}
-	fin := &safetyv1.FinishRollCallRequest{IdempotencyKey: key(), Part: morning, SiteId: s.lernwil, LevelId: s.level}
-	want(t, "she finishes the list", second(svc.FinishRollCall(guard(ctx, rollOf+"FinishRollCall", fin), fin)), codes.FailedPrecondition, "ask_office")
 }
 
 // What the check-in says for other lists (onsite.CheckIn; the chores of today): who is awaited, who is there and who is missing.

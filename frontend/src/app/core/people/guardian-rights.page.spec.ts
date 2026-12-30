@@ -2,9 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { GuardianFlags, Person, SetGuardianFlagsRequest } from '../../../gen/schulkern/core/v1/people';
-import { PickupRestriction, PickupRestrictionState } from '../../../gen/schulkern/core/v1/pickup';
+
 import { familyDictionary } from '../family/family.i18n';
-import { PickupApi } from '../family/pickup.api';
 import { I18n } from '../i18n/i18n';
 import { GuardianRightsPage } from './guardian-rights.page';
 import { PeopleApi } from './people.api';
@@ -30,8 +29,6 @@ describe('GuardianRightsPage', () => {
       people?: Person[];
       defaults?: Partial<GuardianFlags>;
       refuse?: GrpcError;
-      restricted?: PickupRestrictionState[];
-      unknown?: boolean;
     },
   ) {
     const people = [...(options.people ?? [])];
@@ -54,25 +51,6 @@ describe('GuardianRightsPage', () => {
             guardianDefaults: () => Promise.resolve(GuardianFlags.fromPartial(options.defaults ?? {})),
             setGuardianFlags: answer,
             linkGuardian: answer,
-          },
-        },
-        {
-          provide: PickupApi,
-          useValue: {
-            restrictions: () =>
-              options.unknown
-                ? Promise.reject(new GrpcError(GrpcStatus.UNAVAILABLE, 'x'))
-                : Promise.resolve(
-                    (options.restricted ?? []).map((state) =>
-                      PickupRestriction.fromPartial({
-                        id: 'r',
-                        guardianId: 'reto',
-                        personName: 'Reto Wyss',
-                        reference: 'KESB 2027-014',
-                        state,
-                      }),
-                    ),
-                  ),
           },
         },
       ],
@@ -164,24 +142,6 @@ describe('GuardianRightsPage', () => {
     expect(page.at<HTMLInputElement>('untilDay')!.value).toBe('31.07.2027');
   });
 
-  it('leads to the one form for a restriction, or to the recorded one while it is not over', async () => {
-    const people = [mael({ custody: true }, 1n)];
-    const { PICKUP_RESTRICTION_STATE_ACTIVE: active, PICKUP_RESTRICTION_STATE_OVER: over } = PickupRestrictionState;
-    const free = await render('reto', { people, restricted: [over] });
-    expect(free.at('restriction.record')!.getAttribute('href')).toBe('/people/restrictions?student=mael&guardian=reto');
-    TestBed.resetTestingModule();
-    const named = await render('reto', { people, restricted: [active] });
-    expect(named.at('restriction.record')).toBeNull();
-    expect(named.at('restriction.text')!.textContent).toContain('KESB 2027-014');
-  });
-
-  it('never says that there is no restriction while it does not know', async () => {
-    const page = await render('reto', { people: [mael({}, 1n)], unknown: true });
-    expect(page.at('restriction.unknown')!.textContent).toContain('konnte nicht geladen werden');
-    expect(page.at('restriction.none')).toBeNull();
-    expect(page.at('restriction.record')).toBeNull();
-  });
-
   it('repeats an unchanged form with its key and sends a corrected one with a new key', async () => {
     const lost = new GrpcError(GrpcStatus.UNAVAILABLE, 'lost');
     const page = await render('reto', { people: [mael({ custody: true }, 3n)], refuse: lost });
@@ -193,26 +153,6 @@ describe('GuardianRightsPage', () => {
     const keys = page.sent.map((r) => r['idempotencyKey']);
     expect(keys[1]).toBe(keys[0]);
     expect(keys[2]).not.toBe(keys[0]);
-  });
-
-  it('warns before it saves somebody whom a restriction may name, until another person is typed', async () => {
-    const page = await render('new', {
-      people: [mael({}, 1n)],
-      refuse: new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'restricted_person'),
-    });
-    await page.type('firstName', 'Peter');
-    await page.type('lastName', 'Muster');
-    await page.type('email', 'peter@example.ch');
-    await page.save();
-    expect(page.at('restricted')!.textContent).toContain('nicht abholen darf');
-    expect(page.gone).not.toHaveBeenCalled();
-    await page.type('firstName', 'Petra');
-    expect(page.at('restricted')).toBeNull();
-    await page.type('firstName', 'Peter');
-    await page.tick('restricted.anyway');
-    expect(page.sent.map((r) => r['restrictedPersonConfirmed'])).toEqual([false, true]);
-    expect(page.sent[1]!['idempotencyKey']).not.toBe(page.sent[0]!['idempotencyKey']);
-    expect(page.gone).toHaveBeenCalledWith(['/people', 'mael'], { replaceUrl: true });
   });
 
   it.each([

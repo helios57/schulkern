@@ -65,8 +65,7 @@ func levelsOn(ctx context.Context, db people.Querier) (map[string]bool, error) {
 // sights is the one answer to "whose week plans may she read now, and what may she do with them": every RPC asks here, in the transaction that answers. The
 // children stand by last name, only those whose plans the caller may read; ids narrows them to these.
 //
-//   - Whoever is linked to the child as a guardian reads as one, whatever she is at the school (people.OwnChildren), and nobody whom a pickup restriction
-//     of the child names reads anything, also when it begins later (REQ-CUST-SAFE-012).
+//   - Whoever is linked to the child as a guardian reads as one, whatever she is at the school (people.OwnChildren).
 //   - The school admin: every child, also one who has left. The coach of today and the coach's deputy of today make the plans of their coachees.
 //   - The team: a teacher or the care staff who works at the child's site and level (dates.Team), or coaches somebody there herself. Without either she reads none.
 //   - The child herself, and her guardians with custody or the academic view, never one who is only informed; also after she has left.
@@ -218,8 +217,8 @@ func childrenOf(ctx context.Context, db people.Querier, today time.Time, p sessi
 		if err != nil {
 			return "", nil, err
 		}
-		for id, g := range rel.Guardian {
-			if rel.ActsFor(id) && !g.Restricted {
+		for id := range rel.Guardian {
+			if rel.ActsFor(id) {
 				guarded[id] = true
 			}
 		}

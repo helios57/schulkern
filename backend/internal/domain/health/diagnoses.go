@@ -126,7 +126,6 @@ type place struct{ site, level string }
 
 // teams says to whose team somebody belongs: that of every site and level where she teaches, coaches, leads a class or stands in for somebody, and
 // where the staff plan has her this week (REQ-CUST-GOV-055), which alone ties the care staff to a level.
-// A child whom a pickup restriction keeps from her puts her in none (people.Hers).
 func (s *Diagnoses) teams(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, c school) (func(pupil) bool, error) {
 	if p.Roles&(authz.RoleTeacher|authz.RoleCareStaff) == 0 {
 		return func(pupil) bool { return false }, nil
@@ -139,7 +138,7 @@ func (s *Diagnoses) teams(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 		}
 		// Whom she teaches and coaches is asked for the day whose class a child has here.
 		hers := map[time.Time]map[string]bool{}
-		for _, x := range people.Hers(ctx, c.here) {
+		for _, x := range c.here {
 			if hers[x.Day] == nil {
 				if hers[x.Day], err = s.taughtOn(ctx, tx, now, x.Day, p.UserID); err != nil {
 					return nil, err
@@ -189,7 +188,7 @@ func (s *Diagnoses) taughtOn(ctx context.Context, tx pgx.Tx, now, day time.Time,
 	return out, nil
 }
 
-// sightsOf decides for every call. Whoever is a guardian of the child, or is kept from her by a restriction, is nothing more than that, whatever she
+// sightsOf decides for every call. Whoever is a guardian of the child is nothing more than that, whatever she
 // is at the school (people.OwnChildren); then the office; then the coach, and her deputy during her days
 // (PROFILES §3); then the team of the child's site and level while the guardians agree. After the child has left, the school admin alone is
 // somebody, and also she nobody for a child of her own.
@@ -335,20 +334,9 @@ func (s *Diagnoses) GetDiagnosis(ctx context.Context, req *healthv1.GetDiagnosis
 			out.ConsentAt, out.ConsentByName = stamp(&k.RevokedAt), k.RevokedBy
 		}
 		out.CanChange, out.CanUpload, out.CanAgree, out.DocumentCount = st.change, st.change || st.family, st.family, int32(len(files[id]))
-		// Whom a pickup restriction names reads the text and what she sent, but not who else wrote, sent or agreed (authz.OpenToNamed).
-		hideOthers := false
-		if st.family {
-			banned, err := people.RestrictedFor(ctx, tx, people.Days{From: duty.DayOf(now)}, p.UserID)
-			if err != nil {
-				return err
-			}
-			if hideOthers = banned[id]; hideOthers {
-				out.ChangedByName, out.ConsentByName = "", ""
-			}
-		}
 		if st.documents {
 			for _, f := range files[id] {
-				out.Documents = append(out.Documents, st.document(f, p.UserID, hideOthers))
+				out.Documents = append(out.Documents, st.document(f, p.UserID))
 			}
 		}
 		e := accesslog.Entry{At: now, Actor: p.UserID, Role: st.role, Action: accesslog.Read, Purpose: purposeDiagnosis}
@@ -376,15 +364,12 @@ func named(files []documents.Document) importantinfo.Text {
 }
 
 // document is a document as she may see it: a guardian reads the names of the files she sent herself.
-func (st sight) document(f documents.Document, userID string, hideOthers bool) *healthv1.DiagnosisDocument {
+func (st sight) document(f documents.Document, userID string) *healthv1.DiagnosisDocument {
 	own := f.UploadedByID != "" && f.UploadedByID == userID
-	x := &healthv1.DiagnosisDocument{Id: f.ID, ContentType: f.ContentType, Size: f.Size, UploadedAt: stamp(&f.UploadedAt), Own: own, CheckedAt: stamp(&f.CheckedAt),
+	x := &healthv1.DiagnosisDocument{Id: f.ID, ContentType: f.ContentType, Size: f.Size, UploadedAt: stamp(&f.UploadedAt), Own: own, CheckedAt: stamp(&f.CheckedAt), UploadedByName: f.UploadedBy,
 		CanOpen: st.open && f.Failure == nil, CanDelete: st.change || st.takesBack(f, userID), Unreadable: f.Failure != nil}
 	if own || st.open {
 		x.Name = f.Name
-	}
-	if own || !hideOthers {
-		x.UploadedByName = f.UploadedBy
 	}
 	return x
 }
@@ -422,7 +407,7 @@ func (s *Diagnoses) keepDiagnosis(ctx context.Context, key, method, student stri
 		if err := people.LockStudents(ctx, tx, []string{id}); err != nil {
 			return err
 		}
-		// Under the lock: a restriction, a change of her rights or the child's last day may have come first.
+		// Under the lock: a change of her rights or the child's last day may have come first.
 		st, child, err := rights(tx, now)
 		if err != nil {
 			return err
@@ -573,7 +558,7 @@ func diagnosisChanged(ctx context.Context, tx pgx.Tx, now time.Time, child pupil
 	}
 	if child.left.IsZero() {
 		today := duty.DayOf(now)
-		guardians, err := people.InformedGuardians(ctx, tx, today, people.Days{From: today}, child.ID)
+		guardians, err := people.InformedGuardians(ctx, tx, today, child.ID)
 		if err != nil {
 			return err
 		}

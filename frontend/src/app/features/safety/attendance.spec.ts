@@ -221,13 +221,10 @@ describe('AttendancePage', () => {
     expect(text('attendance.print.failed')).toBeTruthy();
   });
 
-  it('shows no number to a reader who does not see everybody, after school nobody counts, and a failed read keeps the last list', async () => {
+  it('after school nobody counts, and a failed read keeps the last list', async () => {
     const { answers, changes, settle, text } = await setup();
-    answers[0]!(list('Lena M.', { noNumbers: true, askName: 'Petra Lang' }));
+    answers[0]!(list('Lena M.'));
     await settle();
-    expect(text('attendance.all')).toBeUndefined();
-    expect(text('attendance.group.head')).toBe('Primarschule');
-    expect(text('attendance.ask')).toContain('Petra Lang');
     changes.update((n) => n + 1);
     await settle();
     answers[1]!(null);

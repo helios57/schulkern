@@ -156,7 +156,7 @@ message EvacuationEnd {
   bool not_ended = 4;
   // How long it took, in minutes.
   int32 minutes = 5;
-  // Who was missing; empty for a reader who reads no numbers.
+  // Who was missing.
   EvacuationCount missing = 6;
 }
 
@@ -182,7 +182,7 @@ message Evacuation {
   string last_sign = 9;
   // How it ended; unset while it runs.
   EvacuationEnd end = 10;
-  // Nobody has answered yet about this many people who were open at the end; 0 for a reader who reads no numbers.
+  // Nobody has answered yet about this many people who were open at the end.
   int32 unanswered = 11;
   // The reader was told of it, or joined it.
   bool mine = 12;
@@ -245,10 +245,6 @@ message GetEvacuationListsResponse {
   repeated EvacuationPerson people = 5;
   // The lists of the rest of the day, by time.
   repeated EvacuationMoment moments = 6;
-  // The page shows no number, because the reader does not see everybody of the site.
-  bool no_numbers = 7;
-  // Who gives the numbers then.
-  string ask_name = 8;
   // Who asks, as a tick names her.
   string me = 9;
 }
@@ -344,10 +340,6 @@ message GetEvacuationResponse {
   bool reopened = 7;
   // The reader has ticked: she may turn a drill into an emergency.
   bool counting = 8;
-  // The page shows no number, because the reader does not see everybody of the site; she cannot end the alarm.
-  bool no_numbers = 9;
-  // Who gives the numbers then; empty when nobody is known.
-  string ask_name = 10;
   // The reader's name, as a tick names her.
   string me = 11;
   // The reader may answer for whoever was open at the end.
@@ -458,10 +450,6 @@ message GetEvacuationLogResponse {
   repeated EvacuationPerson missing = 8;
   // Who was asked about at the end: whether they had gone home, or had not come yet.
   repeated EvacuationPerson asked = 9;
-  // The reader reads no numbers, because she does not see everybody of the site.
-  bool no_numbers = 10;
-  // Who gives them then.
-  string ask_name = 11;
 }
 
 // The live event of an alarm, without anybody's name: the entity is the alarm, and the open pages read again.

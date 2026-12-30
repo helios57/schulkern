@@ -23,9 +23,8 @@ import (
 
 // Renderers are the texts of the notices in the notification list. A renderer keeps nothing from one entry to the next.
 func Renderers() map[string]notify.Renderer {
-	// What tells where the child is and what became of a report disappears for a guardian whom a pickup restriction names.
-	render := func(key func(v notify.View) i18n.Key, path string, whereabouts bool) notify.Renderer {
-		return notify.Renderer{AboutStudent: true, Whereabouts: whereabouts, Render: func(l i18n.Locale, v notify.View) notify.Text {
+	render := func(key func(v notify.View) i18n.Key, path string) notify.Renderer {
+		return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			args := map[string]string{"days": daysText(l, v.Params.After), "before": daysText(l, v.Params.Before), "actor": v.Params.Message, "by": v.By, "reason": v.Params.Subject}
 			if v.Student != nil {
 				args["student"], args["name"] = v.Student.FirstName, v.Student.Name()
@@ -40,7 +39,7 @@ func Renderers() map[string]notify.Renderer {
 				return i18n.NoticeAbsenceReportedPast
 			}
 			return i18n.NoticeAbsenceReported
-		}, Path, true),
+		}, Path),
 		KindWithdrawn: render(func(v notify.View) i18n.Key {
 			switch {
 			case v.Params.From == over:
@@ -49,15 +48,14 @@ func Renderers() map[string]notify.Renderer {
 				return i18n.NoticeAbsenceShortened
 			}
 			return i18n.NoticeAbsenceWithdrawn
-		}, Path, true),
-		KindRequested:          render(fixed(i18n.NoticeAbsenceRequested), "/requests", false),
-		KindRestrictedReported: render(fixed(i18n.NoticeAbsenceRestricted), "/requests", false),
+		}, Path),
+		KindRequested: render(fixed(i18n.NoticeAbsenceRequested), "/requests"),
 		KindDecided: render(func(v notify.View) i18n.Key {
 			if v.Params.Before == "approved" {
 				return i18n.NoticeAbsenceConfirmed
 			}
 			return i18n.NoticeAbsenceDeclined
-		}, Path, true),
+		}, Path),
 	}
 }
 
@@ -119,24 +117,16 @@ func (s *Service) RegisterRequests(reg *override.Registry) {
 			return err
 		}
 		rep.student = r.StudentID
-		slots, err := s.Presence.SlotsOf(ctx, tx, r.StudentID, rep.First, rep.Last)
-		if err != nil {
+		// Another report may have covered some of the days meanwhile, the other guardian's for one: these change nothing more, and nobody but
+		// whoever made this one is told of it.
+		if _, _, err := s.save(ctx, tx, now, saving{report: rep, reporter: r.RequestedBy, reportedAt: r.RequestedAt, actor: decider, requestID: r.ID, reason: reason, skip: skip}); err != nil {
 			return err
 		}
-		if _, comes := rep.trimmed(slots); comes || r.Kind != KindRestricted {
-			// Another report may have covered some of the days meanwhile, the other guardian's for one: these change nothing more, and nobody but
-			// whoever made this one is told of it.
-			if _, _, err := s.save(ctx, tx, now, saving{report: rep, reporter: r.RequestedBy, reportedAt: r.RequestedAt, actor: decider, requestID: r.ID, reason: reason, skip: skip}); err != nil {
-				return err
-			}
-		} // else she could not know that the child has no school then: the office closes the report, and nothing changes
 		return audit.Append(ctx, tx, now, audit.Entry{ActorUserID: decider.UserID, ActorRoles: decider.Roles, Action: audit.AbsenceConfirmed, SubjectKind: audit.KindStudent,
 			SubjectID: r.StudentID, Field: "absence", After: rep.text(), Reason: reason, Override: true})
 	}
 	reg.Register(override.Kind{Name: KindPast, Owner: corev1.OwnerRole_OWNER_ROLE_OFFICE, Owners: officeOf(authz.RoleSecretary), Describe: describe, Lock: lock, Replay: replay,
-		Settled: settled, Requested: KindRequested, Decided: KindDecided, Silent: held})
-	reg.Register(override.Kind{Name: KindRestricted, Owner: corev1.OwnerRole_OWNER_ROLE_OFFICE, Owners: callers, Describe: describe, Lock: lock, Replay: replay,
-		Requested: KindRestrictedReported, Silent: always})
+		Settled: settled, Requested: KindRequested, Decided: KindDecided})
 }
 
 // NewService returns the service.

@@ -499,14 +499,12 @@ type person struct {
 
 type circle []person
 
-// concerned are the guardians with custody today, in every household, and the class teacher and the coach of today. The half-days say where the child
-// is planned to be, so whom a pickup restriction names is not told (REQ-CUST-SAFE-012), also not of her own request from before.
+// concerned are the guardians with custody today, in every household, and the class teacher and the coach of today.
 func concerned(ctx context.Context, db Querier, today time.Time, student string) (circle, error) {
 	rows, err := db.Query(ctx, `
 		WITH who AS (
 			SELECT g.user_id, true AS family FROM student_guardians sg JOIN guardians g USING (guardian_id)
 			WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND sg.custody AND NOT sg.info_only
-			  AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL))
 			UNION ALL
 			SELECT x.user_id, false FROM student_enrollments e JOIN classes c USING (class_id)
 			CROSS JOIN LATERAL (VALUES (c.class_teacher_user_id), (e.coach_user_id)) x (user_id)

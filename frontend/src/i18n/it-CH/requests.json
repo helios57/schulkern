@@ -25,7 +25,6 @@
   "reason.label": "Motivo",
   "reason.help": "Senza motivo non si procede, nemmeno per respingere. La persona che ha chiesto lo legge.",
   "reason.missing": "Indicare un motivo, anche per respingere.",
-  "reason.help.silent": "Serve una motivazione. Resta nel registro.",
   "reason.ILLNESS": "Malattia",
   "reason.APPOINTMENT": "Appuntamento",
   "reason.FAMILY": "Famiglia",
@@ -44,13 +43,11 @@
   "dashboard.other": "{n} richieste aperte",
   "dashboard.oldest": "la più vecchia attende presso {owner}",
   "kind.absence": "Assenza per giorni passati",
-  "kind.restricted": "Assenza: prima telefonare",
   "also": "{name} chiede la stessa cosa.",
   "also.reason": "{name} chiede la stessa cosa: «{reason}»",
   "yes": "Sì",
   "no": "No",
   "what.absence": "{requester} annuncia a posteriori l'assenza di {student}: {module}.",
-  "what.restricted": "{requester} annuncia l'assenza di {student}: {module}. Finché non confermi, {student} è atteso/a.",
   "part.DAY": "tutto il giorno",
   "part.AM": "mattina",
   "part.PM": "pomeriggio",
@@ -61,7 +58,5 @@
   "same": "{n} annunci per gli stessi giorni",
   "same.how": "{n} annunci per gli stessi giorni. Ognuno si decide separatamente.",
   "left": "Deciso. Per lo stesso bambino resta ancora:",
-  "restricted.how": "Divieto di ritiro per {requester}: telefona prima a un altro genitore. Non dare informazioni a {requester}; {requester} non legge la decisione.",
-  "warn.PAST_DATE": "Data passata",
-  "warn.PICKUP_RESTRICTION": "Divieto di ritiro"
+  "warn.PAST_DATE": "Data passata"
 }

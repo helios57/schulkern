@@ -3,7 +3,6 @@ package plans
 import (
 	"context"
 	"errors"
-	"maps"
 	"slices"
 	"strconv"
 	"time"
@@ -248,14 +247,13 @@ func (s *Service) tellCoaches(ctx context.Context, tx pgx.Tx, now time.Time, act
 	return b.Close(ctx, tx)
 }
 
-// count adds a child to the numbers of her coach, as far as the coach finds her in the list (GetTakenAlong): not her own child, nor one a pickup
-// restriction keeps from her. One without a coach stands in the list alone.
+// count adds a child to the numbers of her coach, as far as the coach finds her in the list (GetTakenAlong): not her own child. One without a coach stands in the list alone.
 func (s *Service) count(ctx context.Context, tx pgx.Tx, now time.Time, of map[string]*countedAlong, student string, taken bool) error {
 	coach, err := coachOf(ctx, tx, student, now)
 	if err != nil || coach == "" {
 		return err
 	}
-	if unlisted, err := unlistedFor(ctx, tx, now, coach); err != nil || unlisted[student] {
+	if unlisted, err := people.OwnChildren(ctx, tx, catalog.Day(now), coach); err != nil || unlisted[student] {
 		return err
 	}
 	if of[coach] == nil {
@@ -267,17 +265,6 @@ func (s *Service) count(ctx context.Context, tx pgx.Tx, now time.Time, of map[st
 		of[coach].not++
 	}
 	return nil
-}
-
-// unlistedFor are the children the list leaves out for a member of the staff.
-func unlistedFor(ctx context.Context, tx pgx.Tx, now time.Time, user string) (map[string]bool, error) {
-	out, err := people.OwnChildren(ctx, tx, catalog.Day(now), user)
-	if err != nil {
-		return nil, err
-	}
-	kept, err := people.RestrictedFor(ctx, tx, people.Days{From: catalog.Day(now)}, user)
-	maps.Copy(out, kept)
-	return out, err
 }
 
 // TakeAlong lists the children of the sources beside the drafts copied from them (offerings.Places): the confirmed enrolments, without trials, of
@@ -293,7 +280,7 @@ func (s *Service) TakeAlong(ctx context.Context, tx pgx.Tx, now time.Time, p ses
 	} else if !current {
 		return 0, 0, status.Error(codes.FailedPrecondition, "other_year")
 	}
-	unlisted, err := unlistedFor(ctx, tx, now, p.UserID)
+	unlisted, err := people.OwnChildren(ctx, tx, catalog.Day(now), p.UserID)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -426,7 +413,6 @@ func (s *Service) EnrolTaken(ctx context.Context, tx pgx.Tx, now time.Time, p se
 			return out, err
 		}
 		if reason == "" {
-			kept := people.KeptBack(ctx)
 			own, err := people.OwnChildren(ctx, tx, catalog.Day(now), p.UserID)
 			if err != nil {
 				return out, err
@@ -436,7 +422,7 @@ func (s *Service) EnrolTaken(ctx context.Context, tx pgx.Tx, now time.Time, p se
 					continue
 				}
 				w := &epochsv1.TakenWarning{Warnings: r.Warnings}
-				if !slices.Contains(kept, r.StudentId) && !own[r.StudentId] {
+				if !own[r.StudentId] {
 					w.Name = r.Name
 				}
 				out.Held = append(out.Held, w)

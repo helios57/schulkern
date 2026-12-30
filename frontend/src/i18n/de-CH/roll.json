@@ -42,7 +42,7 @@
   "child.persons": "Anrufen und abholen",
   "child.nobody": "Es ist niemand eingetragen.",
   "child.fetch": "darf abholen",
-  "child.notTo": "Nicht mitgeben an: {names}",
+  "child.notTo": "Nicht an {names} übergeben",
   "child.info": "Wichtige Infos",
   "child.info.open": "Wichtige Infos zeigen",
   "child.info.logged": "Schulkern hält fest, wer sie ansieht.",

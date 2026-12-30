@@ -96,7 +96,7 @@ And if a child is expected but **doesn't arrive and nobody reported it**, Schulk
 - Live kitchen counts with allergen matching, never diagnoses
 - Bus manifests that work offline in rural dead zones
 - Delay notices only to families on that trip
-- After-school care with verified pickup persons and KESB restrictions
+- After-school care with verified pickup persons
 - Evacuation headcount, emergency broadcasts, printable fallbacks
 
 </td>
@@ -164,7 +164,7 @@ flowchart LR
 | 📱 Smallest screen | **320 px**, 44 px tap targets, WCAG 2.2 AA | `axe-core` on every page |
 | 🧪 Tests | **≥ 90 %** coverage on core Go packages · every journey step has an E2E test | CI gate |
 | 🔁 Recovery | RPO ≤ 1 h · RTO < 30 min | Weekly automated restore test |
-| 🗂️ Specification | **362** requirements · **18** journeys · **1460** tested steps · **15** personas · **31** ADRs | Traceability matrix |
+| 🗂️ Specification | **362** requirements · **18** journeys · **1441** tested steps · **15** personas · **31** ADRs | Traceability matrix |
 
 ---
 
@@ -298,7 +298,7 @@ Every GitHub release comes with how-to videos of the user journeys, recorded fro
 | 🎨 [`design/`](design/README.md) | Design system: tokens, components, adjustable theme, all screens of the first version with the journey steps that test them |
 | 🏗️ [`docs/architecture/`](docs/architecture/OVERVIEW.md) | Overview, transport, auth, data model, contracts, frontend, operations |
 | 📋 [`docs/requirements/`](docs/requirements/README.md) | 362 requirements in 13 areas, conventions, definition of done, non-goals |
-| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 18 journeys with 1460 tested steps (every screen action, also at phone width), traceability matrix |
+| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 18 journeys with 1441 tested steps (every screen action, also at phone width), traceability matrix |
 | 👥 [`docs/user-profiles/PROFILES.md`](docs/user-profiles/PROFILES.md) | 15 personas and the role × capability matrix |
 | 📖 [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Swiss school, finance, legal and technical terms |
 

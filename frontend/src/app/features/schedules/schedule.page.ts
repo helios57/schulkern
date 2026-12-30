@@ -79,8 +79,6 @@ export class SchedulePage {
   protected readonly failed = signal(false);
   /** The guardian has no child whose timetable she may read. */
   protected readonly none = signal(false);
-  /** The children of whom the school tells by phone when and where they are (REQ-CUST-SAFE-012). */
-  protected readonly byPhone = signal<readonly MyChild[]>([]);
   /** Her rights changed while the form was open: it is gone, and nothing was saved (UJ-10.S3). */
   protected readonly gone = signal(false);
 
@@ -212,7 +210,6 @@ export class SchedulePage {
       untracked(() => this.api.children()).then(
         (list) => {
           if (call !== round) return;
-          this.byPhone.set(list.filter((c) => c.askSchool));
           const rights = list.find((c) => c.studentId === this.studentId())?.rights;
           if (this.editing() && !(rights?.custody && !rights.infoOnly)) {
             this.editing.set(false);

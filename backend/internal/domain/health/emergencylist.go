@@ -45,8 +45,7 @@ type sheet struct {
 }
 
 // sheetOf reads the list for a viewer: the children with whom to call from the telephone list, and the important information where the guardians agree
-// that it stands on a list on the wall. Of her own child somebody reads the text only with custody, and a child kept from her says what every child
-// without a consent says.
+// that it stands on a list on the wall. Of her own child somebody reads the text only with custody.
 func (s *EmergencyList) sheetOf(ctx context.Context, tx pgx.Tx, now time.Time, v lists.Viewer) (sheet, error) {
 	list, seen, err := lists.Reader{Now: now, Duty: s.duty}.ToCall(ctx, tx, v, authz.ActionEmergencyList)
 	if err != nil {
@@ -322,7 +321,7 @@ func (s *EmergencyList) GetEmergencyListTasks(ctx context.Context, _ *healthv1.G
 		return nil, err
 	}
 	err = s.access(ctx, func(tx pgx.Tx) error {
-		// About a child kept from her, or one she has no custody of, she hears nothing here either.
+		// About a child of her own she has no custody of she hears nothing here either.
 		own, err := people.OwnChildren(ctx, tx, duty.DayOf(now), p.UserID)
 		if err != nil {
 			return err
@@ -352,10 +351,6 @@ func (s *EmergencyList) GetEmergencyListTasks(ctx context.Context, _ *healthv1.G
 			return nil
 		}); err != nil {
 			return err
-		}
-		// For whom a child is left out every list with her would look changed; she prints none either, somebody else in the office does.
-		if len(people.LeftOut(ctx)) > 0 {
-			return nil
 		}
 		out.Outdated, err = s.outdated(ctx, tx, now)
 		return err

@@ -40,7 +40,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Authorization (PROFILES §3, "Letters of the school"): the secretariat and the school leadership, the rules the leadership alone. Nobody works as staff on a child of
-// her own, or on one that a pickup restriction keeps from her: PERMISSION_DENIED "student". A finished confirmation is a letter (LetterService); the parents
+// her own: PERMISSION_DENIED "student". A finished confirmation is a letter (LetterService); the parents
 // open the same letter there as their copy once the commune has it. The program sends a commune nothing: the office sends the PDF itself and notes it here. Preparing, finishing, discarding, noting that something is
 // sent and opening stand in the audit trail of the administration, without a text. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no
 // UUID or that another person or another call used.
@@ -210,7 +210,7 @@ type CommuneService_OpenConfirmationsClient = grpc.ServerStreamingClient[OpenCon
 // for forward compatibility.
 //
 // Authorization (PROFILES §3, "Letters of the school"): the secretariat and the school leadership, the rules the leadership alone. Nobody works as staff on a child of
-// her own, or on one that a pickup restriction keeps from her: PERMISSION_DENIED "student". A finished confirmation is a letter (LetterService); the parents
+// her own: PERMISSION_DENIED "student". A finished confirmation is a letter (LetterService); the parents
 // open the same letter there as their copy once the commune has it. The program sends a commune nothing: the office sends the PDF itself and notes it here. Preparing, finishing, discarding, noting that something is
 // sent and opening stand in the audit trail of the administration, without a text. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no
 // UUID or that another person or another call used.

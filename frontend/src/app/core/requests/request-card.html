@@ -61,11 +61,6 @@
       <sk-icon name="info" /> {{ i18n.t('requests.free', { student: request().studentName, days: free() }) }}
     </p>
   }
-  @if (silent() && open()) {
-    <p class="sk-sm sk-m0" data-e2e="request.silent">
-      <sk-icon name="info" /> {{ i18n.t('requests.restricted.how', { requester: request().requesterName }) }}
-    </p>
-  }
   @if (detail() && effect()) {
     <p class="sk-sm sk-m0" data-e2e="request.effect"><sk-icon name="info" /> {{ effect() }}</p>
   }
@@ -86,7 +81,7 @@
           <sk-icon name="alert" />{{ i18n.t('requests.reason.missing') }}
         </div>
       }
-      <div class="sk-help">{{ i18n.t(silent() ? 'requests.reason.help.silent' : 'requests.reason.help') }}</div>
+      <div class="sk-help">{{ i18n.t('requests.reason.help') }}</div>
     </div>
     @if (error()) {
       <p class="sk-error sk-m0" role="alert" data-e2e="request.error"><sk-icon name="alert" />{{ error() }}</p>

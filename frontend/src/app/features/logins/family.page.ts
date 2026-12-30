@@ -19,7 +19,7 @@ import { PrintHint } from './print-hint';
 
 /**
  * *Zugangsdaten* as a student sees her own and a guardian those of her children (boards Logins, LoginsPhone, view *Familie*; UJ-17.S133, E131, E134): to look at,
- * and for a guardian to print. A guardian without custody, one who is only informed and one whom a pickup restriction names find the same empty page.
+ * and for a guardian to print. A guardian without custody, one who is only informed and one to whom the child is not handed over find the same empty page.
  */
 @Component({
   selector: 'sk-family-logins-page',

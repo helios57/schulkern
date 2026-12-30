@@ -189,7 +189,7 @@ func TestPreparedLists_withoutAClass(t *testing.T) {
 }
 
 // UJ-07.E40 (Go): whoever has a part reads the children of her level at her site, also those of others, and nothing of the other part; never her
-// own child and never one whom a pickup restriction keeps from her. The numbers of the page and of the part are the same.
+// own child. The numbers of the page and of the part are the same.
 //
 // @UJ-07.E40
 func TestParts_whoReadsWhom(t *testing.T) {
@@ -201,11 +201,10 @@ func TestParts_whoReadsWhom(t *testing.T) {
 	if len(others) < 3 || len(here) == 46 {
 		t.Fatalf("%d children, %d of others", len(here), len(others))
 	}
-	// One child of a colleague is her own, another must not meet her.
-	own, banned := others[0], others[1]
+	// One child of a colleague is her own.
+	own := others[0]
 	e.link("Petra Lang", own, people.Flags{Custody: true, AcademicView: true})
-	e.forbid(banned, "Petra Lang", "[2027-01-01,)")
-	sees := slices.DeleteFunc(slices.Clone(here), func(id string) bool { return id == own || id == banned })
+	sees := slices.DeleteFunc(slices.Clone(here), func(id string) bool { return id == own })
 
 	e.release(partCoaches, wholeTeam, nil)
 	ctx := e.as("Petra Lang")
@@ -221,7 +220,7 @@ func TestParts_whoReadsWhom(t *testing.T) {
 	}
 	want(t, "the class list", e.svc.GetClassList(&corev1.GetClassListRequest{YearId: e.next}, &sent[corev1.GetClassListResponse]{ctx: ctx}), codes.NotFound, "year")
 
-	// The two are not on her paper either, and when all three get another coach she is told of the third alone.
+	// Her child is not on her paper either, and when both get another coach she is told of the other alone.
 	name := func(id string) string {
 		return e.text(`SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, id)
 	}
@@ -232,18 +231,18 @@ func TestParts_whoReadsWhom(t *testing.T) {
 		return e.text(`SELECT first_name || ' ' || left(last_name, 1) || '.' FROM students WHERE student_id = $1::uuid`, id)
 	}
 	paper := e.coachesPdf(ctx, &corev1.ExportCoachListPdfRequest{YearId: e.next})
-	if strings.Contains(paper, initial(own)) || strings.Contains(paper, initial(banned)) || !strings.Contains(paper, initial(others[2])) {
+	if strings.Contains(paper, initial(own)) || !strings.Contains(paper, initial(others[2])) {
 		t.Errorf("the paper of the coaches: %.600s", paper)
 	}
 	if _, err := e.parts.ConfirmYearPart(ctx, &corev1.ConfirmYearPartRequest{IdempotencyKey: idem(), YearId: e.next, Part: partCoaches, Round: e.part("Petra Lang", partCoaches).Mine.Round}); err != nil {
 		t.Fatal(err)
 	}
 	var lines []*corev1.YearPartLine
-	for _, id := range []string{own, banned, others[2]} {
+	for _, id := range []string{own, others[2]} {
 		e.coach(name(id), "Petra Lang")
 	}
 	changes := e.part("Karin Tobler", partCoaches).Kept.Changes
-	if len(changes) != 3 {
+	if len(changes) != 2 {
 		t.Fatalf("the changes: %v", changes)
 	}
 	for _, c := range changes {
@@ -256,14 +255,14 @@ func TestParts_whoReadsWhom(t *testing.T) {
 		t.Errorf("she is to confirm %q", got)
 	}
 	told := e.text(`SELECT coalesce(string_agg(encode(n.payload, 'escape'), ' '), '') FROM notifications n WHERE n.user_id = $1::uuid`, petra)
-	if strings.Contains(told, initial(own)) || strings.Contains(told, initial(banned)) || !strings.Contains(told, initial(others[2])) {
+	if strings.Contains(told, initial(own)) || !strings.Contains(told, initial(others[2])) {
 		t.Errorf("she is told %q", told)
 	}
 
 	e.release(partClasses, wholeTeam, nil)
 	head, pupil := e.classes(ctx, e.next)
 	seen := pupils(pupil)
-	if head.CoachesHidden || slices.Contains(seen, own) || slices.Contains(seen, banned) || !slices.Contains(seen, others[2]) {
+	if head.CoachesHidden || slices.Contains(seen, own) || !slices.Contains(seen, others[2]) {
 		t.Errorf("the class list: %v, %d children", head.CoachesHidden, len(seen))
 	}
 	if _, list := e.coaches(ctx, e.next); list[0].ClassName == "" {
@@ -277,12 +276,12 @@ func TestParts_whoReadsWhom(t *testing.T) {
 	if !head.CoachesHidden || slices.ContainsFunc(pupil, func(c *corev1.ClassListChild) bool { return c.CoachName != "" }) {
 		t.Error("the class list shows the coaches")
 	}
-	text := e.classesPdf(ctx, "klassenliste-2027-28.pdf", &corev1.ExportClassListPdfRequest{YearId: e.next, StudentIds: append(slices.Clone(seen), own, banned), WithCoach: true})
+	text := e.classesPdf(ctx, "klassenliste-2027-28.pdf", &corev1.ExportClassListPdfRequest{YearId: e.next, StudentIds: append(slices.Clone(seen), own), WithCoach: true})
 	if strings.Contains(text, "Coach") || !strings.Contains(text, "In Vorbereitung") {
 		t.Errorf("her paper: %.300s", text)
 	}
 
-	if strings.Contains(text, last(own)) || strings.Contains(text, last(banned)) || !strings.Contains(text, last(others[2])) {
+	if strings.Contains(text, last(own)) || !strings.Contains(text, last(others[2])) {
 		t.Errorf("the children on her paper: %.600s", text)
 	}
 	// The care staff read the coaches and never the classes, as in a year that runs; whoever works nowhere special reads all of them.
@@ -298,11 +297,10 @@ func TestParts_whoReadsWhom(t *testing.T) {
 	if ids := candidates(e.part("Karin Tobler", partClasses).Kept, nil); slices.Contains(ids, e.user("Claudia Schmid")) || !slices.Contains(ids, petra) {
 		t.Error("who can be chosen for the classes")
 	}
-	// The office reads its own child too, but never one a restriction keeps from it.
+	// The office reads its own child too.
 	e.link("Andrea Brunner", own, people.Flags{Custody: true})
-	e.forbid(banned, "Andrea Brunner", "[2027-01-01,)")
 	_, list = e.coaches(e.as("Andrea Brunner"), e.next)
-	if got := coachees(list); len(got) != 45 || !slices.Contains(got, own) || slices.Contains(got, banned) {
+	if got := coachees(list); len(got) != 46 || !slices.Contains(got, own) {
 		t.Errorf("the secretary reads %d children", len(got))
 	}
 }
@@ -507,8 +505,7 @@ func candidates(kept *corev1.KeptYearPart, at *yearparts.Place) (out []string) {
 	return out
 }
 
-// An own child is one also before she enters: by a link that begins later, and by the address the office wrote down with her entry, however it is written.
-// The same for a pickup restriction that begins later (REQ-CUST-GOV-085).
+// An own child is one also before she enters: by a link that begins later, and by the address the office wrote down with her entry, however it is written. (REQ-CUST-GOV-085).
 func TestParts_ownChildWhoComesLater(t *testing.T) {
 	for name, set := range map[string]func(e *early, child string){
 		"a link from the first school day": func(e *early, child string) {
@@ -518,9 +515,6 @@ func TestParts_ownChildWhoComesLater(t *testing.T) {
 		"the address of the entry": func(e *early, child string) {
 			e.exec(`UPDATE student_entries SET guardian_first_name = 'Claudia', guardian_last_name = 'Schmid', guardian_email = (SELECT upper(email::text) FROM users WHERE user_id = $2::uuid) WHERE student_id = $1::uuid`,
 				child, e.user("Claudia Schmid"))
-		},
-		"a restriction from the first school day": func(e *early, child string) {
-			e.exec(`INSERT INTO pickup_restrictions (student_id, user_id, person_name, reference, valid_period, recorded_at) VALUES ($1::uuid, $2::uuid, 'Claudia Schmid', 'KESB 2027-2', '[2027-08-16,)', '2027-01-01')`, child, e.user("Claudia Schmid"))
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

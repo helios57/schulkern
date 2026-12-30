@@ -16,8 +16,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
-// The notices of the bus (PROFILES §3, *Changes and who is informed*). The family's name the stop, so none goes to a guardian whom a pickup
-// restriction names on one of the days it is about.
+// The notices of the bus (PROFILES §3, *Changes and who is informed*).
 const (
 	// KindRidesSet: the office set a child's rides (subject the student; After the weeks that begin with the change, as `encode` writes them,
 	// From the first day, Message the office's message). To the guardians and the child.
@@ -241,7 +240,7 @@ func (n *notices) close(ctx context.Context, tx pgx.Tx) error { return n.batch.C
 
 // family tells the guardians who may know where the child is on these days, and the child with an account of her own.
 func (n *notices) family(ctx context.Context, tx pgx.Tx, kind, student string, days period, params notify.Params) error {
-	guardians, err := people.InformedGuardians(ctx, tx, command.Today(n.now), people.Days{From: days.From, To: days.To}, student)
+	guardians, err := people.InformedGuardians(ctx, tx, command.Today(n.now), student)
 	if err != nil {
 		return err
 	}

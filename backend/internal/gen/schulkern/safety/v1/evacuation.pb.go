@@ -692,7 +692,7 @@ type EvacuationEnd struct {
 	NotEnded bool `protobuf:"varint,4,opt,name=not_ended,json=notEnded,proto3" json:"not_ended,omitempty"`
 	// How long it took, in minutes.
 	Minutes int32 `protobuf:"varint,5,opt,name=minutes,proto3" json:"minutes,omitempty"`
-	// Who was missing; empty for a reader who reads no numbers.
+	// Who was missing.
 	Missing       *EvacuationCount `protobuf:"bytes,6,opt,name=missing,proto3" json:"missing,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -793,7 +793,7 @@ type Evacuation struct {
 	LastSign string `protobuf:"bytes,9,opt,name=last_sign,json=lastSign,proto3" json:"last_sign,omitempty"`
 	// How it ended; unset while it runs.
 	End *EvacuationEnd `protobuf:"bytes,10,opt,name=end,proto3" json:"end,omitempty"`
-	// Nobody has answered yet about this many people who were open at the end; 0 for a reader who reads no numbers.
+	// Nobody has answered yet about this many people who were open at the end.
 	Unanswered int32 `protobuf:"varint,11,opt,name=unanswered,proto3" json:"unanswered,omitempty"`
 	// The reader was told of it, or joined it.
 	Mine          bool `protobuf:"varint,12,opt,name=mine,proto3" json:"mine,omitempty"`
@@ -1223,10 +1223,6 @@ type GetEvacuationListsResponse struct {
 	People []*EvacuationPerson `protobuf:"bytes,5,rep,name=people,proto3" json:"people,omitempty"`
 	// The lists of the rest of the day, by time.
 	Moments []*EvacuationMoment `protobuf:"bytes,6,rep,name=moments,proto3" json:"moments,omitempty"`
-	// The page shows no number, because the reader does not see everybody of the site.
-	NoNumbers bool `protobuf:"varint,7,opt,name=no_numbers,json=noNumbers,proto3" json:"no_numbers,omitempty"`
-	// Who gives the numbers then.
-	AskName string `protobuf:"bytes,8,opt,name=ask_name,json=askName,proto3" json:"ask_name,omitempty"`
 	// Who asks, as a tick names her.
 	Me            string `protobuf:"bytes,9,opt,name=me,proto3" json:"me,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1303,20 +1299,6 @@ func (x *GetEvacuationListsResponse) GetMoments() []*EvacuationMoment {
 		return x.Moments
 	}
 	return nil
-}
-
-func (x *GetEvacuationListsResponse) GetNoNumbers() bool {
-	if x != nil {
-		return x.NoNumbers
-	}
-	return false
-}
-
-func (x *GetEvacuationListsResponse) GetAskName() string {
-	if x != nil {
-		return x.AskName
-	}
-	return ""
 }
 
 func (x *GetEvacuationListsResponse) GetMe() string {
@@ -1830,10 +1812,6 @@ type GetEvacuationResponse struct {
 	Reopened bool `protobuf:"varint,7,opt,name=reopened,proto3" json:"reopened,omitempty"`
 	// The reader has ticked: she may turn a drill into an emergency.
 	Counting bool `protobuf:"varint,8,opt,name=counting,proto3" json:"counting,omitempty"`
-	// The page shows no number, because the reader does not see everybody of the site; she cannot end the alarm.
-	NoNumbers bool `protobuf:"varint,9,opt,name=no_numbers,json=noNumbers,proto3" json:"no_numbers,omitempty"`
-	// Who gives the numbers then; empty when nobody is known.
-	AskName string `protobuf:"bytes,10,opt,name=ask_name,json=askName,proto3" json:"ask_name,omitempty"`
 	// The reader's name, as a tick names her.
 	Me string `protobuf:"bytes,11,opt,name=me,proto3" json:"me,omitempty"`
 	// The reader may answer for whoever was open at the end.
@@ -1930,20 +1908,6 @@ func (x *GetEvacuationResponse) GetCounting() bool {
 		return x.Counting
 	}
 	return false
-}
-
-func (x *GetEvacuationResponse) GetNoNumbers() bool {
-	if x != nil {
-		return x.NoNumbers
-	}
-	return false
-}
-
-func (x *GetEvacuationResponse) GetAskName() string {
-	if x != nil {
-		return x.AskName
-	}
-	return ""
 }
 
 func (x *GetEvacuationResponse) GetMe() string {
@@ -2534,11 +2498,7 @@ type GetEvacuationLogResponse struct {
 	// Who was missing at the end, with what was answered.
 	Missing []*EvacuationPerson `protobuf:"bytes,8,rep,name=missing,proto3" json:"missing,omitempty"`
 	// Who was asked about at the end: whether they had gone home, or had not come yet.
-	Asked []*EvacuationPerson `protobuf:"bytes,9,rep,name=asked,proto3" json:"asked,omitempty"`
-	// The reader reads no numbers, because she does not see everybody of the site.
-	NoNumbers bool `protobuf:"varint,10,opt,name=no_numbers,json=noNumbers,proto3" json:"no_numbers,omitempty"`
-	// Who gives them then.
-	AskName       string `protobuf:"bytes,11,opt,name=ask_name,json=askName,proto3" json:"ask_name,omitempty"`
+	Asked         []*EvacuationPerson `protobuf:"bytes,9,rep,name=asked,proto3" json:"asked,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2634,20 +2594,6 @@ func (x *GetEvacuationLogResponse) GetAsked() []*EvacuationPerson {
 		return x.Asked
 	}
 	return nil
-}
-
-func (x *GetEvacuationLogResponse) GetNoNumbers() bool {
-	if x != nil {
-		return x.NoNumbers
-	}
-	return false
-}
-
-func (x *GetEvacuationLogResponse) GetAskName() string {
-	if x != nil {
-		return x.AskName
-	}
-	return ""
 }
 
 // The live event of an alarm, without anybody's name: the entity is the alarm, and the open pages read again.
@@ -2765,17 +2711,14 @@ const file_schulkern_safety_v1_evacuation_proto_rawDesc = "" +
 	"\x10EvacuationMoment\x12\x12\n" +
 	"\x04from\x18\x01 \x01(\tR\x04from\x12\x18\n" +
 	"\aunknown\x18\x02 \x01(\bR\aunknown\x129\n" +
-	"\x05seats\x18\x03 \x03(\v2#.schulkern.safety.v1.EvacuationSeatR\x05seats\"\x8b\x03\n" +
+	"\x05seats\x18\x03 \x03(\v2#.schulkern.safety.v1.EvacuationSeatR\x05seats\"\xd1\x02\n" +
 	"\x1aGetEvacuationListsResponse\x128\n" +
 	"\x04site\x18\x01 \x01(\v2$.schulkern.safety.v1.AttendancePlaceR\x04site\x120\n" +
 	"\x03day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x12\x14\n" +
 	"\x05clock\x18\x03 \x01(\tR\x05clock\x12!\n" +
 	"\fleft_seconds\x18\x04 \x01(\x05R\vleftSeconds\x12=\n" +
 	"\x06people\x18\x05 \x03(\v2%.schulkern.safety.v1.EvacuationPersonR\x06people\x12?\n" +
-	"\amoments\x18\x06 \x03(\v2%.schulkern.safety.v1.EvacuationMomentR\amoments\x12\x1d\n" +
-	"\n" +
-	"no_numbers\x18\a \x01(\bR\tnoNumbers\x12\x19\n" +
-	"\bask_name\x18\b \x01(\tR\aaskName\x12\x0e\n" +
+	"\amoments\x18\x06 \x03(\v2%.schulkern.safety.v1.EvacuationMomentR\amoments\x12\x0e\n" +
 	"\x02me\x18\t \x01(\tR\x02me\"\xaa\x01\n" +
 	"\x16StartEvacuationRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x127\n" +
@@ -2806,7 +2749,7 @@ const file_schulkern_safety_v1_evacuation_proto_rawDesc = "" +
 	"\x16MarkEvacuationResponse\x12\x19\n" +
 	"\btoo_late\x18\x01 \x03(\tR\atooLate\";\n" +
 	"\x14GetEvacuationRequest\x12#\n" +
-	"\revacuation_id\x18\x01 \x01(\tR\fevacuationId\"\xfc\x03\n" +
+	"\revacuation_id\x18\x01 \x01(\tR\fevacuationId\"\xc2\x03\n" +
 	"\x15GetEvacuationResponse\x12?\n" +
 	"\n" +
 	"evacuation\x18\x01 \x01(\v2\x1f.schulkern.safety.v1.EvacuationR\n" +
@@ -2817,11 +2760,7 @@ const file_schulkern_safety_v1_evacuation_proto_rawDesc = "" +
 	"\x06school\x18\x05 \x01(\bR\x06school\x12\x1b\n" +
 	"\tday_until\x18\x06 \x01(\tR\bdayUntil\x12\x1a\n" +
 	"\breopened\x18\a \x01(\bR\breopened\x12\x1a\n" +
-	"\bcounting\x18\b \x01(\bR\bcounting\x12\x1d\n" +
-	"\n" +
-	"no_numbers\x18\t \x01(\bR\tnoNumbers\x12\x19\n" +
-	"\bask_name\x18\n" +
-	" \x01(\tR\aaskName\x12\x0e\n" +
+	"\bcounting\x18\b \x01(\bR\bcounting\x12\x0e\n" +
 	"\x02me\x18\v \x01(\tR\x02me\x12\x1d\n" +
 	"\n" +
 	"may_answer\x18\f \x01(\bR\tmayAnswer\x12\x1f\n" +
@@ -2860,7 +2799,7 @@ const file_schulkern_safety_v1_evacuation_proto_rawDesc = "" +
 	"\x05clock\x18\x01 \x01(\tR\x05clock\x12\x0e\n" +
 	"\x02by\x18\x02 \x01(\tR\x02by\x127\n" +
 	"\x04kind\x18\x03 \x01(\x0e2#.schulkern.safety.v1.EvacuationKindR\x04kind\x12\x16\n" +
-	"\x06turned\x18\x04 \x01(\bR\x06turned\"\xf6\x03\n" +
+	"\x06turned\x18\x04 \x01(\bR\x06turned\"\xbc\x03\n" +
 	"\x18GetEvacuationLogResponse\x12?\n" +
 	"\n" +
 	"evacuation\x18\x01 \x01(\v2\x1f.schulkern.safety.v1.EvacuationR\n" +
@@ -2872,11 +2811,7 @@ const file_schulkern_safety_v1_evacuation_proto_rawDesc = "" +
 	"\bnot_here\x18\x06 \x01(\x05R\anotHere\x12\x14\n" +
 	"\x05added\x18\a \x01(\x05R\x05added\x12?\n" +
 	"\amissing\x18\b \x03(\v2%.schulkern.safety.v1.EvacuationPersonR\amissing\x12;\n" +
-	"\x05asked\x18\t \x03(\v2%.schulkern.safety.v1.EvacuationPersonR\x05asked\x12\x1d\n" +
-	"\n" +
-	"no_numbers\x18\n" +
-	" \x01(\bR\tnoNumbers\x12\x19\n" +
-	"\bask_name\x18\v \x01(\tR\aaskName\"\x13\n" +
+	"\x05asked\x18\t \x03(\v2%.schulkern.safety.v1.EvacuationPersonR\x05asked\"\x13\n" +
 	"\x11EvacuationChanged*k\n" +
 	"\x0eEvacuationKind\x12\x1f\n" +
 	"\x1bEVACUATION_KIND_UNSPECIFIED\x10\x00\x12\x19\n" +

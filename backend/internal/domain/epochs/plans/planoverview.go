@@ -76,7 +76,7 @@ type group struct {
 
 // group finds the children of the school whose plans the caller reads in the overview, by last name: those enrolled today, in the summer those of the
 // epoch's year. The office reads all, a teacher those of each site and level where she acts as a coach today: her work decides, not
-// where she says she works. A child who is kept from her is not there (keptFrom).
+// where she says she works.
 func (o *PlanOverviewService) group(ctx context.Context, p session.Principal, now time.Time, e catalog.Epoch) (group, error) {
 	s, today := o.s, catalog.Day(now)
 	var out group

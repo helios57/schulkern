@@ -53,8 +53,8 @@ type EpochCopyServiceClient interface {
 	// team who can sign in); ABORTED "stale" when the list changed since the caller read it.
 	SaveEpochPreparers(ctx context.Context, in *SaveEpochPreparersRequest, opts ...grpc.CallOption) (*SaveEpochPreparersResponse, error)
 	// The children taken along with the copied offerings of an epoch, and those who were not, with the reason. The school admin and the named
-	// persons see every offering, a teacher her own offerings and the rows of the children she coaches. Her own child, and a child a pickup
-	// restriction keeps from the reader, is left out. INVALID_ARGUMENT "epoch_id", NOT_FOUND "epoch".
+	// persons see every offering, a teacher her own offerings and the rows of the children she coaches. Her own child
+	// is left out. INVALID_ARGUMENT "epoch_id", NOT_FOUND "epoch".
 	GetTakenAlong(ctx context.Context, in *GetTakenAlongRequest, opts ...grpc.CallOption) (*GetTakenAlongResponse, error)
 	// Takes a child out of a draft, or adds one (once per idempotency key): the readers of the row may. A child who cannot come along is not
 	// added, and the answer says why. Nobody is told: it is preparation. INVALID_ARGUMENT "idempotency_key", "offering_id" or "student_id";
@@ -144,8 +144,8 @@ type EpochCopyServiceServer interface {
 	// team who can sign in); ABORTED "stale" when the list changed since the caller read it.
 	SaveEpochPreparers(context.Context, *SaveEpochPreparersRequest) (*SaveEpochPreparersResponse, error)
 	// The children taken along with the copied offerings of an epoch, and those who were not, with the reason. The school admin and the named
-	// persons see every offering, a teacher her own offerings and the rows of the children she coaches. Her own child, and a child a pickup
-	// restriction keeps from the reader, is left out. INVALID_ARGUMENT "epoch_id", NOT_FOUND "epoch".
+	// persons see every offering, a teacher her own offerings and the rows of the children she coaches. Her own child
+	// is left out. INVALID_ARGUMENT "epoch_id", NOT_FOUND "epoch".
 	GetTakenAlong(context.Context, *GetTakenAlongRequest) (*GetTakenAlongResponse, error)
 	// Takes a child out of a draft, or adds one (once per idempotency key): the readers of the row may. A child who cannot come along is not
 	// added, and the answer says why. Nobody is told: it is preparation. INVALID_ARGUMENT "idempotency_key", "offering_id" or "student_id";

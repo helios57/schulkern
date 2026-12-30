@@ -386,7 +386,7 @@ func TestPlanOverview_levels(t *testing.T) {
 	}
 }
 
-// UJ-16.E81 (Go), UJ-16.E82: a teacher finds the children of the sites and levels where she coaches somebody; a child kept from her is not there.
+// UJ-16.E81 (Go), UJ-16.E82: a teacher finds the children of the sites and levels where she coaches somebody.
 //
 // @UJ-16.E82
 func TestPlanOverview_rights(t *testing.T) {
@@ -427,15 +427,7 @@ func TestPlanOverview_rights(t *testing.T) {
 		t.Errorf("a deputy: %s", namesOf(children))
 	}
 
-	// Nora is kept from Petra by a decision; Lukas becomes the father of Leo without a right to the plan, then with one.
-	o.exec(`INSERT INTO pickup_restrictions (student_id, person_name, user_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, first_name || ' ' || last_name, user_id, 'KESB 2026-1', '[2026-09-01,)', '2026-09-01' FROM users WHERE user_id = $2::uuid`, o.nora, o.petraID)
-	if _, children = o.must(o.petra, "", all); strings.Contains(namesOf(children), "Norah K.") {
-		t.Error("a child kept from her")
-	}
-	if _, err := o.export(o.petra, "", o.nora); code(err) != codes.PermissionDenied {
-		t.Errorf("the file of a child kept from her: %v", err)
-	}
+	// Lukas becomes the father of Leo without a right to the plan, then with one.
 	guardian := o.id(`INSERT INTO guardians (user_id, created_at, updated_at) VALUES ($1::uuid, '2026-01-01', '2026-01-01') RETURNING guardian_id::text`, o.lukasID)
 	o.exec(`INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
 		VALUES ($1::uuid, $2::uuid, false, false, false, false, false, true, '[2026-01-01,)')`, o.leo, guardian)
@@ -499,7 +491,7 @@ func TestPlanOverview_queriesAndFailures(t *testing.T) {
 	if some == 0 || all < 3*some || many > few+1 {
 		t.Errorf("%d queries for %d children, %d for %d", few, some, many, all)
 	}
-	for table, both := range map[string]bool{"academic_years": true, "epochs": true, "student_enrollments": true, "pickup_restrictions": true, "student_guardians": true, "coach_deputies": true,
+	for table, both := range map[string]bool{"academic_years": true, "epochs": true, "student_enrollments": true, "student_guardians": true, "coach_deputies": true,
 		"epoch_plans": true, "enrolments": true, "self_modules": true, "module_offerings": true, "time_grids": true, "time_windows": true, "coaching_appointments": true,
 		"sites": true, "plan_overview_choices": false, "plan_overview_levels": false, "level_workload_bands": false, "theme_settings": false, "school_settings": false} {
 		if o.count(`SELECT count(*)::integer FROM pg_class WHERE relname = $1 AND relkind = 'r'`, table) == 0 {

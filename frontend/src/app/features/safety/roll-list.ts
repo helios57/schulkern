@@ -60,7 +60,7 @@ export class RollList {
   readonly search = input.required<ListSearch>();
   /** Who is expected at the moment that the page shows: the ones that its numbers count. */
   readonly now = input<ReadonlySet<string>>(new Set());
-  /** The reader sees everybody of the site; else no number stands here either. */
+  /** Whether the numbers of the page mean something at the moment (not before and after school). */
   readonly numbers = input(true);
   /** The list is of today: it can still be finished. */
   readonly today = input(true);

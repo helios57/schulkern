@@ -572,7 +572,7 @@ export interface ReleaseOfferingResponse {
    * same time; the room is the offering's room_name.
    */
   roomBusy: BusyOffering[];
-  /** With TAKEN_ALONG: the children of the copy whose enrolment needs a reason. A child kept from the caller is not named. */
+  /** With TAKEN_ALONG: the children of the copy whose enrolment needs a reason. */
   takenAlong: TakenWarning[];
   /** After the release: how many children were enrolled. */
   enrolled: number;
@@ -688,10 +688,7 @@ export interface CancelOfferingResponse {
   warnings: string[];
   /** The enrolments the cancel ends (pending, requested, confirmed or waitlisted), counted before it. */
   enrolments: number;
-  /**
-   * The cancel goes the way of an offering with enrolments: only the school admin cancels it, and `only_if_empty` holds it back. It says so
-   * of every offering to a caller whom a pickup restriction names, also with enrolments = 0 (REQ-CUST-SAFE-012).
-   */
+  /** The cancel goes the way of an offering with enrolments: only the school admin cancels it, and `only_if_empty` holds it back. */
   held: boolean;
   /** The names of the school admins, whom a teacher talks to about an offering she may not cancel herself; filled in her preview only. */
   deciderNames: string[];

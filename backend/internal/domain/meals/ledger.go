@@ -116,7 +116,7 @@ func (st *state) target(a account, span Span, asked time.Time) map[cell][]time.T
 	out := map[cell][]time.Time{}
 	for d := span.From; !d.After(span.To); d = d.AddDate(0, 0, 1) {
 		o := st.overrides[iso(d)]
-		if o.Waived && !o.Waits && !d.Equal(asked) {
+		if o.Waived && !d.Equal(asked) {
 			continue
 		}
 		s, eats := st.on(d)

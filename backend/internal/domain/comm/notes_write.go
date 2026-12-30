@@ -14,7 +14,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
@@ -177,16 +176,7 @@ func (s NoteService) ShareConferenceNote(ctx context.Context, req *commv1.ShareC
 			return refused("nobody")
 		}
 		slices.Sort(to)
-		shown := to
-		if kept := people.KeptBack(ctx); len(kept) > 0 {
-			// Whom a pickup restriction keeps from the caller the page did not name to her either; they are told all the same.
-			hidden, err := accountsOf(ctx, tx, kept)
-			if err != nil {
-				return err
-			}
-			shown = slices.DeleteFunc(slices.Clone(to), func(u string) bool { return slices.Contains(hidden, u) })
-		}
-		if seen := slices.Sorted(slices.Values(req.GetReaderIds())); !slices.Equal(seen, shown) {
+		if seen := slices.Sorted(slices.Values(req.GetReaderIds())); !slices.Equal(seen, to) {
 			return status.Error(codes.Aborted, "readers")
 		}
 		// Who reads stays as it is now, also when the parents of the child come together or apart later.
@@ -209,15 +199,6 @@ func (s NoteService) ShareConferenceNote(ctx context.Context, req *commv1.ShareC
 		}
 		return noteLive(ctx, tx, now, e.id, to...)
 	})
-}
-
-// accountsOf reads the accounts of the guardians of children.
-func accountsOf(ctx context.Context, tx pgx.Tx, students []string) ([]string, error) {
-	rows, err := tx.Query(ctx, `SELECT DISTINCT g.user_id::text FROM student_guardians sg JOIN guardians g USING (guardian_id) WHERE sg.student_id = ANY($1::uuid[]) AND g.user_id IS NOT NULL`, students)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 // ownTalk is the talk with the ID that the page of the caller made, when it is stored already: the answer to its first save was lost, and what she sends now
@@ -323,7 +304,7 @@ func (s NoteService) SaveShortTalk(ctx context.Context, req *commv1.SaveShortTal
 			return err
 		}
 		if stored.RowsAffected() == 0 {
-			return denied("entry") // the ID of a talk about a child who is kept from the caller
+			return denied("entry") // the ID of a talk about another child
 		}
 		out.TalkId = e.id
 		if out.RowVersion, err = s.put(ctx, tx, p, now, e, noteParents, text, old); err != nil {

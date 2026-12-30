@@ -69,7 +69,7 @@ describe('the enrolments that stay after a level was changed', () => {
         },
         { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => transport } },
         { provide: EventStream, useValue: { of: () => NEVER, snapshots: NEVER } },
-        { provide: PickupApi, useValue: { changes: signal(0), restrictions: async () => [] } },
+        { provide: PickupApi, useValue: { changes: signal(0), add: async () => undefined } },
         provideRouter([
           { path: 'people/:id', component: PersonPage },
           { path: 'people/:id/edit', component: PersonEditPage },

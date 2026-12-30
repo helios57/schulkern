@@ -17,7 +17,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/schoolyear"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/yearparts"
@@ -226,19 +225,6 @@ func (s *TeamService) SaveSubstitute(ctx context.Context, req *epochsv1.SaveSubs
 			away, err := onsite.Member(ctx, tx, replaced, now)
 			if err != nil {
 				return err
-			}
-			if l.coaching && who.Login() {
-				// Whom a restriction keeps from a child that is kept from the caller too, such as herself, stands in at no coaching: the refusal of one would
-				// say that the child is in it (REQ-CUST-SAFE-012).
-				var kept bool
-				if err := tx.QueryRow(ctx, `SELECT coalesce(bool_or(pickup_restricted(student_id, $2::uuid, daterange($3::date, NULL))), false)
-					FROM (SELECT student_id FROM coaching_appointment_students WHERE appointment_id = $1::uuid UNION SELECT unnest($4::uuid[])) c`,
-					id, who.ID, dateText(day), append([]string{}, people.KeptBack(ctx)...)).Scan(&kept); err != nil {
-					return err
-				}
-				if kept {
-					return command.Refused("kept")
-				}
 			}
 			if err := s.check(ctx, tx, now, p, req.GetDate(), req.GetAnyway(), &out.Warnings, func(t *team) []*epochsv1.TeamWarning {
 				t.full[who.ID] = who.First + " " + who.Last

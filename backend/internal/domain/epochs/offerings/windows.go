@@ -10,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/notify"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -37,17 +36,17 @@ const open = `o.status <> 'CANCELLED' AND upper(e.active_period) > $1::date`
 const takes = open + ` AND o.weekday = $2 AND $3 BETWEEN o.first_window AND o.last_window AND o.grid_id = coalesce(nullif($4, '')::uuid, default_time_grid_id())`
 
 // Impact counts the offerings and the students enrolled in them (a pending, requested, confirmed or
-// waitlisted enrolment) for each change, without a child kept from the caller (REQ-CUST-SAFE-012).
+// waitlisted enrolment) for each change.
 func (Effects) Impact(ctx context.Context, db settings.Querier, changes []settings.WindowChange, now time.Time) ([]settings.WindowImpact, error) {
-	out, kept := make([]settings.WindowImpact, len(changes)), append([]string{}, people.KeptBack(ctx)...)
+	out := make([]settings.WindowImpact, len(changes))
 	for i, c := range changes {
 		out[i].WindowChange = c
 		rows, err := db.Query(ctx, `
 			SELECT count(DISTINCT o.offering_id)::integer,
-			       count(DISTINCT en.enrolment_id) FILTER (WHERE en.status IN ('PENDING', 'REQUESTED', 'CONFIRMED', 'WAITLISTED') AND pl.student_id <> ALL($5::uuid[]))::integer
+			       count(DISTINCT en.enrolment_id) FILTER (WHERE en.status IN ('PENDING', 'REQUESTED', 'CONFIRMED', 'WAITLISTED'))::integer
 			FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id
-			LEFT JOIN enrolments en ON en.offering_id = o.offering_id LEFT JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-			WHERE `+takes+` AND (o.personal_for_student_id IS NULL OR o.personal_for_student_id <> ALL($5::uuid[]))`, catalog.Day(now), c.Weekday, c.Position, c.GridID, kept)
+			LEFT JOIN enrolments en ON en.offering_id = o.offering_id
+			WHERE `+takes, catalog.Day(now), c.Weekday, c.Position, c.GridID)
 		if err != nil {
 			return nil, fmt.Errorf("offerings: counting what takes a window: %w", err)
 		}
@@ -58,8 +57,8 @@ func (Effects) Impact(ctx context.Context, db settings.Querier, changes []settin
 		var selfs int
 		if err := db.QueryRow(ctx, `
 			SELECT count(*)::integer FROM self_modules sm JOIN epochs e ON e.epoch_id = sm.epoch_id
-			WHERE upper(e.active_period) > $1::date AND sm.weekday = $2 AND sm.window_position = $3 AND sm.grid_id = coalesce(nullif($4, '')::uuid, default_time_grid_id()) AND sm.student_id <> ALL($5::uuid[])`,
-			catalog.Day(now), c.Weekday, c.Position, c.GridID, kept).Scan(&selfs); err != nil {
+			WHERE upper(e.active_period) > $1::date AND sm.weekday = $2 AND sm.window_position = $3 AND sm.grid_id = coalesce(nullif($4, '')::uuid, default_time_grid_id())`,
+			catalog.Day(now), c.Weekday, c.Position, c.GridID).Scan(&selfs); err != nil {
 			return nil, fmt.Errorf("offerings: counting the self modules of a window: %w", err)
 		}
 		out[i].Enrolments += selfs

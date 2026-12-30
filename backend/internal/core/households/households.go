@@ -39,7 +39,7 @@ type Household struct {
 func (h Household) Reads(studentID string) bool { return h.reads[studentID] }
 
 // Of returns the households of the children, by the names of the guardians: with each, the children about whom each of its guardians may read (custody or the
-// academic view, and no pickup restriction that names her, REQ-CUST-SAFE-012). Whoever of a household reads about other children gets a letter of her own, and so
+// academic view). Whoever of a household reads about other children gets a letter of her own, and so
 // does a guardian without a household: no letter names a child to somebody who may not read about her, whoever connects the families. A child about whom no
 // guardian may read is in none.
 func Of(ctx context.Context, db Querier, today time.Time, students ...string) ([]Household, error) {
@@ -48,7 +48,6 @@ func Of(ctx context.Context, db Querier, today time.Time, students ...string) ([
 		       coalesce(h.street, ''), coalesce(h.building_number, ''), coalesce(h.postal_code, ''), coalesce(h.town, ''), coalesce(h.country_code, '')
 		FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN users u ON u.user_id = g.user_id LEFT JOIN households h ON h.household_id = g.household_id
 		WHERE sg.student_id = ANY($1::uuid[]) AND sg.valid_period @> $2::date AND NOT sg.info_only AND (sg.custody OR sg.academic_view)
-		  AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL))
 		ORDER BY u.first_name, u.last_name, g.guardian_id`, students, today.Format(time.DateOnly))
 	if err != nil {
 		return nil, fmt.Errorf("households: reading the families: %w", err)

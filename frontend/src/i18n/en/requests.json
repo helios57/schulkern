@@ -25,7 +25,6 @@
   "reason.label": "Reason",
   "reason.help": "Nothing happens without a reason, not even a decline. The person who asked reads it.",
   "reason.missing": "Please give a reason, also when declining.",
-  "reason.help.silent": "A reason is needed. It is kept in the log.",
   "reason.ILLNESS": "Illness",
   "reason.APPOINTMENT": "Appointment",
   "reason.FAMILY": "Family",
@@ -44,13 +43,11 @@
   "dashboard.other": "{n} open requests",
   "dashboard.oldest": "the oldest waits with {owner}",
   "kind.absence": "Absence for days that are over",
-  "kind.restricted": "Absence: call first",
   "also": "{name} asks for the same.",
   "also.reason": "{name} asks for the same: “{reason}”",
   "yes": "Yes",
   "no": "No",
   "what.absence": "{requester} reports {student} absent afterwards: {module}.",
-  "what.restricted": "{requester} reports {student} absent: {module}. Until you confirm, {student} is expected.",
   "part.DAY": "whole day",
   "part.AM": "morning",
   "part.PM": "afternoon",
@@ -61,7 +58,5 @@
   "same": "{n} reports for the same days",
   "same.how": "{n} reports for the same days. Each is decided on its own.",
   "left": "Decided. Still waiting for the same child:",
-  "restricted.how": "Pickup restriction for {requester}: call another parent first. Tell {requester} nothing; {requester} does not read the decision.",
-  "warn.PAST_DATE": "Date in the past",
-  "warn.PICKUP_RESTRICTION": "Pickup restriction"
+  "warn.PAST_DATE": "Date in the past"
 }

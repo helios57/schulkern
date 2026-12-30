@@ -57,11 +57,11 @@ SECTIONS = [
     ('Safety: roll call, missing child, emergencies', [
         ('AttendanceList', 'Who is here'), ('AttendanceWeekPdf', 'PDF: week overview for the emergency folder (A4)'), ('AssemblyPoint', 'Assembly point'), ('StaffPlan', 'Staff plan'), ('Visits', 'Announced visits'),
         ('RollCall', 'Roll call'), ('MissingCase', 'Missing child'), ('AttendanceOverview', 'Attendance overview'), ('PickupAnnounce', 'Early pickup'),
-        ('LeaveRequest', 'Leave request'), ('LeaveQueue', 'Decide leave'), ('TransitionPdf', 'PDF: transition document (A4)'), ('PickupRestrictions', 'Pickup restrictions'),
+        ('LeaveRequest', 'Leave request'), ('LeaveQueue', 'Decide leave'), ('TransitionPdf', 'PDF: transition document (A4)'),
         ('Broadcast', 'Emergency broadcast'), ('BroadcastStatus', 'Acknowledgements'), ('CallListPdf', 'PDF: call list (A4)'), ('Evacuation', 'Evacuation'),
         ('IncidentReport', 'Accident report'), ('IncidentPdf', 'PDF: accident report (A4)'), ('Excursion', 'Excursion'), ('Medication', 'Medication')]),
     ('Family changes and withdrawal', [
-        ('AddressChange', 'Address change'), ('Guardians', 'Info-only view, pickup person, pickup restriction'), ('Withdrawal', 'Withdrawal and exit checklist'),
+        ('AddressChange', 'Address change'), ('Guardians', 'Info-only view, pickup person, pickup list'), ('Withdrawal', 'Withdrawal and exit checklist'),
         ('ProRataInvoicePdf', 'PDF: invoice with calculation (A4)'), ('SchoolConfirmationPdf', 'PDF: school confirmation (A4)')]),
     ('Privacy rights and Microsoft 365', [
         ('Consents', 'Consents'), ('StudentDocuments', 'Documents of a child'), ('DataExport', 'Data export'), ('PrivacyRequest', 'Correct or delete data'),

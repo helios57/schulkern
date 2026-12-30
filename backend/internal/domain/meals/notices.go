@@ -2,7 +2,6 @@ package meals
 
 import (
 	"context"
-	"slices"
 	"strings"
 	"time"
 
@@ -71,9 +70,8 @@ func monthName(l i18n.Locale, stored string) string {
 	return i18n.T(l, i18n.MealMonth(int(d.Month())), nil) + " " + d.Format("2006")
 }
 
-// tell writes the notice of a change by staff to the student's guardians: those with billing, or those who keep her lunch, without the
-// silent ones.
-func tell(ctx context.Context, tx pgx.Tx, now time.Time, actor, studentID, kind string, params notify.Params, toBilling bool, silent ...string) error {
+// tell writes the notice of a change by staff to the student's guardians: those with billing, or those who keep her lunch.
+func tell(ctx context.Context, tx pgx.Tx, now time.Time, actor, studentID, kind string, params notify.Params, toBilling bool) error {
 	booking, billing, err := guardians(ctx, tx, studentID, dayOf(now))
 	if err != nil {
 		return err
@@ -83,7 +81,7 @@ func tell(ctx context.Context, tx pgx.Tx, now time.Time, actor, studentID, kind 
 		to = billing
 	}
 	batch := notify.NewBatch(actor, now)
-	if _, err := batch.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: studentID, Params: params}, slices.DeleteFunc(ids(to), func(id string) bool { return slices.Contains(silent, id) })...); err != nil {
+	if _, err := batch.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: studentID, Params: params}, ids(to)...); err != nil {
 		return err
 	}
 	return batch.Close(ctx, tx)

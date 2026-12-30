@@ -498,21 +498,17 @@ type Prepared struct {
 	State string
 }
 
-// Seen is what somebody read before she confirmed a reset or a removal: State of Prepared. Without are the children it was read without, because a
-// pickup restriction names her (people.KeptBack).
-type Seen struct {
-	State   string
-	Without []string
-}
+// Seen is what somebody read before she confirmed a reset or a removal: State of Prepared.
+type Seen struct{ State string }
 
-// Count reads what a reset would take back and keep, without the children given.
-func Count(ctx context.Context, db Querier, yearID string, without ...string) (p Prepared, err error) {
+// Count reads what a reset would take back and keep.
+func Count(ctx context.Context, db Querier, yearID string) (p Prepared, err error) {
 	err = db.QueryRow(ctx, `
 		WITH now AS (SELECT * FROM classes WHERE academic_year_id = $1::uuid),
 		     copied AS (SELECT c.* FROM classes c JOIN academic_years b USING (academic_year_id) WHERE c.archived_at IS NULL AND b.period @> year_base_day($1::uuid)),
-		     choices AS (SELECT * FROM year_student_choices WHERE academic_year_id = $1::uuid AND student_id <> ALL($2::uuid[])),
+		     choices AS (SELECT * FROM year_student_choices WHERE academic_year_id = $1::uuid),
 		     moves AS (SELECT * FROM year_class_moves WHERE academic_year_id = $1::uuid AND set_at IS NOT NULL),
-		     entries AS (SELECT student_id FROM year_enrolments($1::uuid, year_base_day($1::uuid)) WHERE from_class_id IS NULL AND student_id <> ALL($2::uuid[])),
+		     entries AS (SELECT student_id FROM year_enrolments($1::uuid, year_base_day($1::uuid)) WHERE from_class_id IS NULL),
 		     holidays AS (SELECT * FROM school_holidays WHERE academic_year_id = $1::uuid),
 		     parts AS (SELECT part FROM year_parts WHERE academic_year_id = $1::uuid),
 		     changed AS (
@@ -528,7 +524,7 @@ func Count(ctx context.Context, db Querier, yearID string, without ...string) (p
 		           (SELECT string_agg(student_id::text, ',' ORDER BY student_id) FROM entries),
 		           (SELECT string_agg(concat_ws('|', holiday_id, name, first_day, last_day), ',' ORDER BY holiday_id) FROM holidays),
 		           (SELECT string_agg(part, ',' ORDER BY part) FROM parts)), 'UTF8')), 'hex')`,
-		yearID, append([]string{}, without...)).Scan(&p.Choices, &p.Moves, &p.Classes, &p.Entries, &p.Holidays, &p.Parts, &p.State)
+		yearID).Scan(&p.Choices, &p.Moves, &p.Classes, &p.Entries, &p.Holidays, &p.Parts, &p.State)
 	if err != nil {
 		return Prepared{}, fmt.Errorf("schoolyear: counting the preparation: %w", err)
 	}
@@ -541,7 +537,7 @@ func Reset(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, yearID st
 	if err := holdAlone(ctx, tx, yearID); err != nil {
 		return Prepared{}, err
 	}
-	p, err := Count(ctx, tx, yearID, seen.Without...)
+	p, err := Count(ctx, tx, yearID)
 	if err != nil {
 		return Prepared{}, err
 	}
@@ -606,7 +602,7 @@ func Remove(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, yearID s
 			return ErrNotEmpty
 		}
 	}
-	p, err := Count(ctx, tx, yearID, seen.Without...)
+	p, err := Count(ctx, tx, yearID)
 	if err != nil {
 		return err
 	}

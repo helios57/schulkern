@@ -211,8 +211,8 @@ func GradeLabelsJSON(labels []GradeLabel) string {
 
 // SaveLevels replaces the levels with the cleaned list: an entry with an ID is kept (and renamed or
 // resized), one without is new, a saved one missing from the list is removed. It returns the audit
-// change (none when nothing differs). kept are the children kept from the caller.
-func SaveLevels(ctx context.Context, tx Querier, today time.Time, levels []Level, kept ...string) ([]Change, error) {
+// change (none when nothing differs).
+func SaveLevels(ctx context.Context, tx Querier, today time.Time, levels []Level) ([]Change, error) {
 	before, err := ReadLevels(ctx, tx)
 	if err != nil {
 		return nil, err
@@ -221,7 +221,7 @@ func SaveLevels(ctx context.Context, tx Querier, today time.Time, levels []Level
 	for _, l := range before {
 		known[l.ID] = true
 	}
-	keptSet := map[string]bool{}
+	keep := map[string]bool{}
 	for i, l := range levels {
 		if l.ID == "" {
 			continue
@@ -229,16 +229,16 @@ func SaveLevels(ctx context.Context, tx Querier, today time.Time, levels []Level
 		if !known[l.ID] {
 			return nil, invalid("level_unknown:" + strconv.Itoa(i))
 		}
-		if keptSet[l.ID] {
+		if keep[l.ID] {
 			return nil, invalid("level_unknown:" + strconv.Itoa(i)) // the same level twice
 		}
-		keptSet[l.ID] = true
+		keep[l.ID] = true
 	}
-	if err := levelInUse(ctx, tx, before, keptSet, kept); err != nil {
+	if err := levelInUse(ctx, tx, before, keep); err != nil {
 		return nil, err
 	}
 	for _, l := range before {
-		if keptSet[l.ID] {
+		if keep[l.ID] {
 			continue
 		}
 		works, err := placeUsed(ctx, tx, today, "level_id", l.ID)
@@ -297,8 +297,8 @@ func SaveGradeLabels(ctx context.Context, tx Querier, labels []GradeLabel) ([]Ch
 
 // GradesWithoutLevel counts the current students (enrolled on day) of each grade that no level holds, a student
 // who holds a level by hand on day left out; grades without students are left out. It is the
-// warning of a save, never a refusal. The children of kept are not counted.
-func GradesWithoutLevel(ctx context.Context, db Reader, day time.Time, levels []Level, kept ...string) ([]GradeCount, error) {
+// warning of a save, never a refusal.
+func GradesWithoutLevel(ctx context.Context, db Reader, day time.Time, levels []Level) ([]GradeCount, error) {
 	var open []int32
 	for g := 0; g < Grades; g++ {
 		if _, ok := LevelOf(levels, g); !ok {
@@ -310,10 +310,10 @@ func GradesWithoutLevel(ctx context.Context, db Reader, day time.Time, levels []
 	}
 	rows, err := db.Query(ctx, `
 		SELECT se.grade::int, count(*)::int FROM student_enrollments se
-		WHERE se.active_period @> $1::date AND se.grade::int = ANY($2::int[]) AND se.student_id <> ALL($3::uuid[])
+		WHERE se.active_period @> $1::date AND se.grade::int = ANY($2::int[])
 		  AND student_hand_level_id(se.student_id, $1::date, $1::date) IS NULL
 		GROUP BY se.grade ORDER BY se.grade`,
-		day.Format(time.DateOnly), open, append([]string{}, kept...))
+		day.Format(time.DateOnly), open)
 	if err != nil {
 		return nil, fmt.Errorf("settings: counting the grades without a level: %w", err)
 	}

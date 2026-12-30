@@ -82,8 +82,6 @@
   "end.back": "Continuer à compter",
   "end.look": "Je vais voir",
   "end.offline": "Il faut le réseau pour terminer.",
-  "end.ask": "{name} donne l'état aux pompiers. Cette personne ou la direction termine l'alarme.",
-  "end.ask.nobody": "La direction donne l'état aux pompiers. Elle termine l'alarme.",
   "home.one": "{n} personne était encore là à l'instant : est-elle rentrée ?",
   "home.other": "{n} personnes étaient encore là à l'instant : sont-elles rentrées ?",
   "home.yes.one": "Elle est rentrée",
@@ -145,7 +143,6 @@
   "error.notCounting": "Vous n'avez encore coché personne ici. Déclenchez une urgence réelle.",
   "error.quiet": "Cette coche ne compte pas : la liste n'en accepte plus. Terminez-la ou recommencez.",
   "error.ended": "L'alarme est déjà terminée.",
-  "error.askOffice": "Quelqu'un d'autre termine cette alarme.",
   "error.stale": "Quelqu'un a coché entre-temps. Merci de relire les noms.",
   "error.other": "Cela n'a pas fonctionné. Veuillez réessayer."
 }

@@ -5,12 +5,11 @@ import {
   MasterDataServiceDefinition,
   PersonKind,
 } from '../../frontend/src/gen/schulkern/core/v1/people';
-import { PickupServiceDefinition } from '../../frontend/src/gen/schulkern/core/v1/pickup';
 import { call, key, personId } from './comm';
 import type { Server } from './harness';
 import { seed } from './seed';
 
-// The families of UJ-10 (slice 9B.2): a pickup restriction, the page of a child, and Lina Graf with her parents.
+// The families of UJ-10 (slice 9B.2): the page of a child and Lina Graf with her parents.
 
 /** The page of a child in the office's view. */
 export async function openChild(office: Page, server: Server, name: string): Promise<string> {
@@ -18,17 +17,6 @@ export async function openChild(office: Page, server: Server, name: string): Pro
   await office.goto(`/people/${id}`);
   await expect(office.getByTestId('people.person.name')).toHaveText(name);
   return id;
-}
-
-/** The school admin records that a guardian may not collect the child, from today on. */
-export async function restrict(admin: Page, server: Server, child: string, guardian: string): Promise<string> {
-  const saved = await call(admin, server, PickupServiceDefinition, 'savePickupRestriction', {
-    idempotencyKey: key(),
-    studentId: await personId(admin, server, PersonKind.PERSON_KIND_STUDENT, child),
-    guardianId: await personId(admin, server, PersonKind.PERSON_KIND_GUARDIAN, guardian),
-    reference: 'KESB 2027-014',
-  });
-  return saved.restrictionId;
 }
 
 /** The office adds Lina Graf with her mother Anna and her father Daniel, who is only informed (PROFILES, UP-14); returns Lina's ID. */
@@ -67,6 +55,3 @@ export async function inviteGuardians(admin: Page, server: Server, child: string
 
 /** Everything the page shows, for the words a person must not find on it. */
 export const textOf = (page: Page): Promise<string> => page.locator('body').innerText();
-
-/** What nobody finds who is named by a restriction. */
-export const SECRET = /Abholverbot|KESB|Verbot|gesperrt/i;

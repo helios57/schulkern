@@ -68,10 +68,6 @@
       <sk-icon name="calendar" />
       <div>{{ i18n.t('comm.cal.nobody') }}</div>
     </div>
-  } @else if (s.data.withheld) {
-    <div class="sk-row sk-row--info" role="note" data-e2e="calendar.withheld">
-      <sk-icon name="info" /><span class="sk-grow">{{ i18n.t('comm.cal.withheld', { name: name() }) }}</span>
-    </div>
   } @else if (s.mode === 'week') {
     <div class="sk-cm-week" data-e2e="calendar.days">
       @for (w of week(); track w.day.day) {
@@ -164,7 +160,7 @@
       }
     </div>
   }
-  @if (s.data.children.length > 0 && !s.data.withheld) {
+  @if (s.data.children.length > 0) {
     <p class="sk-help sk-m0">{{ i18n.t('comm.cal.neutral') }}</p>
   }
 }

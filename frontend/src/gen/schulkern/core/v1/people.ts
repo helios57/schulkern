@@ -543,8 +543,6 @@ export interface GetDashboardResponse {
    * admin only.
    */
   handovers: StaffHandover[];
-  /** How many pickup restrictions name a person who may have an account by now (REQ-CUST-SAFE-012); for the school admin only. */
-  restrictionMatches: number;
 }
 
 /** The request that has waited longest: since when, and who owns the rule. */
@@ -790,6 +788,14 @@ export interface OfficialGrade {
   entryYear: number;
 }
 
+/** Whom the school does not hand a child over to (REQ-CUST-SAFE-012). */
+export interface NotTo {
+  /** The note, for PickupService.RemoveNoHandover. */
+  id: string;
+  /** The name. */
+  name: string;
+}
+
 /** A person's page. */
 export interface Person {
   /** The ID of the person. */
@@ -891,8 +897,8 @@ export interface Person {
   officialGrade:
     | OfficialGrade
     | undefined;
-  /** Whom the school does not hand the student over to today (REQ-CUST-SAFE-012), by name; empty for a reader whose own child she is. */
-  notTo: string[];
+  /** Whom the school does not hand the student over to (REQ-CUST-SAFE-012), by name; empty for a reader whose own child she is. */
+  notTo: NotTo[];
   /** A staff member: she has the role coach. */
   coachRole: boolean;
   /** A staff member: only a person with the role coach can be chosen as one. */
@@ -1478,8 +1484,6 @@ export interface CreateStaffRequest {
   locale: string;
   /** At least one of TEACHER, SECRETARY and SCHOOL_ADMIN. */
   roles: Role[];
-  /** The caller read that a pickup restriction may name this person, and saves anyway. */
-  restrictedPersonConfirmed: boolean;
 }
 
 /** The staff member that was created. */
@@ -1597,8 +1601,6 @@ export interface LinkGuardianRequest {
     | undefined;
   /** An account that waits for its invitation is invited in the same transaction (UJ-10.S2). */
   invite: boolean;
-  /** The caller read that a pickup restriction may name this person, and saves anyway. */
-  restrictedPersonConfirmed: boolean;
   /** The caller says that the address of the trial (Person.trial_address) is this guardian's; whoever has an address keeps it. False: she gets none. */
   trialAddress: boolean;
 }
@@ -3641,7 +3643,6 @@ function createBaseGetDashboardResponse(): GetDashboardResponse {
     oldestRequest: undefined,
     recoveries: [],
     handovers: [],
-    restrictionMatches: 0,
   };
 }
 
@@ -3676,9 +3677,6 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
     }
     for (const v of message.handovers) {
       StaffHandover.encode(v!, writer.uint32(82).fork()).join();
-    }
-    if (message.restrictionMatches !== 0) {
-      writer.uint32(88).int32(message.restrictionMatches);
     }
     return writer;
   },
@@ -3776,14 +3774,6 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
             message.handovers.push(StaffHandover.decode(reader, reader.uint32()));
             continue;
           }
-          case 11: {
-            if (tag !== 88) {
-              break;
-            }
-
-            message.restrictionMatches = reader.int32();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3836,11 +3826,6 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
       handovers: globalThis.Array.isArray(object?.handovers)
         ? object.handovers.map((e: any) => StaffHandover.fromJSON(e))
         : [],
-      restrictionMatches: isSet(object.restrictionMatches)
-        ? globalThis.Number(object.restrictionMatches)
-        : isSet(object.restriction_matches)
-        ? globalThis.Number(object.restriction_matches)
-        : 0,
     };
   },
 
@@ -3876,9 +3861,6 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
     if (message.handovers?.length) {
       obj.handovers = message.handovers.map((e) => StaffHandover.toJSON(e));
     }
-    if (message.restrictionMatches !== 0) {
-      obj.restrictionMatches = Math.round(message.restrictionMatches);
-    }
     return obj;
   },
 
@@ -3901,7 +3883,6 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
       : undefined;
     message.recoveries = object.recoveries?.map((e) => StaffRecovery.fromPartial(e)) || [];
     message.handovers = object.handovers?.map((e) => StaffHandover.fromPartial(e)) || [];
-    message.restrictionMatches = object.restrictionMatches ?? 0;
     return message;
   },
 };
@@ -5983,6 +5964,91 @@ export const OfficialGrade: MessageFns<OfficialGrade> = {
   },
 };
 
+function createBaseNotTo(): NotTo {
+  return { id: "", name: "" };
+}
+
+export const NotTo: MessageFns<NotTo> = {
+  encode(message: NotTo, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): NotTo {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseNotTo();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): NotTo {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+    };
+  },
+
+  toJSON(message: NotTo): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<NotTo>): NotTo {
+    return NotTo.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<NotTo>): NotTo {
+    const message = createBaseNotTo();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    return message;
+  },
+};
+
 function createBasePerson(): Person {
   return {
     id: "",
@@ -6142,7 +6208,7 @@ export const Person: MessageFns<Person> = {
       OfficialGrade.encode(message.officialGrade, writer.uint32(482).fork()).join();
     }
     for (const v of message.notTo) {
-      writer.uint32(330).string(v!);
+      NotTo.encode(v!, writer.uint32(330).fork()).join();
     }
     if (message.coachRole !== false) {
       writer.uint32(336).bool(message.coachRole);
@@ -6473,7 +6539,7 @@ export const Person: MessageFns<Person> = {
               break;
             }
 
-            message.notTo.push(reader.string());
+            message.notTo.push(NotTo.decode(reader, reader.uint32()));
             continue;
           }
           case 42: {
@@ -6656,9 +6722,9 @@ export const Person: MessageFns<Person> = {
         ? OfficialGrade.fromJSON(object.official_grade)
         : undefined,
       notTo: globalThis.Array.isArray(object?.notTo)
-        ? object.notTo.map((e: any) => globalThis.String(e))
+        ? object.notTo.map((e: any) => NotTo.fromJSON(e))
         : globalThis.Array.isArray(object?.not_to)
-        ? object.not_to.map((e: any) => globalThis.String(e))
+        ? object.not_to.map((e: any) => NotTo.fromJSON(e))
         : [],
       coachRole: isSet(object.coachRole)
         ? globalThis.Boolean(object.coachRole)
@@ -6801,7 +6867,7 @@ export const Person: MessageFns<Person> = {
       obj.officialGrade = OfficialGrade.toJSON(message.officialGrade);
     }
     if (message.notTo?.length) {
-      obj.notTo = message.notTo;
+      obj.notTo = message.notTo.map((e) => NotTo.toJSON(e));
     }
     if (message.coachRole !== false) {
       obj.coachRole = message.coachRole;
@@ -6878,7 +6944,7 @@ export const Person: MessageFns<Person> = {
     message.officialGrade = (object.officialGrade !== undefined && object.officialGrade !== null)
       ? OfficialGrade.fromPartial(object.officialGrade)
       : undefined;
-    message.notTo = object.notTo?.map((e) => e) || [];
+    message.notTo = object.notTo?.map((e) => NotTo.fromPartial(e)) || [];
     message.coachRole = object.coachRole ?? false;
     message.coachRoleRequired = object.coachRoleRequired ?? false;
     message.coachHistory = object.coachHistory?.map((e) => CoachSpan.fromPartial(e)) || [];
@@ -12141,15 +12207,7 @@ export const CreateStudentResponse: MessageFns<CreateStudentResponse> = {
 };
 
 function createBaseCreateStaffRequest(): CreateStaffRequest {
-  return {
-    idempotencyKey: "",
-    firstName: "",
-    lastName: "",
-    email: "",
-    locale: "",
-    roles: [],
-    restrictedPersonConfirmed: false,
-  };
+  return { idempotencyKey: "", firstName: "", lastName: "", email: "", locale: "", roles: [] };
 }
 
 export const CreateStaffRequest: MessageFns<CreateStaffRequest> = {
@@ -12175,9 +12233,6 @@ export const CreateStaffRequest: MessageFns<CreateStaffRequest> = {
         writer.int32(v);
       }
       writer.join();
-    }
-    if (message.restrictedPersonConfirmed !== false) {
-      writer.uint32(56).bool(message.restrictedPersonConfirmed);
     }
     return writer;
   },
@@ -12253,14 +12308,6 @@ export const CreateStaffRequest: MessageFns<CreateStaffRequest> = {
 
             break;
           }
-          case 7: {
-            if (tag !== 56) {
-              break;
-            }
-
-            message.restrictedPersonConfirmed = reader.bool();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -12293,11 +12340,6 @@ export const CreateStaffRequest: MessageFns<CreateStaffRequest> = {
       email: isSet(object.email) ? globalThis.String(object.email) : "",
       locale: isSet(object.locale) ? globalThis.String(object.locale) : "",
       roles: globalThis.Array.isArray(object?.roles) ? object.roles.map((e: any) => roleFromJSON(e)) : [],
-      restrictedPersonConfirmed: isSet(object.restrictedPersonConfirmed)
-        ? globalThis.Boolean(object.restrictedPersonConfirmed)
-        : isSet(object.restricted_person_confirmed)
-        ? globalThis.Boolean(object.restricted_person_confirmed)
-        : false,
     };
   },
 
@@ -12321,9 +12363,6 @@ export const CreateStaffRequest: MessageFns<CreateStaffRequest> = {
     if (message.roles?.length) {
       obj.roles = message.roles.map((e) => roleToJSON(e));
     }
-    if (message.restrictedPersonConfirmed !== false) {
-      obj.restrictedPersonConfirmed = message.restrictedPersonConfirmed;
-    }
     return obj;
   },
 
@@ -12338,7 +12377,6 @@ export const CreateStaffRequest: MessageFns<CreateStaffRequest> = {
     message.email = object.email ?? "";
     message.locale = object.locale ?? "";
     message.roles = object.roles?.map((e) => e) || [];
-    message.restrictedPersonConfirmed = object.restrictedPersonConfirmed ?? false;
     return message;
   },
 };
@@ -13127,7 +13165,6 @@ function createBaseLinkGuardianRequest(): LinkGuardianRequest {
     validFrom: undefined,
     validUntil: undefined,
     invite: false,
-    restrictedPersonConfirmed: false,
     trialAddress: false,
   };
 }
@@ -13160,9 +13197,6 @@ export const LinkGuardianRequest: MessageFns<LinkGuardianRequest> = {
     }
     if (message.invite !== false) {
       writer.uint32(72).bool(message.invite);
-    }
-    if (message.restrictedPersonConfirmed !== false) {
-      writer.uint32(80).bool(message.restrictedPersonConfirmed);
     }
     if (message.trialAddress !== false) {
       writer.uint32(88).bool(message.trialAddress);
@@ -13255,14 +13289,6 @@ export const LinkGuardianRequest: MessageFns<LinkGuardianRequest> = {
             message.invite = reader.bool();
             continue;
           }
-          case 10: {
-            if (tag !== 80) {
-              break;
-            }
-
-            message.restrictedPersonConfirmed = reader.bool();
-            continue;
-          }
           case 11: {
             if (tag !== 88) {
               break;
@@ -13318,11 +13344,6 @@ export const LinkGuardianRequest: MessageFns<LinkGuardianRequest> = {
         ? LocalDate.fromJSON(object.valid_until)
         : undefined,
       invite: isSet(object.invite) ? globalThis.Boolean(object.invite) : false,
-      restrictedPersonConfirmed: isSet(object.restrictedPersonConfirmed)
-        ? globalThis.Boolean(object.restrictedPersonConfirmed)
-        : isSet(object.restricted_person_confirmed)
-        ? globalThis.Boolean(object.restricted_person_confirmed)
-        : false,
       trialAddress: isSet(object.trialAddress)
         ? globalThis.Boolean(object.trialAddress)
         : isSet(object.trial_address)
@@ -13360,9 +13381,6 @@ export const LinkGuardianRequest: MessageFns<LinkGuardianRequest> = {
     if (message.invite !== false) {
       obj.invite = message.invite;
     }
-    if (message.restrictedPersonConfirmed !== false) {
-      obj.restrictedPersonConfirmed = message.restrictedPersonConfirmed;
-    }
     if (message.trialAddress !== false) {
       obj.trialAddress = message.trialAddress;
     }
@@ -13389,7 +13407,6 @@ export const LinkGuardianRequest: MessageFns<LinkGuardianRequest> = {
       ? LocalDate.fromPartial(object.validUntil)
       : undefined;
     message.invite = object.invite ?? false;
-    message.restrictedPersonConfirmed = object.restrictedPersonConfirmed ?? false;
     message.trialAddress = object.trialAddress ?? false;
     return message;
   },
@@ -16363,9 +16380,7 @@ export const MasterDataServiceDefinition = {
     },
     /**
      * Archives a class without students (FAILED_PRECONDITION "class_in_use:<n>" otherwise): it leaves the
-     * lists and the forms. INVALID_ARGUMENT "class_id" for an unknown class or one that is archived already. A caller
-     * whom a pickup restriction names reads the number of the other students and archives no class: without any it is FAILED_PRECONDITION
-     * "someone_else", whether it is empty or not (somebody else of the office does it). Only the school admin.
+     * lists and the forms. INVALID_ARGUMENT "class_id" for an unknown class or one that is archived already. Only the school admin.
      */
     archiveClass: {
       name: "ArchiveClass",

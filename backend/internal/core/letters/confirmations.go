@@ -509,9 +509,6 @@ func (s *Communes) ListConfirmations(ctx context.Context, _ *corev1.ListConfirma
 		var id, commune, name, by string
 		var finished time.Time
 		if _, err := pgx.ForEachRow(rows, []any{&id, &commune, &name, &finished, &by}, func() error {
-			if len(done[id]) == 0 { // every child of it is kept from the reader
-				return nil
-			}
 			x := &corev1.CommuneSending{Id: id, FinishedAt: timestamppb.New(finished), FinishedBy: by}
 			for _, c := range done[id] {
 				if x.Confirmations = append(x.Confirmations, c.proto()); c.inFile() {
@@ -692,8 +689,7 @@ func (s *Communes) MarkConfirmationsSent(ctx context.Context, req *corev1.MarkCo
 		if err != nil {
 			return err
 		}
-		// The command sees every child, but whom a pickup restriction keeps from the caller is not there for her: neither noted nor told by an error, and somebody else of the office does it.
-		list := slices.DeleteFunc(have.done[id], func(c *confirmation) bool { return slices.Contains(people.KeptBack(ctx), c.student) })
+		list := have.done[id]
 		if len(list) == 0 {
 			return command.Missing("sending")
 		}

@@ -115,7 +115,7 @@ func (s *Service) opened(ctx context.Context, what string, do func(tx pgx.Tx, p 
 	if err != nil {
 		return err
 	}
-	return s.done(what, s.begin(ctx, pgx.TxOptions{}, people.Asking(ctx, func(tx pgx.Tx) error { return do(tx, p, s.Clock.Now()) })))
+	return s.done(what, s.begin(ctx, pgx.TxOptions{}, func(tx pgx.Tx) error { return do(tx, p, s.Clock.Now()) }))
 }
 
 // retries is how often a command runs again after PostgreSQL aborted it for a deadlock.
@@ -152,18 +152,6 @@ func (s *Service) command(ctx context.Context, key, method string, out proto.Mes
 		return s.done(method, err)
 	}
 	s.WakeJobs()
-	// Whoever a pickup restriction names gets the lists of the answer without the child (REQ-CUST-SAFE-012).
-	if kept, named := people.Again(ctx); named && len(again) > 0 {
-		// Not read-only: an answer that opens a list writes its log (childlists).
-		return s.done(method, pgx.BeginTxFunc(kept, s.Pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead}, func(tx pgx.Tx) error {
-			for _, read := range again {
-				if err := read(tx, p, now); err != nil {
-					return err
-				}
-			}
-			return nil
-		}))
-	}
 	return nil
 }
 
@@ -194,9 +182,6 @@ func (s *Service) once(ctx context.Context, p session.Principal, key, method str
 			return err
 		}
 		if err := do(tx, p, now); err != nil {
-			return err
-		}
-		if err := people.AskAgain(ctx, tx); err != nil {
 			return err
 		}
 		kept := proto.Clone(out)
@@ -267,13 +252,11 @@ func holidays(ctx context.Context, db querier, today time.Time) (free bool, err 
 
 // kid is a student a person has as a guardian, or herself.
 type kid struct {
-	// custody: she registers the child for an event, never while a pickup restriction names her.
+	// custody: she registers the child for an event.
 	custody bool
 	// consents: the guardian may answer a consent for her (consent_authority).
 	consents bool
 	self     bool
-	// withheld: a pickup restriction names the guardian, so she learns nothing about where the child is or will be: no event of hers.
-	withheld bool
 }
 
 // family reads the students whose family the person belongs to today: the children of a guardian, information-only links included,
@@ -281,16 +264,16 @@ type kid struct {
 func family(ctx context.Context, db querier, today time.Time, userID string) (map[string]kid, error) {
 	out := map[string]kid{}
 	rows, err := db.Query(ctx, `
-		SELECT sg.student_id::text, sg.custody AND NOT sg.info_only AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL)), sg.consent_authority AND NOT sg.info_only, false, pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL))
+		SELECT sg.student_id::text, sg.custody AND NOT sg.info_only, sg.consent_authority AND NOT sg.info_only, false
 		FROM student_guardians sg JOIN guardians g USING (guardian_id)
 		WHERE g.user_id = $1::uuid AND sg.valid_period @> $2::date
-		UNION ALL SELECT student_id::text, false, false, true, false FROM students WHERE user_id = $1::uuid`, userID, iso(today))
+		UNION ALL SELECT student_id::text, false, false, true FROM students WHERE user_id = $1::uuid`, userID, iso(today))
 	if err != nil {
 		return nil, err
 	}
 	var id string
 	var k kid
-	_, err = pgx.ForEachRow(rows, []any{&id, &k.custody, &k.consents, &k.self, &k.withheld}, func() error { out[id] = k; return nil })
+	_, err = pgx.ForEachRow(rows, []any{&id, &k.custody, &k.consents, &k.self}, func() error { out[id] = k; return nil })
 	return out, err
 }
 

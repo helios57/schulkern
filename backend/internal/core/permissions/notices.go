@@ -77,7 +77,7 @@ func tell(ctx context.Context, tx pgx.Tx, now time.Time, actor, student, kind st
 	return batch.Close(ctx, tx)
 }
 
-// staff are the active accounts with the role that may work on the child: not for one of their own, nor for one that is kept from them.
+// staff are the active accounts with the role that may work on the child: not for one of their own.
 func staff(ctx context.Context, tx pgx.Tx, now time.Time, student string, role authz.Role) ([]string, error) {
 	kept, err := people.KeptFrom(ctx, tx, command.Today(now), []string{student})
 	if err != nil {

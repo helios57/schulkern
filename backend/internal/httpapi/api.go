@@ -152,33 +152,23 @@ func (a *API) RegisterService(sd *grpc.ServiceDesc, ss any) {
 	}
 }
 
-// Guard is asked before a unary method runs, once its request is decoded and the caller's roles allow the RPC: it returns the context the method
-// runs in, or the refusal.
-type Guard func(ctx context.Context, fullMethod string, req any) (context.Context, error)
-
 // Ran reports whether a command of the caller is kept under a key as she sent it, from before the keys were bound to the content (bindKey).
 type Ran func(ctx context.Context, key string) (bool, error)
 
-// Registrar registers every service with the socket's server and with the API, so a new RPC is in both, behind the guard (nil: none).
-func Registrar(ws *wsgrpc.Server, api *API, guard Guard, ran Ran) grpc.ServiceRegistrar {
-	if guard == nil {
-		guard = unguarded
-	}
+// Registrar registers every service with the socket's server and with the API, so a new RPC is in both.
+func Registrar(ws *wsgrpc.Server, api *API, ran Ran) grpc.ServiceRegistrar {
 	if ran == nil {
 		ran = neverRan
 	}
-	return both{ws, api, guard, ran}
+	return both{ws, api, ran}
 }
-
-func unguarded(ctx context.Context, _ string, _ any) (context.Context, error) { return ctx, nil }
 
 func neverRan(context.Context, string) (bool, error) { return false, nil }
 
 type both struct {
-	ws    *wsgrpc.Server
-	api   *API
-	guard Guard
-	ran   Ran
+	ws  *wsgrpc.Server
+	api *API
+	ran Ran
 }
 
 func (b both) RegisterService(sd *grpc.ServiceDesc, ss any) {
@@ -186,15 +176,15 @@ func (b both) RegisterService(sd *grpc.ServiceDesc, ss any) {
 	if r := refusalsOf(b.ws); r != nil && len(r.tell) > 0 {
 		told = r.wrap(sd)
 	}
-	sd = inViews(sd, b.guard, b.ran)
-	b.ws.RegisterService(inViews(told, b.guard, b.ran), ss)
+	sd = inViews(sd, b.ran)
+	b.ws.RegisterService(inViews(told, b.ran), ss)
 	b.api.RegisterService(sd, ss)
 }
 
-// inViews is sd with every unary method run in the view its request names (session.WithView) and behind the guard. The interceptors of wsgrpc run before the
+// inViews is sd with every unary method run in the view its request names (session.WithView). The interceptors of wsgrpc run before the
 // request is decoded, so the method's own one does it. An interceptor the caller passes runs first and decides whether the method runs at
 // all, so it does not matter which wrapper of a service is the outer one.
-func inViews(sd *grpc.ServiceDesc, guard Guard, ran Ran) *grpc.ServiceDesc {
+func inViews(sd *grpc.ServiceDesc, ran Ran) *grpc.ServiceDesc {
 	out := *sd
 	out.Methods = slices.Clone(sd.Methods)
 	for i, m := range sd.Methods {
@@ -203,9 +193,6 @@ func inViews(sd *grpc.ServiceDesc, guard Guard, ran Ran) *grpc.ServiceDesc {
 				inView := func(ctx context.Context, req any) (any, error) {
 					ctx, err := session.WithView(ctx, req)
 					if err != nil {
-						return nil, err
-					}
-					if ctx, err = guard(ctx, info.FullMethod, req); err != nil {
 						return nil, err
 					}
 					if err := bindKey(req, func(key string) (bool, error) { return ran(ctx, key) }); err != nil {
@@ -218,12 +205,6 @@ func inViews(sd *grpc.ServiceDesc, guard Guard, ran Ran) *grpc.ServiceDesc {
 				}
 				return outer(ctx, req, info, inView)
 			})
-		}
-	}
-	out.Streams = slices.Clone(sd.Streams)
-	for i, st := range sd.Streams {
-		out.Streams[i].Handler = func(srv any, stream grpc.ServerStream) error {
-			return st.Handler(srv, &guardedStream{ServerStream: stream, ctx: stream.Context(), method: "/" + sd.ServiceName + "/" + st.StreamName, guard: guard})
 		}
 	}
 	return &out
@@ -258,27 +239,6 @@ func bindKey(req any, ran func(key string) (bool, error)) error {
 	id[6], id[8] = id[6]&0x0f|0x80, id[8]&0x3f|0x80 // version 8: made from a hash
 	r.Set(fd, protoreflect.ValueOfString(id.String()))
 	return nil
-}
-
-// guardedStream asks the guard about the request of a stream, as inViews does for a unary call; the method takes its context after it.
-type guardedStream struct {
-	grpc.ServerStream
-	ctx    context.Context
-	method string
-	guard  Guard
-}
-
-func (s *guardedStream) Context() context.Context { return s.ctx }
-
-func (s *guardedStream) RecvMsg(m any) error {
-	if err := s.ServerStream.RecvMsg(m); err != nil {
-		return err
-	}
-	ctx, err := s.guard(s.ctx, s.method, m)
-	if err == nil {
-		s.ctx = ctx
-	}
-	return err
 }
 
 // apiError is the JSON form of an error (API-AND-MCP §2).

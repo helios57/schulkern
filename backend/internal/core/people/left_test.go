@@ -6,13 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
-	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/people"
-	"github.com/helios57/schulkern/backend/internal/core/session"
-	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/testfx"
-	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 // Between two school years each child stands in the class, and with the coach, of her own day, and the list keeps its order (the rule has its test in
@@ -63,16 +58,6 @@ func TestWhoIsHere(t *testing.T) {
 	teacher, err := people.RelationsHere(ctx, pool, here, today, petra)
 	if err != nil || !teacher.ClassMembers[norah] {
 		t.Errorf("Petra: %v, %v", teacher, err)
-	}
-	// In a command of Petra's the child whom a restriction keeps from her is none of hers, and everybody else stays.
-	s := session.WithPrincipal(ctx, session.Principal{UserID: petra, SessionID: "s", Roles: authz.RoleTeacher})
-	_, guard := namedfx.Named(t, s, pool, clocktest.NewFakeClock(today.Add(8*time.Hour)), norah)
-	command := guard(s, "/schulkern.epochs.v1.DaySheetService/SetNotThere", &epochsv1.SetNotThereRequest{StudentId: leo})
-	if mine := people.Hers(command, here); len(mine) != len(here)-1 || slices.ContainsFunc(mine, func(x people.Pupil) bool { return x.ID == norah }) {
-		t.Errorf("%d of %d children", len(mine), len(here))
-	}
-	if named, err := people.RelationsHere(command, pool, here, today, petra); err != nil || named.ClassMembers[norah] || len(named.ClassMembers) != len(teacher.ClassMembers)-1 {
-		t.Errorf("Petra in a command: %v, %v", named, err)
 	}
 	pool.Close()
 	if _, _, err := people.WhoIsHere(ctx, pool, today); err == nil {

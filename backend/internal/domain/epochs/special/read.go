@@ -66,18 +66,6 @@ func lockDay(ctx context.Context, tx pgx.Tx, id string) (day, error) {
 	return findDay(ctx, tx, id, " FOR UPDATE OF d")
 }
 
-// seen reads what a command answers with once more for somebody a pickup restriction names: a command sees every child, its answer must not (people.Again).
-func (s *Service) seen(ctx context.Context, err error, read func(tx pgx.Tx, now time.Time) error) error {
-	if err != nil {
-		return err
-	}
-	kept, named := people.Again(ctx)
-	if !named {
-		return nil
-	}
-	return s.run.Read(kept, "reading a special day again", read)
-}
-
 func findDay(ctx context.Context, tx pgx.Tx, id, lock string) (day, error) {
 	if !command.IsUUID(id) {
 		return day{}, command.Missing("special_day")

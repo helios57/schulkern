@@ -6016,8 +6016,6 @@ export const SettingsServiceDefinition = {
      * site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept, slice 2A.8);
      * room_name, subject_name and site_name (empty or over 60 characters); site_unknown (a class or room
      * assignment names a site that is not in the list); rooms, subjects and sites (over 200 entries).
-     * FAILED_PRECONDITION "someone_else" when a caller whom a pickup restriction names removes a room or a level she reads no use of: she is
-     * not told whether there is one, and somebody else of the office removes it (REQ-CUST-SAFE-012).
      */
     saveSchoolSettings: {
       name: "SaveSchoolSettings",
@@ -6040,8 +6038,7 @@ export const SettingsServiceDefinition = {
      * one over 500 characters; "idempotency_key" one that is not a UUID or was used for another command. A
      * day with a module window that has a label, a label over 40 characters or more than 20 windows is
      * named in "time_windows:<weekdays>" too. ABORTED "stale" as for SaveSchoolSettings, also for a window
-     * ID or a grid_id that is not saved. FAILED_PRECONDITION "not initialised" as for GetSchoolSettings, and "someone_else" as for
-     * SaveSchoolSettings for a window that would be removed, renumbered or turned into a fixed block.
+     * ID or a grid_id that is not saved. FAILED_PRECONDITION "not initialised" as for GetSchoolSettings.
      */
     saveTimeWindows: {
       name: "SaveTimeWindows",
@@ -6073,7 +6070,7 @@ export const SettingsServiceDefinition = {
      * default grid, which never goes; "grid_id" (not a UUID) and "idempotency_key" as for the other saves;
      * FAILED_PRECONDITION "grid_in_use:<count>" while offerings or self modules name it, also while the
      * feature epochs is off (its data stays). ABORTED "stale" as for SaveSchoolSettings, also for a grid
-     * that is already gone. FAILED_PRECONDITION "someone_else" as for SaveSchoolSettings.
+     * that is already gone.
      */
     deleteTimeGrid: {
       name: "DeleteTimeGrid",

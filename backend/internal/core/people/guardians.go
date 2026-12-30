@@ -372,11 +372,8 @@ type MyChild struct {
 	SeesTimetable bool
 	// CoachSince is the day her coach of today became it, within CoachNews; nil when that is longer ago.
 	CoachSince *time.Time
-	// Custody: she keeps the child's health data; not while a pickup restriction names her.
+	// Custody: she keeps the child's health data.
 	Custody bool
-	// AskSchool: a pickup restriction names the guardian, so the pages show no time and no place of the child and say that the school tells it
-	// by phone, never why (REQ-CUST-SAFE-012).
-	AskSchool bool
 	// Rights are the rights of today; before and since are those before their last change, within RightsNews.
 	Rights       Flags
 	RightsBefore *int16
@@ -400,16 +397,14 @@ func MyChildren(ctx context.Context, db Querier, today time.Time, userID string)
 	rows, err := db.Query(ctx, `
 		SELECT s.student_id::text, s.first_name, s.last_name, coalesce(c.name, ''), coalesce(ct.first_name || ' ' || ct.last_name, ''),
 		       coalesce(co.first_name || ' ' || co.last_name, ''), sg.info_only, s.user_id IS NOT NULL,
-		       (sg.custody OR sg.academic_view OR sg.info_only) AND NOT held.restricted,
+		       sg.custody OR sg.academic_view OR sg.info_only,
 		       (SELECT CASE WHEN a.after_value = co.first_name || ' ' || co.last_name THEN (a.at AT TIME ZONE 'Europe/Zurich')::date END FROM admin_audit_log a
 		        WHERE a.action = 'COACH_CHANGED' AND a.subject_id = s.student_id AND (a.at AT TIME ZONE 'Europe/Zurich')::date BETWEEN $2::date - $3::integer AND $2::date
 		        ORDER BY a.at DESC, a.entry_id DESC LIMIT 1),
-		       sg.custody AND NOT sg.info_only AND NOT held.restricted,
-		       held.restricted, sg.custody, sg.academic_view, sg.billing, sg.pickup, sg.consent_authority, sg.info_only, news.flags_before, news.since,
+		       sg.custody AND NOT sg.info_only, sg.custody, sg.academic_view, sg.billing, sg.pickup, sg.consent_authority, sg.info_only, news.flags_before, news.since,
 		       coalesce(dep.name, ''), dep.until
 		FROM guardians g
 		JOIN student_guardians sg ON sg.guardian_id = g.guardian_id AND sg.valid_period @> $2::date
-		CROSS JOIN LATERAL (SELECT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL)) AS restricted) held
 		LEFT JOIN LATERAL (SELECT x.flags_before, x.since FROM (
 			SELECT h.change, h.flags_before, h.flags_after, coalesce(h.valid_from, (h.changed_at AT TIME ZONE 'Europe/Zurich')::date) AS since, h.changed_at, h.history_id
 			FROM guardian_link_history h WHERE h.student_id = sg.student_id AND h.guardian_id = sg.guardian_id) x
@@ -435,7 +430,7 @@ func MyChildren(ctx context.Context, db Querier, today time.Time, userID string)
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (c MyChild, err error) {
 		f := &c.Rights
 		err = r.Scan(&c.StudentID, &c.FirstName, &c.LastName, &c.ClassName, &c.ClassTeacherName, &c.CoachName, &c.InfoOnly, &c.HasLogin, &c.SeesTimetable,
-			&c.CoachSince, &c.Custody, &c.AskSchool, &f.Custody, &f.AcademicView, &f.Billing, &f.Pickup, &f.ConsentAuthority, &f.InfoOnly, &c.RightsBefore, &c.RightsSince, &c.DeputyName, &c.DeputyUntil)
+			&c.CoachSince, &c.Custody, &f.Custody, &f.AcademicView, &f.Billing, &f.Pickup, &f.ConsentAuthority, &f.InfoOnly, &c.RightsBefore, &c.RightsSince, &c.DeputyName, &c.DeputyUntil)
 		return c, err
 	})
 	if err != nil {

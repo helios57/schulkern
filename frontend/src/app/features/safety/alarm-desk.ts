@@ -502,8 +502,6 @@ export class AlarmDesk {
       people,
       unknown: now.unknown,
       school: true,
-      noNumbers: ready.noNumbers,
-      askName: ready.askName,
       me: ready.me,
       clock: ready.clock,
     });

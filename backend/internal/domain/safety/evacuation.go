@@ -292,8 +292,8 @@ func wireKind(kind string) safetyv1.EvacuationKind {
 	return safetyv1.EvacuationKind_EVACUATION_KIND_DRILL
 }
 
-// wire is the alarm as the pages show it; without numbers for a reader who does not see everybody of the site.
-func (a *alarm) wire(now time.Time, noNumbers, mine bool) *safetyv1.Evacuation {
+// wire is the alarm as the pages show it.
+func (a *alarm) wire(now time.Time, mine bool) *safetyv1.Evacuation {
 	out := &safetyv1.Evacuation{Id: a.id, Kind: wireKind(a.kind), Day: command.WireDay(a.day), Since: clockOf(a.started), StartedBy: a.startedBy, LastSign: clockOf(a.lastSign), Mine: mine}
 	if a.siteID != "" || a.site != "" {
 		out.Site = &safetyv1.AttendancePlace{Id: a.siteID, Name: a.site}
@@ -305,9 +305,7 @@ func (a *alarm) wire(now time.Time, noNumbers, mine bool) *safetyv1.Evacuation {
 		return out
 	}
 	out.End = &safetyv1.EvacuationEnd{Clock: clockOf(*a.ended), By: a.endedBy, Told: a.told, NotEnded: a.notEnded, Minutes: int32(a.ended.Sub(a.started) / time.Minute)}
-	if !noNumbers {
-		out.End.Missing, out.Unanswered = a.total.wire(), int32(a.unanswered)
-	}
+	out.End.Missing, out.Unanswered = a.total.wire(), int32(a.unanswered)
 	return out
 }
 
@@ -352,48 +350,6 @@ func counter(ctx context.Context, action authz.Action) (session.Principal, error
 	return p, err
 }
 
-// keptFrom are the children whom a pickup restriction keeps from the caller, of a read and of a command.
-func keptFrom(ctx context.Context) []string {
-	if again, ok := people.Again(ctx); ok {
-		return people.LeftOut(again)
-	}
-	return people.LeftOut(ctx)
-}
-
-// withoutNumbers reports whether the reader sees not everybody of a site (REQ-CUST-SAFE-012), for a read and for a command.
-func withoutNumbers(ctx context.Context, tx pgx.Tx, now time.Time, siteID string) (bool, error) {
-	kept := keptFrom(ctx)
-	if len(kept) == 0 {
-		return false, nil
-	}
-	today := command.Today(now)
-	closed, err := onsite.SitesOf(ctx, tx, kept, today, today)
-	return closed[siteID], err
-}
-
-// without returns the list without the children whom a pickup restriction keeps from the reader: her answers know nothing of them. They are on the list of a
-// site whose numbers she reads when they are there for a day only.
-func without(ctx context.Context, list []*somebody) []*somebody {
-	kept := keptFrom(ctx)
-	if len(kept) == 0 {
-		return list
-	}
-	return slices.DeleteFunc(slices.Clone(list), func(p *somebody) bool { return slices.Contains(kept, p.student) })
-}
-
-// asRead gives an alarm that has ended the numbers of the reader, from whom children can be kept.
-func (a *alarm) asRead(ctx context.Context, tx pgx.Tx) error {
-	if a.ended == nil || len(people.LeftOut(ctx)) == 0 {
-		return nil
-	}
-	list, err := readPeople(ctx, tx, a)
-	if err != nil {
-		return err
-	}
-	a.recount(without(ctx, list))
-	return nil
-}
-
 func (a *alarm) recount(list []*somebody) {
 	a.total, a.expected, a.unanswered = count(list), 0, 0
 	for _, p := range list {
@@ -404,15 +360,6 @@ func (a *alarm) recount(list []*somebody) {
 			a.unanswered++
 		}
 	}
-}
-
-// asks is the name of whom a reader without numbers asks for them.
-func (s *Attendance) asks(ctx context.Context, tx pgx.Tx, now time.Time, siteID, userID string) (string, error) {
-	d, err := s.onsite.On(ctx, tx, now, command.Today(now))
-	if err != nil {
-		return "", err
-	}
-	return onsite.WhoCounts(ctx, tx, now, d, siteID, clockOf(now), userID)
 }
 
 // ListRunningEvacuations are the alarms that run, for the red bar.
@@ -429,23 +376,14 @@ func (s *Attendance) ListRunningEvacuations(ctx context.Context, _ *safetyv1.Lis
 		}
 		for _, a := range list {
 			if a.ended != nil {
-				no, err := withoutNumbers(ctx, tx, now, a.siteID)
-				if err != nil {
-					return err
-				}
-				if err := a.asRead(ctx, tx); err != nil {
-					return err
-				}
-				if a.unanswered > 0 {
-					out.Open = append(out.Open, a.wire(now, no, true))
-				}
+				out.Open = append(out.Open, a.wire(now, true))
 				continue
 			}
 			var mine bool
 			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM evacuation_told WHERE event_id = $1::uuid AND user_id = $2::uuid)`, a.id, p.UserID).Scan(&mine); err != nil {
 				return err
 			}
-			out.Running = append(out.Running, a.wire(now, true, mine))
+			out.Running = append(out.Running, a.wire(now, mine))
 		}
 		return nil
 	})
@@ -476,17 +414,6 @@ func (s *Attendance) GetEvacuation(ctx context.Context, req *safetyv1.GetEvacuat
 				return err
 			}
 		}
-		if a.ended != nil && len(people.LeftOut(ctx)) > 0 {
-			a.recount(without(ctx, list))
-		}
-		if out.NoNumbers, err = withoutNumbers(ctx, tx, now, a.siteID); err != nil {
-			return err
-		}
-		if out.NoNumbers {
-			if out.AskName, err = s.asks(ctx, tx, now, a.siteID, p.UserID); err != nil {
-				return err
-			}
-		}
 		levels, err := places(ctx, tx, levelList)
 		if err != nil {
 			return err
@@ -500,7 +427,7 @@ func (s *Attendance) GetEvacuation(ctx context.Context, req *safetyv1.GetEvacuat
 			FROM users u WHERE u.user_id = $2::uuid`, a.id, p.UserID).Scan(&out.Me, &told); err != nil {
 			return err
 		}
-		out.Evacuation = a.wire(now, out.NoNumbers, told)
+		out.Evacuation = a.wire(now, told)
 		for _, x := range list {
 			if !x.shown() {
 				continue
@@ -514,7 +441,7 @@ func (s *Attendance) GetEvacuation(ctx context.Context, req *safetyv1.GetEvacuat
 		}
 		out.Unknown, out.School, out.DayUntil, out.Reopened, out.ComingFrom = a.unknown, a.school, d.Ends, a.reopened(), a.comingFrom
 		out.Clock = clockOf(now)
-		out.MayAnswer = a.unanswered > 0 && !out.NoNumbers && (!a.notEnded || p.Roles.Has(authz.RoleSchoolAdmin))
+		out.MayAnswer = a.unanswered > 0 && (!a.notEnded || p.Roles.Has(authz.RoleSchoolAdmin))
 		return nil
 	})
 	if err != nil {

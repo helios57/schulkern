@@ -43,7 +43,7 @@ var teacherOfferingsSQL = `
 	       o.row_version,
 	       coalesce((SELECT array_agg(u.first_name || ' ' || u.last_name ORDER BY u.last_name, u.first_name)
 	                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id WHERE t.offering_id = o.offering_id), '{}'),
-	       ` + offerings.OverriddenSQL("o", "") + `, o.grid_id::text, gr.name, m.excluded_from_evaluation
+	       ` + offerings.OverriddenSQL("o") + `, o.grid_id::text, gr.name, m.excluded_from_evaluation
 	FROM module_offerings o
 	JOIN time_grids gr ON gr.time_grid_id = o.grid_id
 	JOIN modules m ON m.module_id = o.module_id

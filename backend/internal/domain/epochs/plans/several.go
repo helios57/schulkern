@@ -94,9 +94,6 @@ func (a *AdminService) EnrolStudents(ctx context.Context, req *epochsv1.EnrolStu
 	if err != nil && !errors.Is(err, errPreview) {
 		return nil, a.s.done("enrolling several students", err)
 	}
-	if out.Offering, err = a.again(ctx, p, req.GetOfferingId(), out.Offering); err != nil {
-		return nil, a.s.done("enrolling several students", err)
-	}
 	return out, nil
 }
 

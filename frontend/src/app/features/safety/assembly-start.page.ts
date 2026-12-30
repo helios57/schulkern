@@ -65,7 +65,7 @@ export class AssemblyStartPage {
       (s) => s.group === EvacuationGroup.EVACUATION_GROUP_EXPECTED,
     ).length;
     const people = this.i18n.t(`attendance.person.${n === 1 ? 'one' : 'other'}`, { n });
-    const known = !lists.noNumbers && !lists.moments[0]?.unknown;
+    const known = !lists.moments[0]?.unknown;
     return [dayText(lists.day, this.i18n.locale()), lists.clock, known && people].filter(Boolean).join(', ');
   });
   protected readonly here = computed(() => [

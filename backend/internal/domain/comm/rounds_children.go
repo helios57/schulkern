@@ -214,7 +214,7 @@ func (s RoundService) changeTeam(ctx context.Context, tx pgx.Tx, now time.Time, 
 			return err
 		}
 		for kind, to := range map[string][]string{KindConferenceConfirmed: b.users, KindConferenceEntered: came, KindConferenceWithout: went} {
-			if err := addToBatch(ctx, tx, now, batch, conferenceNotice(kind, after[0]), to...); err != nil {
+			if _, err := batch.Add(ctx, tx, conferenceNotice(kind, after[0]), to...); err != nil {
 				return err
 			}
 		}
@@ -376,10 +376,10 @@ func (s *Service) askAgain(ctx context.Context, tx pgx.Tx, now time.Time, actor 
 	batch := notify.NewBatch(actor, now)
 	n := conferenceNotice(KindConferenceAgain, b)
 	n.Params.Until, n.Params.Before = iso(until), g.kind()
-	if err := addToBatch(ctx, tx, now, batch, n, b.users...); err != nil {
+	if _, err := batch.Add(ctx, tx, n, b.users...); err != nil {
 		return err
 	}
-	if err := addToBatch(ctx, tx, now, batch, conferenceNotice(KindConferenceOff, b), b.slot.people...); err != nil {
+	if _, err := batch.Add(ctx, tx, conferenceNotice(KindConferenceOff, b), b.slot.people...); err != nil {
 		return err
 	}
 	return batch.Close(ctx, tx)
@@ -495,7 +495,7 @@ func (s RoundService) DeclineOtherDate(ctx context.Context, req *commv1.DeclineO
 			until = *x
 		}
 		batch := notify.NewBatch(p.UserID, now)
-		if err := addToBatch(ctx, tx, now, batch, notify.Notice{Kind: KindConferenceDeclined, SubjectKind: notify.SubjectStudent, SubjectID: c.student, RelatedID: c.series,
+		if _, err := batch.Add(ctx, tx, notify.Notice{Kind: KindConferenceDeclined, SubjectKind: notify.SubjectStudent, SubjectID: c.student, RelatedID: c.series,
 			Params: notify.Params{Until: iso(until), Before: g.kind(), Message: text}}, users...); err != nil {
 			return err
 		}

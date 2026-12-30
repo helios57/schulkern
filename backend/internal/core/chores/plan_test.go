@@ -626,8 +626,8 @@ func TestPlan_rights(t *testing.T) {
 	}
 }
 
-// Where the level shows the guardians the chores, one who is there for information only reads none, and whoever a pickup restriction names learns no day on which
-// the child is there, in the list and in the menu.
+// Where the level shows the guardians the chores, one who is there for information only reads none, in the
+// list and in the menu.
 func TestPlan_guardians(t *testing.T) {
 	l := newList(t, "Orientierungsschule", &corev1.ChoreRules{ByLevel: true, Period: oneDay, Checking: daily, Parents: true})
 	petra, mirjam := l.as(seed.TeacherNamed("Lang").Person()), l.as(seed.Mirjam)
@@ -658,10 +658,6 @@ func TestPlan_guardians(t *testing.T) {
 	const hers = `(SELECT guardian_id FROM guardians JOIN users USING (user_id) WHERE users.email = $1)`
 	const nora = `(SELECT student_id FROM students WHERE first_name = 'Norah' AND last_name = 'Keller')`
 	check("a guardian", true, 1, true)
-	exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at) VALUES (`+nora+`, `+hers+`, 'KESB 1', '[2026-11-01,)', $2)`,
-		seed.Mirjam.Email, l.clock.Now())
-	check("whoever is kept from her", true, 0, false)
-	exec(`DELETE FROM pickup_restrictions`)
 	exec(`UPDATE student_guardians SET info_only = true WHERE guardian_id = `+hers+` AND student_id = `+nora, seed.Mirjam.Email)
 	check("for information only", false, 0, false)
 }

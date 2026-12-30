@@ -74,31 +74,6 @@ func TestReject(t *testing.T) {
 	}
 }
 
-// The half-days say where a child is planned to be (REQ-CUST-SAFE-012): whom a pickup restriction names, also from a later day on, reads and asks nothing
-// about them, hears nothing of a request of hers from before, and the school admin reads before she decides who is told.
-func TestDecision_aRestrictedGuardian(t *testing.T) {
-	s := newSite(t)
-	mirjam, leo := s.as("Mirjam Keller"), s.student("Leo", "Keller")
-	req := s.mustAsk(mirjam, leo, leoPlus, date(2026, 10, 19))
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'Entscheid', '[2026-12-01,)', '2026-10-05' FROM guardians WHERE user_id = $2::uuid`, leo, s.user("Mirjam Keller"))
-	s.exec(`DELETE FROM domain_events`)
-	if open := s.open(req.Id); len(open.FamilyNames) != 0 || strings.Join(open.StaffNames, ",") != "Lukas Meier" {
-		t.Errorf("the school admin reads that %v and %v are told", open.FamilyNames, open.StaffNames)
-	}
-	s.mustApprove(req.Id, "")
-	if told := s.told(schedules.KindApproved); told != "Lukas Meier" {
-		t.Errorf("told of the approval: %s", told)
-	}
-	if n := s.text(`SELECT count(*)::text FROM domain_events WHERE 'user:' || $1 = ANY(scopes)`, s.user("Mirjam Keller")); n != "0" {
-		t.Errorf("%s live events", n)
-	}
-	_, err := s.svc.GetSchedule(mirjam, &schedulesv1.GetScheduleRequest{StudentId: leo})
-	want(t, err, codes.PermissionDenied, "student")
-	_, err = s.ask(mirjam, leo, "1111001000", date(2026, 11, 2))
-	want(t, err, codes.PermissionDenied, "student")
-}
-
 // UJ-02.S13, S14, E14 (Go): only the guardian who sent a request withdraws it, only while it is open, and nobody gets a notice.
 func TestWithdraw(t *testing.T) {
 	s := newSite(t)

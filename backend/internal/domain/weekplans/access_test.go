@@ -193,9 +193,9 @@ func TestRights_commands(t *testing.T) {
 	}
 }
 
-// A member of the staff reads about her own child as its guardian alone, and whoever a restriction names nothing; a child who left keeps her plans for the
+// A member of the staff reads about her own child as its guardian alone; a child who left keeps her plans for the
 // family and the school admin.
-func TestRights_ownChildrenRestrictionsAndLeaving(t *testing.T) {
+func TestRights_ownChildrenAndLeaving(t *testing.T) {
 	s := newSite(t)
 	lukas := s.as("Lukas Meier")
 	for _, student := range []string{s.leo, s.mael} {
@@ -208,9 +208,6 @@ func TestRights_ownChildrenRestrictionsAndLeaving(t *testing.T) {
 		t.Error("his own child is among his coachees")
 	}
 	same(t, "his page as a guardian", s.read(s.as("Lukas Meier"), "", "").StudentId, s.leo)
-	s.exec(`INSERT INTO pickup_restrictions (student_id, user_id, person_name, reference, valid_period, recorded_at)
-		VALUES ($1::uuid, $2::uuid, 'x', 'KESB 2027-1', '[2027-06-01,)', '2027-01-01')`, s.leo, s.person("Lukas Meier"))
-	same(t, "a restriction that begins later", s.may("Lukas Meier", s.leo), "-")
 	s.exec(`UPDATE student_guardians SET info_only = true WHERE student_id = $1::uuid AND guardian_id = (SELECT guardian_id FROM guardians WHERE user_id = $2::uuid)`, s.leo, s.person("Mirjam Keller"))
 	same(t, "a guardian who is only informed", s.may("Mirjam Keller", s.leo), "-")
 

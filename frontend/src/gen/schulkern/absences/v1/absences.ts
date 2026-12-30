@@ -83,10 +83,6 @@ export enum AbsenceState {
   ABSENCE_STATE_CONFIRMED = 3,
   /** ABSENCE_STATE_DECLINED - The secretary declined it; it never counted. */
   ABSENCE_STATE_DECLINED = 4,
-  /** ABSENCE_STATE_WITH_SCHOOL - The school has it and calls; the reporter reads nothing more about it. */
-  ABSENCE_STATE_WITH_SCHOOL = 5,
-  /** ABSENCE_STATE_SENT - Sent before a pickup restriction named the reporter: she reads what she sent, not what became of it. */
-  ABSENCE_STATE_SENT = 6,
   UNRECOGNIZED = -1,
 }
 
@@ -107,12 +103,6 @@ export function absenceStateFromJSON(object: any): AbsenceState {
     case 4:
     case "ABSENCE_STATE_DECLINED":
       return AbsenceState.ABSENCE_STATE_DECLINED;
-    case 5:
-    case "ABSENCE_STATE_WITH_SCHOOL":
-      return AbsenceState.ABSENCE_STATE_WITH_SCHOOL;
-    case 6:
-    case "ABSENCE_STATE_SENT":
-      return AbsenceState.ABSENCE_STATE_SENT;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -132,10 +122,6 @@ export function absenceStateToJSON(object: AbsenceState): string {
       return "ABSENCE_STATE_CONFIRMED";
     case AbsenceState.ABSENCE_STATE_DECLINED:
       return "ABSENCE_STATE_DECLINED";
-    case AbsenceState.ABSENCE_STATE_WITH_SCHOOL:
-      return "ABSENCE_STATE_WITH_SCHOOL";
-    case AbsenceState.ABSENCE_STATE_SENT:
-      return "ABSENCE_STATE_SENT";
     case AbsenceState.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -152,7 +138,7 @@ export interface AbsenceCategory {
   label: string;
 }
 
-/** An absence, or a report that waits or was declined. */
+/** An absence, or a request about days that are over. */
 export interface Absence {
   /** The id of the absence (UUID); empty while it only is a request. */
   id: string;
@@ -204,10 +190,7 @@ export interface AbsenceChild {
   studentId: string;
   /** Her first name. */
   firstName: string;
-  /**
-   * The first day that a report can be about: today until the last lesson is over, else her next school day; for a
-   * guardian whom a pickup restriction names the next day on which the school is open. Unset when none is known.
-   */
+  /** The first day that a report can be about: today until the last lesson is over, else her next school day. Unset when none is known. */
   nextDay: LocalDate | undefined;
 }
 
@@ -223,8 +206,6 @@ export interface GetFamilyAbsencesResponse {
   categories: AbsenceCategory[];
   /** The absences and reports, newest first. */
   absences: Absence[];
-  /** The phone number of the school office (E.164), a setting of the school; empty for none. */
-  schoolPhone: string;
 }
 
 /** The days of a report. */
@@ -269,15 +250,10 @@ export interface PreviewAbsenceResponse {
   pastDays: LocalDate[];
   /** The school days of the report on which the child is reported absent already, for all of it. */
   reportedDays: LocalDate[];
-  /** What follows, by feature; empty when the school has to call first. */
+  /** What follows, by feature. */
   effects: AbsenceEffect[];
   /** The names of the other guardians who are told. */
   informed: string[];
-  /**
-   * The report waits until the school has called; nothing follows by itself, and the lists of days are empty: she reads nothing about when
-   * the child comes (REQ-CUST-SAFE-012).
-   */
-  withSchool: boolean;
   /** The school days that are over and about which a report waits for the secretary already. */
   waitingDays: LocalDate[];
 }
@@ -306,7 +282,7 @@ export interface ReportAbsenceResponse {
   absence:
     | Absence
     | undefined;
-  /** The request about the days that are over, or the report that waits for the school's call; unset for none. */
+  /** The request about the days that are over; unset for none. */
   request:
     | Absence
     | undefined;
@@ -502,8 +478,6 @@ export interface StoredReport {
   categoryId: string;
   /** The note. */
   note: string;
-  /** The absence that this was before a pickup restriction named whoever reported it; empty for a report that waited from the start. */
-  wasAbsenceId: string;
 }
 
 /** The live event of a change of a child's absences, to the teachers, the office and her guardians: the pages read again. */
@@ -1173,7 +1147,7 @@ export const GetFamilyAbsencesRequest: MessageFns<GetFamilyAbsencesRequest> = {
 };
 
 function createBaseGetFamilyAbsencesResponse(): GetFamilyAbsencesResponse {
-  return { children: [], categories: [], absences: [], schoolPhone: "" };
+  return { children: [], categories: [], absences: [] };
 }
 
 export const GetFamilyAbsencesResponse: MessageFns<GetFamilyAbsencesResponse> = {
@@ -1186,9 +1160,6 @@ export const GetFamilyAbsencesResponse: MessageFns<GetFamilyAbsencesResponse> = 
     }
     for (const v of message.absences) {
       Absence.encode(v!, writer.uint32(26).fork()).join();
-    }
-    if (message.schoolPhone !== "") {
-      writer.uint32(34).string(message.schoolPhone);
     }
     return writer;
   },
@@ -1230,14 +1201,6 @@ export const GetFamilyAbsencesResponse: MessageFns<GetFamilyAbsencesResponse> = 
             message.absences.push(Absence.decode(reader, reader.uint32()));
             continue;
           }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.schoolPhone = reader.string();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1259,11 +1222,6 @@ export const GetFamilyAbsencesResponse: MessageFns<GetFamilyAbsencesResponse> = 
         ? object.categories.map((e: any) => AbsenceCategory.fromJSON(e))
         : [],
       absences: globalThis.Array.isArray(object?.absences) ? object.absences.map((e: any) => Absence.fromJSON(e)) : [],
-      schoolPhone: isSet(object.schoolPhone)
-        ? globalThis.String(object.schoolPhone)
-        : isSet(object.school_phone)
-        ? globalThis.String(object.school_phone)
-        : "",
     };
   },
 
@@ -1278,9 +1236,6 @@ export const GetFamilyAbsencesResponse: MessageFns<GetFamilyAbsencesResponse> = 
     if (message.absences?.length) {
       obj.absences = message.absences.map((e) => Absence.toJSON(e));
     }
-    if (message.schoolPhone !== "") {
-      obj.schoolPhone = message.schoolPhone;
-    }
     return obj;
   },
 
@@ -1292,7 +1247,6 @@ export const GetFamilyAbsencesResponse: MessageFns<GetFamilyAbsencesResponse> = 
     message.children = object.children?.map((e) => AbsenceChild.fromPartial(e)) || [];
     message.categories = object.categories?.map((e) => AbsenceCategory.fromPartial(e)) || [];
     message.absences = object.absences?.map((e) => Absence.fromPartial(e)) || [];
-    message.schoolPhone = object.schoolPhone ?? "";
     return message;
   },
 };
@@ -1623,7 +1577,7 @@ export const AbsenceEffect: MessageFns<AbsenceEffect> = {
 };
 
 function createBasePreviewAbsenceResponse(): PreviewAbsenceResponse {
-  return { days: [], pastDays: [], reportedDays: [], effects: [], informed: [], withSchool: false, waitingDays: [] };
+  return { days: [], pastDays: [], reportedDays: [], effects: [], informed: [], waitingDays: [] };
 }
 
 export const PreviewAbsenceResponse: MessageFns<PreviewAbsenceResponse> = {
@@ -1642,9 +1596,6 @@ export const PreviewAbsenceResponse: MessageFns<PreviewAbsenceResponse> = {
     }
     for (const v of message.informed) {
       writer.uint32(42).string(v!);
-    }
-    if (message.withSchool !== false) {
-      writer.uint32(48).bool(message.withSchool);
     }
     for (const v of message.waitingDays) {
       LocalDate.encode(v!, writer.uint32(58).fork()).join();
@@ -1705,14 +1656,6 @@ export const PreviewAbsenceResponse: MessageFns<PreviewAbsenceResponse> = {
             message.informed.push(reader.string());
             continue;
           }
-          case 6: {
-            if (tag !== 48) {
-              break;
-            }
-
-            message.withSchool = reader.bool();
-            continue;
-          }
           case 7: {
             if (tag !== 58) {
               break;
@@ -1750,11 +1693,6 @@ export const PreviewAbsenceResponse: MessageFns<PreviewAbsenceResponse> = {
         ? object.effects.map((e: any) => AbsenceEffect.fromJSON(e))
         : [],
       informed: globalThis.Array.isArray(object?.informed) ? object.informed.map((e: any) => globalThis.String(e)) : [],
-      withSchool: isSet(object.withSchool)
-        ? globalThis.Boolean(object.withSchool)
-        : isSet(object.with_school)
-        ? globalThis.Boolean(object.with_school)
-        : false,
       waitingDays: globalThis.Array.isArray(object?.waitingDays)
         ? object.waitingDays.map((e: any) => LocalDate.fromJSON(e))
         : globalThis.Array.isArray(object?.waiting_days)
@@ -1780,9 +1718,6 @@ export const PreviewAbsenceResponse: MessageFns<PreviewAbsenceResponse> = {
     if (message.informed?.length) {
       obj.informed = message.informed;
     }
-    if (message.withSchool !== false) {
-      obj.withSchool = message.withSchool;
-    }
     if (message.waitingDays?.length) {
       obj.waitingDays = message.waitingDays.map((e) => LocalDate.toJSON(e));
     }
@@ -1799,7 +1734,6 @@ export const PreviewAbsenceResponse: MessageFns<PreviewAbsenceResponse> = {
     message.reportedDays = object.reportedDays?.map((e) => LocalDate.fromPartial(e)) || [];
     message.effects = object.effects?.map((e) => AbsenceEffect.fromPartial(e)) || [];
     message.informed = object.informed?.map((e) => e) || [];
-    message.withSchool = object.withSchool ?? false;
     message.waitingDays = object.waitingDays?.map((e) => LocalDate.fromPartial(e)) || [];
     return message;
   },
@@ -3769,7 +3703,7 @@ export const GetAbsenceWeekResponse: MessageFns<GetAbsenceWeekResponse> = {
 };
 
 function createBaseStoredReport(): StoredReport {
-  return { days: undefined, categoryId: "", note: "", wasAbsenceId: "" };
+  return { days: undefined, categoryId: "", note: "" };
 }
 
 export const StoredReport: MessageFns<StoredReport> = {
@@ -3782,9 +3716,6 @@ export const StoredReport: MessageFns<StoredReport> = {
     }
     if (message.note !== "") {
       writer.uint32(26).string(message.note);
-    }
-    if (message.wasAbsenceId !== "") {
-      writer.uint32(34).string(message.wasAbsenceId);
     }
     return writer;
   },
@@ -3826,14 +3757,6 @@ export const StoredReport: MessageFns<StoredReport> = {
             message.note = reader.string();
             continue;
           }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.wasAbsenceId = reader.string();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3855,11 +3778,6 @@ export const StoredReport: MessageFns<StoredReport> = {
         ? globalThis.String(object.category_id)
         : "",
       note: isSet(object.note) ? globalThis.String(object.note) : "",
-      wasAbsenceId: isSet(object.wasAbsenceId)
-        ? globalThis.String(object.wasAbsenceId)
-        : isSet(object.was_absence_id)
-        ? globalThis.String(object.was_absence_id)
-        : "",
     };
   },
 
@@ -3874,9 +3792,6 @@ export const StoredReport: MessageFns<StoredReport> = {
     if (message.note !== "") {
       obj.note = message.note;
     }
-    if (message.wasAbsenceId !== "") {
-      obj.wasAbsenceId = message.wasAbsenceId;
-    }
     return obj;
   },
 
@@ -3890,7 +3805,6 @@ export const StoredReport: MessageFns<StoredReport> = {
       : undefined;
     message.categoryId = object.categoryId ?? "";
     message.note = object.note ?? "";
-    message.wasAbsenceId = object.wasAbsenceId ?? "";
     return message;
   },
 };
@@ -3970,8 +3884,7 @@ export const AbsencesChanged: MessageFns<AbsencesChanged> = {
 
 /**
  * Authorization (PROFILES §3, "Report / cancel absence"): ◐ own children for a guardian with custody who is not linked for information
- * only; R every student for a teacher; ✓ for the secretary and the school admin. A guardian whom a pickup restriction names for the child
- * (REQ-CUST-SAFE-012) reports, and it waits for the office; she reads only her own reports and never what became of them.
+ * only; R every student for a teacher; ✓ for the secretary and the school admin.
  */
 export type AbsenceServiceDefinition = typeof AbsenceServiceDefinition;
 export const AbsenceServiceDefinition = {
@@ -3980,7 +3893,7 @@ export const AbsenceServiceDefinition = {
   methods: {
     /**
      * The caller's children, the categories of the school and the children's absences of the running school year with the reports that wait
-     * or were declined, newest first. A guardian whom a pickup restriction names finds only what she sent herself, as she sent it. PERMISSION_DENIED for everyone but a guardian.
+     * or were declined, newest first. PERMISSION_DENIED for everyone but a guardian.
      */
     getFamilyAbsences: {
       name: "GetFamilyAbsences",
@@ -4008,7 +3921,7 @@ export const AbsenceServiceDefinition = {
      * are saved no second time (`already` when that is all of them). The other guardians with custody are told, without the category and the
      * note. A report about past days that wait already joins the request that is
      * there. INVALID_ARGUMENT as PreviewAbsence, and "category", "note", "idempotency_key"; PERMISSION_DENIED "student";
-     * FAILED_PRECONDITION "no_school_day" (for a guardian whom a pickup restriction names only when the school is closed on all of the days).
+     * FAILED_PRECONDITION "no_school_day".
      */
     reportAbsence: {
       name: "ReportAbsence",
@@ -4023,7 +3936,7 @@ export const AbsenceServiceDefinition = {
      * office with an `override_reason` ("PAST_DATE" is a warning without one). INVALID_ARGUMENT "absence_id", "back_day" (not one of its
      * days), "category", "note", "override_reason", "idempotency_key"; PERMISSION_DENIED "student" for everyone who neither has custody of the
      * child nor works in the office, "report" for the category and note of a report the caller did not make; NOT_FOUND "absence", also for one
-     * that is withdrawn; FAILED_PRECONDITION "day_past" (also for the category and the note of an absence that is over, but for the office), "with_school"; ABORTED "stale".
+     * that is withdrawn; FAILED_PRECONDITION "day_past" (also for the category and the note of an absence that is over, but for the office); ABORTED "stale".
      */
     changeAbsence: {
       name: "ChangeAbsence",
@@ -4036,7 +3949,7 @@ export const AbsenceServiceDefinition = {
     /**
      * Withdraws an absence: the days from today on; the office, with an `override_reason`, all of it.
      * INVALID_ARGUMENT "absence_id", "override_reason", "idempotency_key"; PERMISSION_DENIED "student"; NOT_FOUND "absence";
-     * FAILED_PRECONDITION "day_past", "with_school"; ABORTED "stale".
+     * FAILED_PRECONDITION "day_past"; ABORTED "stale".
      */
     cancelAbsence: {
       name: "CancelAbsence",
@@ -4048,8 +3961,7 @@ export const AbsenceServiceDefinition = {
     },
     /**
      * Takes back the caller's own report about days that are over while it waits for the secretary. INVALID_ARGUMENT "request_id",
-     * "idempotency_key"; NOT_FOUND "request" when the caller has none that waits; FAILED_PRECONDITION "with_school"; PERMISSION_DENIED for
-     * everyone but a guardian.
+     * "idempotency_key"; NOT_FOUND "request" when the caller has none that waits; PERMISSION_DENIED for everyone but a guardian.
      */
     takeBackReport: {
       name: "TakeBackReport",

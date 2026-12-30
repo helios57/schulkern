@@ -11,9 +11,8 @@ const (
 	// NoticeAbsenceReportedPast and NoticeAbsenceWithdrawnPast: the same about days that are over.
 	NoticeAbsenceReportedPast  Key = "notice.absence_reported_past"
 	NoticeAbsenceWithdrawnPast Key = "notice.absence_withdrawn_past"
-	// NoticeAbsenceRequested: days that are over, to the secretary; NoticeAbsenceRestricted: a report that waits for a call, to the office.
-	NoticeAbsenceRequested  Key = "notice.absence_requested"
-	NoticeAbsenceRestricted Key = "notice.absence_restricted"
+	// NoticeAbsenceRequested: days that are over, to the secretary.
+	NoticeAbsenceRequested Key = "notice.absence_requested"
 	// NoticeAbsenceConfirmed and NoticeAbsenceDeclined: the secretary's decision with her {reason}, to whoever reported it.
 	NoticeAbsenceConfirmed Key = "notice.absence_confirmed"
 	NoticeAbsenceDeclined  Key = "notice.absence_declined"
@@ -47,7 +46,6 @@ func studentAbsenceCatalogs() map[Locale]map[Key]string {
 			NoticeAbsenceReportedPast:  "{student} war abgemeldet: {days}.",
 			NoticeAbsenceWithdrawnPast: "Für {student} zählt keine Absenz mehr: {before}.",
 			NoticeAbsenceRequested:     "{actor} meldet {name} nachträglich ab: {days}. Bitte bestätigen oder ablehnen.",
-			NoticeAbsenceRestricted:    "{actor} meldet {name} ab: {days}. Abholverbot: Bitte zuerst den anderen Elternteil anrufen. Bis dahin wird {student} erwartet.",
 			NoticeAbsenceConfirmed:     "Die nachträglich gemeldete Absenz von {student} ist bestätigt: {days}. Begründung: «{reason}»",
 			NoticeAbsenceDeclined:      "Die nachträglich gemeldete Absenz von {student} ist abgelehnt: {days}. Begründung: «{reason}»",
 			AbsenceRange:               "{first} bis {last}",
@@ -64,7 +62,6 @@ func studentAbsenceCatalogs() map[Locale]map[Key]string {
 			NoticeAbsenceReportedPast:  "{student} était annoncé·e absent·e : {days}.",
 			NoticeAbsenceWithdrawnPast: "L'absence de {student} ne compte plus : {before}.",
 			NoticeAbsenceRequested:     "{actor} annonce après coup l'absence de {name} : {days}. Merci de confirmer ou de refuser.",
-			NoticeAbsenceRestricted:    "{actor} annonce l'absence de {name} : {days}. Interdiction de prise en charge : appelle d'abord l'autre parent. D'ici là, {student} est attendu·e.",
 			NoticeAbsenceConfirmed:     "L'absence de {student} annoncée après coup est confirmée : {days}. Motif : « {reason} »",
 			NoticeAbsenceDeclined:      "L'absence de {student} annoncée après coup est refusée : {days}. Motif : « {reason} »",
 			AbsenceRange:               "du {first} au {last}",
@@ -81,7 +78,6 @@ func studentAbsenceCatalogs() map[Locale]map[Key]string {
 			NoticeAbsenceReportedPast:  "{student} era assente: {days}.",
 			NoticeAbsenceWithdrawnPast: "L'assenza di {student} non conta più: {before}.",
 			NoticeAbsenceRequested:     "{actor} segnala in ritardo l'assenza di {name}: {days}. Conferma o rifiuta.",
-			NoticeAbsenceRestricted:    "{actor} segnala l'assenza di {name}: {days}. Divieto di ritiro: chiama prima l'altro genitore. Fino ad allora {student} è atteso/a.",
 			NoticeAbsenceConfirmed:     "L'assenza di {student} segnalata in ritardo è confermata: {days}. Motivo: «{reason}»",
 			NoticeAbsenceDeclined:      "L'assenza di {student} segnalata in ritardo è rifiutata: {days}. Motivo: «{reason}»",
 			AbsenceRange:               "dal {first} al {last}",
@@ -98,7 +94,6 @@ func studentAbsenceCatalogs() map[Locale]map[Key]string {
 			NoticeAbsenceReportedPast:  "{student} was reported absent: {days}.",
 			NoticeAbsenceWithdrawnPast: "{student} no longer counts as absent: {before}.",
 			NoticeAbsenceRequested:     "{actor} reports {name} absent for days that are over: {days}. Please confirm or decline.",
-			NoticeAbsenceRestricted:    "{actor} reports {name} absent: {days}. Pickup restriction: please call the other parent first. Until then {student} is expected.",
 			NoticeAbsenceConfirmed:     "The absence of {student} reported afterwards is confirmed: {days}. Reason: “{reason}”",
 			NoticeAbsenceDeclined:      "The absence of {student} reported afterwards is declined: {days}. Reason: “{reason}”",
 			AbsenceRange:               "{first} to {last}",

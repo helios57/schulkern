@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -24,8 +23,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/account"
@@ -198,10 +195,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	poolCfg.MaxConns = poolMaxConns
 	// Only a mode of pgx that nothing here uses reads this cache; each connection would hold it empty, 100 KB.
 	poolCfg.ConnConfig.DescriptionCacheCapacity = 0
-	// Whoever a pickup restriction names reads a school without the child (REQ-CUST-SAFE-012).
 	peopleHooks := &people.Hooks{}
-	keeper := people.NewKeeper(a.clock, a.log, peopleHooks)
-	poolCfg.PrepareConn = keeper.PrepareConn
 
 	if a.migrations, err = migrate.Load(migrations.FS); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
@@ -297,14 +291,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// The JSON API with personal keys (slice 1D.20, ADR-29): every service registers with both, so every RPC is
 	// also POST /api/v1/{service}/{method}, through the same feature switch and authz.
 	a.api = httpapi.NewAPI(sessions, a.clock, a.log, a.features.Unimplemented, a.features.Denied, refusedDocuments)
-	ask := keeper.Guard(a.pool)
-	rpc := httpapi.Registrar(a.rpc, a.api, func(ctx context.Context, method string, req any) (context.Context, error) {
-		in, err := ask(ctx, method, req)
-		if p, ok := session.PrincipalFrom(ctx); ok && grpcstatus.Code(err) == codes.PermissionDenied {
-			refusedDocuments(ctx, p, method, req)
-		}
-		return in, err
-	}, ranBefore(a.pool, a.log))
+	rpc := httpapi.Registrar(a.rpc, a.api, ranBefore(a.pool, a.log))
 	build := Build()
 	a.api.SetBuild(build)
 	// The own account (slice 1C.2): appearance and language, read again by every WhoAmI.
@@ -366,9 +353,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	eventService := events.NewService(a.pool, a.hub).WithClock(a.clock).WithKept(func(ctx context.Context, userID string) ([]string, error) {
-		return keeper.KeptFrom(ctx, a.pool, userID)
-	}, people.KeptEventType).WithAlive(func(ctx context.Context, p session.Principal) {
+	eventService := events.NewService(a.pool, a.hub).WithClock(a.clock).WithAlive(func(ctx context.Context, p session.Principal) {
 		err := error(nil)
 		if p.Device != "" {
 			err = sessions.TouchDevice(ctx, p.SessionID)
@@ -536,30 +521,16 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	calendar := &ical.Sources{}
 	calendar.Add(ical.Holidays{}) // the school's calendar is core's
 	calendar.Add(dates.CalendarSource{Clock: a.clock})
-	calendars := ical.NewService(a.pool, a.clock, a.log, calendar).WithReading(func(ctx context.Context, p session.Principal) (context.Context, error) {
-		return keeper.Reading(ctx, a.pool, p)
-	})
+	calendars := ical.NewService(a.pool, a.clock, a.log, calendar)
 	accountv1.RegisterCalendarServiceServer(rpc, calendars)
 	corev1.RegisterOfficeCalendarServiceServer(rpc, ical.NewOffice(calendars, a.jobs.Wake))
 
 	person := httpapi.PersonOf(sessions, a.log)
-	around := func(h http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			p, _ := person(r) // nobody signed in reads as a family, whatever the route lets her read
-			ctx, err := keeper.Reading(r.Context(), a.pool, p)
-			if err != nil {
-				dbfail.Log(a.log, "app", "reading a file of a feature", err)
-				http.Error(w, "internal", http.StatusInternalServerError)
-				return
-			}
-			h.ServeHTTP(w, r.WithContext(ctx))
-		})
-	}
 	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.
 	who.SetAttends(presence.ByWeek(halfDays))
 	who.SetMiddays(presence.MiddaysByWeek(halfDays))
 	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics, HalfDays: halfDays, Presence: who, Onsite: there,
-		FieldKeys: cfg.FieldKeys, Duty: dutyHooks, Blobs: a.blobs, Person: person, Around: around, Wake: a.jobs.Wake, ChildData: childData, Letters: letterService, ChildLists: childLists}, rpc, a.jobs); err != nil {
+		FieldKeys: cfg.FieldKeys, Duty: dutyHooks, Blobs: a.blobs, Person: person, Wake: a.jobs.Wake, ChildData: childData, Letters: letterService, ChildLists: childLists}, rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}
 	allRoutes := func(mux httpapi.Routes) {
@@ -706,9 +677,6 @@ func (a *App) Ready(ctx context.Context) error {
 	}
 	return nil
 }
-
-// NoticeKinds are the kinds of notices the running installation renders, by name: a test walks them all (REQ-CUST-SAFE-012).
-func (a *App) NoticeKinds() []string { return slices.Sorted(maps.Keys(a.notices.Kinds())) }
 
 // Quiesce returns when the installation has nothing left to do at the current
 // clock time: every due job has run, also one the runner had already started,

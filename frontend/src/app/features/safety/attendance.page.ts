@@ -196,7 +196,7 @@ export class AttendancePage {
   /** Numbers stand only where they are whole and mean something. */
   protected readonly numbers = computed(() => {
     const a = this.answer();
-    return !!a && !a.noNumbers && !this.before() && !this.after() && (a.school || a.groups.length > 0);
+    return !!a && !this.before() && !this.after() && (a.school || a.groups.length > 0);
   });
   /** The groups below the list, which nobody counts. */
   protected readonly beside = computed(() => {

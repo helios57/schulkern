@@ -110,24 +110,6 @@ func TestCalled(t *testing.T) {
 	if err != nil || !slices.Contains(team, s.user("Petra Lang")) || !slices.Contains(team, s.user("Daniel Ryser")) || slices.Contains(team, s.user("Lukas Meier")) || slices.Contains(team, s.user("Andrea Brunner")) {
 		t.Errorf("the team: %v, %v", team, err)
 	}
-	// A coach whose only child there is kept from her by a pickup restriction is not in the team, so no notice tells her where the child is.
-	s.exec(`UPDATE student_enrollments SET coach_user_id = $1::uuid WHERE student_id = $2::uuid`, s.user("Lukas Meier"), emma)
-	in := func() bool {
-		t.Helper()
-		team, err := onsite.TeamAt(ctx, s.pool, s.clock.Now(), d, s.lernwil, s.primary)
-		if err != nil || !slices.Contains(team, s.user("Daniel Ryser")) {
-			t.Errorf("the team: %v, %v", team, err)
-		}
-		return slices.Contains(team, s.user("Lukas Meier"))
-	}
-	if !in() {
-		t.Error("the coach of a child is not in the team")
-	}
-	s.exec(`INSERT INTO pickup_restrictions (student_id, user_id, person_name, reference, valid_period, recorded_at)
-		VALUES ($1::uuid, $2::uuid, 'Lukas Meier', 'Entscheid', '[2027-01-01,)', $3)`, emma, s.user("Lukas Meier"), s.clock.Now())
-	if in() {
-		t.Error("whom a restriction keeps from the child is in the team")
-	}
 	// Open for her: the level where her week puts her, and the one of the class that she leads; coaching a child of another level is not enough.
 	home, err := onsite.HomeLevels(ctx, s.pool, d, s.lernwil, s.user("Petra Lang"))
 	if err != nil || len(home) != 2 || !home[s.primary] {

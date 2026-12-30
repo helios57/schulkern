@@ -599,16 +599,9 @@ func TestDocuments_rights(t *testing.T) {
 	}
 	want(t, "for information only", try(andrea, s.nora)[0], codes.PermissionDenied, "student")
 
-	// Whom a pickup restriction names learns nothing, and hears nothing.
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'KESB 1', daterange('2026-11-01', NULL), $3 FROM guardians WHERE user_id = $2::uuid`, s.mael, s.user(reto), s.clock.Now())
 	s.forget()
 	s.ok("sent back", s.giveBack(andrea, s.mael, karins, "unlesbar"))
-	s.eq("who hears", s.told(papers.KindReturned), "Karin,Sandra")
-	want(t, "he reads", try(reto, s.mael)[0], codes.PermissionDenied, "student")
-	if mine, err := s.svc.ListMyDocuments(s.as(reto), &corev1.ListMyDocumentsRequest{}); err != nil || len(mine.People) != 0 {
-		t.Errorf("his children: %v, %v", mine, err)
-	}
+	s.eq("who hears", s.told(papers.KindReturned), "Karin,Reto,Sandra")
 
 	// After the last day the archive is closed to the secretariat.
 	elin := s.student("Elin", "Bucher")
@@ -1281,7 +1274,7 @@ func TestDocuments_refusalsAreLogged(t *testing.T) {
 	}
 	s.eq("no refusal", denied(), all+"9")
 
-	// What was refused before the service saw it: by the roles or by a pickup restriction.
+	// What was refused before the service saw it.
 	p, _ := session.PrincipalFrom(s.as(sandra))
 	const rpc = "/schulkern.core.v1.DocumentService/"
 	s.svc.Denied(s.as(sandra), p, rpc+"CheckDocument", &corev1.CheckDocumentRequest{StudentId: s.leo, DocumentId: id})

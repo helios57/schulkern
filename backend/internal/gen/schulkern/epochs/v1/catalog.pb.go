@@ -2645,7 +2645,7 @@ type ReleaseOfferingResponse struct {
 	// With ROOM_BUSY (slice 2A.8, UJ-02.E7): the released offerings of the epoch in the same room at the
 	// same time; the room is the offering's room_name.
 	RoomBusy []*BusyOffering `protobuf:"bytes,4,rep,name=room_busy,json=roomBusy,proto3" json:"room_busy,omitempty"`
-	// With TAKEN_ALONG: the children of the copy whose enrolment needs a reason. A child kept from the caller is not named.
+	// With TAKEN_ALONG: the children of the copy whose enrolment needs a reason.
 	TakenAlong []*TakenWarning `protobuf:"bytes,5,rep,name=taken_along,json=takenAlong,proto3" json:"taken_along,omitempty"`
 	// After the release: how many children were enrolled.
 	Enrolled int32 `protobuf:"varint,6,opt,name=enrolled,proto3" json:"enrolled,omitempty"`
@@ -3252,8 +3252,7 @@ type CancelOfferingResponse struct {
 	Warnings []string `protobuf:"bytes,2,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	// The enrolments the cancel ends (pending, requested, confirmed or waitlisted), counted before it.
 	Enrolments int32 `protobuf:"varint,3,opt,name=enrolments,proto3" json:"enrolments,omitempty"`
-	// The cancel goes the way of an offering with enrolments: only the school admin cancels it, and `only_if_empty` holds it back. It says so
-	// of every offering to a caller whom a pickup restriction names, also with enrolments = 0 (REQ-CUST-SAFE-012).
+	// The cancel goes the way of an offering with enrolments: only the school admin cancels it, and `only_if_empty` holds it back.
 	Held bool `protobuf:"varint,6,opt,name=held,proto3" json:"held,omitempty"`
 	// The names of the school admins, whom a teacher talks to about an offering she may not cancel herself; filled in her preview only.
 	DeciderNames  []string `protobuf:"bytes,7,rep,name=decider_names,json=deciderNames,proto3" json:"decider_names,omitempty"`

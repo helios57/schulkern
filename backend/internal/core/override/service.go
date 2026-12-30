@@ -335,9 +335,6 @@ func (s *Service) once(ctx context.Context, p session.Principal, req *corev1.Dec
 		if err := s.decide(ctx, tx, p, req, reason, out, now); err != nil {
 			return err
 		}
-		if err := people.AskAgain(ctx, tx); err != nil {
-			return err
-		}
 		// Only the ID is stored: the request holds what its owner has to know to decide, and that stands in no other table.
 		response, err := proto.Marshal(&corev1.DecideOverrideRequestResponse{Request: &corev1.OverrideRequest{Id: out.GetRequest().GetId()}})
 		if err != nil {
@@ -454,11 +451,8 @@ func (s *Service) decide(ctx context.Context, tx pgx.Tx, p session.Principal, re
 	if req.GetApprove() {
 		outcome = "approved"
 	}
-	told, err := k.listeners(ctx, tx, now, x.Request)
-	if err != nil {
-		return err
-	}
-	if k.Decided != "" && len(told) > 0 {
+	told := append([]string{x.RequestedBy}, x.Also...)
+	if k.Decided != "" {
 		if err := tell(ctx, tx, now, p.UserID, k.Decided, x.StudentID, x.TargetID,
 			notify.Params{Before: outcome, After: d.Subject, Message: who, Subject: reason}, told); err != nil {
 			return err

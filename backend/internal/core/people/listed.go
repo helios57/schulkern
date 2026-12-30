@@ -226,14 +226,13 @@ func ListGuardians(ctx context.Context, db Querier, day time.Time, studentIDs []
 }
 
 // OwnChildren are the children somebody of the staff reads about only as a guardian does, wherever a list shows them among others: those
-// she is linked to today, whatever her rights, and those a pickup restriction keeps from her, one that begins later from today on (REQ-CUST-SAFE-012).
-// What a printed list says about whom she is not handed over to is another question: NotToEach on the day.
+// she is linked to today, whatever her rights.
 func OwnChildren(ctx context.Context, db Querier, today time.Time, userID string) (map[string]bool, error) {
 	out := map[string]bool{}
 	return out, ownPairs(ctx, db, today, false, []string{userID}, nil, func(student, _ string) { out[student] = true })
 }
 
-// KeptFrom is the same question from the side of the children: for each of them the accounts to whom she is an own child.
+// KeptFrom is OwnChildren from the side of the children: for each of them the accounts to whom she is an own child.
 func KeptFrom(ctx context.Context, db Querier, today time.Time, students []string) (map[string]map[string]bool, error) {
 	return keptFrom(ctx, db, today, false, students)
 }
@@ -254,15 +253,13 @@ func keptFrom(ctx context.Context, db Querier, today time.Time, ahead bool, stud
 	})
 }
 
-// ownPairs goes through the children and the accounts that are linked to them today, or kept from them by a pickup restriction that holds then or
-// begins later; nil asks for every account, or for every child. ahead: also those who will be linked (KeptFromAhead).
+// ownPairs goes through the children and the accounts whose they are; nil asks for every account, or for every child. ahead asks also for
+// those who will be linked (KeptFromAhead).
 func ownPairs(ctx context.Context, db Querier, today time.Time, ahead bool, users, students []string, do func(student, user string)) error {
 	rows, err := db.Query(ctx, `
 		SELECT x.student_id::text, x.user_id::text FROM (
 		    SELECT sg.student_id, g.user_id FROM student_guardians sg JOIN guardians g USING (guardian_id) WHERE sg.valid_period && daterange($1::date, CASE WHEN NOT $4 THEN $1::date END, '[]')
-		    UNION SELECT n.student_id, u.user_id FROM student_entries n JOIN users u ON u.email = n.guardian_email::citext WHERE $4
-		    UNION SELECT r.student_id, r.user_id FROM pickup_restrictions r WHERE r.ended_at IS NULL AND r.valid_period && daterange($1::date, NULL)
-		    UNION SELECT r.student_id, g.user_id FROM pickup_restrictions r JOIN guardians g USING (guardian_id) WHERE r.ended_at IS NULL AND r.valid_period && daterange($1::date, NULL)) x
+		    UNION SELECT n.student_id, u.user_id FROM student_entries n JOIN users u ON u.email = n.guardian_email::citext WHERE $4) x
 		WHERE x.user_id IS NOT NULL AND ($2::uuid[] IS NULL OR x.user_id = ANY($2)) AND ($3::uuid[] IS NULL OR x.student_id = ANY($3))`,
 		today.Format(time.DateOnly), users, students, ahead)
 	if err != nil {

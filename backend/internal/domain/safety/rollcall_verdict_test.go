@@ -1073,26 +1073,6 @@ func TestRollCall_missingAgainAfterTheEnd(t *testing.T) {
 			t.Errorf("the case since 09:30: %v, %v", got, err)
 		}
 	})
-	t.Run("a restriction keeps her from somebody who has read the end", func(t *testing.T) {
-		s := newCheckIn(t, false, false)
-		s.rules(true, true, false)
-		s.at(12, "09:00")
-		s.alarm = s.starts(petra, s.svc, aDrill).EvacuationId
-		s.all(petra, s.svc, s.alarm, "Julia Widmer")
-		s.at(12, "09:10")
-		s.must(s.end(claudia, s.svc, s.alarm, "Karin Tobler"))
-		s.must(s.close(karin, s.open(karin).Id))
-		s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-			SELECT $1::uuid, guardian_id, 'x', daterange('2027-01-12', NULL), '2027-01-12 09:20+01' FROM guardians JOIN users USING (user_id) WHERE email = $2`, s.julia, urs)
-		s.forget()
-		s.at(12, "10:00")
-		s.must(s.mark(daniel, said(s.julia, isMissing, 0)))
-		s.must(s.finish(daniel, s.julia))
-		s.hears("again", "Claudia")
-		if n := s.text(`SELECT count(*)::text FROM missing_child_cases m JOIN missing_child_told t USING (case_id) JOIN users u USING (user_id) WHERE m.closed_at IS NULL AND u.email = $1`, urs); n != "0" {
-			t.Error("whom the restriction names is on the new case")
-		}
-	})
 	t.Run("nobody has decided whether the parents are told", func(t *testing.T) {
 		s := newCheckIn(t, false, true)
 		c := s.lostAt(12, "08:10")

@@ -87,7 +87,6 @@ export class AssemblyList {
   protected readonly emergency = computed(() => emergency(this.view().alarm));
   protected readonly head = computed(() => sinceText(this.i18n, this.view().alarm));
   protected readonly quiet = computed(() => this.view().alarm.quiet);
-  protected readonly numbers = computed(() => !this.view().answer.noNumbers);
   private readonly all = computed(() => this.view().people);
   protected readonly missingCount = computed(() => countWho(this.all().filter(missing)));
   protected readonly open = computed(() => sum(this.missingCount()));
@@ -99,7 +98,6 @@ export class AssemblyList {
   protected readonly allThere = computed(
     () =>
       this.view().current &&
-      this.numbers() &&
       !this.view().answer.unknown &&
       this.open() === 0 &&
       this.unsettled() === 0 &&
@@ -127,7 +125,7 @@ export class AssemblyList {
   protected readonly found = computed(() => this.shown().length);
   protected readonly searched = computed(() => {
     const level = this.levels().some((l) => l.id === this.levelId()) ? this.levelId() : '';
-    return this.numbers() ? this.all().filter((p) => !level || p.levelId === level).length : undefined;
+    return this.all().filter((p) => !level || p.levelId === level).length;
   });
   /** Where everybody stood when she tapped last: the rows keep their places for a moment, so the next tap meets whom she aims at. */
   private readonly held = signal<ReadonlyMap<string, Place> | undefined>(undefined);
@@ -173,7 +171,7 @@ export class AssemblyList {
       // Whatever comes or goes above the list moves every row.
       const { local, answer } = this.view();
       const above = [
-        this.numbers() && this.allThere(),
+        this.allThere(),
         answer.unknown,
         this.emergency(),
         local,

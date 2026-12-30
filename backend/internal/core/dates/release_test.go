@@ -111,10 +111,8 @@ func TestCommonRelease_afterASingleOne(t *testing.T) {
 func TestDateLetter_nobodyReadsAboutAnother(t *testing.T) {
 	s := newSite(t)
 	s.exec(`INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
-		SELECT x.id::uuid, guardian_id, true, true, false, false, false, false, '[2026-08-17,)' FROM guardians, unnest(ARRAY[$1, $2]) AS x (id) WHERE user_id = $3::uuid`,
-		s.student("Leo Keller"), s.student("Norah Keller"), s.user(sandra))
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'KESB 1', '[2027-03-01,)', $3 FROM guardians WHERE user_id = $2::uuid`, s.student("Leo Keller"), s.user(sandra), s.clock.Now())
+		SELECT x.id::uuid, guardian_id, true, true, false, false, false, false, '[2026-08-17,)' FROM guardians, unnest(ARRAY[$1]) AS x (id) WHERE user_id = $2::uuid`,
+		s.student("Norah Keller"), s.user(sandra))
 	out, err := s.svc.ListDateLetters(s.as(office), &corev1.ListDateLettersRequest{})
 	if err != nil {
 		t.Fatal(err)

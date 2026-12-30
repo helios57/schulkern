@@ -4611,8 +4611,7 @@ export const TeamDayChanged: MessageFns<TeamDayChanged> = {
 /**
  * The view *Team* of the day sheet. Authorization row (PROFILES §3) "Day sheet, view *Team*": R every member of the staff but the data protection auditor, ✓
  * secretary and school admin, who enter everything; ◐ everybody of the staff for the meetings she takes part in, for *nicht da* at herself and for her own
- * note. Guardians and students are PERMISSION_DENIED "team_day". *Nicht da* shows without any reason, and a child a pickup restriction keeps from the reader
- * is nowhere in an answer.
+ * note. Guardians and students are PERMISSION_DENIED "team_day". *Nicht da* shows without any reason.
  */
 export type TeamDayServiceDefinition = typeof TeamDayServiceDefinition;
 export const TeamDayServiceDefinition = {
@@ -4664,9 +4663,7 @@ export const TeamDayServiceDefinition = {
      * of a child. The office alone. Whoever has something else at that time or does not work then: the answer holds the warnings and nothing is stored until
      * the request says "anyway". INVALID_ARGUMENT "date" (a day that is over), "duty_id", "replaced_id", "person_id", "idempotency_key"; NOT_FOUND "duty" (it does not
      * take place on the day), "replaced" (she does not hold it), "person" (nobody of the staff plan); FAILED_PRECONDITION "own" for whoever holds it anyway, "special_day" for what is
-     * arranged at a special day, and "kept" for a coaching of a child whom a
-     * pickup restriction keeps from her (whoever a restriction names and enters herself gets it for every coaching, so that it says nothing of the child;
-     * somebody else of the office enters her); ABORTED "stale" when somebody else changed it since; PERMISSION_DENIED "team_day".
+     * arranged at a special day; ABORTED "stale" when somebody else changed it since; PERMISSION_DENIED "team_day".
      */
     saveSubstitute: {
       name: "SaveSubstitute",

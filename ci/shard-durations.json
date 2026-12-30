@@ -1,7 +1,6 @@
 {
   "go": {
     "cmd/schulkern": 246,
-    "cmd/schulkern-e2e/kept": 382,
     "cmd/schulkern-e2e/leaks": 132,
     "cmd/schulkern-e2e/server": 316,
     "internal/apidocs": 8,
@@ -116,7 +115,6 @@
     "internal/seed": 144,
     "internal/seed/seedtest": 148,
     "internal/testfx": 6,
-    "internal/testfx/namedfx": 1,
     "internal/testfx/oidctest": 1,
     "internal/testfx/passkeytest": 1,
     "internal/testfx/placement": 1,

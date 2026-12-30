@@ -5961,7 +5961,7 @@ export const SchoolYearServiceDefinition = {
     },
     /**
      * Lists the children of the year in preparation by name: where each is today, what the proposal says and what stands by hand; student_id for one
-     * of them. A child whom a pickup restriction keeps from the caller is left out. NOT_FOUND for a year that is not in preparation or a child who is
+     * of them. NOT_FOUND for a year that is not in preparation or a child who is
      * not in it.
      */
     listYearStudents: {

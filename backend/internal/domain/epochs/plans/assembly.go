@@ -254,7 +254,7 @@ func DrawRenderers() map[string]notify.Renderer {
 			return t
 		}},
 		// Told to a teacher of the offering once for a whole run of several students (slice 2D.5).
-		KindStaffEnrolments: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+		KindStaffEnrolments: {Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/",
 				What: staffEnrolments(l, v)}
 		}},
@@ -347,11 +347,11 @@ func CoachReminderRenderers() map[string]notify.Renderer {
 			What: i18n.T(l, i18n.NoticeTrialUndecided, map[string]string{"epoch": v.Params.Before, "list": v.Params.After})}
 	}
 	return map[string]notify.Renderer{
-		KindTrialUndecided: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text { return trial(l, v, link(v)) }},
-		KindTrialAlone: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+		KindTrialUndecided: {Render: func(l i18n.Locale, v notify.View) notify.Text { return trial(l, v, link(v)) }},
+		KindTrialAlone: {Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return trial(l, v, "/modules/offering/"+v.Params.Subject)
 		}},
-		KindPlansUnconfirmed: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+		KindPlansUnconfirmed: {Render: func(l i18n.Locale, v notify.View) notify.Text {
 			number, date, _ := strings.Cut(v.Params.Before, "|")
 			key := i18n.NoticePlansUnconfirmed
 			if v.Params.Message == "1" {
@@ -479,7 +479,7 @@ func NewTimetableService(s *Service) *TimetableService { return &TimetableServic
 func GridUnlockRenderers() map[string]notify.Renderer {
 	return map[string]notify.Renderer{
 		// Told to a coach once for a whole run of several students (slice 2D.18).
-		KindGridUnlocks: {Children: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+		KindGridUnlocks: {Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicUnlock, nil), Link: "/coachees",
 				What: i18n.T(l, i18n.NoticeUnlocks, map[string]string{"students": v.Params.Before, "grid": v.Params.After, "year": v.Params.Subject})}
 		}},

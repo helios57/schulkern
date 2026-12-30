@@ -6,7 +6,6 @@ import datesCss from '../../../styles/dates.css' with { loader: 'file' };
 import invitationsCss from '../../../styles/invitations.css' with { loader: 'file' };
 import peopleCss from '../../../styles/people.css' with { loader: 'file' };
 import rosterImportCss from '../../../styles/roster-import.css' with { loader: 'file' };
-import familyCss from '../../../styles/family.css' with { loader: 'file' };
 import { afterLoading } from '../after-loading';
 import { familyDictionary } from '../family/family.i18n';
 import { PickupApi } from '../family/pickup.api';
@@ -45,12 +44,6 @@ export const overviewRoutes: Routes = [
   },
 ];
 
-/** The pages that show a pickup restriction (slice 9B.2). */
-const familyTexts = {
-  family: () => inject(I18n).register('family', familyDictionary),
-  familyStyles: () => loadStyles(familyCss),
-};
-
 export const peopleRoutes: Routes = [
   {
     path: '',
@@ -82,23 +75,19 @@ export const peopleRoutes: Routes = [
       },
       // The staff plan (slice 7B.2, board StaffPlan).
       { path: 'staff-plan', loadChildren: () => import('../staff/staff.routes').then((m) => m.staffPlanRoutes) },
-      // The pickup restrictions (slice 9B.2, board PickupRestrictions).
-      {
-        path: 'restrictions',
-        resolve: familyTexts,
-        loadComponent: () => import('../family/restrictions.page').then((m) => m.RestrictionsPage),
-      },
       {
         path: ':id',
         // Where a member of the staff works (sk-staff-places).
-        resolve: { ...familyTexts, styles: () => loadStyles(datesCss, familyCss) },
+        resolve: {
+          family: () => inject(I18n).register('family', familyDictionary),
+          styles: () => loadStyles(datesCss),
+        },
         canDeactivate: [mayLeave],
         loadComponent: () => import('./person.page').then((m) => m.PersonPage),
       },
       { path: ':id/edit', loadComponent: () => import('./person-edit.page').then((m) => m.PersonEditPage) },
       {
         path: ':id/guardians/:guardian',
-        resolve: familyTexts,
         loadComponent: () => import('./guardian-rights.page').then((m) => m.GuardianRightsPage),
       },
     ],

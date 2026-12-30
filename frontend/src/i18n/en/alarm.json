@@ -82,8 +82,6 @@
   "end.back": "Go on counting",
   "end.look": "I will have a look",
   "end.offline": "Ending needs the network.",
-  "end.ask": "{name} tells the fire service how things stand. She or the school admin ends the alarm.",
-  "end.ask.nobody": "The school admin tells the fire service how things stand, and ends the alarm.",
   "home.one": "{n} person was there just now: has she gone home?",
   "home.other": "{n} were there just now: have they gone home?",
   "home.yes.one": "She has gone home",
@@ -145,7 +143,6 @@
   "error.notCounting": "You have ticked nobody here yet. Start an emergency.",
   "error.quiet": "This tick does not count: the list takes no more. End it or start again.",
   "error.ended": "The alarm has ended already.",
-  "error.askOffice": "Somebody else ends this alarm.",
   "error.stale": "Somebody has ticked meanwhile. Please look at the names again.",
   "error.other": "That did not work. Please try again."
 }

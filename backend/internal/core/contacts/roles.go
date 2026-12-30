@@ -62,15 +62,15 @@ type Holder struct {
 // MaxHolders is how many are named; the number of the role says how many there are.
 const MaxHolders = 50
 
-// Holders returns who has the role on the day, by the name of the child, without the children in except.
-func Holders(ctx context.Context, db people.Querier, day time.Time, roleID string, except []string) ([]Holder, error) {
+// Holders returns who has the role on the day, by the name of the child.
+func Holders(ctx context.Context, db people.Querier, day time.Time, roleID string) ([]Holder, error) {
 	rows, err := db.Query(ctx, `
 		SELECT s.student_id::text, s.first_name || ' ' || s.last_name, h.contact_id, h.name, h.guardian
 		FROM (SELECT g.student_id, g.guardian_id::text AS contact_id, u.first_name || ' ' || u.last_name AS name, true AS guardian
 		      FROM guardian_roles g JOIN guardians x USING (guardian_id) JOIN users u ON u.user_id = x.user_id WHERE g.role_id = $2::uuid AND `+linked+`
 		      UNION ALL SELECT c.student_id, c.contact_id::text, c.name, false FROM emergency_contacts c WHERE c.role_id = $2::uuid) h
-		JOIN students s USING (student_id) WHERE s.student_id <> ALL ($4::uuid[])
-		ORDER BY s.last_name, s.first_name, s.student_id, h.name LIMIT $3`, day.Format(time.DateOnly), roleID, MaxHolders, append([]string{}, except...))
+		JOIN students s USING (student_id)
+		ORDER BY s.last_name, s.first_name, s.student_id, h.name LIMIT $3`, day.Format(time.DateOnly), roleID, MaxHolders)
 	if err != nil {
 		return nil, fmt.Errorf("contacts: reading who has a role: %w", err)
 	}

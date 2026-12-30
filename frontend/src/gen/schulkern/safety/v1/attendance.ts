@@ -38,8 +38,8 @@ export const protobufFileName = "schulkern/safety/v1/attendance.proto";
 
 /**
  * AttendanceService: who is expected at a site at a moment or in a part of a day, the week overview for the emergency folder (*Wer ist da*;
- * REQ-CUST-SAFE-012 to -014; slice 7B.3, UJ-09.S82, S83, S93, E81), and the assembly point (evacuation.proto). The answer comes from one place in core (core/onsite), which the assembly
- * point and the lunch list ask too. Somebody from whom a pickup restriction keeps a child of the site reads no number here, on any day.
+ * REQ-CUST-SAFE-013, -014; slice 7B.3, UJ-09.S82, S83, S93), and the assembly point (evacuation.proto). The answer comes from one place in core (core/onsite), which the assembly
+ * point and the lunch list ask too.
  */
 
 /** Where the moment lies in the school day. */
@@ -179,10 +179,6 @@ export interface GetAttendanceResponse {
   coming: AttendancePerson[];
   /** When it begins, "HH:MM". */
   comingFrom: string;
-  /** The page shows no number, because the reader does not see everybody of the site; ask_name gives the numbers. */
-  noNumbers: boolean;
-  /** Who gives the numbers, when no_numbers is set; empty when nobody is known. */
-  askName: string;
   /** The beginning and the end of the school day, "HH:MM". */
   dayFrom: string;
   /** The end of the school day, "HH:MM". */
@@ -637,8 +633,6 @@ function createBaseGetAttendanceResponse(): GetAttendanceResponse {
     leftUntil: "",
     coming: [],
     comingFrom: "",
-    noNumbers: false,
-    askName: "",
     dayFrom: "",
     dayUntil: "",
     nextInSeconds: 0,
@@ -697,12 +691,6 @@ export const GetAttendanceResponse: MessageFns<GetAttendanceResponse> = {
     }
     if (message.comingFrom !== "") {
       writer.uint32(138).string(message.comingFrom);
-    }
-    if (message.noNumbers !== false) {
-      writer.uint32(144).bool(message.noNumbers);
-    }
-    if (message.askName !== "") {
-      writer.uint32(154).string(message.askName);
     }
     if (message.dayFrom !== "") {
       writer.uint32(162).string(message.dayFrom);
@@ -865,22 +853,6 @@ export const GetAttendanceResponse: MessageFns<GetAttendanceResponse> = {
             message.comingFrom = reader.string();
             continue;
           }
-          case 18: {
-            if (tag !== 144) {
-              break;
-            }
-
-            message.noNumbers = reader.bool();
-            continue;
-          }
-          case 19: {
-            if (tag !== 154) {
-              break;
-            }
-
-            message.askName = reader.string();
-            continue;
-          }
           case 20: {
             if (tag !== 162) {
               break;
@@ -962,16 +934,6 @@ export const GetAttendanceResponse: MessageFns<GetAttendanceResponse> = {
         : isSet(object.coming_from)
         ? globalThis.String(object.coming_from)
         : "",
-      noNumbers: isSet(object.noNumbers)
-        ? globalThis.Boolean(object.noNumbers)
-        : isSet(object.no_numbers)
-        ? globalThis.Boolean(object.no_numbers)
-        : false,
-      askName: isSet(object.askName)
-        ? globalThis.String(object.askName)
-        : isSet(object.ask_name)
-        ? globalThis.String(object.ask_name)
-        : "",
       dayFrom: isSet(object.dayFrom)
         ? globalThis.String(object.dayFrom)
         : isSet(object.day_from)
@@ -1043,12 +1005,6 @@ export const GetAttendanceResponse: MessageFns<GetAttendanceResponse> = {
     if (message.comingFrom !== "") {
       obj.comingFrom = message.comingFrom;
     }
-    if (message.noNumbers !== false) {
-      obj.noNumbers = message.noNumbers;
-    }
-    if (message.askName !== "") {
-      obj.askName = message.askName;
-    }
     if (message.dayFrom !== "") {
       obj.dayFrom = message.dayFrom;
     }
@@ -1085,8 +1041,6 @@ export const GetAttendanceResponse: MessageFns<GetAttendanceResponse> = {
     message.leftUntil = object.leftUntil ?? "";
     message.coming = object.coming?.map((e) => AttendancePerson.fromPartial(e)) || [];
     message.comingFrom = object.comingFrom ?? "";
-    message.noNumbers = object.noNumbers ?? false;
-    message.askName = object.askName ?? "";
     message.dayFrom = object.dayFrom ?? "";
     message.dayUntil = object.dayUntil ?? "";
     message.nextInSeconds = object.nextInSeconds ?? 0;
@@ -1374,7 +1328,7 @@ export const AttendanceServiceDefinition = {
     },
     /**
      * Ends an alarm. INVALID_ARGUMENT "told" (somebody is missing and nobody was told, or too long); ABORTED "stale" when somebody else is missing
-     * or without an answer than the page said; FAILED_PRECONDITION "ended", "ask_office" for a reader who does not see everybody of the site;
+     * or without an answer than the page said; FAILED_PRECONDITION "ended";
      * NOT_FOUND "evacuation".
      */
     endEvacuation: {

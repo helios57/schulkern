@@ -37,14 +37,7 @@ func (s *Attendance) ListEvacuations(ctx context.Context, req *safetyv1.ListEvac
 			list = list[:logPage]
 		}
 		for _, a := range list {
-			no, err := withoutNumbers(ctx, tx, now, a.siteID)
-			if err != nil {
-				return err
-			}
-			if err := a.asRead(ctx, tx); err != nil {
-				return err
-			}
-			out.Evacuations = append(out.Evacuations, a.wire(now, no, false))
+			out.Evacuations = append(out.Evacuations, a.wire(now, false))
 		}
 		return nil
 	})
@@ -56,28 +49,16 @@ func (s *Attendance) ListEvacuations(ctx context.Context, req *safetyv1.ListEvac
 
 // GetEvacuationLog is who did what in an alarm, and its numbers.
 func (s *Attendance) GetEvacuationLog(ctx context.Context, req *safetyv1.GetEvacuationLogRequest) (*safetyv1.GetEvacuationLogResponse, error) {
-	p, err := counter(ctx, authz.ActionEvacuationLog)
-	if err != nil {
+	if _, err := counter(ctx, authz.ActionEvacuationLog); err != nil {
 		return nil, err
 	}
 	out := &safetyv1.GetEvacuationLogResponse{}
-	err = s.run.Read(ctx, "reading the log of an alarm", func(tx pgx.Tx, now time.Time) error {
+	err := s.run.Read(ctx, "reading the log of an alarm", func(tx pgx.Tx, now time.Time) error {
 		a, err := byID(ctx, tx, req.GetEvacuationId(), false)
 		if err != nil {
 			return err
 		}
-		if out.NoNumbers, err = withoutNumbers(ctx, tx, now, a.siteID); err != nil {
-			return err
-		}
-		if out.NoNumbers {
-			if out.AskName, err = s.asks(ctx, tx, now, a.siteID, p.UserID); err != nil {
-				return err
-			}
-		}
-		if err := a.asRead(ctx, tx); err != nil {
-			return err
-		}
-		out.Evacuation = a.wire(now, out.NoNumbers, false)
+		out.Evacuation = a.wire(now, false)
 		rows, err := tx.Query(ctx, `
 			SELECT s.tapped_at, coalesce(u.first_name || ' ' || u.last_name, ''), s.kind, s.turned FROM evacuation_starts s LEFT JOIN users u USING (user_id)
 			WHERE s.event_id = $1::uuid ORDER BY s.tapped_at, s.turned, s.start_id`, a.id)
@@ -121,13 +102,11 @@ func (s *Attendance) GetEvacuationLog(ctx context.Context, req *safetyv1.GetEvac
 			}
 			out.Lines = append(out.Lines, w)
 		}
-		if !out.NoNumbers {
-			n := a.total
-			if a.ended == nil {
-				n = count(list)
-			}
-			out.Expected, out.Present, out.NotHere, out.Added = int32(a.expected), int32(n.present), int32(n.notHere), int32(n.added)
+		n := a.total
+		if a.ended == nil {
+			n = count(list)
 		}
+		out.Expected, out.Present, out.NotHere, out.Added = int32(a.expected), int32(n.present), int32(n.notHere), int32(n.added)
 		return nil
 	})
 	if err != nil {
@@ -164,14 +143,6 @@ func (s *Attendance) GetEvacuationLists(ctx context.Context, req *safetyv1.GetEv
 		out.Day, out.Clock, out.LeftSeconds = command.WireDay(d.Date), at, int32(24*60*60-(z.Hour()*60*60+z.Minute()*60+z.Second()))
 		if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&out.Me); err != nil {
 			return err
-		}
-		if out.NoNumbers, err = withoutNumbers(ctx, tx, now, site.ID); err != nil {
-			return err
-		}
-		if out.NoNumbers {
-			if out.AskName, err = onsite.WhoCounts(ctx, tx, now, d, site.ID, at, p.UserID); err != nil {
-				return err
-			}
 		}
 		levels, err := places(ctx, tx, levelList)
 		if err != nil {

@@ -46,7 +46,7 @@ const (
 //
 // Authorization (PROFILES §3, "Letters of the school"): the school leadership keeps the templates, who signs and the period, and each of them her own signature; the
 // leadership and the secretariat write, send and delete letters and keep the trial children; a guardian opens the letters that were sent to her, as long as she may read
-// about the child. Nobody writes or reads as staff a letter about a child of her own, or about one that a pickup restriction keeps from her: PERMISSION_DENIED "student". Every
+// about the child. Nobody writes or reads as staff a letter about a child of her own: PERMISSION_DENIED "student". Every
 // writing, sending and deleting stands in the audit trail of the administration, without a text. Every command takes an idempotency_key: INVALID_ARGUMENT
 // "idempotency_key" for a key that is no UUID or that another person or another call used.
 type LetterServiceClient interface {
@@ -282,7 +282,7 @@ func (c *letterServiceClient) ListMyLetters(ctx context.Context, in *ListMyLette
 //
 // Authorization (PROFILES §3, "Letters of the school"): the school leadership keeps the templates, who signs and the period, and each of them her own signature; the
 // leadership and the secretariat write, send and delete letters and keep the trial children; a guardian opens the letters that were sent to her, as long as she may read
-// about the child. Nobody writes or reads as staff a letter about a child of her own, or about one that a pickup restriction keeps from her: PERMISSION_DENIED "student". Every
+// about the child. Nobody writes or reads as staff a letter about a child of her own: PERMISSION_DENIED "student". Every
 // writing, sending and deleting stands in the audit trail of the administration, without a text. Every command takes an idempotency_key: INVALID_ARGUMENT
 // "idempotency_key" for a key that is no UUID or that another person or another call used.
 type LetterServiceServer interface {

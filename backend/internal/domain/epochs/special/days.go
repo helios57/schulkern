@@ -14,7 +14,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/covers"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -102,12 +101,7 @@ func audienceKey(ctx context.Context, tx pgx.Tx, id string) (string, error) {
 }
 
 // name stores whom a special day holds for and its times. An unknown one is INVALID_ARGUMENT "audience".
-// A child who is kept from the caller was not in the form she was shown: she stays named.
 func name(ctx context.Context, tx pgx.Tx, id string, f *epochsv1.SpecialDayFields) error {
-	unseen, err := ids(ctx, tx, `SELECT student_id::text FROM special_day_students WHERE special_day_id = $1::uuid AND student_id::text = ANY($2::text[])`, id, append([]string{}, people.KeptBack(ctx)...))
-	if err != nil {
-		return err
-	}
 	for _, table := range []string{"special_day_places", "special_day_classes", "special_day_students", "special_day_times"} {
 		if _, err := tx.Exec(ctx, `DELETE FROM `+table+` WHERE special_day_id = $1::uuid`, id); err != nil {
 			return err
@@ -121,7 +115,7 @@ func name(ctx context.Context, tx pgx.Tx, id string, f *epochsv1.SpecialDayField
 			sites, levels = append(sites, orNull(p.GetSiteId())), append(levels, orNull(p.GetLevelId()))
 		}
 	}
-	classes, students := unique(f.GetClassIds()), unique(append(unseen, f.GetStudentIds()...))
+	classes, students := unique(f.GetClassIds()), unique(f.GetStudentIds())
 	for _, x := range []struct {
 		sql  string
 		args []any
@@ -266,14 +260,7 @@ func (s *Service) SaveSpecialDay(ctx context.Context, req *epochsv1.SaveSpecialD
 		}
 		return s.answer(ctx, tx, now, d.id, &out.Day)
 	})
-	return out, s.seen(ctx, err, func(tx pgx.Tx, now time.Time) error {
-		d, err := findDay(ctx, tx, out.GetDay().GetId(), "")
-		if err != nil {
-			return err
-		}
-		out.Day, err = wireDay(ctx, tx, now, d)
-		return err
-	})
+	return out, err
 }
 
 // answer reads a special day after its change and tells the open pages.
@@ -366,13 +353,13 @@ func spanOf(days []time.Time) string {
 	return swiss(first) + "–" + swiss(last)
 }
 
-// family are the accounts of a child and of her guardians who are told of her timetable, never one whom a pickup restriction names.
+// family are the accounts of a child and of her guardians who are told of her timetable.
 func family(ctx context.Context, tx pgx.Tx, now time.Time, student string) ([]string, error) {
 	return ids(ctx, tx, `
 		SELECT DISTINCT u FROM (SELECT user_id::text AS u FROM students WHERE student_id = $1::uuid
 		    UNION ALL SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 		    WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND guardian_is_told(sg.info_only, sg.informed, sg.custody, sg.academic_view)) x
-		WHERE u IS NOT NULL AND NOT pickup_restricted($1::uuid, u::uuid, daterange($2::date, NULL)) ORDER BY u`, student, command.ISO(command.Today(now)))
+		WHERE u IS NOT NULL ORDER BY u`, student, command.ISO(command.Today(now)))
 }
 
 // byFamily tells whether somebody of the family enrols the child (student_enrolled_by).
@@ -461,14 +448,7 @@ func (s *Service) ReleaseSpecialDay(ctx context.Context, req *epochsv1.ReleaseSp
 		}
 		return s.answer(ctx, tx, now, d.id, &out.Day)
 	})
-	return out, s.seen(ctx, err, func(tx pgx.Tx, now time.Time) error {
-		d, err := findDay(ctx, tx, out.GetDay().GetId(), "")
-		if err != nil {
-			return err
-		}
-		out.Day, err = wireDay(ctx, tx, now, d)
-		return err
-	})
+	return out, err
 }
 
 // DeleteSpecialDay implements the RPC. See the contract in special_days.proto.

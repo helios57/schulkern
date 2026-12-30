@@ -746,7 +746,6 @@
   "td.error.failed": "That did not work. Please try again.",
   "td.error.stale": "Somebody has changed something in the meantime. Please have another look.",
   "td.error.own": "This person already holds it.",
-  "td.error.kept": "This person cannot stand in here.",
   "td.warn.coaching": "{name} already has the coaching with {children} at {time}.",
   "td.warn.busy": "{name} already has at {time}: {what}.",
   "td.warn.off": "By the staff plan {name} does not work on {when}.",

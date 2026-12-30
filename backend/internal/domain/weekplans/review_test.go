@@ -18,21 +18,13 @@ func (s *site) hears(name string) bool {
 	return s.text(`SELECT ('user:' || $1::text = ANY(scopes))::text FROM domain_events ORDER BY event_id DESC LIMIT 1`, s.person(name)) == "true"
 }
 
-func (s *site) ban(name, student string) {
-	s.exec(`INSERT INTO pickup_restrictions (student_id, user_id, person_name, reference, valid_period, recorded_at)
-		VALUES ($1::uuid, $2::uuid, 'x', 'KESB 2027-1', '[2027-06-01,)', '2027-01-01')`, student, s.person(name))
-}
-
-// Coach, deputy and school admin hear of a draft and of a hidden look back only while they may know of the child as staff: not as her parent, and not when a
-// restriction names them, also one that begins later. An event in somebody's own scope is never held back on its way (core/events, withheld).
-func TestEvents_notToWhoIsAParentOrNamed(t *testing.T) {
+// Coach, deputy and school admin hear of a draft and of a hidden look back only while they may know of the child as staff: not as her parent.
+func TestEvents_notToWhoIsAParent(t *testing.T) {
 	const lukas, karin, petra = "Lukas Meier", "Karin Tobler", "Petra Lang"
 	for _, x := range []struct {
 		what, who, actor string
-		parent           bool
 	}{
-		{"the coach is her parent", lukas, karin, true}, {"the school admin is her parent", karin, lukas, true}, {"the deputy is her parent", petra, lukas, true},
-		{"the coach is named", lukas, karin, false}, {"the school admin is named", karin, lukas, false}, {"the deputy is named", petra, lukas, false},
+		{"the coach is her parent", lukas, karin}, {"the school admin is her parent", karin, lukas}, {"the deputy is her parent", petra, lukas},
 	} {
 		t.Run(x.what, func(t *testing.T) {
 			s := newSite(t)
@@ -43,11 +35,7 @@ func TestEvents_notToWhoIsAParentOrNamed(t *testing.T) {
 			if !s.hears(x.who) {
 				t.Fatalf("%s hears of no draft before it", x.who)
 			}
-			if x.parent {
-				s.link(x.who, s.norah)
-			} else {
-				s.ban(x.who, s.norah)
-			}
+			s.link(x.who, s.norah)
 			quiet := func(what string, err error) {
 				t.Helper()
 				s.ok(err)
@@ -64,8 +52,8 @@ func TestEvents_notToWhoIsAParentOrNamed(t *testing.T) {
 			quiet("hiding in a draft", err)
 			_, err = s.svc.ReleaseWeekPlan(actor, &weekplansv1.ReleaseWeekPlanRequest{IdempotencyKey: key(), PlanId: draft.PlanId, RowVersion: draft.RowVersion})
 			s.ok(err)
-			if s.hears(x.who) != x.parent {
-				t.Errorf("a released plan: %s hears: %v", x.who, !x.parent) // a parent reads it, somebody named does not
+			if !s.hears(x.who) {
+				t.Errorf("a released plan: %s does not hear of it", x.who) // a parent reads it
 			}
 			_, err = s.svc.SaveWeekPlanReflection(actor, &weekplansv1.SaveWeekPlanReflectionRequest{IdempotencyKey: key(), PlanId: draft.PlanId, Progress: "x"})
 			quiet("a hidden look back", err)

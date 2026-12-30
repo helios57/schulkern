@@ -198,14 +198,14 @@ func BenchmarkSchool(b *testing.B) {
 		tracer pgx.QueryTracer
 	}{school, trace}
 	defer func() { measured = nil }()
-	w := &walkWorld{harness: startHarness(b, map[string]string{"SCHULKERN_TEST_SMTP_ADDR": os.Getenv(testfx.EnvSMTPAddr), "SCHULKERN_FEATURES": walkFeatures, "SCHULKERN_E2E_BUILT": "1",
+	w := &speedWorld{harness: startHarness(b, map[string]string{"SCHULKERN_TEST_SMTP_ADDR": os.Getenv(testfx.EnvSMTPAddr), "SCHULKERN_FEATURES": allFeatures, "SCHULKERN_E2E_BUILT": "1",
 		"SCHULKERN_E2E_FIELD_KEYS": speedKeys})}
 	defer w.stop()
 	b.Logf("children %d, enrolments %d, offerings %d, teachers %d", w.count(`SELECT count(*) FROM students`), w.count(`SELECT count(*) FROM enrolments`), w.count(`SELECT count(*) FROM module_offerings`),
 		w.count(`SELECT count(*) FROM users WHERE roles & 4 <> 0`))
 
 	only := regexp.MustCompile(os.Getenv("SCHULKERN_SPEED_ONLY"))
-	methods := walkedMethods(b)
+	methods := speedMethods(b)
 	child := w.text(`SELECT s.student_id::text FROM students s JOIN student_guardians g USING (student_id) JOIN guardians x USING (guardian_id) JOIN users u ON u.user_id = x.user_id
 		WHERE u.email = $1 ORDER BY (SELECT max(e.grade) FROM student_enrollments e WHERE e.student_id = s.student_id) DESC LIMIT 1`, seed.Mirjam.Email)
 	lukas := w.userID(seed.Lukas)
@@ -246,7 +246,7 @@ func BenchmarkSchool(b *testing.B) {
 	for i, p := range who {
 		var rpc *testfx.RPC
 		for _, name := range slices.Sorted(maps.Keys(methods)) {
-			if !authz.Reads(name) || notWalked[name] != "" || !only.MatchString(name) || i >= 4 && answered[name] || !authz.AllowRPC(authz.Subject{UserID: "x", Roles: p.Roles}, name) {
+			if !readsOnly(name) || notMeasured[name] != "" || !only.MatchString(name) || i >= 4 && answered[name] || !authz.AllowRPC(authz.Subject{UserID: "x", Roles: p.Roles}, name) {
 				continue
 			}
 			if rpc == nil {
@@ -286,8 +286,8 @@ func BenchmarkSchool(b *testing.B) {
 	write("night.txt", w.night(trace, start))
 }
 
-// measure sends every request the walk makes for the RPC once, and the slowest that is answered five times more.
-func (w *walkWorld) measure(rpc *testfx.RPC, trace *speedTrace, name string, m walkedMethod, who seed.Person, answers *bufio.Writer) (best speedCall, refused string) {
+// measure sends every request for the RPC once, and the slowest that is answered five times more.
+func (w *speedWorld) measure(rpc *testfx.RPC, trace *speedTrace, name string, m speedMethod, who seed.Person, answers *bufio.Writer) (best speedCall, refused string) {
 	ids := w.ids
 	w.ids = maps.Clone(ids)
 	w.ids["id"] = []string{nobodysID}
@@ -361,7 +361,7 @@ func (w *walkWorld) measure(rpc *testfx.RPC, trace *speedTrace, name string, m w
 	return best, ""
 }
 
-// today puts the day of the school in the place of the day of the walk.
+// today puts the day of the school in the place of the day of the requests.
 func today(m protoreflect.Message) {
 	m.Range(func(fd protoreflect.FieldDescriptor, v protoreflect.Value) bool {
 		if fd.Kind() == protoreflect.MessageKind && !fd.IsList() && !fd.IsMap() {
@@ -374,9 +374,9 @@ func today(m protoreflect.Message) {
 }
 
 // morning is what twenty people wait for who open their start page in the same moment, three times in a row: ten teachers and ten parents.
-func (w *walkWorld) morning(trace *speedTrace) string {
+func (w *speedWorld) morning(trace *speedTrace) string {
 	w.t.Helper()
-	methods := walkedMethods(w.t)
+	methods := speedMethods(w.t)
 	type person struct {
 		seed.Person
 		rpc *testfx.RPC
@@ -435,7 +435,7 @@ func (w *walkWorld) morning(trace *speedTrace) string {
 }
 
 // night is what the jobs of a day and a night take, hour by hour.
-func (w *walkWorld) night(trace *speedTrace, start time.Time) string {
+func (w *speedWorld) night(trace *speedTrace, start time.Time) string {
 	w.t.Helper()
 	var out strings.Builder
 	for hour := range 25 {

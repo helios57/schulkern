@@ -38,11 +38,10 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Authorization (PROFILES §3, "Report / cancel absence"): ◐ own children for a guardian with custody who is not linked for information
-// only; R every student for a teacher; ✓ for the secretary and the school admin. A guardian whom a pickup restriction names for the child
-// (REQ-CUST-SAFE-012) reports, and it waits for the office; she reads only her own reports and never what became of them.
+// only; R every student for a teacher; ✓ for the secretary and the school admin.
 type AbsenceServiceClient interface {
 	// The caller's children, the categories of the school and the children's absences of the running school year with the reports that wait
-	// or were declined, newest first. A guardian whom a pickup restriction names finds only what she sent herself, as she sent it. PERMISSION_DENIED for everyone but a guardian.
+	// or were declined, newest first. PERMISSION_DENIED for everyone but a guardian.
 	GetFamilyAbsences(ctx context.Context, in *GetFamilyAbsencesRequest, opts ...grpc.CallOption) (*GetFamilyAbsencesResponse, error)
 	// What a report would mean, without saving it: the school days it counts for, what follows by itself, who is told. INVALID_ARGUMENT
 	// "student_id", "first_day", "last_day" (before the first, or more than a year later), "half"; PERMISSION_DENIED "student".
@@ -52,21 +51,20 @@ type AbsenceServiceClient interface {
 	// are saved no second time (`already` when that is all of them). The other guardians with custody are told, without the category and the
 	// note. A report about past days that wait already joins the request that is
 	// there. INVALID_ARGUMENT as PreviewAbsence, and "category", "note", "idempotency_key"; PERMISSION_DENIED "student";
-	// FAILED_PRECONDITION "no_school_day" (for a guardian whom a pickup restriction names only when the school is closed on all of the days).
+	// FAILED_PRECONDITION "no_school_day".
 	ReportAbsence(ctx context.Context, in *ReportAbsenceRequest, opts ...grpc.CallOption) (*ReportAbsenceResponse, error)
 	// Shortens an absence (the child is back from a half-day on) or corrects its category and note. Days that are over change only for the
 	// office with an `override_reason` ("PAST_DATE" is a warning without one). INVALID_ARGUMENT "absence_id", "back_day" (not one of its
 	// days), "category", "note", "override_reason", "idempotency_key"; PERMISSION_DENIED "student" for everyone who neither has custody of the
 	// child nor works in the office, "report" for the category and note of a report the caller did not make; NOT_FOUND "absence", also for one
-	// that is withdrawn; FAILED_PRECONDITION "day_past" (also for the category and the note of an absence that is over, but for the office), "with_school"; ABORTED "stale".
+	// that is withdrawn; FAILED_PRECONDITION "day_past" (also for the category and the note of an absence that is over, but for the office); ABORTED "stale".
 	ChangeAbsence(ctx context.Context, in *ChangeAbsenceRequest, opts ...grpc.CallOption) (*ChangeAbsenceResponse, error)
 	// Withdraws an absence: the days from today on; the office, with an `override_reason`, all of it.
 	// INVALID_ARGUMENT "absence_id", "override_reason", "idempotency_key"; PERMISSION_DENIED "student"; NOT_FOUND "absence";
-	// FAILED_PRECONDITION "day_past", "with_school"; ABORTED "stale".
+	// FAILED_PRECONDITION "day_past"; ABORTED "stale".
 	CancelAbsence(ctx context.Context, in *CancelAbsenceRequest, opts ...grpc.CallOption) (*CancelAbsenceResponse, error)
 	// Takes back the caller's own report about days that are over while it waits for the secretary. INVALID_ARGUMENT "request_id",
-	// "idempotency_key"; NOT_FOUND "request" when the caller has none that waits; FAILED_PRECONDITION "with_school"; PERMISSION_DENIED for
-	// everyone but a guardian.
+	// "idempotency_key"; NOT_FOUND "request" when the caller has none that waits; PERMISSION_DENIED for everyone but a guardian.
 	TakeBackReport(ctx context.Context, in *TakeBackReportRequest, opts ...grpc.CallOption) (*TakeBackReportResponse, error)
 	// The children who are reported absent on a day, by class and name, with category and note, for the teachers and the office. About her own
 	// child the caller reads what she reads as a guardian: why only in her own report, and nothing without custody. Reading tells nobody. INVALID_ARGUMENT "day", "class_id"; PERMISSION_DENIED for everyone else.
@@ -170,11 +168,10 @@ func (c *absenceServiceClient) GetAbsenceWeek(ctx context.Context, in *GetAbsenc
 // for forward compatibility.
 //
 // Authorization (PROFILES §3, "Report / cancel absence"): ◐ own children for a guardian with custody who is not linked for information
-// only; R every student for a teacher; ✓ for the secretary and the school admin. A guardian whom a pickup restriction names for the child
-// (REQ-CUST-SAFE-012) reports, and it waits for the office; she reads only her own reports and never what became of them.
+// only; R every student for a teacher; ✓ for the secretary and the school admin.
 type AbsenceServiceServer interface {
 	// The caller's children, the categories of the school and the children's absences of the running school year with the reports that wait
-	// or were declined, newest first. A guardian whom a pickup restriction names finds only what she sent herself, as she sent it. PERMISSION_DENIED for everyone but a guardian.
+	// or were declined, newest first. PERMISSION_DENIED for everyone but a guardian.
 	GetFamilyAbsences(context.Context, *GetFamilyAbsencesRequest) (*GetFamilyAbsencesResponse, error)
 	// What a report would mean, without saving it: the school days it counts for, what follows by itself, who is told. INVALID_ARGUMENT
 	// "student_id", "first_day", "last_day" (before the first, or more than a year later), "half"; PERMISSION_DENIED "student".
@@ -184,21 +181,20 @@ type AbsenceServiceServer interface {
 	// are saved no second time (`already` when that is all of them). The other guardians with custody are told, without the category and the
 	// note. A report about past days that wait already joins the request that is
 	// there. INVALID_ARGUMENT as PreviewAbsence, and "category", "note", "idempotency_key"; PERMISSION_DENIED "student";
-	// FAILED_PRECONDITION "no_school_day" (for a guardian whom a pickup restriction names only when the school is closed on all of the days).
+	// FAILED_PRECONDITION "no_school_day".
 	ReportAbsence(context.Context, *ReportAbsenceRequest) (*ReportAbsenceResponse, error)
 	// Shortens an absence (the child is back from a half-day on) or corrects its category and note. Days that are over change only for the
 	// office with an `override_reason` ("PAST_DATE" is a warning without one). INVALID_ARGUMENT "absence_id", "back_day" (not one of its
 	// days), "category", "note", "override_reason", "idempotency_key"; PERMISSION_DENIED "student" for everyone who neither has custody of the
 	// child nor works in the office, "report" for the category and note of a report the caller did not make; NOT_FOUND "absence", also for one
-	// that is withdrawn; FAILED_PRECONDITION "day_past" (also for the category and the note of an absence that is over, but for the office), "with_school"; ABORTED "stale".
+	// that is withdrawn; FAILED_PRECONDITION "day_past" (also for the category and the note of an absence that is over, but for the office); ABORTED "stale".
 	ChangeAbsence(context.Context, *ChangeAbsenceRequest) (*ChangeAbsenceResponse, error)
 	// Withdraws an absence: the days from today on; the office, with an `override_reason`, all of it.
 	// INVALID_ARGUMENT "absence_id", "override_reason", "idempotency_key"; PERMISSION_DENIED "student"; NOT_FOUND "absence";
-	// FAILED_PRECONDITION "day_past", "with_school"; ABORTED "stale".
+	// FAILED_PRECONDITION "day_past"; ABORTED "stale".
 	CancelAbsence(context.Context, *CancelAbsenceRequest) (*CancelAbsenceResponse, error)
 	// Takes back the caller's own report about days that are over while it waits for the secretary. INVALID_ARGUMENT "request_id",
-	// "idempotency_key"; NOT_FOUND "request" when the caller has none that waits; FAILED_PRECONDITION "with_school"; PERMISSION_DENIED for
-	// everyone but a guardian.
+	// "idempotency_key"; NOT_FOUND "request" when the caller has none that waits; PERMISSION_DENIED for everyone but a guardian.
 	TakeBackReport(context.Context, *TakeBackReportRequest) (*TakeBackReportResponse, error)
 	// The children who are reported absent on a day, by class and name, with category and note, for the teachers and the office. About her own
 	// child the caller reads what she reads as a guardian: why only in her own report, and nothing without custody. Reading tells nobody. INVALID_ARGUMENT "day", "class_id"; PERMISSION_DENIED for everyone else.

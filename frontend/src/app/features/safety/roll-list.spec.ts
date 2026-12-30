@@ -143,7 +143,7 @@ describe('RollList', () => {
     expect(page.text('roll.failed')).toContain('Jemand hat inzwischen etwas geändert');
   });
 
-  it('says no number to a reader who does not see everybody, and the same sentence to everybody who cannot finish the list', async () => {
+  it('says no number while nobody counts, and the same sentence to everybody who cannot finish the list', async () => {
     const page = await show(
       { mayFinish: false, entries: [entry('Leo K.', S.ROLL_CALL_STATE_OPEN)] },
       { numbers: false },
@@ -327,7 +327,7 @@ describe('RollList', () => {
       );
     await page.click('roll.name');
     expect(page.text('roll.child.name')).toBe('Leo Keller');
-    expect(page.text('roll.child.notTo')).toBe('Nicht mitgeben an: Peter Muster');
+    expect(page.text('roll.child.notTo')).toBe('Nicht an Peter Muster übergeben');
     expect(page.all('roll.child.fetch')).toHaveLength(1);
     expect(page.all('roll.child.info')).toHaveLength(0);
     await page.type('roll.child.arrived', '08:35');

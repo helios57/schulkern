@@ -114,34 +114,3 @@ func TestChild_onlyTheDaysAskedFor(t *testing.T) {
 		t.Errorf("the live events: %v", live)
 	}
 }
-
-// REQ-CUST-SAFE-012: whom a pickup restriction of a child names has no calendar with her, no file and no link, also one that exists already.
-func TestFamily_aRestrictionGivesNothing(t *testing.T) {
-	s := newSite(t, true)
-	user, children := s.guardian()
-	made, err := s.svc.CreateCalendarFeed(s.as(user), &accountv1.CreateCalendarFeedRequest{Kind: accountv1.CalendarKind_CALENDAR_KIND_FAMILY})
-	if err != nil || len(children) < 2 {
-		t.Fatal(err, children)
-	}
-	name := func(child string) {
-		s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at) SELECT sg.student_id, sg.guardian_id, 'KESB 1', '[2026-10-01,)', $3
-			FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN students st USING (student_id) WHERE g.user_id = $1::uuid AND st.first_name = $2`, user, child, s.clk.Now())
-	}
-	name(children[0])
-	body, found, err := s.svc.Fetch(context.Background(), fileOf(made.Path))
-	if err != nil || !found || strings.Contains(string(body), children[0]+": ") || !strings.Contains(string(body), children[1]+": ") {
-		t.Errorf("the other child stays: %v %v\n%s", found, err, body)
-	}
-	if feeds := s.feeds(s.as(user)); len(feeds) != 1 || !slices.Equal(feeds[0].Children, children[1:]) {
-		t.Errorf("the names of the calendar: %v", feeds)
-	}
-	for _, child := range children[1:] {
-		name(child)
-	}
-	if _, found, err := s.svc.Fetch(context.Background(), fileOf(made.Path)); err != nil || found {
-		t.Errorf("every child: %v %v", found, err)
-	}
-	if feeds := s.feeds(s.as(user)); len(feeds) != 0 {
-		t.Errorf("the account still offers %v", feeds)
-	}
-}

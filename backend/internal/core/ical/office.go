@@ -189,14 +189,7 @@ func (o *Office) ExportPersonCalendar(ctx context.Context, req *corev1.ExportPer
 		return nil, o.answer("reading a person", err)
 	}
 	now := o.calendars.clock.Now()
-	in := ctx
-	if who.studentRecord != "" {
-		// The file is what the student's own calendar is, so it holds what her family sees.
-		if in, err = o.calendars.readAs(ctx, session.Principal{}); err != nil {
-			return nil, o.calendars.internal("asking who reads", err)
-		}
-	}
-	data, _, err := o.calendars.render(in, now, who.user, who.kind, who.scope())
+	data, _, err := o.calendars.render(ctx, now, who.user, who.kind, who.scope())
 	if err != nil {
 		return nil, o.calendars.internal("writing the calendar", err)
 	}
@@ -277,7 +270,7 @@ func (o *Office) link(ctx context.Context, group corev1.CalendarGroup, id string
 		if err := save(ctx, tx, now, p, who, hash); err != nil {
 			return err
 		}
-		return people.AskAgain(ctx, tx)
+		return nil
 	})
 	if err != nil {
 		return person{}, "", o.answer("saving a link", err)

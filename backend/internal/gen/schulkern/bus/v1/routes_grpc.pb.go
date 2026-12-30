@@ -49,8 +49,7 @@ type BusRouteServiceClient interface {
 	// line has or had in the same direction: send that id, or `fresh`), "stop_name:<n>", "stop_time:<n>" (no time in a direction that runs, no
 	// time of day, on the way out not before the arrival, on the way home not after the departure; n counts from 1), "from_day",
 	// "idempotency_key"; NOT_FOUND "route"; FAILED_PRECONDITION "day_past"; ABORTED "stale" when somebody else saved the line since it was
-	// opened. PERMISSION_DENIED "student" for whoever a pickup restriction names for a child, as for the two other commands: the answer would tell
-	// when and where she rides, so somebody else in the office does it.
+	// opened.
 	SaveBusRoute(ctx context.Context, in *SaveBusRouteRequest, opts ...grpc.CallOption) (*SaveBusRouteResponse, error)
 	// Ends a line on a day (unset: today, from the next trip that has not left yet), also earlier or later than it was to end; the past stays.
 	// Children whose rides change and trips that get too full are named first, as in SaveBusRoute. INVALID_ARGUMENT "from_day"; NOT_FOUND "route"; FAILED_PRECONDITION "day_past"; ABORTED "stale".
@@ -146,8 +145,7 @@ type BusRouteServiceServer interface {
 	// line has or had in the same direction: send that id, or `fresh`), "stop_name:<n>", "stop_time:<n>" (no time in a direction that runs, no
 	// time of day, on the way out not before the arrival, on the way home not after the departure; n counts from 1), "from_day",
 	// "idempotency_key"; NOT_FOUND "route"; FAILED_PRECONDITION "day_past"; ABORTED "stale" when somebody else saved the line since it was
-	// opened. PERMISSION_DENIED "student" for whoever a pickup restriction names for a child, as for the two other commands: the answer would tell
-	// when and where she rides, so somebody else in the office does it.
+	// opened.
 	SaveBusRoute(context.Context, *SaveBusRouteRequest) (*SaveBusRouteResponse, error)
 	// Ends a line on a day (unset: today, from the next trip that has not left yet), also earlier or later than it was to end; the past stays.
 	// Children whose rides change and trips that get too full are named first, as in SaveBusRoute. INVALID_ARGUMENT "from_day"; NOT_FOUND "route"; FAILED_PRECONDITION "day_past"; ABORTED "stale".

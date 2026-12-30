@@ -26,7 +26,6 @@ import (
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
-	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 var (
@@ -146,24 +145,6 @@ func (s *site) save(d *corev1.SchoolDate) (*corev1.SchoolDate, int32) {
 	}
 	s.t.Fatalf("%s is not there", d.GetTitle())
 	return nil, 0
-}
-
-// REQ-CUST-SAFE-012: how many were told leaves out who is told only about a child kept from the person who saves; they are told all the same.
-func TestSaveSchoolDate_countsNoFamilyOfAKeptChild(t *testing.T) {
-	s := newSite(t)
-	mael := s.text(`SELECT sg.student_id::text FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN users u ON u.user_id = g.user_id WHERE u.email = 'reto@example.ch'`)
-	forest := func() *corev1.SchoolDate {
-		return &corev1.SchoolDate{Title: "Waldtag", KindId: s.evening, FirstDay: day("2027-03-10"), LastDay: day("2027-03-10")}
-	}
-	_, all := s.save(forest())
-	names := s.told(dates.KindNew)
-	s.forget()
-	_, guard := namedfx.Named(t, s.as(karin), s.pool, s.clock, mael)
-	req := &corev1.SaveSchoolDateRequest{IdempotencyKey: key(), YearId: s.year, Date: forest()}
-	out, err := s.svc.SaveSchoolDate(guard(s.as(karin), "/schulkern.core.v1.SchoolDatesService/SaveSchoolDate", req), req)
-	if err != nil || out.Told == 0 || out.Told >= all || s.told(dates.KindNew) != names {
-		t.Errorf("%d told, of %d: %v", out.GetTold(), all, err)
-	}
 }
 
 func (s *site) remove(d *corev1.SchoolDate) (*corev1.RemoveSchoolDateResponse, error) {

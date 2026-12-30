@@ -66,7 +66,7 @@ func fresh(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal) e
 
 // logged runs a read that keeps in the access log what was seen, so its transaction writes and commits.
 func (s *Service) logged(ctx context.Context, what string, do func(tx pgx.Tx, now time.Time) error) error {
-	return s.run.Done(what, pgx.BeginFunc(ctx, s.pool, people.Asking(ctx, func(tx pgx.Tx) error { return do(tx, s.clock.Now()) })))
+	return s.run.Done(what, pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return do(tx, s.clock.Now()) }))
 }
 
 // canonical is an ID as the database spells it; the sealed values are bound to it.
@@ -78,7 +78,7 @@ func canonical(id, field string) (string, error) {
 	return u.String(), nil
 }
 
-// custodyOf are the children the account has custody of today, not for information only, and whom no pickup restriction keeps from it.
+// custodyOf are the children the account has custody of today, not for information only.
 func custodyOf(ctx context.Context, tx pgx.Tx, now time.Time, user string) (map[string]bool, error) {
 	rel, err := people.GuardianRelations(ctx, tx, command.Today(now), user)
 	if err != nil {
@@ -86,7 +86,7 @@ func custodyOf(ctx context.Context, tx pgx.Tx, now time.Time, user string) (map[
 	}
 	out := map[string]bool{}
 	for id, g := range rel.Guardian {
-		if g.Custody && !g.InfoOnly && !rel.WhereaboutsWithheld(id) {
+		if g.Custody && !g.InfoOnly {
 			out[id] = true
 		}
 	}
@@ -270,10 +270,10 @@ func announce(ctx context.Context, tx pgx.Tx, now time.Time, student string) err
 	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: EventType, EntityID: entity, Payload: b})
 }
 
-// custodians are the guardians with custody who may hear of the child: never one whom a pickup restriction names from today on.
+// custodians are the guardians with custody who may hear of the child.
 func custodians(ctx context.Context, tx pgx.Tx, now time.Time, student string) ([]people.Informed, error) {
 	today := command.Today(now)
-	all, err := people.InformedGuardians(ctx, tx, today, people.Days{From: today}, student)
+	all, err := people.InformedGuardians(ctx, tx, today, student)
 	return people.WithCustody(all), err
 }
 

@@ -343,7 +343,7 @@ func TestRoute_wrongEntries(t *testing.T) {
 	want(t, "the key", err, codes.InvalidArgument, "idempotency_key")
 }
 
-// UJ-03.S71: two stops of two households, told to both guardians and the driver, never to one whom a pickup restriction names.
+// UJ-03.S71: two stops of two households, told to both guardians and the driver.
 func TestRides_setForAWeek(t *testing.T) {
 	d := newDepot(t)
 	r := d.save(d.north())
@@ -377,14 +377,8 @@ func TestRides_setForAWeek(t *testing.T) {
 		t.Errorf("the same week again: %s, before %s", after, before)
 	}
 
-	// Reto may not learn where Mael is.
-	d.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'KESB 2026-1', '[2026-11-01,)', '2026-11-01' FROM guardians WHERE user_id = $2::uuid`, mael, d.user(reto))
 	d.exec(`DELETE FROM notifications`)
 	d.mustSet(mael, day(2026, 12, 1), 3)
-	if who := d.told(bus.KindRidesSet); who != "Sandra" {
-		t.Errorf("with the restriction: %q", who)
-	}
 	if text := d.text(bus.KindRidesSet, i18n.FrCH); text != "Dès le 01.12.2026, Mael ne prend plus le bus scolaire." {
 		t.Errorf("no ride: %q", text)
 	}

@@ -210,14 +210,14 @@ func followOpen(ctx context.Context, tx pgx.Tx, now time.Time, student, by strin
 }
 
 // rejoin puts whoever has read today how a case of the child ended on the open ones, because she is missing again: there they read it, and can open what they read.
-// It lets nobody in whom a pickup restriction names, and no guardian while somebody has yet to decide.
+// It lets no guardian in while somebody has yet to decide.
 func rejoin(ctx context.Context, tx pgx.Tx, now time.Time, student string, undecided bool) error {
 	_, err := tx.Exec(ctx, `
 		INSERT INTO missing_child_told (case_id, user_id, parent)
 		SELECT m.case_id, w.user_id, x.parent FROM missing_child_cases m JOIN missing_child_words w USING (student_id)
 		CROSS JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM missing_child_told t JOIN missing_child_cases o USING (case_id) WHERE o.student_id = $1::uuid AND t.user_id = w.user_id AND t.parent) AS parent) x
 		WHERE m.student_id = $1::uuid AND m.closed_at IS NULL AND w.word = 'ENDED' AND (w.told_at AT TIME ZONE 'Europe/Zurich')::date = $2::date
-		  AND NOT (x.parent AND $3) AND NOT pickup_restricted(m.student_id, w.user_id, daterange($2::date, NULL))
+		  AND NOT (x.parent AND $3)
 		ON CONFLICT (case_id, user_id) DO NOTHING`, student, command.Today(now), undecided)
 	return err
 }

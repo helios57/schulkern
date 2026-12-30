@@ -27,7 +27,6 @@ import (
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
-	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 // The view *Team* of the day sheet (#565; REQ-CUST-GOV-100 to -103) on Monday 2 November 2026: windows from 08:30, 09:15, 10:15 and two in the afternoon.
@@ -465,41 +464,6 @@ func TestTeamDay_substitute(t *testing.T) {
 	s.deny("a teacher", err, codes.PermissionDenied, "team_day")
 	_, err = s.team.SaveSubstitute(s.office, &epochsv1.SaveSubstituteRequest{IdempotencyKey: key(), Date: date(2026, 10, 26), DutyId: s.math, ReplacedId: s.petra, PersonId: s.lukas})
 	s.deny("a day that is over", err, codes.InvalidArgument, "date")
-}
-
-// UJ-10.E50: a coaching of a child kept from the reader is not on her page and not in her PDF, she cannot stand in there, and standing in for a child kept
-// from her gives her no right, in a call that judges everybody too, which knows nothing of who is kept back.
-func TestTeamDay_keptChild(t *testing.T) {
-	s := newTeam(t)
-	if err := s.substitute(s.math, s.simon, ""); err != nil {
-		t.Fatal(err)
-	}
-	ctx := s.as(s.simon)
-	pool, guard := namedfx.Named(t, ctx, s.pool, s.clock, s.noah)
-	sheet := daysheet.NewService(pool, s.clock, s.quiet)
-	team := daysheet.NewTeamService(sheet, command.Runner{Pool: pool, Clock: s.clock, Log: s.quiet})
-	req := &epochsv1.GetTeamDayRequest{Date: s.monday, SiteId: s.lernwil, LevelId: s.level}
-	got, err := team.GetTeamDay(guard(ctx, "/schulkern.epochs.v1.TeamDayService/GetTeamDay", req), req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s.expect(got, s.petra, ". | . | . | M<Simon H. | .")
-	print := &epochsv1.GetTeamDayPdfRequest{Day: req}
-	pdf, err := team.GetTeamDayPdf(guard(ctx, "/schulkern.epochs.v1.TeamDayService/GetTeamDayPdf", print), print)
-	if err != nil || has(text(pdf.File.Data), "Noah") {
-		t.Errorf("the PDF: %v", err)
-	}
-	s.deny("a coaching of the child", s.substitute(s.coaching, s.simon, ""), codes.FailedPrecondition, "kept")
-	hooks := &duty.Hooks{Lessons: daysheet.Lessons{}, Substitutions: stands{s.simon: {s.noah}}}
-	day := s.clock.Now()
-	for name, list := range map[string]func() ([]string, error){
-		"a lesson": func() ([]string, error) { return hooks.StandsInLesson(context.Background(), s.pool, day, s.simon) },
-		"a class":  func() ([]string, error) { return hooks.StandsInFor(context.Background(), s.pool, day, s.simon) },
-	} {
-		if whom, err := list(); err != nil || len(whom) != 0 {
-			t.Errorf("standing in for %s: %v, %v", name, whom, err)
-		}
-	}
 }
 
 // UJ-17.S248 UJ-17.E247: a meeting stands at everybody who takes part; a teacher enters her own ones, and nobody changes one of others.

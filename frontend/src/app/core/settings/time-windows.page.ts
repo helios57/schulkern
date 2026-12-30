@@ -384,8 +384,6 @@ export class TimeWindowsPage {
             n: refusal.n,
           }),
         );
-      } else if (someoneElse(error)) {
-        this.removeError.set(this.i18n.t('settings.error.someoneElse'));
       } else if (isAborted(error)) {
         await this.api.load().catch(() => undefined);
         this.removeError.set(this.i18n.t('settings.error.busy'));
@@ -561,8 +559,6 @@ export class TimeWindowsPage {
         // Someone changed the windows of this grid meanwhile: the draft stays until she loads the new state.
         this.stale.set(true);
         this.saveError.set(this.i18n.t('settings.error.stale'));
-      } else if (someoneElse(error)) {
-        this.saveError.set(this.i18n.t('settings.error.someoneElse'));
       } else if (
         error instanceof GrpcError &&
         error.code === GrpcStatus.INVALID_ARGUMENT &&
@@ -580,11 +576,6 @@ export class TimeWindowsPage {
       this.saving.set(false);
     }
   }
-}
-
-/** Somebody else of the office has to do it (REQ-CUST-SAFE-012). */
-function someoneElse(error: unknown): boolean {
-  return error instanceof GrpcError && error.message === 'someone_else';
 }
 
 /** The settings changed under the save, also after it was sent once more. */

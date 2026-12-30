@@ -28,9 +28,6 @@ func (s *Service) GetFamilyAbsences(ctx context.Context, _ *absencesv1.GetFamily
 		if out.Categories, err = readCategories(ctx, tx); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT phone FROM school_settings), '')`).Scan(&out.SchoolPhone); err != nil {
-			return err
-		}
 		// Since the school year that runs, in the summer the one that ended.
 		var since time.Time
 		if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT max(lower(period)) FROM released_years WHERE lower(period) <= $1::date), $1::date)`, command.ISO(today)).Scan(&since); err != nil {
@@ -51,7 +48,7 @@ func (s *Service) GetFamilyAbsences(ctx context.Context, _ *absencesv1.GetFamily
 			return err
 		}
 		for _, c := range out.Children {
-			next, ok, err := s.nextDay(ctx, tx, now, p.UserID, c.StudentId)
+			next, ok, err := s.Presence.NextDay(ctx, tx, c.StudentId, now)
 			if err != nil {
 				return err
 			}
@@ -74,47 +71,15 @@ func (s *Service) GetFamilyAbsences(ctx context.Context, _ *absencesv1.GetFamily
 	return out, nil
 }
 
-// nextDay is the day on which the form opens: the child's next day, but the school's for a guardian who must not learn on which half-days she comes.
-func (s *Service) nextDay(ctx context.Context, tx pgx.Tx, now time.Time, user, student string) (time.Time, bool, error) {
-	today := command.Today(now)
-	held, err := restricted(ctx, tx, today, span{First: today, Last: today.AddDate(1, 0, 0)}, student, user)
-	if err != nil {
-		return today, false, err
-	}
-	if held {
-		return presence.NextSchoolDay(ctx, tx, now)
-	}
-	return s.Presence.NextDay(ctx, tx, student, now)
-}
-
-// family adds the absences and the reports of one child to the answer. Of days on which a pickup restriction names the guardian she finds only
-// what she sent herself, each once and as she sent it: an absence that somebody else cut in two or withdrew looks to her as if nothing had
-// happened.
+// family adds the absences and the reports of one child to the answer.
 func family(ctx context.Context, tx pgx.Tx, now, since time.Time, user string, c *absencesv1.AbsenceChild, out *absencesv1.GetFamilyAbsencesResponse) error {
 	today := command.Today(now)
-	list, err := readAbsences(ctx, tx, today, `a.student_id = $2::uuid AND greatest(a.last_day, a.sent_last_day) >= $3::date
-		AND (a.cancelled_at IS NULL OR (a.reported_by = $4::uuid AND a.cancelled_by IS DISTINCT FROM a.reported_by)) ORDER BY a.reported_at, a.absence_id`,
-		c.StudentId, command.ISO(since), user)
+	list, err := readAbsences(ctx, tx, today, `a.student_id = $2::uuid AND a.last_day >= $3::date AND a.cancelled_at IS NULL ORDER BY a.reported_at, a.absence_id`,
+		c.StudentId, command.ISO(since))
 	if err != nil {
 		return err
 	}
-	var sent []absence
 	for _, a := range list {
-		held, err := restricted(ctx, tx, today, a.reach(), c.StudentId, user)
-		if err != nil {
-			return err
-		}
-		if held {
-			// What she asked for as a request stands among the reports.
-			if a.ReporterID == user && a.RequestID == "" && !slices.ContainsFunc(sent, func(b absence) bool { return a.ReportedAt.Equal(b.ReportedAt) && a.Sent == b.Sent }) {
-				sent = append(sent, a)
-				out.Absences = append(out.Absences, a.sent())
-			}
-			continue
-		}
-		if a.Withdrawn {
-			continue
-		}
 		w := a.wire(a.ReporterID == user, a.ReporterID == user)
 		w.ClassName, w.Changeable = "", !a.Last.Before(today)
 		out.Absences = append(out.Absences, w)
@@ -124,16 +89,9 @@ func family(ctx context.Context, tx pgx.Tx, now, since time.Time, user string, c
 		return err
 	}
 	for _, r := range reports {
-		held, err := restricted(ctx, tx, today, r.span, c.StudentId, user)
-		if err != nil {
-			return err
-		}
-		if held && r.was != "" {
-			continue // it stands among her absences as she sent it: that it waits now would tell her of the restriction
-		}
 		// An approved report is an absence and stands among them.
-		if held || r.status != override.Approved {
-			out.Absences = append(out.Absences, r.wire(held))
+		if r.status != override.Approved {
+			out.Absences = append(out.Absences, r.wire())
 		}
 	}
 	return nil

@@ -395,8 +395,8 @@ func TestEmergencyListTasks_outdated(t *testing.T) {
 	s.exec(`UPDATE users SET first_name = 'Miriam' WHERE user_id = $1::uuid`, s.user("Mirjam Keller"))
 	old("the name of whom to call", true)
 	print()
-	s.exec(`INSERT INTO pickup_restrictions (student_id, person_name, reference, valid_period, recorded_at) VALUES ($1::uuid, 'Erika Beispiel', 'KESB', daterange('2026-11-01', NULL), $2)`, s.leo, s.clock.Now())
-	old("a restriction", true)
+	s.exec(`INSERT INTO no_handovers (student_id, person_name, entered_at) VALUES ($1::uuid, 'Erika Beispiel', $2)`, s.leo, s.clock.Now())
+	old("a note", true)
 	print()
 	s.exec(`UPDATE classes SET name = '3./4. Klasse b' WHERE class_id = $1::uuid`, class)
 	if x := s.tasks().Outdated; len(x) != 1 {
@@ -550,11 +550,11 @@ func TestImportantInfo_denied(t *testing.T) {
 	}
 }
 
-// Step UJ-06.E82: about her own child, and about one a pickup restriction keeps from her, somebody of the staff reads and does what a guardian may; whom a
-// restriction names is nobody to call.
+// Step UJ-06.E82: about her own child somebody of the staff reads and does what a guardian may; whom the
+// school does not hand a child over to stands in the note and is nobody to call.
 //
 // @UJ-06.E82
-func TestEmergencyList_ownChildAndRestriction(t *testing.T) {
+func TestEmergencyList_ownChildAndNote(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	andrea := s.as("Andrea Brunner")
@@ -575,10 +575,10 @@ func TestEmergencyList_ownChildAndRestriction(t *testing.T) {
 	if got := names(s.on(andrea, mael)); !strings.Contains(got, "Reto") {
 		t.Fatalf("whom to call about Mael: %q", got)
 	}
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'KESB', daterange('2026-11-01', NULL), now() FROM guardians WHERE user_id = $2::uuid`, mael, s.user("Reto Wyss"))
+	s.exec(`INSERT INTO no_handovers (student_id, guardian_id, entered_at)
+		SELECT $1::uuid, guardian_id, '2026-11-01' FROM guardians WHERE user_id = $2::uuid`, mael, s.user("Reto Wyss"))
 	if c := s.on(andrea, mael); strings.Contains(names(c), "Reto") || strings.Join(c.Child.NotTo, "") != "Reto Wyss" {
-		t.Errorf("with the restriction: %+v", c)
+		t.Errorf("with the note: %+v", c)
 	}
 	_, file, err := s.print(andrea, &healthv1.PrintEmergencyListRequest{ClassId: s.on(andrea, mael).ClassId})
 	s.ok(err)
@@ -597,7 +597,7 @@ func TestEmergencyList_ownChildAndRestriction(t *testing.T) {
 	if c := s.on(mirjam, s.leo); c.Text != info || !c.Child.OwnChild {
 		t.Errorf("her own child on the list: %+v", c)
 	}
-	// Without custody she reads of the text what the list says without a consent, and so does a colleague the child is kept from.
+	// Without custody she reads of the text what the list says without a consent.
 	s.exec(`UPDATE student_guardians SET custody = false WHERE student_id = $1::uuid`, s.leo)
 	if c := s.on(mirjam, s.leo); c.Text != "" || !c.Important {
 		t.Errorf("without custody: %+v", c)
@@ -699,11 +699,11 @@ func (s *site) events() string {
 	return s.text(`SELECT count(*)::text FROM domain_events WHERE type = $1`, health.EventImportant)
 }
 
-// What somebody with a reduced view of a child prints is no list to hang up (UJ-06.E82): her own child, with custody or without and named by a
-// restriction, stands on it with the name and that the office knows, the same with and without a text, and the print of the office stays the one that counts.
+// What somebody with a reduced view of a child prints is no list to hang up (UJ-06.E82): her own child, with custody or without,
+// stands on it with the name and that the office knows, the same with and without a text, and the print of the office stays the one that counts.
 func TestPrintEmergencyList_reducedView(t *testing.T) {
 	t.Parallel()
-	for name, custody := range map[string]bool{"own child with custody": true, "without custody, named by a restriction": false} {
+	for name, custody := range map[string]bool{"own child with custody": true, "without custody": false} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			s := newSite(t)
@@ -717,10 +717,6 @@ func TestPrintEmergencyList_reducedView(t *testing.T) {
 			_, _, err = s.print(karin, &healthv1.PrintEmergencyListRequest{OnlyImportant: true})
 			want(t, "nobody has important information", err, codes.FailedPrecondition, "empty")
 			s.guardian("Andrea Brunner", mael, custody)
-			if !custody {
-				s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-					SELECT $1::uuid, guardian_id, 'KESB', daterange('2026-11-01', NULL), $3 FROM guardians WHERE user_id = $2::uuid`, mael, s.user("Andrea Brunner"), s.clock.Now())
-			}
 			before := s.text(`SELECT string_agg(printed_by::text || encode(content, 'hex'), ' ') FROM emergency_list_prints`)
 			paper := func(only bool) string {
 				t.Helper()
@@ -752,7 +748,7 @@ func TestPrintEmergencyList_reducedView(t *testing.T) {
 	}
 }
 
-// Whoever is kept from a child hears nothing of her as staff, neither in a notice nor among the tasks; somebody who may decide does.
+// Whoever reads about a child as her guardian hears nothing of her as staff, neither in a notice nor among the tasks; somebody who may decide does.
 func TestImportantInfo_staffKeptFromTheChild(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
@@ -777,60 +773,6 @@ func TestImportantInfo_staffKeptFromTheChild(t *testing.T) {
 	s.ok(s.report(mirjam, s.leo, 1, "neu"))
 	if x, err := s.svc.EmergencyList().GetEmergencyListTasks(andrea, &healthv1.GetEmergencyListTasksRequest{}); err != nil || len(x.Reports) != 2 {
 		t.Errorf("with custody: %+v, %v", x, err)
-	}
-}
-
-// What somebody may know counts a restriction that begins later from today on; whom the child is not handed over to, on the page and on paper, is what holds
-// today (UJ-06.E82).
-func TestEmergencyList_restrictionThatBeginsLater(t *testing.T) {
-	t.Parallel()
-	s := newSite(t)
-	andrea, karin, mirjam := s.as("Andrea Brunner"), s.as("Karin Tobler"), s.as("Mirjam Keller")
-	mael := s.student("Mael", "Wyss")
-	_, err := s.enter(karin, mael, 0, info)
-	s.ok(err)
-	s.ok(s.agree(s.as("Sandra Wyss"), mael, true))
-	for _, name := range []string{"Andrea Brunner", "Reto Wyss"} {
-		s.exec(`INSERT INTO pickup_restrictions (student_id, user_id, person_name, reference, valid_period, recorded_at)
-			VALUES ($1::uuid, $2::uuid, $3, 'KESB', daterange($4::date, NULL), $5)`, mael, s.user(name), name, s.clock.Now().AddDate(0, 0, 7).Format(time.DateOnly), s.clock.Now())
-	}
-	if c := s.on(andrea, mael); c.Text != "" || !c.Child.OwnChild || len(c.Child.NotTo) != 0 {
-		t.Errorf("the secretary it names: %+v", c)
-	}
-	_, err = s.svc.EmergencyList().GetImportantInfo(andrea, &healthv1.GetImportantInfoRequest{StudentId: mael})
-	want(t, "the text", err, codes.PermissionDenied, "student")
-	if c := s.on(karin, mael); c.Text != info || len(c.Child.NotTo) != 0 {
-		t.Errorf("her colleague: %+v", c)
-	}
-	paper := func() string {
-		_, file, err := s.print(karin, &healthv1.PrintEmergencyListRequest{ClassId: s.on(karin, mael).ClassId})
-		s.ok(err)
-		return string(pdftest.Plain(file))
-	}
-	if strings.Contains(paper(), "Nicht an") {
-		t.Error("the paper says today what begins later")
-	}
-	// Sandra reports: the secretary it names hears nothing.
-	s.ok(s.report(s.as("Sandra Wyss"), mael, 1, "neu"))
-	same(t, "told of the report", s.told(health.KindImportantReported), "Karin Tobler")
-	// Reto reads what the team must know, but not who else wrote it.
-	reto := s.as("Reto Wyss")
-	if x := s.important(reto, mael); x.Text.Text != info || x.Report == nil || x.ChangedByName+x.ConsentByName+x.Report.ReportedByName != "" {
-		t.Errorf("the father it names: %+v", x)
-	}
-	if x := s.important(karin, mael); x.ChangedByName == "" || x.ConsentByName == "" || x.Report.ReportedByName == "" {
-		t.Errorf("the office: %+v", x)
-	}
-	s.ok(s.reportOver(reto, mael, 1, s.important(reto, mael).Report.RowVersion, "seine"))
-	if x := s.important(reto, mael); x.Report.ReportedByName == "" {
-		t.Errorf("his own report: %+v", x.Report)
-	}
-	s.ok(s.report(mirjam, s.leo, 0, info))
-	s.clock.Set(s.clock.Now().AddDate(0, 0, 7))
-	delete(s.sessions, "Karin Tobler") // she signs in anew
-	karin = s.as("Karin Tobler")
-	if text := paper(); !strings.Contains(text, "Nicht an Reto Wyss") || !strings.Contains(text, "Nicht an Andrea Brunner") {
-		t.Error("the paper on the day it begins")
 	}
 }
 
@@ -937,7 +879,7 @@ func TestImportantInfo_coachBetweenTwoYears(t *testing.T) {
 }
 
 // UJ-16.E85, issue #519: whoever stands in for the coach at Leo opens his card and reads and changes his important information during her days, of no
-// other coachee, and nothing once a pickup restriction of Leo names her. Who may enter a deputy is people.TestCoachDeputy_byTheCoach.
+// other coachee. Who may enter a deputy is people.TestCoachDeputy_byTheCoach.
 // @UJ-16.E85
 func TestImportantInfo_deputy(t *testing.T) {
 	t.Parallel()
@@ -966,8 +908,4 @@ func TestImportantInfo_deputy(t *testing.T) {
 		t.Errorf("the card: %v", err)
 	}
 	denied("a coachee she does not stand in for", mael)
-	s.exec(`INSERT INTO pickup_restrictions (student_id, user_id, person_name, reference, valid_period, recorded_at)
-		VALUES ($1::uuid, $2::uuid, 'Ruth Ammann', 'KESB 2026-2', '[2026-09-01,)', '2026-09-01')`, s.leo, s.user("Ruth Ammann"))
-	_, err := s.enter(ruth, s.leo, 1, "")
-	want(t, "kept from the child", err, codes.PermissionDenied, "student")
 }

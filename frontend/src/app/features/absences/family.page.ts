@@ -26,7 +26,6 @@ import { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { longDate } from '../../core/format/local-date';
 import { Leave, LeaveQuestion } from '../../core/leave';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
-import { formatPhone } from '../../core/people/contact';
 import { value } from '../../core/people/labels';
 import { newestOf } from '../../core/rpc/live-api';
 import { SessionStore } from '../../core/rpc/session.store';
@@ -84,7 +83,6 @@ export class FamilyAbsencesPage {
   protected readonly categories = signal<readonly AbsenceCategory[]>([]);
   protected readonly absences = signal<readonly Absence[]>([]);
   /** The number of the school office, E.164; "" when the school gave none. */
-  protected readonly phone = signal('');
   protected readonly failed = signal(false);
   protected readonly form = new EditState<ReportDraft>();
   protected readonly preview = signal<PreviewAbsenceResponse | undefined>(undefined);
@@ -188,7 +186,7 @@ export class FamilyAbsencesPage {
         if (call !== this.call) return;
         this.preview.set(answer);
         const known = [answer.days, answer.pastDays, answer.reportedDays, answer.waitingDays];
-        this.noSchool.set(!answer.withSchool && known.every((list) => list.length === 0));
+        this.noSchool.set(known.every((list) => list.length === 0));
       },
       (error: unknown) => {
         console.warn('the preview did not load', error);
@@ -207,7 +205,6 @@ export class FamilyAbsencesPage {
     this.children.set(answer.children);
     this.categories.set(answer.categories);
     this.absences.set(answer.absences);
-    this.phone.set(answer.schoolPhone);
     this.failed.set(false);
     return answer.absences;
   }
@@ -274,10 +271,6 @@ export class FamilyAbsencesPage {
     return key ? this.i18n.t(key) : '';
   }
 
-  protected phoneText(): string {
-    return formatPhone(this.phone());
-  }
-
   protected category(c: AbsenceCategory | undefined): string {
     return categoryText(this.i18n, c);
   }
@@ -314,7 +307,6 @@ export class FamilyAbsencesPage {
   }
 
   protected submitText(): string {
-    if (this.preview()?.withSchool) return this.i18n.t('absences.send.school');
     if (this.past()) return this.i18n.t('absences.send.past');
     return this.i18n.t('absences.send', { name: this.child()?.firstName ?? '' });
   }
@@ -357,9 +349,7 @@ export class FamilyAbsencesPage {
     const parts: string[] = [];
     if (answer.reported.length > 0)
       parts.push(this.i18n.t('absences.saved', { name, days: daysText(this.i18n, answer.reported) }));
-    if (answer.request?.state === AbsenceState.ABSENCE_STATE_WITH_SCHOOL)
-      parts.push(this.i18n.t('absences.saved.school'));
-    else if (answer.request) parts.push(this.i18n.t('absences.saved.request'));
+    if (answer.request) parts.push(this.i18n.t('absences.saved.request'));
     if (answer.already) parts.push(this.i18n.t('absences.saved.already', { name }));
     return parts.join(' ');
   }

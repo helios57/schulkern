@@ -42,7 +42,7 @@
   "child.persons": "Call and fetch",
   "child.nobody": "Nobody is entered.",
   "child.fetch": "may fetch",
-  "child.notTo": "Do not hand over to: {names}",
+  "child.notTo": "Do not hand over to {names}",
   "child.info": "Important information",
   "child.info.open": "Show the important information",
   "child.info.logged": "Schulkern records who looks at it.",

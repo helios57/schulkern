@@ -254,7 +254,7 @@ type leakTest struct {
 }
 
 func newLeakTest(t *testing.T) *leakTest {
-	h := apiHarness(t, walkFeatures)
+	h := apiHarness(t, allFeatures)
 	h.exec(`UPDATE student_enrollments SET coach_user_id = (SELECT user_id FROM users WHERE email = $1) WHERE student_id IN (SELECT student_id FROM students WHERE last_name = 'Keller')`, seed.Lukas.Email)
 	one := func(sql string, args ...any) string { return h.text(sql, args...) }
 	known := ids{

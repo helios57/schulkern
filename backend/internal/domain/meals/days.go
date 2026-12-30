@@ -11,7 +11,6 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 )
@@ -28,7 +27,7 @@ func (s *Service) CancelMeal(ctx context.Context, req *mealsv1.CancelMealRequest
 	}
 	out := &mealsv1.CancelMealResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "CancelMeal", out, func(tx pgx.Tx, now time.Time) error {
-		c, err := mayChange(ctx, tx, p, req.GetStudentId(), dayOf(now))
+		c, err := access(ctx, tx, p, req.GetStudentId(), dayOf(now))
 		if err != nil {
 			return err
 		}
@@ -39,7 +38,7 @@ func (s *Service) CancelMeal(ctx context.Context, req *mealsv1.CancelMealRequest
 		if err := lockStudent(ctx, tx, req.GetStudentId()); err != nil {
 			return err
 		}
-		st, err := readFor(ctx, tx, c, req.GetStudentId(), r, dayOf(now))
+		st, err := readState(ctx, tx, req.GetStudentId(), r, dayOf(now))
 		if err != nil {
 			return err
 		}
@@ -109,7 +108,7 @@ func (s *Service) AddMeal(ctx context.Context, req *mealsv1.AddMealRequest) (*me
 	}
 	out := &mealsv1.AddMealResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "AddMeal", out, func(tx pgx.Tx, now time.Time) error {
-		c, err := mayChange(ctx, tx, p, req.GetStudentId(), dayOf(now))
+		c, err := access(ctx, tx, p, req.GetStudentId(), dayOf(now))
 		if err != nil {
 			return err
 		}
@@ -120,7 +119,7 @@ func (s *Service) AddMeal(ctx context.Context, req *mealsv1.AddMealRequest) (*me
 		if err := lockStudent(ctx, tx, req.GetStudentId()); err != nil {
 			return err
 		}
-		st, err := readFor(ctx, tx, c, req.GetStudentId(), r, dayOf(now))
+		st, err := readState(ctx, tx, req.GetStudentId(), r, dayOf(now))
 		if err != nil {
 			return err
 		}
@@ -141,14 +140,6 @@ func (s *Service) AddMeal(ctx context.Context, req *mealsv1.AddMealRequest) (*me
 func (s *Service) add(ctx context.Context, tx pgx.Tx, now time.Time, st *state, r rules, c caller, day time.Time, wanted mealsv1.MealMenu) error {
 	v, o := st.dayFor(day), st.overrides[iso(day)]
 	why := v.maySignIn(c, r, now)
-	// For whom the absence is hidden she always ate: he hears nothing of her sign-in either.
-	var silent []string
-	if v.Over && o.HandAt == nil {
-		var err error
-		if silent, err = unaware(ctx, tx, now, st.id, day, day); err != nil {
-			return err
-		}
-	}
 	switch {
 	case why != nil:
 		return why
@@ -157,7 +148,7 @@ func (s *Service) add(ctx context.Context, tx pgx.Tx, now time.Time, st *state, 
 	case v.Over && o.Extra:
 		if _, err := tx.Exec(ctx, `
 			UPDATE meal_day_overrides SET cancelled_at = NULL, cancelled_late = false, absent_at = NULL, absent_late = false, absence_over = false, waived_at = NULL,
-			       waiver_untold = NULL, changed_by = $2::uuid, row_version = row_version + 1
+			       changed_by = $2::uuid, row_version = row_version + 1
 			WHERE override_id = $1::uuid`, o.ID, c.UserID); err != nil {
 			return err
 		}
@@ -192,13 +183,7 @@ func (s *Service) add(ctx context.Context, tx pgx.Tx, now time.Time, st *state, 
 			return err
 		}
 		if away[day] {
-			named, err := people.RestrictedFor(ctx, tx, people.Days{From: day}, c.UserID)
-			if err != nil {
-				return err
-			}
-			if c.staff || !named[st.id] {
-				return refused("absent") // the way forward is the absence
-			}
+			return refused("absent") // the way forward is the absence
 		}
 		if o.ID != "" { // a leftover of another subscription
 			if err := forget(ctx, tx, o); err != nil {
@@ -218,11 +203,11 @@ func (s *Service) add(ctx context.Context, tx pgx.Tx, now time.Time, st *state, 
 		if err := auditDay(ctx, tx, now, c, st.id, audit.MealDayAdded, day); err != nil {
 			return err
 		}
-		if err := tell(ctx, tx, now, c.UserID, st.id, KindAdded, notify.Params{After: iso(day)}, false, silent...); err != nil {
+		if err := tell(ctx, tx, now, c.UserID, st.id, KindAdded, notify.Params{After: iso(day)}, false); err != nil {
 			return err
 		}
 	}
-	return announce(ctx, tx, now, st.id, day, day, silent...)
+	return announce(ctx, tx, now, st.id, day, day)
 }
 
 // WaiveMeal credits a cancelled meal (Kulanz).
@@ -245,7 +230,7 @@ func (s *Service) WaiveMeal(ctx context.Context, req *mealsv1.WaiveMealRequest) 
 	}
 	out := &mealsv1.WaiveMealResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "WaiveMeal", out, func(tx pgx.Tx, now time.Time) error {
-		c, err := mayChange(ctx, tx, p, req.GetStudentId(), dayOf(now))
+		c, err := access(ctx, tx, p, req.GetStudentId(), dayOf(now))
 		if err != nil {
 			return err
 		}
@@ -283,23 +268,11 @@ func (s *Service) WaiveMeal(ctx context.Context, req *mealsv1.WaiveMealRequest) 
 		if !ok {
 			return refused("not_billed")
 		}
-		// A waiver that rests on the absence alone waits for whoever pays and must not learn of it: until the day is over it is on no bill, and she gets no
-		// notice: her page says it then.
-		var silent []string
-		if o.HandAt == nil {
-			if silent, err = unaware(ctx, tx, now, st.id, day, day); err != nil {
-				return err
-			}
-		}
 		if _, err := tx.Exec(ctx, `
-			UPDATE meal_day_overrides SET waived_at = $2, waiver_untold = $3::uuid[], row_version = row_version + 1 WHERE override_id = $1::uuid`, o.ID, now, silent); err != nil {
+			UPDATE meal_day_overrides SET waived_at = $2, row_version = row_version + 1 WHERE override_id = $1::uuid`, o.ID, now); err != nil {
 			return err
 		}
-		credited := day
-		if len(silent) > 0 {
-			credited = time.Time{} // the nightly run credits it (creditWaived)
-		}
-		if _, err := s.settle(ctx, tx, now, st.id, r, p.UserID, credited); err != nil {
+		if _, err := s.settle(ctx, tx, now, st.id, r, p.UserID, day); err != nil {
 			return err
 		}
 		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.MealWaived, SubjectKind: audit.KindStudent,
@@ -307,10 +280,10 @@ func (s *Service) WaiveMeal(ctx context.Context, req *mealsv1.WaiveMealRequest) 
 			return err
 		}
 		// The reason stays in the audit trail: it can be why the child was absent.
-		if err := tell(ctx, tx, now, p.UserID, st.id, KindWaived, notify.Params{After: iso(day), Message: message}, true, silent...); err != nil {
+		if err := tell(ctx, tx, now, p.UserID, st.id, KindWaived, notify.Params{After: iso(day), Message: message}, true); err != nil {
 			return err
 		}
-		if err := announce(ctx, tx, now, st.id, day, day, silent...); err != nil {
+		if err := announce(ctx, tx, now, st.id, day, day); err != nil {
 			return err
 		}
 		out.Student, err = answer(ctx, tx, now, r, c, st.id)

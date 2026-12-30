@@ -38,7 +38,7 @@ func TestInViews(t *testing.T) {
 	var reg oneService
 	srv := &seenRoles{}
 	epochsv1.RegisterTimetableServiceServer(&reg, srv)
-	sd := inViews(reg.sd, unguarded, neverRan)
+	sd := inViews(reg.sd, neverRan)
 	both := authz.RoleTeacher | authz.RoleGuardian
 	ctx := session.WithPrincipal(context.Background(), session.Principal{UserID: "a", SessionID: "s", Roles: both})
 	var refused error
@@ -97,10 +97,10 @@ func TestInViews_anInterceptorThatRefuses(t *testing.T) {
 	req := &epochsv1.GetTimetableRequest{EpochId: "e", View: corev1.Role_ROLE_GUARDIAN.Enum()}
 	for name, wrap := range map[string]func(refuse *bool, saw *[]proto.Message) *grpc.ServiceDesc{
 		"the refusal outside": func(refuse *bool, saw *[]proto.Message) *grpc.ServiceDesc {
-			return refusing(inViews(reg.sd, unguarded, neverRan), refuse, saw)
+			return refusing(inViews(reg.sd, neverRan), refuse, saw)
 		},
 		"the view outside": func(refuse *bool, saw *[]proto.Message) *grpc.ServiceDesc {
-			return inViews(refusing(reg.sd, refuse, saw), unguarded, neverRan)
+			return inViews(refusing(reg.sd, refuse, saw), neverRan)
 		},
 	} {
 		refuse, saw := true, []proto.Message{}
@@ -124,7 +124,7 @@ func TestInViews_anInterceptorThatRefuses(t *testing.T) {
 	}
 	// The interceptor of a caller is asked too, and first: also for a view she does not hold.
 	asked := 0
-	sd := inViews(reg.sd, unguarded, neverRan)
+	sd := inViews(reg.sd, neverRan)
 	srv := &seenRoles{}
 	i := slices.IndexFunc(sd.Methods, func(m grpc.MethodDesc) bool { return m.MethodName == "GetTimetable" })
 	_, err := sd.Methods[i].Handler(srv, ctx, func(in any) error {

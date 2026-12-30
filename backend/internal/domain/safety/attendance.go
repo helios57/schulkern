@@ -17,7 +17,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/lists"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -25,7 +24,7 @@ import (
 )
 
 // Attendance implements AttendanceService: *Wer ist da* (slice 7B.3; REQ-CUST-SAFE-012 to -014). Who is where says core/onsite; here is who may read
-// it, which site is hers, and what somebody reads from whom a pickup restriction keeps a child of the site: no number, on any day.
+// it and which site is hers.
 type Attendance struct {
 	safetyv1.UnimplementedAttendanceServiceServer
 	run    command.Runner
@@ -166,17 +165,6 @@ func (s *Attendance) GetAttendance(ctx context.Context, req *safetyv1.GetAttenda
 		}
 		out.Groups = w.groups(v.Here, levels)
 		out.Away, out.JustLeft, out.Coming = w.people(v.Away), w.people(v.JustLeft), w.people(v.Coming)
-		if kept := people.LeftOut(ctx); len(kept) > 0 {
-			closed, err := onsite.SitesOf(ctx, tx, kept, today, day)
-			if err != nil {
-				return err
-			}
-			if closed[site.ID] {
-				out.NoNumbers = true
-				out.AskName, err = onsite.WhoCounts(ctx, tx, now, d, site.ID, at, p.UserID)
-				return err
-			}
-		}
 		return nil
 	})
 	if err != nil {
@@ -272,22 +260,6 @@ func (s *Attendance) ExportAttendanceWeek(req *safetyv1.ExportAttendanceWeekRequ
 				return err
 			}
 			week.days = append(week.days, d)
-		}
-		if kept := people.LeftOut(ctx); len(kept) > 0 {
-			closed, err := onsite.SitesOf(ctx, tx, kept, command.Today(now), monday)
-			if err != nil {
-				return err
-			}
-			if week.noNumbers = closed[site.ID]; week.noNumbers {
-				at := now.In(clock.Zurich).Format("15:04")
-				today, err := s.onsite.On(ctx, tx, now, command.Today(now))
-				if err != nil {
-					return err
-				}
-				if week.ask, err = onsite.WhoCounts(ctx, tx, now, today, site.ID, at, p.UserID); err != nil {
-					return err
-				}
-			}
 		}
 		name, file = week.name(), week.render()
 		after, err := json.Marshal(map[string]string{"site": site.Name, "week": command.ISO(monday)})

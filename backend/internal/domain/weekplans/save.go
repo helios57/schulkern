@@ -207,7 +207,7 @@ func (s *Service) changed(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 		add(deputy)
 	}
 	if released && !hidden {
-		guardians, err := people.InformedGuardians(ctx, tx, today, people.Days{From: today}, x.ID)
+		guardians, err := people.InformedGuardians(ctx, tx, today, x.ID)
 		if err != nil {
 			return err
 		}

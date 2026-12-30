@@ -72,5 +72,5 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, student 
 	if err := s.Publish(ctx, tx, presence.AbsenceChanged{StudentID: student, Days: changes, ActorUserID: c.ActorUserID, At: now}); err != nil {
 		return err
 	}
-	return announce(ctx, tx, now, student, span{First: changes[0].Day, Last: changes[len(changes)-1].Day}, "")
+	return announce(ctx, tx, now, student, "")
 }

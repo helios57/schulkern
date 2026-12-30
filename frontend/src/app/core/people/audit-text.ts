@@ -13,7 +13,7 @@ import { deviceChange } from './device-audit';
 import { emergencyListChange } from './emergency-list-audit';
 import { letterChange } from './letter-audit';
 import { loginServiceChange } from './login-audit';
-import { familyChange, linkExtras } from './family-audit';
+import { linkExtras } from './family-audit';
 import { mealChange } from './meal-audit';
 import { yearChange, yearSetting } from './year-audit';
 
@@ -134,9 +134,6 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   GUARDIAN_LINKED: 'people.trail.action.GUARDIAN_LINKED',
   GUARDIAN_FLAGS_CHANGED: 'people.trail.action.GUARDIAN_FLAGS_CHANGED',
   GUARDIAN_UNLINKED: 'people.trail.action.GUARDIAN_UNLINKED',
-  PICKUP_RESTRICTION_RECORDED: 'people.trail.action.PICKUP_RESTRICTION',
-  PICKUP_RESTRICTION_CHANGED: 'people.trail.action.PICKUP_RESTRICTION',
-  PICKUP_RESTRICTION_ENDED: 'people.trail.action.PICKUP_RESTRICTION',
   ACCOUNT_LOCKED: 'people.trail.action.ACCOUNT_LOCKED',
   ACCOUNT_UNLOCKED: 'people.trail.action.ACCOUNT_UNLOCKED',
   ADMIN_RECOVERED: 'people.trail.action.ADMIN_RECOVERED',
@@ -266,16 +263,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
   {
     id: 'guardians',
     key: 'people.trail.group.guardians',
-    actions: [
-      'GUARDIAN_LINKED',
-      'GUARDIAN_FLAGS_CHANGED',
-      'GUARDIAN_UNLINKED',
-      'CONTACT_ROLE_SET',
-      'CONSENT_CHANGED',
-      'PICKUP_RESTRICTION_RECORDED',
-      'PICKUP_RESTRICTION_CHANGED',
-      'PICKUP_RESTRICTION_ENDED',
-    ],
+    actions: ['GUARDIAN_LINKED', 'GUARDIAN_FLAGS_CHANGED', 'GUARDIAN_UNLINKED', 'CONTACT_ROLE_SET', 'CONSENT_CHANGED'],
     overrides: false,
   },
   {
@@ -1394,7 +1382,6 @@ export class AuditText {
       loginServiceChange(this.i18n, entry) ??
       emergencyListChange(this.i18n, entry) ??
       dateChange(this.i18n, entry) ??
-      familyChange(this.i18n, entry) ??
       yearChange(this.i18n, entry) ??
       entry.action
     );

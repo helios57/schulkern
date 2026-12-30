@@ -746,7 +746,6 @@
   "td.error.failed": "Das hat nicht geklappt. Bitte noch einmal versuchen.",
   "td.error.stale": "Jemand hat inzwischen etwas geändert. Bitte schau es nochmals an.",
   "td.error.own": "Diese Person ist dort schon selbst eingeteilt.",
-  "td.error.kept": "Diese Person kann hier nicht einspringen.",
   "td.warn.coaching": "{name} hat um {time} Uhr schon das Coaching mit {children}.",
   "td.warn.busy": "{name} hat um {time} Uhr schon: {what}.",
   "td.warn.off": "{name} arbeitet laut Einsatzplan am {when} nicht.",

@@ -118,10 +118,10 @@ func openCase(ctx context.Context, tx pgx.Tx, now time.Time, a *alarm, p *somebo
 	// The coach is the child's of today, also when her class teacher coaches her.
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO missing_child_told (case_id, user_id, parent)
-		SELECT $1::uuid, u.user_id, false FROM users u CROSS JOIN LATERAL (SELECT roles_at(u.user_id, u.roles, $3) AS bits) x
-		WHERE u.status = 'ACTIVE' AND NOT pickup_restricted($2::uuid, u.user_id, daterange($4::date, NULL))
-		  AND (x.bits & $5 <> 0 OR $6 AND x.bits & $7 <> 0 OR $8 AND u.user_id::text = $9)`,
-		c.id, c.student, now, command.Today(now), int32(authz.RoleSchoolAdmin), r.office, int32(authz.RoleSecretary), r.coach, c.coachID); err != nil {
+		SELECT $1::uuid, u.user_id, false FROM users u CROSS JOIN LATERAL (SELECT roles_at(u.user_id, u.roles, $2) AS bits) x
+		WHERE u.status = 'ACTIVE'
+		  AND (x.bits & $3 <> 0 OR $4 AND x.bits & $5 <> 0 OR $6 AND u.user_id::text = $7)`,
+		c.id, now, int32(authz.RoleSchoolAdmin), r.office, int32(authz.RoleSecretary), r.coach, c.coachID); err != nil {
 		return err
 	}
 	if err := tellCase(ctx, tx, now, by, c, caseOpened, staffOf); err != nil {
@@ -149,8 +149,7 @@ func decideBy(ctx context.Context, tx pgx.Tx, now time.Time, id string, at time.
 }
 
 // tellParents alerts the guardians with custody, once; decidedBy is "" when the setting did it. They know when the notice has really reached one of them, or
-// when the one who decides is a parent herself; otherwise the case says that somebody has to call. Whom a pickup restriction names is never told, and never
-// named as somebody who was not reached. With infoOnly the guardians who are linked for information only get the alert too; that they know is no answer to
+// when the one who decides is a parent herself; otherwise the case says that somebody has to call. With infoOnly the guardians who are linked for information only get the alert too; that they know is no answer to
 // whether the parents do.
 func tellParents(ctx context.Context, tx pgx.Tx, now time.Time, decidedBy, actor string, c *missingCase, infoOnly bool) error {
 	if infoOnly {
@@ -211,8 +210,7 @@ func tellParents(ctx context.Context, tx pgx.Tx, now time.Time, decidedBy, actor
 func tellInfoOnly(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c *missingCase) error {
 	rows, err := tx.Query(ctx, `
 		SELECT g.user_id::text FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN users u ON u.user_id = g.user_id
-		WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND sg.info_only AND u.status = 'ACTIVE'
-		  AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL)) ORDER BY 1`, c.student, command.Today(now))
+		WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND sg.info_only AND u.status = 'ACTIVE' ORDER BY 1`, c.student, command.Today(now))
 	if err != nil {
 		return err
 	}
@@ -228,7 +226,7 @@ func tellInfoOnly(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c
 	return err
 }
 
-// custodians are the guardians with custody of the day whom no pickup restriction names.
+// custodians are the guardians with custody of the day.
 func custodians(ctx context.Context, tx pgx.Tx, today time.Time, student string) ([]people.ListedGuardian, error) {
 	found, err := people.ListGuardians(ctx, tx, today, []string{student})
 	if err != nil {
@@ -236,11 +234,7 @@ func custodians(ctx context.Context, tx pgx.Tx, today time.Time, student string)
 	}
 	var out []people.ListedGuardian
 	for _, g := range found[student] {
-		var kept bool
-		if err := tx.QueryRow(ctx, `SELECT pickup_restricted($1::uuid, $2::uuid, daterange($3::date, NULL))`, student, g.UserID, today).Scan(&kept); err != nil {
-			return nil, err
-		}
-		if g.Custody && !kept {
+		if g.Custody {
 			out = append(out, g)
 		}
 	}
@@ -687,7 +681,7 @@ func changedCase(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase) 
 	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: EventMissing, EntityID: c.id, RowVersion: c.version})
 }
 
-// numbersOf are the numbers of the guardians with custody whom no pickup restriction names.
+// numbersOf are the numbers of the guardians with custody.
 func numbersOf(ctx context.Context, tx pgx.Tx, today time.Time, student string) ([]*safetyv1.MissingNumber, error) {
 	parents, err := custodians(ctx, tx, today, student)
 	if err != nil {
@@ -702,20 +696,15 @@ func numbersOf(ctx context.Context, tx pgx.Tx, today time.Time, student string) 
 	return out, nil
 }
 
-// contactsOf are the emergency contacts of the child in the order of the family, after the parents: whom the office calls when no parent answers. Nobody stands
-// there whom a pickup restriction names.
+// contactsOf are the emergency contacts of the child in the order of the family, after the parents: whom the office calls when no parent answers.
 func contactsOf(ctx context.Context, tx pgx.Tx, today time.Time, student string) ([]*safetyv1.MissingNumber, error) {
 	list, err := contacts.Of(ctx, tx, today, student)
 	if err != nil {
 		return nil, err
 	}
-	notTo, err := people.NotToEach(ctx, tx, people.On(today), []string{student})
-	if err != nil {
-		return nil, err
-	}
 	var out []*safetyv1.MissingNumber
 	for _, c := range list.Contacts {
-		if c.Guardian || slices.ContainsFunc(notTo[student], func(n people.NotTo) bool { return n.Is("", c.Name) }) {
+		if c.Guardian {
 			continue
 		}
 		for _, n := range c.Phones {

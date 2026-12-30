@@ -436,15 +436,13 @@ func (u Unit) Name() string {
 	return strings.Join(names, ", ")
 }
 
-// Families are the families of the children, in the order of their children. Only a guardian with custody answers, never one whom a pickup restriction names
-// for the child (REQ-CUST-SAFE-012).
+// Families are the families of the children, in the order of their children. Only a guardian with custody answers.
 func Families(ctx context.Context, tx pgx.Tx, today time.Time, students []string) ([]*Unit, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT sg.student_id::text, g.guardian_id::text, coalesce(g.household_id::text, ''), g.user_id::text, u.first_name || ' ' || u.last_name,
 		       guardian_is_told(sg.info_only, sg.informed, sg.custody, sg.academic_view), u.status <> 'NOT_INVITED'
 		FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN users u ON u.user_id = g.user_id JOIN students s ON s.student_id = sg.student_id
 		WHERE sg.student_id = ANY($1::uuid[]) AND sg.valid_period @> $2::date AND sg.custody AND NOT sg.info_only
-		  AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL))
 		ORDER BY s.first_name, s.student_id, u.last_name, u.first_name, g.guardian_id`, students, today)
 	if err != nil {
 		return nil, err

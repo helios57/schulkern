@@ -44,7 +44,7 @@
         "type": "string"
       },
       "schulkern.absences.v1.Absence": {
-        "description": "An absence, or a report that waits or was declined.",
+        "description": "An absence, or a request about days that are over.",
         "properties": {
           "category": {
             "$ref": "#/components/schemas/schulkern.absences.v1.AbsenceCategory",
@@ -111,9 +111,7 @@
               "ABSENCE_STATE_ACTIVE",
               "ABSENCE_STATE_REQUESTED",
               "ABSENCE_STATE_CONFIRMED",
-              "ABSENCE_STATE_DECLINED",
-              "ABSENCE_STATE_WITH_SCHOOL",
-              "ABSENCE_STATE_SENT"
+              "ABSENCE_STATE_DECLINED"
             ],
             "type": "string"
           },
@@ -163,7 +161,7 @@
           },
           "nextDay": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "The first day that a report can be about: today until the last lesson is over, else her next school day; for a guardian whom a pickup restriction names the next day on which the school is open. Unset when none is known."
+            "description": "The first day that a report can be about: today until the last lesson is over, else her next school day. Unset when none is known."
           },
           "studentId": {
             "description": "The child.",
@@ -486,10 +484,6 @@
               "$ref": "#/components/schemas/schulkern.absences.v1.AbsenceChild"
             },
             "type": "array"
-          },
-          "schoolPhone": {
-            "description": "The phone number of the school office (E.164), a setting of the school; empty for none.",
-            "type": "string"
           }
         },
         "type": "object"
@@ -561,7 +555,7 @@
             "type": "array"
           },
           "effects": {
-            "description": "What follows, by feature; empty when the school has to call first.",
+            "description": "What follows, by feature.",
             "items": {
               "$ref": "#/components/schemas/schulkern.absences.v1.AbsenceEffect"
             },
@@ -594,10 +588,6 @@
               "$ref": "#/components/schemas/schulkern.common.v1.LocalDate"
             },
             "type": "array"
-          },
-          "withSchool": {
-            "description": "The report waits until the school has called; nothing follows by itself, and the lists of days are empty: she reads nothing about when the child comes.",
-            "type": "boolean"
           }
         },
         "type": "object"
@@ -659,7 +649,7 @@
           },
           "request": {
             "$ref": "#/components/schemas/schulkern.absences.v1.Absence",
-            "description": "The request about the days that are over, or the report that waits for the school's call; unset for none."
+            "description": "The request about the days that are over; unset for none."
           },
           "warnings": {
             "description": "\"PAST_DATE\": nothing was saved, some days are over.",
@@ -5200,10 +5190,6 @@
           "studentId": {
             "description": "The child whose entries these are; empty when the caller has none.",
             "type": "string"
-          },
-          "withheld": {
-            "description": "The school's pages say nothing about this child to the caller: she asks the school by phone.",
-            "type": "boolean"
           }
         },
         "type": "object"
@@ -5592,10 +5578,6 @@
       "schulkern.comm.v1.GetPhoneListResponse": {
         "description": "A list.",
         "properties": {
-          "byPhone": {
-            "description": "For at least one child the school answers by phone alone, and there is no list with that child. It does not say why.",
-            "type": "boolean"
-          },
           "groups": {
             "description": "The lists of the caller's children.",
             "items": {
@@ -6868,10 +6850,6 @@
           },
           "byOffice": {
             "description": "The office entered it.",
-            "type": "boolean"
-          },
-          "hidden": {
-            "description": "It is on no list. It does not say why.",
             "type": "boolean"
           },
           "id": {
@@ -8998,6 +8976,33 @@
             "description": "The new chore."
           }
         },
+        "type": "object"
+      },
+      "schulkern.core.v1.AddNoHandoverRequest": {
+        "description": "Notes whom a child must not be handed to.",
+        "properties": {
+          "guardianId": {
+            "description": "One of her guardians; empty for somebody else.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "personName": {
+            "description": "The name of somebody else; empty for a guardian.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.AddNoHandoverResponse": {
+        "description": "Empty answer: the note stands.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.core.v1.AddYearPartFeedbackRequest": {
@@ -11519,10 +11524,6 @@
             "description": "The first name; an emergency contact has her whole name here.",
             "type": "string"
           },
-          "forbidden": {
-            "description": "A pickup restriction names her today: the school does not hand the child over to her. Only on the child's page in the office; a list to call from leaves her out.",
-            "type": "boolean"
-          },
           "guardian": {
             "description": "She is a guardian: her name, numbers and address are kept with her person.",
             "type": "boolean"
@@ -11771,10 +11772,6 @@
           "locale": {
             "description": "Required: de-CH, fr-CH, it-CH or en.",
             "type": "string"
-          },
-          "restrictedPersonConfirmed": {
-            "description": "The caller read that a pickup restriction may name this person, and saves anyway.",
-            "type": "boolean"
           },
           "roles": {
             "description": "At least one of TEACHER, SECRETARY and SCHOOL_ADMIN.",
@@ -12654,41 +12651,6 @@
             ]
           }
         },
-        "type": "object"
-      },
-      "schulkern.core.v1.EndPickupRestrictionRequest": {
-        "description": "Ends a restriction.",
-        "properties": {
-          "idempotencyKey": {
-            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
-            "type": "string"
-          },
-          "mistaken": {
-            "description": "It was recorded by mistake.",
-            "type": "boolean"
-          },
-          "reason": {
-            "description": "Why it ends; required for a mistake.",
-            "type": "string"
-          },
-          "restrictionId": {
-            "description": "The restriction.",
-            "type": "string"
-          },
-          "rowVersion": {
-            "description": "The version the page showed.",
-            "format": "int64",
-            "type": [
-              "string",
-              "integer"
-            ]
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.EndPickupRestrictionResponse": {
-        "description": "Empty answer: the restriction ended.",
-        "properties": {},
         "type": "object"
       },
       "schulkern.core.v1.EnrolmentStanding": {
@@ -13616,29 +13578,6 @@
         "properties": {},
         "type": "object"
       },
-      "schulkern.core.v1.FindPickupPersonsRequest": {
-        "description": "Asks for the accounts with a similar name.",
-        "properties": {
-          "name": {
-            "description": "The name of the person.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.FindPickupPersonsResponse": {
-        "description": "The accounts with a similar name.",
-        "properties": {
-          "matches": {
-            "description": "The accounts, by last name.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.core.v1.PickupPersonMatch"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
       "schulkern.core.v1.FinishConfirmationsRequest": {
         "description": "Finishes confirmations of a commune.",
         "properties": {
@@ -13923,13 +13862,6 @@
       "schulkern.core.v1.GetContactPersonsResponse": {
         "description": "The contact persons of a child.",
         "properties": {
-          "notTo": {
-            "description": "Whom else the school does not hand her over to today, by name: somebody who is not among the persons.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
           "persons": {
             "description": "The people in the order of the telephone list.",
             "items": {
@@ -14036,11 +13968,6 @@
               "$ref": "#/components/schemas/schulkern.core.v1.StaffRecovery"
             },
             "type": "array"
-          },
-          "restrictionMatches": {
-            "description": "How many pickup restrictions name a person who may have an account by now; for the school admin only.",
-            "format": "int32",
-            "type": "integer"
           },
           "undeliverable": {
             "description": "Invited people whose address the mail server refused.",
@@ -16053,10 +15980,6 @@
             "description": "The guardian's last name.",
             "type": "string"
           },
-          "restrictedPersonConfirmed": {
-            "description": "The caller read that a pickup restriction may name this person, and saves anyway.",
-            "type": "boolean"
-          },
           "studentId": {
             "description": "The ID of the student.",
             "type": "string"
@@ -16838,29 +16761,6 @@
         },
         "type": "object"
       },
-      "schulkern.core.v1.ListPickupRestrictionsRequest": {
-        "description": "Asks for the restrictions.",
-        "properties": {
-          "studentId": {
-            "description": "The ID of one child; empty for the whole school.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.ListPickupRestrictionsResponse": {
-        "description": "The restrictions the caller may see.",
-        "properties": {
-          "restrictions": {
-            "description": "The restrictions: active and coming ones first, by child.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.core.v1.PickupRestriction"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
       "schulkern.core.v1.ListPlace": {
         "description": "A site or a level by its name.",
         "properties": {
@@ -17339,10 +17239,6 @@
       "schulkern.core.v1.MyChild": {
         "description": "A child of the caller as the start page shows it.",
         "properties": {
-          "askSchool": {
-            "description": "Where the child is or will be is told by the school by phone: the pages show no time and no place of hers, and say so. They never say why.",
-            "type": "boolean"
-          },
           "className": {
             "description": "The name of the child's class, empty when she has none.",
             "type": "string"
@@ -17504,6 +17400,20 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.NotTo": {
+        "description": "Whom the school does not hand a child over to.",
+        "properties": {
+          "id": {
+            "description": "The note, for PickupService.RemoveNoHandover.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.OfficialGrade": {
         "description": "The class a child would have by the canton's rule, a hint beside the class the school gave her.",
         "properties": {
@@ -17624,7 +17534,7 @@
             "type": "string"
           },
           "facts": {
-            "description": "What the owner has to know to decide, in the order of the kind; empty for most. For \"absences.past\" and \"absences.restricted\": the built-in category (\"ILLNESS\") or empty, the school's own category or empty, the note or empty, and those of its days on which the student is absent already, written as in subject and separated by \";\", or empty, and in the same way the school days on which the student does not come at that time anyway.",
+            "description": "What the owner has to know to decide, in the order of the kind; empty for most. For \"absences.past\": the built-in category (\"ILLNESS\") or empty, the school's own category or empty, the note or empty, and those of its days on which the student is absent already, written as in subject and separated by \";\", or empty, and in the same way the school days on which the student does not come at that time anyway.",
             "items": {
               "type": "string"
             },
@@ -17635,7 +17545,7 @@
             "type": "string"
           },
           "kind": {
-            "description": "The registered kind: \"comm.late_registration\", \"absences.past\", \"absences.restricted\".",
+            "description": "The registered kind: \"comm.late_registration\", \"absences.past\".",
             "type": "string"
           },
           "ownerNames": {
@@ -17694,7 +17604,7 @@
             "type": "string"
           },
           "warnings": {
-            "description": "The soft rules the command ran into: \"REGISTRATION_CLOSED\", \"PAST_DATE\", \"PICKUP_RESTRICTION\".",
+            "description": "The soft rules the command ran into: \"REGISTRATION_CLOSED\", \"PAST_DATE\".",
             "items": {
               "type": "string"
             },
@@ -18049,9 +17959,9 @@
             "type": "string"
           },
           "notTo": {
-            "description": "Whom the school does not hand the student over to today, by name; empty for a reader whose own child she is.",
+            "description": "Whom the school does not hand the student over to, by name; empty for a reader whose own child she is.",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/schulkern.core.v1.NotTo"
             },
             "type": "array"
           },
@@ -18327,7 +18237,7 @@
         "description": "A child with who may collect her.",
         "properties": {
           "allowed": {
-            "description": "Who may collect her today: guardians with the pickup right or custody whom no restriction names, by name.",
+            "description": "Who may collect her today: guardians with the pickup right or custody whom no note names, by name.",
             "items": {
               "$ref": "#/components/schemas/schulkern.core.v1.PickupPerson"
             },
@@ -18341,10 +18251,10 @@
             "description": "Her name.",
             "type": "string"
           },
-          "restrictions": {
-            "description": "The restrictions that hold today.",
+          "notTo": {
+            "description": "Whom the school does not hand her over to, by name.",
             "items": {
-              "$ref": "#/components/schemas/schulkern.core.v1.PickupRestriction"
+              "type": "string"
             },
             "type": "array"
           },
@@ -18372,142 +18282,6 @@
           "since": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The day since which she may, when that is within the last 30 days; unset otherwise."
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.PickupPersonMatch": {
-        "description": "An account that may be the person a restriction names.",
-        "properties": {
-          "children": {
-            "description": "The children she is a guardian of, by name.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "name": {
-            "description": "The name.",
-            "type": "string"
-          },
-          "roles": {
-            "description": "Her roles as a member of the staff; empty for a guardian only.",
-            "items": {
-              "description": "The roles of AUTH-AND-SECURITY §3 (internal/core/authz).",
-              "enum": [
-                "ROLE_UNSPECIFIED",
-                "ROLE_GUARDIAN",
-                "ROLE_STUDENT_OS",
-                "ROLE_TEACHER",
-                "ROLE_SECRETARY",
-                "ROLE_KITCHEN_STAFF",
-                "ROLE_CARE_STAFF",
-                "ROLE_BUS_DRIVER",
-                "ROLE_FINANCE_ADMIN",
-                "ROLE_SCHOOL_ADMIN",
-                "ROLE_DPO_AUDITOR"
-              ],
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "userId": {
-            "description": "The account.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.PickupRestriction": {
-        "description": "A decision that a person may not collect a child.",
-        "properties": {
-          "calendarEnded": {
-            "description": "The child's own calendar link ended with this restriction and she has no new one yet: the office hands out a new one.",
-            "type": "boolean"
-          },
-          "endReason": {
-            "description": "Why it was ended, where the school admin said so.",
-            "type": "string"
-          },
-          "guardianId": {
-            "description": "The ID of the guardian it names; empty for a person without an account.",
-            "type": "string"
-          },
-          "id": {
-            "description": "The ID of the restriction.",
-            "type": "string"
-          },
-          "matches": {
-            "description": "The accounts with a similar name about which nobody has decided yet, for a restriction that names no account: one may be this person.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.core.v1.PickupPersonMatch"
-            },
-            "type": "array"
-          },
-          "mistaken": {
-            "description": "Whether it was recorded by mistake.",
-            "type": "boolean"
-          },
-          "otherUserIds": {
-            "description": "The accounts with a similar name about which the school admin said that they are somebody else.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "personName": {
-            "description": "The name of the person it names.",
-            "type": "string"
-          },
-          "recordedAt": {
-            "$ref": "#/components/schemas/google.protobuf.Timestamp",
-            "description": "When it was recorded."
-          },
-          "recordedByName": {
-            "description": "Who recorded it; empty when the account is gone.",
-            "type": "string"
-          },
-          "reference": {
-            "description": "The number of the decision (\"KESB 2027-014\"); the paper itself stays in the files.",
-            "type": "string"
-          },
-          "rowVersion": {
-            "description": "The version for the next save.",
-            "format": "int64",
-            "type": [
-              "string",
-              "integer"
-            ]
-          },
-          "state": {
-            "description": "Whether it is active, begins later or is over.",
-            "enum": [
-              "PICKUP_RESTRICTION_STATE_UNSPECIFIED",
-              "PICKUP_RESTRICTION_STATE_ACTIVE",
-              "PICKUP_RESTRICTION_STATE_COMING",
-              "PICKUP_RESTRICTION_STATE_OVER"
-            ],
-            "type": "string"
-          },
-          "studentId": {
-            "description": "The ID of the child.",
-            "type": "string"
-          },
-          "studentName": {
-            "description": "The child's name.",
-            "type": "string"
-          },
-          "userId": {
-            "description": "The account the school admin chose for a person who is no guardian of the child; empty without one.",
-            "type": "string"
-          },
-          "validFrom": {
-            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "The first day."
-          },
-          "validUntil": {
-            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "The last day; unset while the decision names none."
           }
         },
         "type": "object"
@@ -19101,6 +18875,25 @@
       },
       "schulkern.core.v1.RemoveLetterTemplateResponse": {
         "description": "The template is gone.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.RemoveNoHandoverRequest": {
+        "description": "Removes a note.",
+        "properties": {
+          "id": {
+            "description": "The note (NotTo.id).",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.RemoveNoHandoverResponse": {
+        "description": "Empty answer: the note is gone.",
         "properties": {},
         "type": "object"
       },
@@ -20462,73 +20255,6 @@
         "description": "The topic was saved.",
         "properties": {
           "id": {
-            "description": "Its ID.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.SavePickupRestrictionRequest": {
-        "description": "Records or changes a restriction.",
-        "properties": {
-          "guardianId": {
-            "description": "The guardian of the child it names, of a new one; empty for somebody else.",
-            "type": "string"
-          },
-          "idempotencyKey": {
-            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
-            "type": "string"
-          },
-          "otherUserIds": {
-            "description": "The accounts with a similar name that are somebody else.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "personName": {
-            "description": "The name of somebody without an account, of a new one; empty for a guardian.",
-            "type": "string"
-          },
-          "reference": {
-            "description": "The number of the decision.",
-            "type": "string"
-          },
-          "restrictionId": {
-            "description": "The restriction to change; empty records a new one. The child and the person of a recorded one stay.",
-            "type": "string"
-          },
-          "rowVersion": {
-            "description": "The version the form was opened with, for a recorded one.",
-            "format": "int64",
-            "type": [
-              "string",
-              "integer"
-            ]
-          },
-          "studentId": {
-            "description": "The child of a new one.",
-            "type": "string"
-          },
-          "userId": {
-            "description": "The account of the person named by person_name, when she has one; of a recorded one that names no account yet too.",
-            "type": "string"
-          },
-          "validFrom": {
-            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "The first day; unset is today for a new one, and an unchanged first day for a recorded one."
-          },
-          "validUntil": {
-            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "The last day; unset without an end."
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.SavePickupRestrictionResponse": {
-        "description": "The restriction that was saved.",
-        "properties": {
-          "restrictionId": {
             "description": "Its ID.",
             "type": "string"
           }
@@ -25054,7 +24780,7 @@
             "type": "integer"
           },
           "held": {
-            "description": "The cancel goes the way of an offering with enrolments: only the school admin cancels it, and `only_if_empty` holds it back. It says so of every offering to a caller whom a pickup restriction names, also with enrolments = 0.",
+            "description": "The cancel goes the way of an offering with enrolments: only the school admin cancels it, and `only_if_empty` holds it back.",
             "type": "boolean"
           },
           "offering": {
@@ -33755,7 +33481,7 @@
             "type": "array"
           },
           "takenAlong": {
-            "description": "With TAKEN_ALONG: the children of the copy whose enrolment needs a reason. A child kept from the caller is not named.",
+            "description": "With TAKEN_ALONG: the children of the copy whose enrolment needs a reason.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.TakenWarning"
             },
@@ -39617,7 +39343,7 @@
             "description": "When it arrived."
           },
           "uploadedByName": {
-            "description": "Who sent it, empty for an account that is gone, and for a guardian whom a pickup restriction names, unless she did.",
+            "description": "Who sent it, empty for an account that is gone.",
             "type": "string"
           }
         },
@@ -39739,7 +39465,7 @@
             "description": "When it was changed last; unset while nobody has."
           },
           "changedByName": {
-            "description": "Who changed it last, empty for nobody, and for a guardian whom a pickup restriction names.",
+            "description": "Who changed it last, empty for nobody.",
             "type": "string"
           },
           "consentAt": {
@@ -39747,7 +39473,7 @@
             "description": "When they agreed or, when it does not hold, took it back; unset when nobody ever did."
           },
           "consentByName": {
-            "description": "Who did; empty for a guardian whom a pickup restriction names.",
+            "description": "Who did.",
             "type": "string"
           },
           "documentCount": {
@@ -40054,7 +39780,7 @@
             "description": "When it was changed last; unset while nobody has."
           },
           "changedByName": {
-            "description": "Who changed it last, empty for nobody, and for a guardian whom a pickup restriction names.",
+            "description": "Who changed it last, empty for nobody.",
             "type": "string"
           },
           "consentAt": {
@@ -40062,7 +39788,7 @@
             "description": "When they agreed or, when it does not hold, took it back; unset when nobody ever did."
           },
           "consentByName": {
-            "description": "Who did; empty for a guardian whom a pickup restriction names.",
+            "description": "Who did.",
             "type": "string"
           },
           "onList": {
@@ -40216,7 +39942,7 @@
             "description": "When it was reported."
           },
           "reportedByName": {
-            "description": "Who reported it; empty for a guardian whom a pickup restriction names, unless she did.",
+            "description": "Who reported it.",
             "type": "string"
           },
           "rowVersion": {
@@ -45742,7 +45468,7 @@
         "description": "The answer of PrintLogins.",
         "properties": {
           "barred": {
-            "description": "The caller's own children in the class: somebody else prints their pages. A child a pickup restriction keeps from the caller is named nowhere.",
+            "description": "The caller's own children in the class: somebody else prints their pages.",
             "items": {
               "type": "string"
             },
@@ -46536,10 +46262,6 @@
       "schulkern.meals.v1.GetLunchListResponse": {
         "description": "The list.",
         "properties": {
-          "askName": {
-            "description": "Who gives the numbers then; empty when nobody is known.",
-            "type": "string"
-          },
           "day": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The day, or the Monday of the week."
@@ -46565,10 +46287,6 @@
               "$ref": "#/components/schemas/schulkern.meals.v1.LunchPlace"
             },
             "type": "array"
-          },
-          "noNumbers": {
-            "description": "The page shows no number, because the reader does not see everybody of the site.",
-            "type": "boolean"
           },
           "pairs": {
             "description": "Which level exists at which site.",
@@ -48406,10 +48124,6 @@
             },
             "type": "array"
           },
-          "byPhone": {
-            "description": "The caller reads the lunch and changes nothing: the page says that the school does it with her by phone, never why.",
-            "type": "boolean"
-          },
           "days": {
             "description": "The meals of the last seven days that were cancelled and the coming meals, by date.",
             "items": {
@@ -48936,7 +48650,7 @@
             "type": "string"
           },
           "unanswered": {
-            "description": "Nobody has answered yet about this many people who were open at the end; 0 for a reader who reads no numbers.",
+            "description": "Nobody has answered yet about this many people who were open at the end.",
             "format": "int32",
             "type": "integer"
           }
@@ -48982,7 +48696,7 @@
           },
           "missing": {
             "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationCount",
-            "description": "Who was missing; empty for a reader who reads no numbers."
+            "description": "Who was missing."
           },
           "notEnded": {
             "description": "Nobody ended it: a later start closed it.",
@@ -49468,10 +49182,6 @@
       "schulkern.safety.v1.GetAttendanceResponse": {
         "description": "Who is there.",
         "properties": {
-          "askName": {
-            "description": "Who gives the numbers, when no_numbers is set; empty when nobody is known.",
-            "type": "string"
-          },
           "away": {
             "description": "*Unterwegs*: they belong to the site and are somewhere else for a time; on a list of a part of the day whoever is somewhere else for most of it, and a child of another site who is here for a while.",
             "items": {
@@ -49540,10 +49250,6 @@
             "format": "int32",
             "type": "integer"
           },
-          "noNumbers": {
-            "description": "The page shows no number, because the reader does not see everybody of the site; ask_name gives the numbers.",
-            "type": "boolean"
-          },
           "noStaffPlan": {
             "description": "Nobody has a staff plan for the site, so the adults are missing on the list.",
             "type": "boolean"
@@ -49603,10 +49309,6 @@
       "schulkern.safety.v1.GetEvacuationListsResponse": {
         "description": "What a device keeps before an alarm.",
         "properties": {
-          "askName": {
-            "description": "Who gives the numbers then.",
-            "type": "string"
-          },
           "clock": {
             "description": "The time of the answer, \"HH:MM\".",
             "type": "string"
@@ -49630,10 +49332,6 @@
               "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationMoment"
             },
             "type": "array"
-          },
-          "noNumbers": {
-            "description": "The page shows no number, because the reader does not see everybody of the site.",
-            "type": "boolean"
           },
           "people": {
             "description": "Everybody of the school, also whoever is not expected here: she can be added at the assembly point. \"site\" is the one of her class.",
@@ -49667,10 +49365,6 @@
             "format": "int32",
             "type": "integer"
           },
-          "askName": {
-            "description": "Who gives them then.",
-            "type": "string"
-          },
           "asked": {
             "description": "Who was asked about at the end: whether they had gone home, or had not come yet.",
             "items": {
@@ -49700,10 +49394,6 @@
               "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationPerson"
             },
             "type": "array"
-          },
-          "noNumbers": {
-            "description": "The reader reads no numbers, because she does not see everybody of the site.",
-            "type": "boolean"
           },
           "notHere": {
             "description": "How many had left before.",
@@ -49738,10 +49428,6 @@
       "schulkern.safety.v1.GetEvacuationResponse": {
         "description": "An alarm with its list.",
         "properties": {
-          "askName": {
-            "description": "Who gives the numbers then; empty when nobody is known.",
-            "type": "string"
-          },
           "clock": {
             "description": "The time at the school when this was read, \"HH:MM\": what the page says is of then.",
             "type": "string"
@@ -49776,10 +49462,6 @@
           "me": {
             "description": "The reader's name, as a tick names her.",
             "type": "string"
-          },
-          "noNumbers": {
-            "description": "The page shows no number, because the reader does not see everybody of the site; she cannot end the alarm.",
-            "type": "boolean"
           },
           "people": {
             "description": "The list, the adults first, then by name.",
@@ -49869,7 +49551,7 @@
             "type": "boolean"
           },
           "notTo": {
-            "description": "Nobody hands her over to these people (a pickup restriction).",
+            "description": "Nobody hands her over to these people.",
             "items": {
               "type": "string"
             },
@@ -50258,21 +49940,14 @@
             "type": "boolean"
           },
           "notReached": {
-            "description": "The parents whom nothing reached, by name; never one whom a pickup restriction names. Empty for a guardian.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "notTo": {
-            "description": "Nobody hands her over to these people (a pickup restriction).",
+            "description": "The parents whom nothing reached, by name. Empty for a guardian.",
             "items": {
               "type": "string"
             },
             "type": "array"
           },
           "numbers": {
-            "description": "The numbers of the parents, once the reader may call them: the office at once, the coach and whoever ended the alarm after the first take-over time, or at once when nobody of the parents could be reached. Never those of a guardian whom a pickup restriction names.",
+            "description": "The numbers of the parents, once the reader may call them: the office at once, the coach and whoever ended the alarm after the first take-over time, or at once when nobody of the parents could be reached.",
             "items": {
               "$ref": "#/components/schemas/schulkern.safety.v1.MissingNumber"
             },
@@ -53035,7 +52710,7 @@
   "paths": {
     "/api/v1/schulkern.absences.v1.AbsenceService/CancelAbsence": {
       "post": {
-        "description": "Withdraws an absence: the days from today on; the office, with an `override_reason`, all of it. INVALID_ARGUMENT \"absence_id\", \"override_reason\", \"idempotency_key\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"absence\"; FAILED_PRECONDITION \"day_past\", \"with_school\"; ABORTED \"stale\".\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Report / cancel absence\" of PROFILES §3). Only while the feature absences is on; otherwise UNIMPLEMENTED.",
+        "description": "Withdraws an absence: the days from today on; the office, with an `override_reason`, all of it. INVALID_ARGUMENT \"absence_id\", \"override_reason\", \"idempotency_key\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"absence\"; FAILED_PRECONDITION \"day_past\"; ABORTED \"stale\".\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Report / cancel absence\" of PROFILES §3). Only while the feature absences is on; otherwise UNIMPLEMENTED.",
         "operationId": "AbsenceService_CancelAbsence",
         "parameters": [
           {
@@ -53115,7 +52790,6 @@
           "student",
           "absence",
           "day_past",
-          "with_school",
           "stale"
         ],
         "x-schulkern-roles": [
@@ -53130,7 +52804,7 @@
     },
     "/api/v1/schulkern.absences.v1.AbsenceService/ChangeAbsence": {
       "post": {
-        "description": "Shortens an absence (the child is back from a half-day on) or corrects its category and note. Days that are over change only for the office with an `override_reason` (\"PAST_DATE\" is a warning without one). INVALID_ARGUMENT \"absence_id\", \"back_day\" (not one of its days), \"category\", \"note\", \"override_reason\", \"idempotency_key\"; PERMISSION_DENIED \"student\" for everyone who neither has custody of the child nor works in the office, \"report\" for the category and note of a report the caller did not make; NOT_FOUND \"absence\", also for one that is withdrawn; FAILED_PRECONDITION \"day_past\" (also for the category and the note of an absence that is over, but for the office), \"with_school\"; ABORTED \"stale\".\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Report / cancel absence\" of PROFILES §3). Only while the feature absences is on; otherwise UNIMPLEMENTED.",
+        "description": "Shortens an absence (the child is back from a half-day on) or corrects its category and note. Days that are over change only for the office with an `override_reason` (\"PAST_DATE\" is a warning without one). INVALID_ARGUMENT \"absence_id\", \"back_day\" (not one of its days), \"category\", \"note\", \"override_reason\", \"idempotency_key\"; PERMISSION_DENIED \"student\" for everyone who neither has custody of the child nor works in the office, \"report\" for the category and note of a report the caller did not make; NOT_FOUND \"absence\", also for one that is withdrawn; FAILED_PRECONDITION \"day_past\" (also for the category and the note of an absence that is over, but for the office); ABORTED \"stale\".\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Report / cancel absence\" of PROFILES §3). Only while the feature absences is on; otherwise UNIMPLEMENTED.",
         "operationId": "AbsenceService_ChangeAbsence",
         "parameters": [
           {
@@ -53222,7 +52896,6 @@
           "report",
           "absence",
           "day_past",
-          "with_school",
           "stale"
         ],
         "x-schulkern-roles": [
@@ -53321,7 +52994,7 @@
     },
     "/api/v1/schulkern.absences.v1.AbsenceService/GetFamilyAbsences": {
       "post": {
-        "description": "The caller's children, the categories of the school and the children's absences of the running school year with the reports that wait or were declined, newest first. A guardian whom a pickup restriction names finds only what she sent herself, as she sent it. PERMISSION_DENIED for everyone but a guardian.\n\nRights: roles GUARDIAN (row \"Report / cancel absence\" of PROFILES §3); a read-only key may call it. Only while the feature absences is on; otherwise UNIMPLEMENTED.",
+        "description": "The caller's children, the categories of the school and the children's absences of the running school year with the reports that wait or were declined, newest first. PERMISSION_DENIED for everyone but a guardian.\n\nRights: roles GUARDIAN (row \"Report / cancel absence\" of PROFILES §3); a read-only key may call it. Only while the feature absences is on; otherwise UNIMPLEMENTED.",
         "operationId": "AbsenceService_GetFamilyAbsences",
         "requestBody": {
           "content": {
@@ -53548,7 +53221,7 @@
     },
     "/api/v1/schulkern.absences.v1.AbsenceService/ReportAbsence": {
       "post": {
-        "description": "Reports a child absent. The days from today on are saved at once; days that are over are a warning (\"PAST_DATE\"): nothing is saved until the call comes with `send_request`, which stores them as a request to the secretary. Days on which the child is reported absent already are saved no second time (`already` when that is all of them). The other guardians with custody are told, without the category and the note. A report about past days that wait already joins the request that is there. INVALID_ARGUMENT as PreviewAbsence, and \"category\", \"note\", \"idempotency_key\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"no_school_day\" (for a guardian whom a pickup restriction names only when the school is closed on all of the days).\n\nRights: roles GUARDIAN (row \"Report / cancel absence\" of PROFILES §3). Only while the feature absences is on; otherwise UNIMPLEMENTED.",
+        "description": "Reports a child absent. The days from today on are saved at once; days that are over are a warning (\"PAST_DATE\"): nothing is saved until the call comes with `send_request`, which stores them as a request to the secretary. Days on which the child is reported absent already are saved no second time (`already` when that is all of them). The other guardians with custody are told, without the category and the note. A report about past days that wait already joins the request that is there. INVALID_ARGUMENT as PreviewAbsence, and \"category\", \"note\", \"idempotency_key\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"no_school_day\".\n\nRights: roles GUARDIAN (row \"Report / cancel absence\" of PROFILES §3). Only while the feature absences is on; otherwise UNIMPLEMENTED.",
         "operationId": "AbsenceService_ReportAbsence",
         "parameters": [
           {
@@ -53652,7 +53325,7 @@
     },
     "/api/v1/schulkern.absences.v1.AbsenceService/TakeBackReport": {
       "post": {
-        "description": "Takes back the caller's own report about days that are over while it waits for the secretary. INVALID_ARGUMENT \"request_id\", \"idempotency_key\"; NOT_FOUND \"request\" when the caller has none that waits; FAILED_PRECONDITION \"with_school\"; PERMISSION_DENIED for everyone but a guardian.\n\nRights: roles GUARDIAN (row \"Report / cancel absence\" of PROFILES §3). Only while the feature absences is on; otherwise UNIMPLEMENTED.",
+        "description": "Takes back the caller's own report about days that are over while it waits for the secretary. INVALID_ARGUMENT \"request_id\", \"idempotency_key\"; NOT_FOUND \"request\" when the caller has none that waits; PERMISSION_DENIED for everyone but a guardian.\n\nRights: roles GUARDIAN (row \"Report / cancel absence\" of PROFILES §3). Only while the feature absences is on; otherwise UNIMPLEMENTED.",
         "operationId": "AbsenceService_TakeBackReport",
         "parameters": [
           {
@@ -53715,7 +53388,6 @@
         "x-schulkern-codes": [
           "INVALID_ARGUMENT",
           "NOT_FOUND",
-          "FAILED_PRECONDITION",
           "PERMISSION_DENIED"
         ],
         "x-schulkern-command": true,
@@ -53725,8 +53397,7 @@
         "x-schulkern-reasons": [
           "request_id",
           "idempotency_key",
-          "request",
-          "with_school"
+          "request"
         ],
         "x-schulkern-roles": [
           "GUARDIAN"
@@ -55875,7 +55546,7 @@
     },
     "/api/v1/schulkern.bus.v1.BusRouteService/SaveBusRoute": {
       "post": {
-        "description": "Creates a line (empty id) or saves its name, seats, driver and site at once and its stops and times as the timetable that holds from the day in `route.timetables[0].from_day` on (unset: today). Days before it keep their timetable, and so does a trip of that day that has left already. A later timetable stays unless `end_later` is set; `opened_day` names one that is still to come and is changed or moved to another day. When children who ride get another stop or time, or a trip has more riders than the new seats, nothing is saved at first: the answer names them in `affected` and `over_seats` with `affected_key`, and the same call with that key saves and tells the families and the driver. What was agreed for a child stays as it is; on a day on which no trip makes her ride she has none. INVALID_ARGUMENT \"name\", \"name_taken\", \"seats\", \"driver\", \"site\", \"weekdays\", \"arrives_at\", \"departs_at\", \"stops\" (none, or more than 40), \"stop_known:\u003cn\u003e\" (the n-th stop is new and has the name of one that the line has or had in the same direction: send that id, or `fresh`), \"stop_name:\u003cn\u003e\", \"stop_time:\u003cn\u003e\" (no time in a direction that runs, no time of day, on the way out not before the arrival, on the way home not after the departure; n counts from 1), \"from_day\", \"idempotency_key\"; NOT_FOUND \"route\"; FAILED_PRECONDITION \"day_past\"; ABORTED \"stale\" when somebody else saved the line since it was opened. PERMISSION_DENIED \"student\" for whoever a pickup restriction names for a child, as for the two other commands: the answer would tell when and where she rides, so somebody else in the office does it.\n\nRights: roles SCHOOL_ADMIN (row \"Settings of absences, bus, care and roll call\" of PROFILES §3). Only while the feature bus is on; otherwise UNIMPLEMENTED.",
+        "description": "Creates a line (empty id) or saves its name, seats, driver and site at once and its stops and times as the timetable that holds from the day in `route.timetables[0].from_day` on (unset: today). Days before it keep their timetable, and so does a trip of that day that has left already. A later timetable stays unless `end_later` is set; `opened_day` names one that is still to come and is changed or moved to another day. When children who ride get another stop or time, or a trip has more riders than the new seats, nothing is saved at first: the answer names them in `affected` and `over_seats` with `affected_key`, and the same call with that key saves and tells the families and the driver. What was agreed for a child stays as it is; on a day on which no trip makes her ride she has none. INVALID_ARGUMENT \"name\", \"name_taken\", \"seats\", \"driver\", \"site\", \"weekdays\", \"arrives_at\", \"departs_at\", \"stops\" (none, or more than 40), \"stop_known:\u003cn\u003e\" (the n-th stop is new and has the name of one that the line has or had in the same direction: send that id, or `fresh`), \"stop_name:\u003cn\u003e\", \"stop_time:\u003cn\u003e\" (no time in a direction that runs, no time of day, on the way out not before the arrival, on the way home not after the departure; n counts from 1), \"from_day\", \"idempotency_key\"; NOT_FOUND \"route\"; FAILED_PRECONDITION \"day_past\"; ABORTED \"stale\" when somebody else saved the line since it was opened.\n\nRights: roles SCHOOL_ADMIN (row \"Settings of absences, bus, care and roll call\" of PROFILES §3). Only while the feature bus is on; otherwise UNIMPLEMENTED.",
         "operationId": "BusRouteService_SaveBusRoute",
         "parameters": [
           {
@@ -55975,8 +55646,7 @@
           "INVALID_ARGUMENT",
           "NOT_FOUND",
           "FAILED_PRECONDITION",
-          "ABORTED",
-          "PERMISSION_DENIED"
+          "ABORTED"
         ],
         "x-schulkern-command": true,
         "x-schulkern-feature": "bus",
@@ -55999,8 +55669,7 @@
           "idempotency_key",
           "route",
           "day_past",
-          "stale",
-          "student"
+          "stale"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
@@ -63129,7 +62798,7 @@
     },
     "/api/v1/schulkern.comm.v1.PhoneListService/SavePhoneEntry": {
       "post": {
-        "description": "Releases a number for the list, or changes an entry. The guardians with custody are told, but whoever did it. INVALID_ARGUMENT \"student_id\", \"entry_id\", \"label\" (1 to 30 characters) or \"number\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"entry\"; ALREADY_EXISTS \"number\" for one the child has already; FAILED_PRECONDITION \"not_offered\", \"full\" when the child has as many entries as the school allows, \"restricted\" for the number of a person a pickup restriction names, also when only the label of a hidden entry changes; ABORTED \"stale\" when the entry or the text she agrees to changed since she read it.\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Phone numbers of the parents: enter and withdraw\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Releases a number for the list, or changes an entry. The guardians with custody are told, but whoever did it. INVALID_ARGUMENT \"student_id\", \"entry_id\", \"label\" (1 to 30 characters) or \"number\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"entry\"; ALREADY_EXISTS \"number\" for one the child has already; FAILED_PRECONDITION \"not_offered\", \"full\" when the child has as many entries as the school allows, \"restricted\" for the number of a person whom the school does not hand the child over to; ABORTED \"stale\" when the entry or the text she agrees to changed since she read it.\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Phone numbers of the parents: enter and withdraw\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "PhoneListService_SavePhoneEntry",
         "parameters": [
           {
@@ -64330,7 +63999,7 @@
     },
     "/api/v1/schulkern.core.v1.ChoreService/GetChorePlan": {
       "post": {
-        "description": "A list whose chores are given for an epoch or for a day, as it stands on a day: who has what, who is there, what is free, and the proposals of the program, which nobody has confirmed yet. Read by the team of the level and the office. A child kept from the caller is not in it, an own child only as her guardians read it. INVALID_ARGUMENT \"class_id\", \"site_id\", \"level_id\" or \"term_id\" (no UUID, or an epoch nobody knows), \"day\" (no date); NOT_FOUND \"class\"; PERMISSION_DENIED \"class\"; FAILED_PRECONDITION \"period\" for a list by school weeks.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3); a read-only key may call it.",
+        "description": "A list whose chores are given for an epoch or for a day, as it stands on a day: who has what, who is there, what is free, and the proposals of the program, which nobody has confirmed yet. Read by the team of the level and the office. An own child only as her guardians read it. INVALID_ARGUMENT \"class_id\", \"site_id\", \"level_id\" or \"term_id\" (no UUID, or an epoch nobody knows), \"day\" (no date); NOT_FOUND \"class\"; PERMISSION_DENIED \"class\"; FAILED_PRECONDITION \"period\" for a list by school weeks.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3); a read-only key may call it.",
         "operationId": "ChoreService_GetChorePlan",
         "requestBody": {
           "content": {
@@ -64782,7 +64451,7 @@
     },
     "/api/v1/schulkern.core.v1.ChoreService/RemoveChore": {
       "post": {
-        "description": "Removes a chore from the active list: archived when it has checks or was given for a day or an epoch, deleted otherwise; a chore that is archived already stays so (archived = true). For a caller whom a pickup restriction names it is always archived, so that the answer says nothing of the child. Whoever has it in an epoch that is not over or on a day to come loses it and is told as by RemoveChoreAssignment. INVALID_ARGUMENT \"chore_id\" or \"idempotency_key\" (no UUID); NOT_FOUND \"chore\"; PERMISSION_DENIED \"class\" unless the caller is the school admin, the class teacher or, for the list of a level, one of its teachers.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3).",
+        "description": "Removes a chore from the active list: archived when it has checks or was given for a day or an epoch, deleted otherwise; a chore that is archived already stays so (archived = true). Whoever has it in an epoch that is not over or on a day to come loses it and is told as by RemoveChoreAssignment. INVALID_ARGUMENT \"chore_id\" or \"idempotency_key\" (no UUID); NOT_FOUND \"chore\"; PERMISSION_DENIED \"class\" unless the caller is the school admin, the class teacher or, for the list of a level, one of its teachers.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3).",
         "operationId": "ChoreService_RemoveChore",
         "parameters": [
           {
@@ -71203,7 +70872,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/ArchiveClass": {
       "post": {
-        "description": "Archives a class without students (FAILED_PRECONDITION \"class_in_use:\u003cn\u003e\" otherwise): it leaves the lists and the forms. INVALID_ARGUMENT \"class_id\" for an unknown class or one that is archived already. A caller whom a pickup restriction names reads the number of the other students and archives no class: without any it is FAILED_PRECONDITION \"someone_else\", whether it is empty or not (somebody else of the office does it). Only the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
+        "description": "Archives a class without students (FAILED_PRECONDITION \"class_in_use:\u003cn\u003e\" otherwise): it leaves the lists and the forms. INVALID_ARGUMENT \"class_id\" for an unknown class or one that is archived already. Only the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
         "operationId": "MasterDataService_ArchiveClass",
         "parameters": [
           {
@@ -71272,8 +70941,7 @@
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "class_in_use:\u003cn\u003e",
-          "class_id",
-          "someone_else"
+          "class_id"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
@@ -71395,8 +71063,7 @@
                 "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
                 "roles": [
                   "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
-                ],
-                "restrictedPersonConfirmed": "\u003ctrue or false: ask the person\u003e"
+                ]
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.CreateStaffRequest"
@@ -72168,7 +71835,6 @@
                   "day": "\u003cnumber\u003e"
                 },
                 "invite": "\u003ctrue or false: ask the person\u003e",
-                "restrictedPersonConfirmed": "\u003ctrue or false: ask the person\u003e",
                 "trialAddress": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
@@ -75292,10 +74958,10 @@
         "x-schulkern-warnings": []
       }
     },
-    "/api/v1/schulkern.core.v1.PickupService/EndPickupRestriction": {
+    "/api/v1/schulkern.core.v1.PickupService/AddNoHandover": {
       "post": {
-        "description": "Ends a restriction at once, because the authority lifted it or, with mistaken, because it was recorded by mistake: it holds no more, and stays in the list as ended. Nobody is told. FAILED_PRECONDITION \"STEP_UP_REQUIRED\"; INVALID_ARGUMENT \"reason\" (missing for a mistake, or over 300 characters); NOT_FOUND \"not found\"; ABORTED \"stale\" when somebody changed or ended it since row_version.\n\nRights: roles SCHOOL_ADMIN (row \"Pickup restriction (court or KESB): record, change, end\" of PROFILES §3); asks for a second factor: not through a key.",
-        "operationId": "PickupService_EndPickupRestriction",
+        "description": "Notes at a child whom she must not be handed to: one of her guardians, or anybody else by name. It is a hint: it blocks nothing and tells nobody. INVALID_ARGUMENT \"student_id\" for an unknown child, \"person\" for neither a guardian of hers nor a name of at most 120 characters, or for both.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Nicht an … übergeben: enter and remove the note\" of PROFILES §3).",
+        "operationId": "PickupService_AddNoHandover",
         "parameters": [
           {
             "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
@@ -75312,13 +74978,12 @@
           "content": {
             "application/json": {
               "example": {
-                "restrictionId": "\u003cid from a List... answer\u003e",
-                "rowVersion": "\u003cnumber\u003e",
-                "mistaken": "\u003ctrue or false: ask the person\u003e",
-                "reason": "\u003cfree text from the person\u003e"
+                "studentId": "\u003cid from a List... answer\u003e",
+                "guardianId": "\u003cid from a List... answer\u003e",
+                "personName": "\u003cperson name\u003e"
               },
               "schema": {
-                "$ref": "#/components/schemas/schulkern.core.v1.EndPickupRestrictionRequest"
+                "$ref": "#/components/schemas/schulkern.core.v1.AddNoHandoverRequest"
               }
             }
           },
@@ -75329,7 +74994,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/schulkern.core.v1.EndPickupRestrictionResponse"
+                  "$ref": "#/components/schemas/schulkern.core.v1.AddNoHandoverResponse"
                 }
               }
             },
@@ -75351,94 +75016,24 @@
             "bearerKey": []
           }
         ],
-        "summary": "Ends a restriction at once, because the authority lifted it or, with mistaken, because it was recorded by mistake: it holds no more, and stays in the list as ended.",
+        "summary": "Notes at a child whom she must not be handed to: one of her guardians, or anybody else by name.",
         "tags": [
           "PickupService"
         ],
-        "x-schulkern-action": "pickup.restrictions.write",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "FAILED_PRECONDITION",
-          "INVALID_ARGUMENT",
-          "NOT_FOUND",
-          "ABORTED"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "Pickup restriction (court or KESB): record, change, end",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "step_up_required",
-          "reason",
-          "stale"
-        ],
-        "x-schulkern-roles": [
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": true,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.core.v1.PickupService/FindPickupPersons": {
-      "post": {
-        "description": "The accounts of guardians and staff members whose name may be that of a person: the school admin says which one she is, or none. INVALID_ARGUMENT \"name\" (empty or over 120 characters).\n\nRights: roles SCHOOL_ADMIN (row \"Pickup restriction (court or KESB): record, change, end\" of PROFILES §3); a read-only key may call it.",
-        "operationId": "PickupService_FindPickupPersons",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "name": "Beispiel"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.core.v1.FindPickupPersonsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.core.v1.FindPickupPersonsResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "The accounts of guardians and staff members whose name may be that of a person: the school admin says which one she is, or none.",
-        "tags": [
-          "PickupService"
-        ],
-        "x-schulkern-action": "pickup.restrictions.write",
+        "x-schulkern-action": "pickup.no_handover",
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
           "INVALID_ARGUMENT"
         ],
-        "x-schulkern-command": false,
-        "x-schulkern-profiles-row": "Pickup restriction (court or KESB): record, change, end",
-        "x-schulkern-read-only": true,
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Nicht an … übergeben: enter and remove the note",
+        "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
-          "name"
+          "student_id",
+          "person"
         ],
         "x-schulkern-roles": [
+          "SECRETARY",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -75448,7 +75043,7 @@
     },
     "/api/v1/schulkern.core.v1.PickupService/GetPickupList": {
       "post": {
-        "description": "The children enrolled today with who may collect them and who may not, by last name; query narrows them by name. A child for whom a restriction names the caller is missing. INVALID_ARGUMENT \"query\" over 100 characters.\n\nRights: roles SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Pickup verification \u0026 restrictions\" of PROFILES §3); a read-only key may call it.",
+        "description": "The children enrolled today with who may collect them and whom nobody hands them over to, by last name; query narrows them by name. INVALID_ARGUMENT \"query\" over 100 characters.\n\nRights: roles SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Who may collect a child\" of PROFILES §3); a read-only key may call it.",
         "operationId": "PickupService_GetPickupList",
         "requestBody": {
           "content": {
@@ -75490,7 +75085,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "The children enrolled today with who may collect them and who may not, by last name; query narrows them by name.",
+        "summary": "The children enrolled today with who may collect them and whom nobody hands them over to, by last name; query narrows them by name.",
         "tags": [
           "PickupService"
         ],
@@ -75500,7 +75095,7 @@
           "INVALID_ARGUMENT"
         ],
         "x-schulkern-command": false,
-        "x-schulkern-profiles-row": "Pickup verification \u0026 restrictions",
+        "x-schulkern-profiles-row": "Who may collect a child",
         "x-schulkern-read-only": true,
         "x-schulkern-reasons": [
           "query"
@@ -75515,78 +75110,10 @@
         "x-schulkern-warnings": []
       }
     },
-    "/api/v1/schulkern.core.v1.PickupService/ListPickupRestrictions": {
+    "/api/v1/schulkern.core.v1.PickupService/RemoveNoHandover": {
       "post": {
-        "description": "The restrictions of the school, those of one child with student_id: the active and coming ones first, then those that are over. INVALID_ARGUMENT \"student_id\" for an ID that is no UUID. Reading tells nobody.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Pickup restriction (court or KESB): record, change, end\" of PROFILES §3); a read-only key may call it.",
-        "operationId": "PickupService_ListPickupRestrictions",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.core.v1.ListPickupRestrictionsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.core.v1.ListPickupRestrictionsResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "The restrictions of the school, those of one child with student_id: the active and coming ones first, then those that are over.",
-        "tags": [
-          "PickupService"
-        ],
-        "x-schulkern-action": "pickup.restrictions.read",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "INVALID_ARGUMENT"
-        ],
-        "x-schulkern-command": false,
-        "x-schulkern-profiles-row": "Pickup restriction (court or KESB): record, change, end",
-        "x-schulkern-read-only": true,
-        "x-schulkern-reasons": [
-          "student_id"
-        ],
-        "x-schulkern-roles": [
-          "SECRETARY",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.core.v1.PickupService/SavePickupRestriction": {
-      "post": {
-        "description": "Records a restriction, or changes the one named by restriction_id. It holds at once on every screen, one audit row, and nobody is told (PROFILES §3). INVALID_ARGUMENT \"student_id\" (not at the school), \"person\" (neither a guardian of the child nor a name, or both), \"reference\" (empty or over 200 characters), \"period\" (a day that is none, or a last day before the first or before today); NOT_FOUND \"not found\" for an unknown restriction; ABORTED \"stale\" when somebody changed or ended it since row_version; FAILED_PRECONDITION \"similar_person\" when an account has the name of the person and neither user_id nor other_user_ids says who she is (FindPickupPersons names them), and \"STEP_UP_REQUIRED\" for a change after which it holds on fewer days or names another account than before.\n\nRights: roles SCHOOL_ADMIN (row \"Pickup restriction (court or KESB): record, change, end\" of PROFILES §3); asks for a second factor: not through a key.",
-        "operationId": "PickupService_SavePickupRestriction",
+        "description": "Removes such a note; one that is gone already is no error. INVALID_ARGUMENT \"id\" for an ID that is no UUID.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Nicht an … übergeben: enter and remove the note\" of PROFILES §3).",
+        "operationId": "PickupService_RemoveNoHandover",
         "parameters": [
           {
             "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
@@ -75603,29 +75130,10 @@
           "content": {
             "application/json": {
               "example": {
-                "restrictionId": "\u003cid from a List... answer\u003e",
-                "studentId": "\u003cid from a List... answer\u003e",
-                "guardianId": "\u003cid from a List... answer\u003e",
-                "personName": "\u003cperson name\u003e",
-                "reference": "\u003creference\u003e",
-                "validFrom": {
-                  "year": "\u003cnumber\u003e",
-                  "month": "\u003cnumber\u003e",
-                  "day": "\u003cnumber\u003e"
-                },
-                "validUntil": {
-                  "year": "\u003cnumber\u003e",
-                  "month": "\u003cnumber\u003e",
-                  "day": "\u003cnumber\u003e"
-                },
-                "rowVersion": "\u003cnumber\u003e",
-                "userId": "\u003cid from a List... answer\u003e",
-                "otherUserIds": [
-                  "\u003cid from a List... answer\u003e"
-                ]
+                "id": "\u003cid from a List... answer\u003e"
               },
               "schema": {
-                "$ref": "#/components/schemas/schulkern.core.v1.SavePickupRestrictionRequest"
+                "$ref": "#/components/schemas/schulkern.core.v1.RemoveNoHandoverRequest"
               }
             }
           },
@@ -75636,7 +75144,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/schulkern.core.v1.SavePickupRestrictionResponse"
+                  "$ref": "#/components/schemas/schulkern.core.v1.RemoveNoHandoverResponse"
                 }
               }
             },
@@ -75658,35 +75166,27 @@
             "bearerKey": []
           }
         ],
-        "summary": "Records a restriction, or changes the one named by restriction_id.",
+        "summary": "Removes such a note; one that is gone already is no error.",
         "tags": [
           "PickupService"
         ],
-        "x-schulkern-action": "pickup.restrictions.write",
+        "x-schulkern-action": "pickup.no_handover",
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
-          "INVALID_ARGUMENT",
-          "NOT_FOUND",
-          "ABORTED",
-          "FAILED_PRECONDITION"
+          "INVALID_ARGUMENT"
         ],
         "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "Pickup restriction (court or KESB): record, change, end",
+        "x-schulkern-profiles-row": "Nicht an … übergeben: enter and remove the note",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
-          "student_id",
-          "person",
-          "reference",
-          "period",
-          "stale",
-          "similar_person",
-          "step_up_required"
+          "id"
         ],
         "x-schulkern-roles": [
+          "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": true,
-        "x-schulkern-step-up-when": "shorter",
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -77350,7 +76850,7 @@
     },
     "/api/v1/schulkern.core.v1.SchoolYearService/ListYearStudents": {
       "post": {
-        "description": "Lists the children of the year in preparation by name: where each is today, what the proposal says and what stands by hand; student_id for one of them. A child whom a pickup restriction keeps from the caller is left out. NOT_FOUND for a year that is not in preparation or a child who is not in it.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"School year in preparation: read\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it.",
+        "description": "Lists the children of the year in preparation by name: where each is today, what the proposal says and what stands by hand; student_id for one of them. NOT_FOUND for a year that is not in preparation or a child who is not in it.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"School year in preparation: read\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it.",
         "operationId": "SchoolYearService_ListYearStudents",
         "requestBody": {
           "content": {
@@ -78161,7 +77661,7 @@
     },
     "/api/v1/schulkern.core.v1.SettingsService/DeleteTimeGrid": {
       "post": {
-        "description": "Removes a time grid and its windows. INVALID_ARGUMENT \"grid_default\" for the default grid, which never goes; \"grid_id\" (not a UUID) and \"idempotency_key\" as for the other saves; FAILED_PRECONDITION \"grid_in_use:\u003ccount\u003e\" while offerings or self modules name it, also while the feature epochs is off (its data stays). ABORTED \"stale\" as for SaveSchoolSettings, also for a grid that is already gone. FAILED_PRECONDITION \"someone_else\" as for SaveSchoolSettings.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
+        "description": "Removes a time grid and its windows. INVALID_ARGUMENT \"grid_default\" for the default grid, which never goes; \"grid_id\" (not a UUID) and \"idempotency_key\" as for the other saves; FAILED_PRECONDITION \"grid_in_use:\u003ccount\u003e\" while offerings or self modules name it, also while the feature epochs is off (its data stays). ABORTED \"stale\" as for SaveSchoolSettings, also for a grid that is already gone.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
         "operationId": "SettingsService_DeleteTimeGrid",
         "parameters": [
           {
@@ -78235,8 +77735,7 @@
           "grid_id",
           "idempotency_key",
           "grid_in_use:\u003ccount\u003e",
-          "stale",
-          "someone_else"
+          "stale"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
@@ -78392,7 +77891,7 @@
     },
     "/api/v1/schulkern.core.v1.SettingsService/SaveSchoolSettings": {
       "post": {
-        "description": "Saves one section. Each change is audited (one row) and reaches every open client live (SchoolSettingsChanged, scope school; scope office when only the calendar of the school year in preparation changed); nobody gets a notice: PROFILES §3, \"Changes and who is informed\", the row of the school name, short name, privacy notice, phone number, school year and holidays, sign-in methods and login grade (\"live only\"; students the login grade reaches are invited by a wave). ABORTED \"stale\" when the settings are not at the version the form opened with (expected_version), the school year being edited has ended, or a saved entry the request names (a subject, class or room) is gone: the form reloads. INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40), privacy_url (not an https address, or over 500 characters), phone (not E.164), first_day, last_day (not after first_day, or before today), year_id (not a UUID), holiday (a name over 100 characters, or over 100 holidays), next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none set), idempotency_key (not a UUID, or used for another command). FAILED_PRECONDITION \"link_domain:\u003cdomain\u003e\" on the public demo for a privacy notice outside the demo's domain, \"year_in_use:\u003cnames\u003e\" when something children have of their own in the school year stands against its new days (an entry, an exit or a change of class that would be cut off, a lunch for the year that begins after its end; at most five names, joined by \"|\"), and \"not initialised\" while the installation has no school yet. PERMISSION_DENIED \"browser_only\" for the sections sign_in and api_access in a call with an API key. Switching Google or Microsoft off (section sign_in) tells everyone who connected such an account, with a notice and an email that the sign-in link works; the sign-in link itself has no switch, so nobody is locked out. The workload bands are one audit row; nobody gets a notice (PROFILES §3, the row of the workload bands, \"live only\"). The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT \"\u003cwhat\u003e:\u003cname\u003e\" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes), site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept); room_name, subject_name and site_name (empty or over 60 characters); site_unknown (a class or room assignment names a site that is not in the list); rooms, subjects and sites (over 200 entries). FAILED_PRECONDITION \"someone_else\" when a caller whom a pickup restriction names removes a room or a level she reads no use of: she is not told whether there is one, and somebody else of the office removes it.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
+        "description": "Saves one section. Each change is audited (one row) and reaches every open client live (SchoolSettingsChanged, scope school; scope office when only the calendar of the school year in preparation changed); nobody gets a notice: PROFILES §3, \"Changes and who is informed\", the row of the school name, short name, privacy notice, phone number, school year and holidays, sign-in methods and login grade (\"live only\"; students the login grade reaches are invited by a wave). ABORTED \"stale\" when the settings are not at the version the form opened with (expected_version), the school year being edited has ended, or a saved entry the request names (a subject, class or room) is gone: the form reloads. INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40), privacy_url (not an https address, or over 500 characters), phone (not E.164), first_day, last_day (not after first_day, or before today), year_id (not a UUID), holiday (a name over 100 characters, or over 100 holidays), next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none set), idempotency_key (not a UUID, or used for another command). FAILED_PRECONDITION \"link_domain:\u003cdomain\u003e\" on the public demo for a privacy notice outside the demo's domain, \"year_in_use:\u003cnames\u003e\" when something children have of their own in the school year stands against its new days (an entry, an exit or a change of class that would be cut off, a lunch for the year that begins after its end; at most five names, joined by \"|\"), and \"not initialised\" while the installation has no school yet. PERMISSION_DENIED \"browser_only\" for the sections sign_in and api_access in a call with an API key. Switching Google or Microsoft off (section sign_in) tells everyone who connected such an account, with a notice and an email that the sign-in link works; the sign-in link itself has no switch, so nobody is locked out. The workload bands are one audit row; nobody gets a notice (PROFILES §3, the row of the workload bands, \"live only\"). The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT \"\u003cwhat\u003e:\u003cname\u003e\" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes), site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept); room_name, subject_name and site_name (empty or over 60 characters); site_unknown (a class or room assignment names a site that is not in the list); rooms, subjects and sites (over 200 entries).\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
         "operationId": "SettingsService_SaveSchoolSettings",
         "parameters": [
           {
@@ -78471,8 +77970,7 @@
           "stale",
           "link_domain:\u003cdomain\u003e",
           "year_in_use:\u003cnames\u003e",
-          "browser_only",
-          "someone_else"
+          "browser_only"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
@@ -78574,7 +78072,7 @@
     },
     "/api/v1/schulkern.core.v1.SettingsService/SaveTimeWindows": {
       "post": {
-        "description": "Saves the weekly grid whole: a window without an ID is new, a saved one missing from the list is removed; each day is sorted by start and numbered. One audit row; live like the other settings; nobody gets a notice while no window is in use (PROFILES §3, \"unused time windows\"). INVALID_ARGUMENT \"time_windows:\u003cweekdays\u003e\" names the days to correct (\"time_windows:1, 2\"): a window that ends before it begins or overlaps another of its day, or a fixed block without a label. INVALID_ARGUMENT \"time_window_in_use:\u003cweekday\u003e.\u003cposition\u003e\" for a window in use that the save would remove, renumber or turn into a fixed block. A new start or end of a window in use is a warning, never a refusal: see SaveTimeWindowsRequest.override_reason. \"time_windows\" alone names a weekday outside 1-5 or an unset kind; \"id\" a window ID that is not a UUID; \"override_reason\" one over 500 characters; \"idempotency_key\" one that is not a UUID or was used for another command. A day with a module window that has a label, a label over 40 characters or more than 20 windows is named in \"time_windows:\u003cweekdays\u003e\" too. ABORTED \"stale\" as for SaveSchoolSettings, also for a window ID or a grid_id that is not saved. FAILED_PRECONDITION \"not initialised\" as for GetSchoolSettings, and \"someone_else\" as for SaveSchoolSettings for a window that would be removed, renumbered or turned into a fixed block.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
+        "description": "Saves the weekly grid whole: a window without an ID is new, a saved one missing from the list is removed; each day is sorted by start and numbered. One audit row; live like the other settings; nobody gets a notice while no window is in use (PROFILES §3, \"unused time windows\"). INVALID_ARGUMENT \"time_windows:\u003cweekdays\u003e\" names the days to correct (\"time_windows:1, 2\"): a window that ends before it begins or overlaps another of its day, or a fixed block without a label. INVALID_ARGUMENT \"time_window_in_use:\u003cweekday\u003e.\u003cposition\u003e\" for a window in use that the save would remove, renumber or turn into a fixed block. A new start or end of a window in use is a warning, never a refusal: see SaveTimeWindowsRequest.override_reason. \"time_windows\" alone names a weekday outside 1-5 or an unset kind; \"id\" a window ID that is not a UUID; \"override_reason\" one over 500 characters; \"idempotency_key\" one that is not a UUID or was used for another command. A day with a module window that has a label, a label over 40 characters or more than 20 windows is named in \"time_windows:\u003cweekdays\u003e\" too. ABORTED \"stale\" as for SaveSchoolSettings, also for a window ID or a grid_id that is not saved. FAILED_PRECONDITION \"not initialised\" as for GetSchoolSettings.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
         "operationId": "SettingsService_SaveTimeWindows",
         "parameters": [
           {
@@ -78665,8 +78163,7 @@
           "id",
           "override_reason",
           "idempotency_key",
-          "stale",
-          "someone_else"
+          "stale"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
@@ -87094,7 +86591,7 @@
     },
     "/api/v1/schulkern.epochs.v1.EpochCopyService/GetTakenAlong": {
       "post": {
-        "description": "The children taken along with the copied offerings of an epoch, and those who were not, with the reason. The school admin and the named persons see every offering, a teacher her own offerings and the rows of the children she coaches. Her own child, and a child a pickup restriction keeps from the reader, is left out. INVALID_ARGUMENT \"epoch_id\", NOT_FOUND \"epoch\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: prepare, copy, take the children along\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The children taken along with the copied offerings of an epoch, and those who were not, with the reason. The school admin and the named persons see every offering, a teacher her own offerings and the rows of the children she coaches. Her own child is left out. INVALID_ARGUMENT \"epoch_id\", NOT_FOUND \"epoch\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: prepare, copy, take the children along\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "EpochCopyService_GetTakenAlong",
         "requestBody": {
           "content": {
@@ -95396,7 +94893,7 @@
     },
     "/api/v1/schulkern.epochs.v1.TeamDayService/SaveSubstitute": {
       "post": {
-        "description": "Enters who stands in for one person at a lesson on one day, or nobody. Whoever stands in, and whoever does not any more, is told, without a reason and without the name of a child. The office alone. Whoever has something else at that time or does not work then: the answer holds the warnings and nothing is stored until the request says \"anyway\". INVALID_ARGUMENT \"date\" (a day that is over), \"duty_id\", \"replaced_id\", \"person_id\", \"idempotency_key\"; NOT_FOUND \"duty\" (it does not take place on the day), \"replaced\" (she does not hold it), \"person\" (nobody of the staff plan); FAILED_PRECONDITION \"own\" for whoever holds it anyway, \"special_day\" for what is arranged at a special day, and \"kept\" for a coaching of a child whom a pickup restriction keeps from her (whoever a restriction names and enters herself gets it for every coaching, so that it says nothing of the child; somebody else of the office enters her); ABORTED \"stale\" when somebody else changed it since; PERMISSION_DENIED \"team_day\".\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Day sheet, view Team\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Enters who stands in for one person at a lesson on one day, or nobody. Whoever stands in, and whoever does not any more, is told, without a reason and without the name of a child. The office alone. Whoever has something else at that time or does not work then: the answer holds the warnings and nothing is stored until the request says \"anyway\". INVALID_ARGUMENT \"date\" (a day that is over), \"duty_id\", \"replaced_id\", \"person_id\", \"idempotency_key\"; NOT_FOUND \"duty\" (it does not take place on the day), \"replaced\" (she does not hold it), \"person\" (nobody of the staff plan); FAILED_PRECONDITION \"own\" for whoever holds it anyway, \"special_day\" for what is arranged at a special day; ABORTED \"stale\" when somebody else changed it since; PERMISSION_DENIED \"team_day\".\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Day sheet, view Team\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "TeamDayService_SaveSubstitute",
         "parameters": [
           {
@@ -95488,7 +94985,6 @@
           "person",
           "own",
           "special_day",
-          "kept",
           "stale",
           "team_day"
         ],
@@ -96059,7 +95555,7 @@
     },
     "/api/v1/schulkern.epochs.v1.TimetableService/ListFreeStudents": {
       "post": {
-        "description": "Who is free in each time window of a grid (*Frei*, wish #440), for teachers and the office only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that time and are at the school in its half-day by their usual half-days (a student without any entered is there; wish #514). Confirmed, waiting (PENDING, REQUESTED) and trial enrolments, study time, self modules and repeated coaching appointments hold it, compared by their real times; a place on the waitlist and a rejected enrolment (not of a cancelled offering) do not and are named beside the student. A child whom a pickup restriction keeps from the caller, or whose plan she as a guardian does not read, is not in it. INVALID_ARGUMENT \"epoch_id\" or \"grid\" (not a UUID); NOT_FOUND \"epoch\" or \"grid\"; PERMISSION_DENIED for students and guardians, also in the view of a guardian who is staff.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Participant lists\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Who is free in each time window of a grid (*Frei*, wish #440), for teachers and the office only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that time and are at the school in its half-day by their usual half-days (a student without any entered is there; wish #514). Confirmed, waiting (PENDING, REQUESTED) and trial enrolments, study time, self modules and repeated coaching appointments hold it, compared by their real times; a place on the waitlist and a rejected enrolment (not of a cancelled offering) do not and are named beside the student. A child whose plan she as a guardian does not read, is not in it. INVALID_ARGUMENT \"epoch_id\" or \"grid\" (not a UUID); NOT_FOUND \"epoch\" or \"grid\"; PERMISSION_DENIED for students and guardians, also in the view of a guardian who is staff.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Participant lists\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "TimetableService_ListFreeStudents",
         "requestBody": {
           "content": {
@@ -97032,7 +96528,7 @@
     },
     "/api/v1/schulkern.health.v1.EmergencyListService/GetEmergencyListTasks": {
       "post": {
-        "description": "Reads what the office has to do: the open reports of the guardians, and the printed lists on which something has changed since. No text. Whoever is kept from a child by a pickup restriction reads of no printed list. PERMISSION_DENIED for everyone but the office.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Important information of a child\" of PROFILES §3); browser only: a key never calls it. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "description": "Reads what the office has to do: the open reports of the guardians, and the printed lists on which something has changed since. No text. PERMISSION_DENIED for everyone but the office.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Important information of a child\" of PROFILES §3); browser only: a key never calls it. Only while the feature health is on; otherwise UNIMPLEMENTED.",
         "operationId": "EmergencyListService_GetEmergencyListTasks",
         "requestBody": {
           "content": {
@@ -106056,7 +105552,7 @@
     },
     "/api/v1/schulkern.safety.v1.AttendanceService/EndEvacuation": {
       "post": {
-        "description": "Ends an alarm. INVALID_ARGUMENT \"told\" (somebody is missing and nobody was told, or too long); ABORTED \"stale\" when somebody else is missing or without an answer than the page said; FAILED_PRECONDITION \"ended\", \"ask_office\" for a reader who does not see everybody of the site; NOT_FOUND \"evacuation\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Evacuation, assembly point\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "description": "Ends an alarm. INVALID_ARGUMENT \"told\" (somebody is missing and nobody was told, or too long); ABORTED \"stale\" when somebody else is missing or without an answer than the page said; FAILED_PRECONDITION \"ended\"; NOT_FOUND \"evacuation\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Evacuation, assembly point\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
         "operationId": "AttendanceService_EndEvacuation",
         "parameters": [
           {
@@ -106137,7 +105633,6 @@
           "told",
           "stale",
           "ended",
-          "ask_office",
           "evacuation"
         ],
         "x-schulkern-roles": [
@@ -107728,7 +107223,7 @@
     },
     "/api/v1/schulkern.safety.v1.RollCallService/FinishRollCall": {
       "post": {
-        "description": "*Fertig*. INVALID_ARGUMENT \"part\", \"site_id\", \"level_id\"; ABORTED \"stale\" when other children are missing than the page said; FAILED_PRECONDITION \"done\", \"too_early\", \"ask_office\" for a reader who does not see everybody of the site; PERMISSION_DENIED \"roll_call\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Check-in of a half-day\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "description": "*Fertig*. INVALID_ARGUMENT \"part\", \"site_id\", \"level_id\"; ABORTED \"stale\" when other children are missing than the page said; FAILED_PRECONDITION \"done\", \"too_early\"; PERMISSION_DENIED \"roll_call\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Check-in of a half-day\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
         "operationId": "RollCallService_FinishRollCall",
         "parameters": [
           {
@@ -107810,7 +107305,6 @@
           "stale",
           "done",
           "too_early",
-          "ask_office",
           "roll_call"
         ],
         "x-schulkern-roles": [

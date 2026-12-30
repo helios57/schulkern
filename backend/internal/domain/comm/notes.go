@@ -147,7 +147,7 @@ func (s *Service) entries(ctx context.Context, tx pgx.Tx, students []string, id 
 type noteReader struct{ user, name string }
 
 // noteReaders says who of the parents reads what is shared of each entry: everybody who may confer about the child (may_confer), or when the parents come apart
-// the household that was there; a talk with nobody of them goes to a child's only household. Whoever a pickup restriction names reads nothing (REQ-CUST-SAFE-012).
+// the household that was there; a talk with nobody of them goes to a child's only household.
 func noteReaders(ctx context.Context, db querier, today time.Time, list []entry) (map[ref][]noteReader, error) {
 	together, apart := map[string]bool{}, map[string]bool{}
 	for _, e := range list {
@@ -196,7 +196,7 @@ func noteReaders(ctx context.Context, db querier, today time.Time, list []entry)
 //   - Whoever was in a conference from the school reads and writes its notes, the school admin those of every one.
 //   - A short talk is read, changed, shared and removed by its writer, and changed, shared and removed by the coach or her deputy and the school admin.
 //   - The secretary, and whoever is in the team of a conference alone, know which conferences took place.
-//   - About her own child, and one a pickup restriction keeps from her, nobody reads anything here (people.OwnChildren).
+//   - About her own child nobody reads anything here (people.OwnChildren).
 type noteSight struct {
 	user, student, name string
 	reads, admin, coach bool

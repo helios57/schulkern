@@ -61,7 +61,7 @@ const (
 	MealBillFlat     Key = "meals.bill.flat"
 	MealBillFlatDay  Key = "meals.bill.flat_day"
 	MealBillFlatDays Key = "meals.bill.flat_days"
-	// The week of the lunch list on paper: LunchWeekOf takes {date} (its Monday), LunchWeekPortions {n}, LunchWeekAsk {name}.
+	// The week of the lunch list on paper: LunchWeekOf takes {date} (its Monday), LunchWeekPortions {n}.
 	LunchWeekTitle    Key = "meals.lunch.title"
 	LunchWeekFile     Key = "meals.lunch.file"
 	LunchWeekOf       Key = "meals.lunch.of"
@@ -73,7 +73,6 @@ const (
 	LunchWeekOwn      Key = "meals.lunch.own"
 	LunchWeekLegend   Key = "meals.lunch.legend"
 	LunchWeekFoot     Key = "meals.lunch.foot"
-	LunchWeekAsk      Key = "meals.lunch.ask"
 	// LunchWeekOfSite and LunchWeekOfAll stand below the number when the paper shows the children of one level: it is that of everybody.
 	LunchWeekOfSite Key = "meals.lunch.of_site"
 	LunchWeekOfAll  Key = "meals.lunch.of_all"
@@ -212,7 +211,6 @@ func mealCatalogs() map[Locale]map[Key]string {
 			LunchWeekOwn:                "Eigenes Essen",
 			LunchWeekLegend:             "Eigenes Essen: über Mittag da, ohne Anmeldung, nicht in den Portionen.",
 			LunchWeekFoot:               "Vertraulich. Nach Gebrauch vernichten.",
-			LunchWeekAsk:                "Ohne Zahlen, weil nicht alle Kinder dieser Liste darauf stehen. Die Zahlen kennt {name}.",
 			MealBillFlat:                "Mittagstisch Pauschale {month} {year}",
 			MealBillFlatDay:             "1 Wochentag",
 			MealBillFlatDays:            "{n} Wochentage",
@@ -278,7 +276,6 @@ func mealCatalogs() map[Locale]map[Key]string {
 			LunchWeekOwn:                "Propre repas",
 			LunchWeekLegend:             "Propre repas : présent·e à midi, sans inscription, pas compté·e dans les portions.",
 			LunchWeekFoot:               "Confidentiel. À détruire après usage.",
-			LunchWeekAsk:                "Sans chiffres, car tous les enfants de cette liste n’y figurent pas. {name} connaît les nombres.",
 			MealBillFlat:                "Repas de midi, forfait {month} {year}",
 			MealBillFlatDay:             "1 jour par semaine",
 			MealBillFlatDays:            "{n} jours par semaine",
@@ -344,7 +341,6 @@ func mealCatalogs() map[Locale]map[Key]string {
 			LunchWeekOwn:                "Pranzo proprio",
 			LunchWeekLegend:             "Pranzo proprio: presente a mezzogiorno, senza iscrizione, non nelle porzioni.",
 			LunchWeekFoot:               "Confidenziale. Distruggere dopo l’uso.",
-			LunchWeekAsk:                "Senza cifre, perché non ci sono tutti i bambini di questa lista. {name} conosce i numeri.",
 			MealBillFlat:                "Mensa, forfait {month} {year}",
 			MealBillFlatDay:             "1 giorno alla settimana",
 			MealBillFlatDays:            "{n} giorni alla settimana",
@@ -410,7 +406,6 @@ func mealCatalogs() map[Locale]map[Key]string {
 			LunchWeekOwn:                "Own food",
 			LunchWeekLegend:             "Own food: there at midday, not registered, not in the portions.",
 			LunchWeekFoot:               "Confidential. Destroy after use.",
-			LunchWeekAsk:                "Without numbers, because not every child of this list is on it. {name} knows them.",
 			MealBillFlat:                "Lunch, flat rate {month} {year}",
 			MealBillFlatDay:             "1 weekday",
 			MealBillFlatDays:            "{n} weekdays",

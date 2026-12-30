@@ -119,8 +119,6 @@ export interface GetPhoneListResponse {
   listId: string;
   /** The children with at least one number, by first name. */
   pupils: PhoneListPupil[];
-  /** For at least one child the school answers by phone alone, and there is no list with that child. It does not say why. */
-  byPhone: boolean;
 }
 
 /** Asks for every list. */
@@ -227,8 +225,6 @@ export interface PhoneEntry {
   byOffice: boolean;
   /** The office entered or changed it, and the caller has not confirmed it yet. */
   new: boolean;
-  /** It is on no list. It does not say why. */
-  hidden: boolean;
 }
 
 /** Releases a number or changes an entry. */
@@ -780,7 +776,7 @@ export const GetPhoneListRequest: MessageFns<GetPhoneListRequest> = {
 };
 
 function createBaseGetPhoneListResponse(): GetPhoneListResponse {
-  return { offered: false, groups: [], listId: "", pupils: [], byPhone: false };
+  return { offered: false, groups: [], listId: "", pupils: [] };
 }
 
 export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
@@ -796,9 +792,6 @@ export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
     }
     for (const v of message.pupils) {
       PhoneListPupil.encode(v!, writer.uint32(34).fork()).join();
-    }
-    if (message.byPhone !== false) {
-      writer.uint32(40).bool(message.byPhone);
     }
     return writer;
   },
@@ -848,14 +841,6 @@ export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
             message.pupils.push(PhoneListPupil.decode(reader, reader.uint32()));
             continue;
           }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.byPhone = reader.bool();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -878,11 +863,6 @@ export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
         ? globalThis.String(object.list_id)
         : "",
       pupils: globalThis.Array.isArray(object?.pupils) ? object.pupils.map((e: any) => PhoneListPupil.fromJSON(e)) : [],
-      byPhone: isSet(object.byPhone)
-        ? globalThis.Boolean(object.byPhone)
-        : isSet(object.by_phone)
-        ? globalThis.Boolean(object.by_phone)
-        : false,
     };
   },
 
@@ -900,9 +880,6 @@ export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
     if (message.pupils?.length) {
       obj.pupils = message.pupils.map((e) => PhoneListPupil.toJSON(e));
     }
-    if (message.byPhone !== false) {
-      obj.byPhone = message.byPhone;
-    }
     return obj;
   },
 
@@ -915,7 +892,6 @@ export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
     message.groups = object.groups?.map((e) => PhoneListGroup.fromPartial(e)) || [];
     message.listId = object.listId ?? "";
     message.pupils = object.pupils?.map((e) => PhoneListPupil.fromPartial(e)) || [];
-    message.byPhone = object.byPhone ?? false;
     return message;
   },
 };
@@ -1746,17 +1722,7 @@ export const PhoneEntryChild: MessageFns<PhoneEntryChild> = {
 };
 
 function createBasePhoneEntry(): PhoneEntry {
-  return {
-    id: "",
-    label: "",
-    number: "",
-    version: 0n,
-    by: "",
-    at: undefined,
-    byOffice: false,
-    new: false,
-    hidden: false,
-  };
+  return { id: "", label: "", number: "", version: 0n, by: "", at: undefined, byOffice: false, new: false };
 }
 
 export const PhoneEntry: MessageFns<PhoneEntry> = {
@@ -1787,9 +1753,6 @@ export const PhoneEntry: MessageFns<PhoneEntry> = {
     }
     if (message.new !== false) {
       writer.uint32(64).bool(message.new);
-    }
-    if (message.hidden !== false) {
-      writer.uint32(72).bool(message.hidden);
     }
     return writer;
   },
@@ -1871,14 +1834,6 @@ export const PhoneEntry: MessageFns<PhoneEntry> = {
             message.new = reader.bool();
             continue;
           }
-          case 9: {
-            if (tag !== 72) {
-              break;
-            }
-
-            message.hidden = reader.bool();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1905,7 +1860,6 @@ export const PhoneEntry: MessageFns<PhoneEntry> = {
         ? globalThis.Boolean(object.by_office)
         : false,
       new: isSet(object.new) ? globalThis.Boolean(object.new) : false,
-      hidden: isSet(object.hidden) ? globalThis.Boolean(object.hidden) : false,
     };
   },
 
@@ -1935,9 +1889,6 @@ export const PhoneEntry: MessageFns<PhoneEntry> = {
     if (message.new !== false) {
       obj.new = message.new;
     }
-    if (message.hidden !== false) {
-      obj.hidden = message.hidden;
-    }
     return obj;
   },
 
@@ -1954,7 +1905,6 @@ export const PhoneEntry: MessageFns<PhoneEntry> = {
     message.at = object.at ?? undefined;
     message.byOffice = object.byOffice ?? false;
     message.new = object.new ?? false;
-    message.hidden = object.hidden ?? false;
     return message;
   },
 };
@@ -2699,8 +2649,8 @@ export const PhoneListChanged: MessageFns<PhoneListChanged> = {
 
 /**
  * Authorization (PROFILES §3, rows "Phone numbers of the parents"): a guardian reads the lists of her own children, also with the information alone;
- * teachers and the office read every list; entries are made and withdrawn by the guardians with custody and the office. Whoever a pickup restriction
- * keeps from a child reads no list that child belongs to and makes no entry for her, whatever she is at the school, and her number is on none.
+ * teachers and the office read every list; entries are made and withdrawn by the guardians with custody and the office. Whomever the
+ * school does not hand a child over to reads no list with that child on it and makes no entry for her, and her number is on none (REQ-CUST-SAFE-012).
  * Students, the kitchen, the bus, the care, finance and the DPO are denied.
  */
 export type PhoneListServiceDefinition = typeof PhoneListServiceDefinition;
@@ -2761,7 +2711,7 @@ export const PhoneListServiceDefinition = {
      * Releases a number for the list, or changes an entry. The guardians with custody are told, but whoever did it. INVALID_ARGUMENT "student_id",
      * "entry_id", "label" (1 to 30 characters) or "number"; PERMISSION_DENIED "student"; NOT_FOUND "entry"; ALREADY_EXISTS "number" for one the
      * child has already; FAILED_PRECONDITION "not_offered", "full" when the child has as many entries as the school allows, "restricted" for the
-     * number of a person a pickup restriction names, also when only the label of a hidden entry changes; ABORTED "stale" when the entry or the text she agrees to changed since she read it.
+     * number of a person whom the school does not hand the child over to; ABORTED "stale" when the entry or the text she agrees to changed since she read it.
      */
     savePhoneEntry: {
       name: "SavePhoneEntry",

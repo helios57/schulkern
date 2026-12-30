@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import type { GetPickupListResponse } from '../../../gen/schulkern/core/v1/pickup';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import type { Phone } from '../../../gen/schulkern/core/v1/people';
+import { Icon } from '../../ui/icon';
 import { PeopleSearch } from '../lists/people-search';
 import { ListSearch } from '../lists/search';
 import { I18n } from '../i18n/i18n';
@@ -11,15 +12,14 @@ import { ReportSlot } from '../people/report-slot';
 import { injectLive } from '../rpc/connects';
 import { SessionStore } from '../rpc/session.store';
 import { PickupApi } from './pickup.api';
-import { RestrictionBanner } from './restriction-banner';
 
 /**
- * *Abholen* (board Guardians, state *Betreuung: Abholverbot*; slice 9B.2, UJ-10.S2, S3): every child with who may collect her today, and in
- * red who may not. The care staff start here; the office reaches it from the pickup restrictions. It follows live.
+ * *Abholen* (board Guardians; UJ-10.S2, S50): every child with who may collect her today, and in red whom she is not handed over to.
+ * The care staff start here. It follows live.
  */
 @Component({
   selector: 'sk-pickup-list-page',
-  imports: [PeopleSearch, ReportSlot, RestrictionBanner],
+  imports: [Icon, PeopleSearch, ReportSlot],
   templateUrl: './pickup-list.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

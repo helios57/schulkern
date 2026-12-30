@@ -40,21 +40,11 @@ describe('ChildStanding', () => {
     expect(all('family.collect')).toEqual(['Du darfst Lina abholen']);
     expect(all('family.day')).toEqual(['Schule am Vormittag und am Nachmittag', 'Schule am Vormittag']);
     expect(all('family.holidays')).toEqual(['Sportferien 06.02.2027–14.02.2027']);
-    expect(all('family.askSchool')).toEqual([]);
   });
 
   it('names the days without school and with the afternoon alone', async () => {
     const { all } = await render({ rights: { pickup: true }, days: [{ afternoon: true }, {}] });
     expect(all('family.day')).toEqual(['Schule am Nachmittag', 'keine Schule']);
-  });
-
-  it('sends her to the telephone without saying why, and never says that she may collect the child', async () => {
-    const { all, text } = await render({ rights: { custody: true, pickup: true }, askSchool: true });
-    expect(all('family.askSchool')).toEqual([
-      'Wann und wo Lina ist, sagt dir die Schule am Telefon: Belegung, Bus, Hort und Abholung.',
-    ]);
-    expect(all('family.collect')).toEqual([]);
-    expect(text()).not.toMatch(/Abholverbot|KESB|Entscheid/);
   });
 
   it('shows a change of the rights, and marks one that came while the page was open', async () => {

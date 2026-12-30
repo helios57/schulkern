@@ -13,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc"
 
-	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/diet"
@@ -295,31 +294,6 @@ func (d listDay) ownFood(names map[string]string, levelID string) []listed {
 	return out
 }
 
-// numbers says whether the reader reads numbers of the site: whoever does not see everybody there gets none, on any day, and who gives them
-// (REQ-CUST-SAFE-012).
-func (s LunchListService) numbers(ctx context.Context, tx pgx.Tx, p session.Principal, now, day time.Time, siteID string) (hidden bool, ask string, err error) {
-	kept := people.LeftOut(ctx)
-	if len(kept) == 0 {
-		return false, "", nil
-	}
-	today := dayOf(now)
-	closed, err := onsite.SitesOf(ctx, tx, kept, today, day)
-	if err != nil || !(closed[siteID] || siteID == "" && len(closed) > 0) {
-		return false, "", err
-	}
-	if siteID == "" {
-		for id := range closed {
-			siteID = max(siteID, id)
-		}
-	}
-	d, err := s.Onsite.On(ctx, tx, now, today)
-	if err != nil {
-		return true, "", err
-	}
-	ask, err = onsite.WhoCounts(ctx, tx, now, d, siteID, now.In(clock.Zurich).Format("15:04"), p.UserID)
-	return true, ask, err
-}
-
 // weekOf is the Monday of the week of the day; from Saturday on that of the next week when no day was asked for.
 func weekOf(day time.Time, asked bool) time.Time {
 	if !asked && isoWeekday(day) > 5 {
@@ -381,11 +355,8 @@ func (s LunchListService) GetLunchList(ctx context.Context, req *mealsv1.GetLunc
 			return invalid("site_id")
 		}
 		out.SiteId, out.LevelId = siteID, levelID
-		if out.NoNumbers, out.AskName, err = s.numbers(ctx, tx, p, now, day, siteID); err != nil {
-			return err
-		}
 		out.Hints = !week && authz.Allow(subject(p), authz.ActionLunchHints)
-		w := listWriter{list: l, office: p.Roles&authz.Office != 0, levelID: levelID, numbers: !out.NoNumbers}
+		w := listWriter{list: l, office: p.Roles&authz.Office != 0, levelID: levelID}
 		if out.Hints {
 			if err := w.hints(ctx, tx, p, dayOf(now), day); err != nil {
 				return err
@@ -445,9 +416,9 @@ func (l lunchList) places(out *mealsv1.GetLunchListResponse) {
 
 // listWriter puts a day into the answer.
 type listWriter struct {
-	list            lunchList
-	office, numbers bool
-	levelID         string
+	list    lunchList
+	office  bool
+	levelID string
 	// tags are nil for a reader without hints; own are her own children, of whom she reads what she reads as a guardian.
 	tags   map[string][]diet.Tag
 	flag   map[string]bool
@@ -499,10 +470,7 @@ func (w *listWriter) person(x listed, names map[string]string) *mealsv1.LunchPer
 
 func (w *listWriter) day(d listDay) *mealsv1.LunchDay {
 	names := d.names()
-	out := &mealsv1.LunchDay{Day: wireDay(d.day), Served: d.served}
-	if w.numbers {
-		out.Portions = int32(d.portions)
-	}
+	out := &mealsv1.LunchDay{Day: wireDay(d.day), Served: d.served, Portions: int32(d.portions)}
 	for _, g := range w.list.groups(d, names, w.levelID) {
 		o := &mealsv1.LunchGroup{Kind: g.kind, LevelId: g.level.ID, Name: g.level.Name}
 		for _, x := range g.list {
@@ -551,9 +519,6 @@ func (s LunchListService) ExportLunchWeek(req *mealsv1.ExportLunchWeekRequest, s
 			paper.site = l.sites[i].Name
 		}
 		if paper.look, err = lists.ReadLook(ctx, tx, now, p.UserID); err != nil {
-			return err
-		}
-		if paper.noNumbers, paper.ask, err = s.numbers(ctx, tx, p, now, monday, req.GetSiteId()); err != nil {
 			return err
 		}
 		for _, day := range schoolWeek(monday) {

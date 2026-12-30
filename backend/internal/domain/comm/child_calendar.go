@@ -54,14 +54,6 @@ func (s ChildCalendarService) GetChildCalendar(ctx context.Context, req *commv1.
 			return denied("student")
 		}
 		out.Live = s.Calendar.Live()
-		// Whom a pickup restriction names gets nothing about the child from the school's pages (REQ-CUST-SAFE-012); the page says whom to ask.
-		held, err := people.RestrictedFor(ctx, tx, people.Days{From: dayOf(now)}, p.UserID)
-		if err != nil {
-			return err
-		}
-		if out.Withheld = held[out.StudentId]; out.Withheld {
-			return nil
-		}
 		var locale string
 		if err := tx.QueryRow(ctx, `SELECT preferred_locale FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&locale); err != nil {
 			return err
@@ -94,8 +86,7 @@ func calendarChildren(ctx context.Context, tx pgx.Tx, p session.Principal, today
 			return nil, err
 		}
 		for id := range rel.Guardian {
-			// Whom a pickup restriction names finds the child here too, and reads that the school tells it by phone.
-			if rel.SeesCalendarOf(id) || rel.WhereaboutsWithheld(id) {
+			if rel.SeesCalendarOf(id) {
 				ids = append(ids, id)
 			}
 		}

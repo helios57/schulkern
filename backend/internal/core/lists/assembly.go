@@ -29,8 +29,7 @@ func (e early) Category() string {
 	return CategoryClasses
 }
 
-// Register registers the texts of the notices about the two parts. They go to the team; what names children disappears for a reader whom a pickup restriction
-// names for one of them (notify.Renderer.Children).
+// Register registers the texts of the notices about the two parts. They go to the team.
 func Register(notices *notify.Registry) {
 	for _, e := range []early{{yearparts.Coaches}, {yearparts.Classes}} {
 		what, page, part := i18n.PartCoaches, "/lists/coaches", "coaches"
@@ -41,8 +40,7 @@ func Register(notices *notify.Registry) {
 			yearparts.KindDeadline: i18n.NoticePartDeadline, yearparts.KindNews: i18n.NoticePartNews, yearparts.KindTold: i18n.NoticePartTold,
 			yearparts.KindReminder: i18n.NoticePartReminder, yearparts.KindFeedback: i18n.NoticePartFeedback} {
 			notify.RegisterTopic(e.Category()+kind, i18n.NoticeTopicNextYear)
-			names := kind == yearparts.KindNews || kind == yearparts.KindTold || kind == yearparts.KindFeedback
-			r := notify.Renderer{View: authz.StaffRoles, Children: names, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			r := notify.Renderer{View: authz.StaffRoles, Render: func(l i18n.Locale, v notify.View) notify.Text {
 				args := map[string]string{"part": i18n.T(l, what, map[string]string{"year": v.Params.Subject}), "by": v.By, "after": v.Params.After, "about": v.Params.Before}
 				k, link := key, page+"?year="+v.RelatedID
 				switch {

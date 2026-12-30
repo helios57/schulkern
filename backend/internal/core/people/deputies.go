@@ -445,8 +445,7 @@ func (s StandIns) Covers(coach, student string) bool {
 	return ok && d.covers(student)
 }
 
-// StandsInFor reads whom a user stands in for on the day. It is no right by itself: a right asks CoachRelations, which leaves out a child a pickup
-// restriction keeps from her.
+// StandsInFor reads whom a user stands in for on the day. It is no right by itself: a right asks CoachRelations.
 func StandsInFor(ctx context.Context, db Querier, day time.Time, userID string) (StandIns, error) {
 	rows, err := db.Query(ctx, deputySQL+` WHERE d.deputy_user_id = $1::uuid AND d.period @> $2::date`, userID, day.Format(time.DateOnly))
 	if err != nil {

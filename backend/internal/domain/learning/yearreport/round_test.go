@@ -196,13 +196,11 @@ func TestOwnChild(t *testing.T) {
 	want(t, s.handOn(coach, s.julia), codes.FailedPrecondition, "no_reader")
 	s.exec(`DELETE FROM year_report_readers`)
 
-	// The team, the school admin and the lists; and a person whom a pickup restriction names.
+	// The team, the school admin and the lists.
 	link(admin, s.julia)
-	s.exec(`INSERT INTO pickup_restrictions (student_id, person_name, user_id, reference, valid_period, recorded_at) VALUES ($1::uuid, 'P. Lang', $2::uuid, 'KESB 1', '[2027-01-01,)', '2027-01-01')`,
-		s.julia, s.user("Petra Lang"))
 	s.exec(`UPDATE year_report_templates SET visible_from = '2027-06-30'`)
 	want(t, s.finish(coach, s.julia, "Fertig."), codes.OK, "")
-	for _, who := range []string{"Lukas Meier", "Petra Lang", admin} {
+	for _, who := range []string{"Lukas Meier", admin} {
 		_, err := s.report(who, s.julia)
 		want(t, err, codes.PermissionDenied, "year_report")
 		_, err = s.reports.GetYearReportFile(s.as(who), &learningv1.GetYearReportFileRequest{StudentId: s.julia})

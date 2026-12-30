@@ -1,7 +1,6 @@
 {
   "title": "Mensa",
   "child": "Figlio/a",
-  "byPhone": "La scuola ti dice al telefono quando e dove si trova {name}. Anche la mensa si modifica con lei al telefono.",
   "none": "{name} non ha un abbonamento alla mensa.",
   "noChild": "Qui compaiono i tuoi figli appena la scuola li ha collegati al tuo conto.",
   "subscribe": "Iscrivere {name}",
@@ -464,8 +463,6 @@
   "lunch.from": "dalle {from}",
   "lunch.until": "fino alle {until}",
   "lunch.gone": "assente {from}–{until}",
-  "lunch.ask": "Non vedi tutti i bambini di questa lista, perciò non ci sono numeri. {name} conosce i numeri.",
-  "lunch.ask.nobody": "Non vedi tutti i bambini di questa lista, perciò non ci sono numeri. Chiedi alla segreteria.",
   "lunch.pdf": "Settimana in PDF",
   "lunch.pdf.all": "Il PDF contiene tutta la settimana con tutti, non solo chi trova la ricerca.",
   "lunch.ofSite": "tutta la sede",

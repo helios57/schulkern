@@ -9,7 +9,6 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	loginsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -96,9 +95,8 @@ func (s *Service) printed(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 		return []child{c}, err
 	}
 	children, err := s.children(ctx, tx, now, p)
-	kept := people.KeptBack(ctx) // the answer names whom somebody else prints, but nobody kept from the caller (REQ-CUST-SAFE-012)
 	return slices.DeleteFunc(children, func(c child) bool {
-		return c.classID != req.GetClassId() || c.leftOn != nil || slices.Contains(kept, c.id)
+		return c.classID != req.GetClassId() || c.leftOn != nil
 	}), err
 }
 

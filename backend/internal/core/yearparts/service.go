@@ -21,7 +21,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/outbox"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/schoolyear"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
@@ -650,9 +649,6 @@ func (s *Service) SendYearPartNews(ctx context.Context, req *corev1.SendYearPart
 		if err != nil {
 			return err
 		}
-		// What is kept from her is in no line of hers: it waits for a school admin who reads it.
-		kept := people.KeptBack(ctx)
-		changes = slices.DeleteFunc(changes, func(c change1) bool { return slices.Contains(kept, c.id) })
 		if len(changes) == 0 && len(texts) == 0 {
 			return command.Refused("nothing_changed")
 		}

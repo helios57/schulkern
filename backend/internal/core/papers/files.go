@@ -182,7 +182,7 @@ func (s *Service) GetDocuments(ctx context.Context, req *corev1.GetDocumentsRequ
 
 // logged runs a read that the access log hears of, so its transaction writes and commits.
 func (s *Service) logged(ctx context.Context, what string, do func(tx pgx.Tx, now time.Time) error) error {
-	return s.run.Done(what, pgx.BeginFunc(ctx, s.pool, people.Asking(ctx, func(tx pgx.Tx) error { return do(tx, s.clock.Now()) })))
+	return s.run.Done(what, pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return do(tx, s.clock.Now()) }))
 }
 
 // shown is what the caller sees of a person, with the entry of the access log when a document, a reason or a remark is among it.
@@ -387,7 +387,7 @@ func (s *Service) OpenDocumentLetter(req *corev1.OpenDocumentLetterRequest, stre
 		if !mine || k.letter.file == "" {
 			return command.Missing("kind")
 		}
-		return people.AskAgain(ctx, tx)
+		return nil
 	}); err != nil {
 		return err
 	}

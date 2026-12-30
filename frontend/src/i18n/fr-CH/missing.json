@@ -63,8 +63,6 @@
   "ended": "Terminé par",
   "numbers": "Parents",
   "numbers.later": "Si personne ne décide, les numéros des parents apparaîtront bientôt ici.",
-  "notTo": "Interdiction de venir chercher l'enfant : {names}",
-  "notTo.text": "Dites-le tout de suite à la police si vous l'appelez.",
   "close": "{name} est retrouvé(e)",
   "close.question": "{name} est-il ou elle retrouvé(e) ?",
   "close.untold": "Les parents n'ont pas reçu d'alerte et n'en recevront plus. Toutes les directions sont informées.",

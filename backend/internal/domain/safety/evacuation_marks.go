@@ -50,7 +50,7 @@ func (s *Attendance) MarkEvacuation(ctx context.Context, req *safetyv1.MarkEvacu
 	slices.SortStableFunc(marks, func(a, b *safetyv1.EvacuationMark) int { return int(max(min(b.GetAgoMs()-a.GetAgoMs(), 1), -1)) })
 	out := &safetyv1.MarkEvacuationResponse{}
 	now := s.run.Clock.Now()
-	err = pgx.BeginFunc(ctx, s.run.Pool, askingAgain(ctx, func(tx pgx.Tx) error {
+	err = pgx.BeginFunc(ctx, s.run.Pool, func(tx pgx.Tx) error {
 		out.TooLate = nil
 		a, err := byID(ctx, tx, req.GetEvacuationId(), true)
 		if err != nil {
@@ -117,7 +117,7 @@ func (s *Attendance) MarkEvacuation(ctx context.Context, req *safetyv1.MarkEvacu
 			return err
 		}
 		return changedAlarm(ctx, tx, now, a)
-	}))
+	})
 	if err != nil {
 		return nil, s.run.Done("ticking at the assembly point", err)
 	}

@@ -488,7 +488,7 @@ func TestReadChildList_withoutTheRight(t *testing.T) {
 	}
 }
 
-// Of a child of her own, or one a restriction keeps from her, a member of the staff reads on the list what the class list shows, and nothing else.
+// Of a child of her own a member of the staff reads on the list what the class list shows, and nothing else.
 func TestReadChildList_ownChild(t *testing.T) {
 	s := newSite(t)
 	mael := s.student("Mael Wyss")

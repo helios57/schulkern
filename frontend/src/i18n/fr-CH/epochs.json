@@ -746,7 +746,6 @@
   "td.error.failed": "Cela n’a pas fonctionné. Veuillez réessayer.",
   "td.error.stale": "Quelqu’un a modifié quelque chose entre-temps. Vérifiez encore une fois.",
   "td.error.own": "Cette personne y est déjà affectée.",
-  "td.error.kept": "Cette personne ne peut pas effectuer ce remplacement.",
   "td.warn.coaching": "{name} a déjà à {time} le coaching avec {children}.",
   "td.warn.busy": "{name} a déjà à {time} : {what}.",
   "td.warn.off": "Selon le plan d’engagement, {name} ne travaille pas le {when}.",

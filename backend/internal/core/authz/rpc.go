@@ -40,12 +40,10 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.MasterDataService/UnlockAccount":        ActionStaffAndLinks,
 	"/schulkern.core.v1.MasterDataService/GetGuardianDefaults":  ActionStaffAndLinks,
 	"/schulkern.core.v1.MasterDataService/SaveGuardianDefaults": ActionStaffAndLinks,
-	// The pickup restrictions, and who may collect a child (slice 9B.2).
-	"/schulkern.core.v1.PickupService/ListPickupRestrictions": ActionPickupRead,
-	"/schulkern.core.v1.PickupService/SavePickupRestriction":  ActionPickupRestrict,
-	"/schulkern.core.v1.PickupService/EndPickupRestriction":   ActionPickupRestrict,
-	"/schulkern.core.v1.PickupService/FindPickupPersons":      ActionPickupRestrict,
-	"/schulkern.core.v1.PickupService/GetPickupList":          ActionPickupList,
+	// Whom a child is not handed to, and who may collect her.
+	"/schulkern.core.v1.PickupService/AddNoHandover":    ActionNoHandover,
+	"/schulkern.core.v1.PickupService/RemoveNoHandover": ActionNoHandover,
+	"/schulkern.core.v1.PickupService/GetPickupList":    ActionPickupList,
 	// Roles (slice 1A.3): the school admin alone.
 	"/schulkern.core.v1.MasterDataService/SetRoles": ActionStaffRoles,
 	// A staff member's recovery (slice 5C.2): the office opens it, another school admin decides it.

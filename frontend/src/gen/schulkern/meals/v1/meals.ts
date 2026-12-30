@@ -773,8 +773,6 @@ export interface StudentMeals {
   siteId: string;
   /** The next ends of a billing period that a guardian may choose as the last day; none while the last subscription ends by itself. */
   endDays: LocalDate[];
-  /** The caller reads the lunch and changes nothing: the page says that the school does it with her by phone, never why (REQ-CUST-SAFE-012). */
-  byPhone: boolean;
   /** The caller may enter the weekdays, and begin and end a subscription. */
   mayWeekdays: boolean;
   /** What a single meal costs in the coming months, one entry per month of the school year from today on. */
@@ -2861,7 +2859,6 @@ function createBaseStudentMeals(): StudentMeals {
     billingNames: [],
     siteId: "",
     endDays: [],
-    byPhone: false,
     mayWeekdays: false,
     singleMeals: [],
   };
@@ -2907,9 +2904,6 @@ export const StudentMeals: MessageFns<StudentMeals> = {
     }
     for (const v of message.endDays) {
       LocalDate.encode(v!, writer.uint32(98).fork()).join();
-    }
-    if (message.byPhone !== false) {
-      writer.uint32(104).bool(message.byPhone);
     }
     if (message.mayWeekdays !== false) {
       writer.uint32(112).bool(message.mayWeekdays);
@@ -3029,14 +3023,6 @@ export const StudentMeals: MessageFns<StudentMeals> = {
             message.endDays.push(LocalDate.decode(reader, reader.uint32()));
             continue;
           }
-          case 13: {
-            if (tag !== 104) {
-              break;
-            }
-
-            message.byPhone = reader.bool();
-            continue;
-          }
           case 14: {
             if (tag !== 112) {
               break;
@@ -3119,11 +3105,6 @@ export const StudentMeals: MessageFns<StudentMeals> = {
         : globalThis.Array.isArray(object?.end_days)
         ? object.end_days.map((e: any) => LocalDate.fromJSON(e))
         : [],
-      byPhone: isSet(object.byPhone)
-        ? globalThis.Boolean(object.byPhone)
-        : isSet(object.by_phone)
-        ? globalThis.Boolean(object.by_phone)
-        : false,
       mayWeekdays: isSet(object.mayWeekdays)
         ? globalThis.Boolean(object.mayWeekdays)
         : isSet(object.may_weekdays)
@@ -3175,9 +3156,6 @@ export const StudentMeals: MessageFns<StudentMeals> = {
     if (message.endDays?.length) {
       obj.endDays = message.endDays.map((e) => LocalDate.toJSON(e));
     }
-    if (message.byPhone !== false) {
-      obj.byPhone = message.byPhone;
-    }
     if (message.mayWeekdays !== false) {
       obj.mayWeekdays = message.mayWeekdays;
     }
@@ -3206,7 +3184,6 @@ export const StudentMeals: MessageFns<StudentMeals> = {
     message.billingNames = object.billingNames?.map((e) => e) || [];
     message.siteId = object.siteId ?? "";
     message.endDays = object.endDays?.map((e) => LocalDate.fromPartial(e)) || [];
-    message.byPhone = object.byPhone ?? false;
     message.mayWeekdays = object.mayWeekdays ?? false;
     message.singleMeals = object.singleMeals?.map((e) => MealSingle.fromPartial(e)) || [];
     return message;

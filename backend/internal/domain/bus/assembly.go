@@ -24,7 +24,7 @@ func NewService(run command.Runner) *Service { return &Service{run: run} }
 // Renderers are the texts of the notices in the notification list. A renderer keeps nothing from one entry to the next.
 func Renderers() map[string]notify.Renderer {
 	family := func(set, none i18n.Key) notify.Renderer {
-		return notify.Renderer{AboutStudent: true, Whereabouts: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+		return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			args := map[string]string{"rides": text(l, v.Params.After), "route": v.Params.Subject, "from": v.Params.From, "message": v.Params.Message}
 			if v.Student != nil {
 				args["student"] = v.Student.FirstName

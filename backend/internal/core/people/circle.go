@@ -20,7 +20,7 @@ type Custodian struct {
 }
 
 // CustodiansOf returns the guardians with custody of a student on the day, never an information-only link, by name. Every place that tells or
-// calls "the guardians with custody" about where a child is or what happened to her reads them here, so a restriction has one place to act.
+// calls "the guardians with custody" about where a child is or what happened to her reads them here.
 func CustodiansOf(ctx context.Context, db Querier, day time.Time, studentID string) ([]Custodian, error) {
 	all, err := CustodiansOfEach(ctx, db, day, []string{studentID})
 	// There is at most one key: the ID as the database spells it, which may not be the caller's spelling.

@@ -680,10 +680,6 @@ type GetLunchListResponse struct {
 	SiteId string `protobuf:"bytes,7,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	// The level shown; empty for all.
 	LevelId string `protobuf:"bytes,8,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
-	// The page shows no number, because the reader does not see everybody of the site.
-	NoNumbers bool `protobuf:"varint,9,opt,name=no_numbers,json=noNumbers,proto3" json:"no_numbers,omitempty"`
-	// Who gives the numbers then; empty when nobody is known.
-	AskName string `protobuf:"bytes,10,opt,name=ask_name,json=askName,proto3" json:"ask_name,omitempty"`
 	// The reader sees the hints on the list of a day.
 	Hints         bool `protobuf:"varint,11,opt,name=hints,proto3" json:"hints,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -772,20 +768,6 @@ func (x *GetLunchListResponse) GetSiteId() string {
 func (x *GetLunchListResponse) GetLevelId() string {
 	if x != nil {
 		return x.LevelId
-	}
-	return ""
-}
-
-func (x *GetLunchListResponse) GetNoNumbers() bool {
-	if x != nil {
-		return x.NoNumbers
-	}
-	return false
-}
-
-func (x *GetLunchListResponse) GetAskName() string {
-	if x != nil {
-		return x.AskName
 	}
 	return ""
 }
@@ -964,7 +946,7 @@ const file_schulkern_meals_v1_lunch_list_proto_rawDesc = "" +
 	"\x03day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x12\x17\n" +
 	"\asite_id\x18\x03 \x01(\tR\x06siteId\x12\x19\n" +
 	"\blevel_id\x18\x04 \x01(\tR\alevelId\x12\x12\n" +
-	"\x04kept\x18\x05 \x01(\bR\x04kept\"\xd7\x03\n" +
+	"\x04kept\x18\x05 \x01(\bR\x04kept\"\x9d\x03\n" +
 	"\x14GetLunchListResponse\x120\n" +
 	"\x03day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x124\n" +
 	"\x05today\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x05today\x120\n" +
@@ -973,11 +955,7 @@ const file_schulkern_meals_v1_lunch_list_proto_rawDesc = "" +
 	"\x06levels\x18\x05 \x03(\v2\x1e.schulkern.meals.v1.LunchPlaceR\x06levels\x123\n" +
 	"\x05pairs\x18\x06 \x03(\v2\x1d.schulkern.meals.v1.LunchPairR\x05pairs\x12\x17\n" +
 	"\asite_id\x18\a \x01(\tR\x06siteId\x12\x19\n" +
-	"\blevel_id\x18\b \x01(\tR\alevelId\x12\x1d\n" +
-	"\n" +
-	"no_numbers\x18\t \x01(\bR\tnoNumbers\x12\x19\n" +
-	"\bask_name\x18\n" +
-	" \x01(\tR\aaskName\x12\x14\n" +
+	"\blevel_id\x18\b \x01(\tR\alevelId\x12\x14\n" +
 	"\x05hints\x18\v \x01(\bR\x05hints\"\xb7\x01\n" +
 	"\x16ExportLunchWeekRequest\x120\n" +
 	"\x03day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x12\x17\n" +

@@ -623,7 +623,7 @@ func TestPermissions_afterTheChildHasLeft(t *testing.T) {
 	s.eq("it holds", s.text(`SELECT photo_consent($1::uuid, 'CLASS', '2027-01-11')::text`, s.leo), "false")
 }
 
-// UJ-17.E192: about a child who has left the office alone finds a notice, only the one of what is allowed, and nobody whom a pickup restriction keeps from her.
+// UJ-17.E192: about a child who has left the office alone finds a notice, only the one of what is allowed.
 func TestNotices_afterTheChildHasLeft(t *testing.T) {
 	s := newSite(t)
 	const sandra = "Sandra Wyss"
@@ -660,9 +660,6 @@ func TestNotices_afterTheChildHasLeft(t *testing.T) {
 	s.eq("the coach", finds(lukas, authz.RoleTeacher), "")
 	s.eq("the office", finds(andrea, authz.RoleSecretary), permissions.KindTeam+" ")
 	s.eq("another of the office", finds(sandra, authz.RoleSecretary), permissions.KindTeam+" ")
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'KESB 1', '[2027-01-11,)', $3 FROM guardians WHERE user_id = $2::uuid`, s.leo, s.user(sandra), s.clock.Now())
-	s.eq("whom a restriction names", finds(sandra, authz.RoleSecretary), "")
 }
 
 // UJ-17.E193: a child reads and says only what is hers, nobody of the team learns who said no, and the office never decides about a child of its own.

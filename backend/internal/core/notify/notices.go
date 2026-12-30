@@ -15,7 +15,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/encoding/protowire"
 
-	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -252,8 +251,7 @@ func (b *Batch) Mark() func() {
 }
 
 // Add writes the notice for each recipient (an account's user ID) in the change's transaction: once
-// per person, never for the actor (but TellActor) or an account not yet invited, and a notice about a student never for whoever a pickup
-// restriction names for her, from today on or later (REQ-CUST-SAFE-012; what concerns the person's own rights has her account as subject). It returns the accounts that got it. The entry in the portal
+// per person, never for the actor (but TellActor) or an account not yet invited. It returns the accounts that got it. The entry in the portal
 // is always written; the email follows the person's choice for the topic of the notice (CategoryOf): at once, in the summary
 // of 18:00 or not at all. A notice of core's topic CategoryPeople and a quiet one are never held back.
 func (b *Batch) Add(ctx context.Context, db DB, n Notice, recipients ...string) ([]string, error) {
@@ -280,11 +278,10 @@ func (b *Batch) Add(ctx context.Context, db DB, n Notice, recipients ...string) 
 		       CASE WHEN $10::boolean THEN 'IMMEDIATE' ELSE coalesce(p.choice, 'IMMEDIATE') END
 		FROM users u LEFT JOIN notification_preferences p ON p.user_id = u.user_id AND p.category = $3
 		WHERE u.user_id = ANY($1::uuid[]) AND u.status <> 'NOT_INVITED' AND ($11::boolean OR u.user_id IS DISTINCT FROM NULLIF($8, '')::uuid)
-		  AND NOT ($5 = 'STUDENT' AND pickup_restricted($6::uuid, u.user_id, daterange($13::date, NULL)))
 		ORDER BY u.user_id
 		RETURNING user_id::text, mail_state, notification_id::text, ARRAY(SELECT s.subscription_id::text FROM push_subscriptions s JOIN auth_sessions a USING (session_id)
 			WHERE a.user_id = notifications.user_id AND s.refused_at IS NULL AND s.seen_at > $12 ORDER BY s.subscription_id)`,
-		ids, b.now, category, n.Kind, n.SubjectKind, n.SubjectID, n.RelatedID, b.actor, n.Params.Marshal(), category == CategoryPeople || n.Quiet, b.tellActor, b.now.Add(-PushVisit), b.now.In(clock.Zurich).Format(time.DateOnly))
+		ids, b.now, category, n.Kind, n.SubjectKind, n.SubjectID, n.RelatedID, b.actor, n.Params.Marshal(), category == CategoryPeople || n.Quiet, b.tellActor, b.now.Add(-PushVisit))
 	if err != nil {
 		return nil, fmt.Errorf("notify: writing notices: %w", err)
 	}

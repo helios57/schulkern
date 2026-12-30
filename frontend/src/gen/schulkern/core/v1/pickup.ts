@@ -6,211 +6,44 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
-import { Timestamp } from "../../../google/protobuf/timestamp";
 import { LocalDate } from "../../common/v1/types";
 import { Phone } from "./people";
-import { Role, roleFromJSON, roleToJSON } from "./session";
 
 export const protobufPackage = "schulkern.core.v1";
 
 export const protobufFileName = "schulkern/core/v1/pickup.proto";
 
 /**
- * PickupService: who may collect a child, and the decisions of a court or the KESB that a person may not (board PickupRestrictions, and
- * the list of the care staff on the board Guardians). REQ-CUST-SAFE-012, REQ-CUST-GOV-010, REQ-CUST-OPS-011; UJ-10.S2, S3, E50–E52.
+ * PickupService: who may collect a child, and the note whom the school does not hand her over to (boards PersonEdit and Guardians).
+ * REQ-CUST-SAFE-012, REQ-CUST-GOV-010, REQ-CUST-OPS-011; UJ-10.S2, S3.
  */
 
-/** Whether a restriction holds. */
-export enum PickupRestrictionState {
-  /** PICKUP_RESTRICTION_STATE_UNSPECIFIED - Not set. */
-  PICKUP_RESTRICTION_STATE_UNSPECIFIED = 0,
-  /** PICKUP_RESTRICTION_STATE_ACTIVE - It holds today. */
-  PICKUP_RESTRICTION_STATE_ACTIVE = 1,
-  /** PICKUP_RESTRICTION_STATE_COMING - Its first day is still to come; what tells where the child is or will be is withheld already. */
-  PICKUP_RESTRICTION_STATE_COMING = 2,
-  /** PICKUP_RESTRICTION_STATE_OVER - Its last day is over, or it was ended. */
-  PICKUP_RESTRICTION_STATE_OVER = 3,
-  UNRECOGNIZED = -1,
-}
-
-export function pickupRestrictionStateFromJSON(object: any): PickupRestrictionState {
-  switch (object) {
-    case 0:
-    case "PICKUP_RESTRICTION_STATE_UNSPECIFIED":
-      return PickupRestrictionState.PICKUP_RESTRICTION_STATE_UNSPECIFIED;
-    case 1:
-    case "PICKUP_RESTRICTION_STATE_ACTIVE":
-      return PickupRestrictionState.PICKUP_RESTRICTION_STATE_ACTIVE;
-    case 2:
-    case "PICKUP_RESTRICTION_STATE_COMING":
-      return PickupRestrictionState.PICKUP_RESTRICTION_STATE_COMING;
-    case 3:
-    case "PICKUP_RESTRICTION_STATE_OVER":
-      return PickupRestrictionState.PICKUP_RESTRICTION_STATE_OVER;
-    case -1:
-    case "UNRECOGNIZED":
-    default:
-      return PickupRestrictionState.UNRECOGNIZED;
-  }
-}
-
-export function pickupRestrictionStateToJSON(object: PickupRestrictionState): string {
-  switch (object) {
-    case PickupRestrictionState.PICKUP_RESTRICTION_STATE_UNSPECIFIED:
-      return "PICKUP_RESTRICTION_STATE_UNSPECIFIED";
-    case PickupRestrictionState.PICKUP_RESTRICTION_STATE_ACTIVE:
-      return "PICKUP_RESTRICTION_STATE_ACTIVE";
-    case PickupRestrictionState.PICKUP_RESTRICTION_STATE_COMING:
-      return "PICKUP_RESTRICTION_STATE_COMING";
-    case PickupRestrictionState.PICKUP_RESTRICTION_STATE_OVER:
-      return "PICKUP_RESTRICTION_STATE_OVER";
-    case PickupRestrictionState.UNRECOGNIZED:
-    default:
-      return "UNRECOGNIZED";
-  }
-}
-
-/** Asks for the restrictions. */
-export interface ListPickupRestrictionsRequest {
-  /** The ID of one child; empty for the whole school. */
+/** Notes whom a child must not be handed to. */
+export interface AddNoHandoverRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
+  idempotencyKey: string;
+  /** The child. */
   studentId: string;
+  /** One of her guardians; empty for somebody else. */
+  guardianId: string;
+  /** The name of somebody else; empty for a guardian. */
+  personName: string;
 }
 
-/** The restrictions the caller may see. */
-export interface ListPickupRestrictionsResponse {
-  /** The restrictions: active and coming ones first, by child. */
-  restrictions: PickupRestriction[];
+/** Empty answer: the note stands. */
+export interface AddNoHandoverResponse {
 }
 
-/** A decision that a person may not collect a child. */
-export interface PickupRestriction {
-  /** The ID of the restriction. */
+/** Removes a note. */
+export interface RemoveNoHandoverRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
+  idempotencyKey: string;
+  /** The note (NotTo.id). */
   id: string;
-  /** The ID of the child. */
-  studentId: string;
-  /** The child's name. */
-  studentName: string;
-  /** The ID of the guardian it names; empty for a person without an account. */
-  guardianId: string;
-  /** The name of the person it names. */
-  personName: string;
-  /** The number of the decision ("KESB 2027-014"); the paper itself stays in the files. */
-  reference: string;
-  /** The first day. */
-  validFrom:
-    | LocalDate
-    | undefined;
-  /** The last day; unset while the decision names none. */
-  validUntil:
-    | LocalDate
-    | undefined;
-  /** Whether it is active, begins later or is over. */
-  state: PickupRestrictionState;
-  /** Who recorded it; empty when the account is gone. */
-  recordedByName: string;
-  /** When it was recorded. */
-  recordedAt:
-    | Date
-    | undefined;
-  /** The version for the next save. */
-  rowVersion: bigint;
-  /** The account the school admin chose for a person who is no guardian of the child; empty without one. */
-  userId: string;
-  /** The accounts with a similar name about which the school admin said that they are somebody else. */
-  otherUserIds: string[];
-  /** The accounts with a similar name about which nobody has decided yet, for a restriction that names no account: one may be this person. */
-  matches: PickupPersonMatch[];
-  /** Whether it was recorded by mistake. */
-  mistaken: boolean;
-  /** Why it was ended, where the school admin said so. */
-  endReason: string;
-  /** The child's own calendar link ended with this restriction and she has no new one yet: the office hands out a new one. */
-  calendarEnded: boolean;
 }
 
-/** An account that may be the person a restriction names. */
-export interface PickupPersonMatch {
-  /** The account. */
-  userId: string;
-  /** The name. */
-  name: string;
-  /** Her roles as a member of the staff; empty for a guardian only. */
-  roles: Role[];
-  /** The children she is a guardian of, by name. */
-  children: string[];
-}
-
-/** Asks for the accounts with a similar name. */
-export interface FindPickupPersonsRequest {
-  /** The name of the person. */
-  name: string;
-}
-
-/** The accounts with a similar name. */
-export interface FindPickupPersonsResponse {
-  /** The accounts, by last name. */
-  matches: PickupPersonMatch[];
-}
-
-/**
- * The event of a restriction that was recorded, changed or ended, to the account it names. It never goes out: the stream sends SnapshotRequired in its place,
- * so all her open pages load again and nothing says why.
- */
-export interface KeptChildrenChanged {
-}
-
-/** Records or changes a restriction. */
-export interface SavePickupRestrictionRequest {
-  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
-  idempotencyKey: string;
-  /** The restriction to change; empty records a new one. The child and the person of a recorded one stay. */
-  restrictionId: string;
-  /** The child of a new one. */
-  studentId: string;
-  /** The guardian of the child it names, of a new one; empty for somebody else. */
-  guardianId: string;
-  /** The name of somebody without an account, of a new one; empty for a guardian. */
-  personName: string;
-  /** The number of the decision. */
-  reference: string;
-  /** The first day; unset is today for a new one, and an unchanged first day for a recorded one. */
-  validFrom:
-    | LocalDate
-    | undefined;
-  /** The last day; unset without an end. */
-  validUntil:
-    | LocalDate
-    | undefined;
-  /** The version the form was opened with, for a recorded one. */
-  rowVersion: bigint;
-  /** The account of the person named by person_name, when she has one; of a recorded one that names no account yet too. */
-  userId: string;
-  /** The accounts with a similar name that are somebody else. */
-  otherUserIds: string[];
-}
-
-/** The restriction that was saved. */
-export interface SavePickupRestrictionResponse {
-  /** Its ID. */
-  restrictionId: string;
-}
-
-/** Ends a restriction. */
-export interface EndPickupRestrictionRequest {
-  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
-  idempotencyKey: string;
-  /** The restriction. */
-  restrictionId: string;
-  /** The version the page showed. */
-  rowVersion: bigint;
-  /** It was recorded by mistake. */
-  mistaken: boolean;
-  /** Why it ends; required for a mistake. */
-  reason: string;
-}
-
-/** Empty answer: the restriction ended. */
-export interface EndPickupRestrictionResponse {
+/** Empty answer: the note is gone. */
+export interface RemoveNoHandoverResponse {
 }
 
 /** Asks for the list of who may collect whom. */
@@ -235,10 +68,10 @@ export interface PickupChild {
   name: string;
   /** Her class; empty without one. */
   className: string;
-  /** Who may collect her today: guardians with the pickup right or custody whom no restriction names, by name. */
+  /** Who may collect her today: guardians with the pickup right or custody whom no note names, by name. */
   allowed: PickupPerson[];
-  /** The restrictions that hold today. */
-  restrictions: PickupRestriction[];
+  /** Whom the school does not hand her over to, by name. */
+  notTo: string[];
 }
 
 /** Somebody who may collect a child. */
@@ -255,19 +88,28 @@ export interface PickupPerson {
 export interface PickupChanged {
 }
 
-function createBaseListPickupRestrictionsRequest(): ListPickupRestrictionsRequest {
-  return { studentId: "" };
+function createBaseAddNoHandoverRequest(): AddNoHandoverRequest {
+  return { idempotencyKey: "", studentId: "", guardianId: "", personName: "" };
 }
 
-export const ListPickupRestrictionsRequest: MessageFns<ListPickupRestrictionsRequest> = {
-  encode(message: ListPickupRestrictionsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+export const AddNoHandoverRequest: MessageFns<AddNoHandoverRequest> = {
+  encode(message: AddNoHandoverRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
     if (message.studentId !== "") {
-      writer.uint32(10).string(message.studentId);
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.guardianId !== "") {
+      writer.uint32(26).string(message.guardianId);
+    }
+    if (message.personName !== "") {
+      writer.uint32(34).string(message.personName);
     }
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): ListPickupRestrictionsRequest {
+  decode(input: BinaryReader | Uint8Array, length?: number): AddNoHandoverRequest {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -276,89 +118,40 @@ export const ListPickupRestrictionsRequest: MessageFns<ListPickupRestrictionsReq
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseListPickupRestrictionsRequest();
+      const message = createBaseAddNoHandoverRequest();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
           case 1: {
             if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
               break;
             }
 
             message.studentId = reader.string();
             continue;
           }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): ListPickupRestrictionsRequest {
-    return {
-      studentId: isSet(object.studentId)
-        ? globalThis.String(object.studentId)
-        : isSet(object.student_id)
-        ? globalThis.String(object.student_id)
-        : "",
-    };
-  },
-
-  toJSON(message: ListPickupRestrictionsRequest): unknown {
-    const obj: any = {};
-    if (message.studentId !== "") {
-      obj.studentId = message.studentId;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<ListPickupRestrictionsRequest>): ListPickupRestrictionsRequest {
-    return ListPickupRestrictionsRequest.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<ListPickupRestrictionsRequest>): ListPickupRestrictionsRequest {
-    const message = createBaseListPickupRestrictionsRequest();
-    message.studentId = object.studentId ?? "";
-    return message;
-  },
-};
-
-function createBaseListPickupRestrictionsResponse(): ListPickupRestrictionsResponse {
-  return { restrictions: [] };
-}
-
-export const ListPickupRestrictionsResponse: MessageFns<ListPickupRestrictionsResponse> = {
-  encode(message: ListPickupRestrictionsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    for (const v of message.restrictions) {
-      PickupRestriction.encode(v!, writer.uint32(10).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): ListPickupRestrictionsResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseListPickupRestrictionsResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
+          case 3: {
+            if (tag !== 26) {
               break;
             }
 
-            message.restrictions.push(PickupRestriction.decode(reader, reader.uint32()));
+            message.guardianId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.personName = reader.string();
             continue;
           }
         }
@@ -373,118 +166,71 @@ export const ListPickupRestrictionsResponse: MessageFns<ListPickupRestrictionsRe
     }
   },
 
-  fromJSON(object: any): ListPickupRestrictionsResponse {
+  fromJSON(object: any): AddNoHandoverRequest {
     return {
-      restrictions: globalThis.Array.isArray(object?.restrictions)
-        ? object.restrictions.map((e: any) => PickupRestriction.fromJSON(e))
-        : [],
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      guardianId: isSet(object.guardianId)
+        ? globalThis.String(object.guardianId)
+        : isSet(object.guardian_id)
+        ? globalThis.String(object.guardian_id)
+        : "",
+      personName: isSet(object.personName)
+        ? globalThis.String(object.personName)
+        : isSet(object.person_name)
+        ? globalThis.String(object.person_name)
+        : "",
     };
   },
 
-  toJSON(message: ListPickupRestrictionsResponse): unknown {
+  toJSON(message: AddNoHandoverRequest): unknown {
     const obj: any = {};
-    if (message.restrictions?.length) {
-      obj.restrictions = message.restrictions.map((e) => PickupRestriction.toJSON(e));
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.guardianId !== "") {
+      obj.guardianId = message.guardianId;
+    }
+    if (message.personName !== "") {
+      obj.personName = message.personName;
     }
     return obj;
   },
 
-  create(base?: DeepPartial<ListPickupRestrictionsResponse>): ListPickupRestrictionsResponse {
-    return ListPickupRestrictionsResponse.fromPartial(base ?? {});
+  create(base?: DeepPartial<AddNoHandoverRequest>): AddNoHandoverRequest {
+    return AddNoHandoverRequest.fromPartial(base ?? {});
   },
-  fromPartial(object: DeepPartial<ListPickupRestrictionsResponse>): ListPickupRestrictionsResponse {
-    const message = createBaseListPickupRestrictionsResponse();
-    message.restrictions = object.restrictions?.map((e) => PickupRestriction.fromPartial(e)) || [];
+  fromPartial(object: DeepPartial<AddNoHandoverRequest>): AddNoHandoverRequest {
+    const message = createBaseAddNoHandoverRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.guardianId = object.guardianId ?? "";
+    message.personName = object.personName ?? "";
     return message;
   },
 };
 
-function createBasePickupRestriction(): PickupRestriction {
-  return {
-    id: "",
-    studentId: "",
-    studentName: "",
-    guardianId: "",
-    personName: "",
-    reference: "",
-    validFrom: undefined,
-    validUntil: undefined,
-    state: 0,
-    recordedByName: "",
-    recordedAt: undefined,
-    rowVersion: 0n,
-    userId: "",
-    otherUserIds: [],
-    matches: [],
-    mistaken: false,
-    endReason: "",
-    calendarEnded: false,
-  };
+function createBaseAddNoHandoverResponse(): AddNoHandoverResponse {
+  return {};
 }
 
-export const PickupRestriction: MessageFns<PickupRestriction> = {
-  encode(message: PickupRestriction, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.id !== "") {
-      writer.uint32(10).string(message.id);
-    }
-    if (message.studentId !== "") {
-      writer.uint32(18).string(message.studentId);
-    }
-    if (message.studentName !== "") {
-      writer.uint32(26).string(message.studentName);
-    }
-    if (message.guardianId !== "") {
-      writer.uint32(34).string(message.guardianId);
-    }
-    if (message.personName !== "") {
-      writer.uint32(42).string(message.personName);
-    }
-    if (message.reference !== "") {
-      writer.uint32(50).string(message.reference);
-    }
-    if (message.validFrom !== undefined) {
-      LocalDate.encode(message.validFrom, writer.uint32(58).fork()).join();
-    }
-    if (message.validUntil !== undefined) {
-      LocalDate.encode(message.validUntil, writer.uint32(66).fork()).join();
-    }
-    if (message.state !== 0) {
-      writer.uint32(72).int32(message.state);
-    }
-    if (message.recordedByName !== "") {
-      writer.uint32(82).string(message.recordedByName);
-    }
-    if (message.recordedAt !== undefined) {
-      Timestamp.encode(toTimestamp(message.recordedAt), writer.uint32(90).fork()).join();
-    }
-    if (message.rowVersion !== 0n) {
-      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
-        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
-      }
-      writer.uint32(96).int64(message.rowVersion);
-    }
-    if (message.userId !== "") {
-      writer.uint32(106).string(message.userId);
-    }
-    for (const v of message.otherUserIds) {
-      writer.uint32(114).string(v!);
-    }
-    for (const v of message.matches) {
-      PickupPersonMatch.encode(v!, writer.uint32(122).fork()).join();
-    }
-    if (message.mistaken !== false) {
-      writer.uint32(128).bool(message.mistaken);
-    }
-    if (message.endReason !== "") {
-      writer.uint32(138).string(message.endReason);
-    }
-    if (message.calendarEnded !== false) {
-      writer.uint32(144).bool(message.calendarEnded);
-    }
+export const AddNoHandoverResponse: MessageFns<AddNoHandoverResponse> = {
+  encode(_: AddNoHandoverResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): PickupRestriction {
+  decode(input: BinaryReader | Uint8Array, length?: number): AddNoHandoverResponse {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -493,154 +239,84 @@ export const PickupRestriction: MessageFns<PickupRestriction> = {
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBasePickupRestriction();
+      const message = createBaseAddNoHandoverResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): AddNoHandoverResponse {
+    return {};
+  },
+
+  toJSON(_: AddNoHandoverResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<AddNoHandoverResponse>): AddNoHandoverResponse {
+    return AddNoHandoverResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<AddNoHandoverResponse>): AddNoHandoverResponse {
+    const message = createBaseAddNoHandoverResponse();
+    return message;
+  },
+};
+
+function createBaseRemoveNoHandoverRequest(): RemoveNoHandoverRequest {
+  return { idempotencyKey: "", id: "" };
+}
+
+export const RemoveNoHandoverRequest: MessageFns<RemoveNoHandoverRequest> = {
+  encode(message: RemoveNoHandoverRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.id !== "") {
+      writer.uint32(18).string(message.id);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemoveNoHandoverRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemoveNoHandoverRequest();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
           case 1: {
             if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
               break;
             }
 
             message.id = reader.string();
             continue;
           }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.studentId = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.studentName = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.guardianId = reader.string();
-            continue;
-          }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.personName = reader.string();
-            continue;
-          }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.reference = reader.string();
-            continue;
-          }
-          case 7: {
-            if (tag !== 58) {
-              break;
-            }
-
-            message.validFrom = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-          case 8: {
-            if (tag !== 66) {
-              break;
-            }
-
-            message.validUntil = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-          case 9: {
-            if (tag !== 72) {
-              break;
-            }
-
-            message.state = reader.int32() as any;
-            continue;
-          }
-          case 10: {
-            if (tag !== 82) {
-              break;
-            }
-
-            message.recordedByName = reader.string();
-            continue;
-          }
-          case 11: {
-            if (tag !== 90) {
-              break;
-            }
-
-            message.recordedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 12: {
-            if (tag !== 96) {
-              break;
-            }
-
-            message.rowVersion = reader.int64() as bigint;
-            continue;
-          }
-          case 13: {
-            if (tag !== 106) {
-              break;
-            }
-
-            message.userId = reader.string();
-            continue;
-          }
-          case 14: {
-            if (tag !== 114) {
-              break;
-            }
-
-            message.otherUserIds.push(reader.string());
-            continue;
-          }
-          case 15: {
-            if (tag !== 122) {
-              break;
-            }
-
-            message.matches.push(PickupPersonMatch.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 16: {
-            if (tag !== 128) {
-              break;
-            }
-
-            message.mistaken = reader.bool();
-            continue;
-          }
-          case 17: {
-            if (tag !== 138) {
-              break;
-            }
-
-            message.endReason = reader.string();
-            continue;
-          }
-          case 18: {
-            if (tag !== 144) {
-              break;
-            }
-
-            message.calendarEnded = reader.bool();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -653,458 +329,49 @@ export const PickupRestriction: MessageFns<PickupRestriction> = {
     }
   },
 
-  fromJSON(object: any): PickupRestriction {
+  fromJSON(object: any): RemoveNoHandoverRequest {
     return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
       id: isSet(object.id) ? globalThis.String(object.id) : "",
-      studentId: isSet(object.studentId)
-        ? globalThis.String(object.studentId)
-        : isSet(object.student_id)
-        ? globalThis.String(object.student_id)
-        : "",
-      studentName: isSet(object.studentName)
-        ? globalThis.String(object.studentName)
-        : isSet(object.student_name)
-        ? globalThis.String(object.student_name)
-        : "",
-      guardianId: isSet(object.guardianId)
-        ? globalThis.String(object.guardianId)
-        : isSet(object.guardian_id)
-        ? globalThis.String(object.guardian_id)
-        : "",
-      personName: isSet(object.personName)
-        ? globalThis.String(object.personName)
-        : isSet(object.person_name)
-        ? globalThis.String(object.person_name)
-        : "",
-      reference: isSet(object.reference) ? globalThis.String(object.reference) : "",
-      validFrom: isSet(object.validFrom)
-        ? LocalDate.fromJSON(object.validFrom)
-        : isSet(object.valid_from)
-        ? LocalDate.fromJSON(object.valid_from)
-        : undefined,
-      validUntil: isSet(object.validUntil)
-        ? LocalDate.fromJSON(object.validUntil)
-        : isSet(object.valid_until)
-        ? LocalDate.fromJSON(object.valid_until)
-        : undefined,
-      state: isSet(object.state) ? pickupRestrictionStateFromJSON(object.state) : 0,
-      recordedByName: isSet(object.recordedByName)
-        ? globalThis.String(object.recordedByName)
-        : isSet(object.recorded_by_name)
-        ? globalThis.String(object.recorded_by_name)
-        : "",
-      recordedAt: isSet(object.recordedAt)
-        ? fromJsonTimestamp(object.recordedAt)
-        : isSet(object.recorded_at)
-        ? fromJsonTimestamp(object.recorded_at)
-        : undefined,
-      rowVersion: isSet(object.rowVersion)
-        ? BigInt(object.rowVersion)
-        : isSet(object.row_version)
-        ? BigInt(object.row_version)
-        : 0n,
-      userId: isSet(object.userId)
-        ? globalThis.String(object.userId)
-        : isSet(object.user_id)
-        ? globalThis.String(object.user_id)
-        : "",
-      otherUserIds: globalThis.Array.isArray(object?.otherUserIds)
-        ? object.otherUserIds.map((e: any) => globalThis.String(e))
-        : globalThis.Array.isArray(object?.other_user_ids)
-        ? object.other_user_ids.map((e: any) => globalThis.String(e))
-        : [],
-      matches: globalThis.Array.isArray(object?.matches)
-        ? object.matches.map((e: any) => PickupPersonMatch.fromJSON(e))
-        : [],
-      mistaken: isSet(object.mistaken) ? globalThis.Boolean(object.mistaken) : false,
-      endReason: isSet(object.endReason)
-        ? globalThis.String(object.endReason)
-        : isSet(object.end_reason)
-        ? globalThis.String(object.end_reason)
-        : "",
-      calendarEnded: isSet(object.calendarEnded)
-        ? globalThis.Boolean(object.calendarEnded)
-        : isSet(object.calendar_ended)
-        ? globalThis.Boolean(object.calendar_ended)
-        : false,
     };
   },
 
-  toJSON(message: PickupRestriction): unknown {
+  toJSON(message: RemoveNoHandoverRequest): unknown {
     const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
     if (message.id !== "") {
       obj.id = message.id;
     }
-    if (message.studentId !== "") {
-      obj.studentId = message.studentId;
-    }
-    if (message.studentName !== "") {
-      obj.studentName = message.studentName;
-    }
-    if (message.guardianId !== "") {
-      obj.guardianId = message.guardianId;
-    }
-    if (message.personName !== "") {
-      obj.personName = message.personName;
-    }
-    if (message.reference !== "") {
-      obj.reference = message.reference;
-    }
-    if (message.validFrom !== undefined) {
-      obj.validFrom = LocalDate.toJSON(message.validFrom);
-    }
-    if (message.validUntil !== undefined) {
-      obj.validUntil = LocalDate.toJSON(message.validUntil);
-    }
-    if (message.state !== 0) {
-      obj.state = pickupRestrictionStateToJSON(message.state);
-    }
-    if (message.recordedByName !== "") {
-      obj.recordedByName = message.recordedByName;
-    }
-    if (message.recordedAt !== undefined) {
-      obj.recordedAt = message.recordedAt.toISOString();
-    }
-    if (message.rowVersion !== 0n) {
-      obj.rowVersion = message.rowVersion.toString();
-    }
-    if (message.userId !== "") {
-      obj.userId = message.userId;
-    }
-    if (message.otherUserIds?.length) {
-      obj.otherUserIds = message.otherUserIds;
-    }
-    if (message.matches?.length) {
-      obj.matches = message.matches.map((e) => PickupPersonMatch.toJSON(e));
-    }
-    if (message.mistaken !== false) {
-      obj.mistaken = message.mistaken;
-    }
-    if (message.endReason !== "") {
-      obj.endReason = message.endReason;
-    }
-    if (message.calendarEnded !== false) {
-      obj.calendarEnded = message.calendarEnded;
-    }
     return obj;
   },
 
-  create(base?: DeepPartial<PickupRestriction>): PickupRestriction {
-    return PickupRestriction.fromPartial(base ?? {});
+  create(base?: DeepPartial<RemoveNoHandoverRequest>): RemoveNoHandoverRequest {
+    return RemoveNoHandoverRequest.fromPartial(base ?? {});
   },
-  fromPartial(object: DeepPartial<PickupRestriction>): PickupRestriction {
-    const message = createBasePickupRestriction();
+  fromPartial(object: DeepPartial<RemoveNoHandoverRequest>): RemoveNoHandoverRequest {
+    const message = createBaseRemoveNoHandoverRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
     message.id = object.id ?? "";
-    message.studentId = object.studentId ?? "";
-    message.studentName = object.studentName ?? "";
-    message.guardianId = object.guardianId ?? "";
-    message.personName = object.personName ?? "";
-    message.reference = object.reference ?? "";
-    message.validFrom = (object.validFrom !== undefined && object.validFrom !== null)
-      ? LocalDate.fromPartial(object.validFrom)
-      : undefined;
-    message.validUntil = (object.validUntil !== undefined && object.validUntil !== null)
-      ? LocalDate.fromPartial(object.validUntil)
-      : undefined;
-    message.state = object.state ?? 0;
-    message.recordedByName = object.recordedByName ?? "";
-    message.recordedAt = object.recordedAt ?? undefined;
-    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
-      ? BigInt(object.rowVersion)
-      : 0n;
-    message.userId = object.userId ?? "";
-    message.otherUserIds = object.otherUserIds?.map((e) => e) || [];
-    message.matches = object.matches?.map((e) => PickupPersonMatch.fromPartial(e)) || [];
-    message.mistaken = object.mistaken ?? false;
-    message.endReason = object.endReason ?? "";
-    message.calendarEnded = object.calendarEnded ?? false;
     return message;
   },
 };
 
-function createBasePickupPersonMatch(): PickupPersonMatch {
-  return { userId: "", name: "", roles: [], children: [] };
-}
-
-export const PickupPersonMatch: MessageFns<PickupPersonMatch> = {
-  encode(message: PickupPersonMatch, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.userId !== "") {
-      writer.uint32(10).string(message.userId);
-    }
-    if (message.name !== "") {
-      writer.uint32(18).string(message.name);
-    }
-    if (message.roles.length !== 0) {
-      writer.uint32(26).fork();
-      for (const v of message.roles) {
-        writer.int32(v);
-      }
-      writer.join();
-    }
-    for (const v of message.children) {
-      writer.uint32(34).string(v!);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): PickupPersonMatch {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBasePickupPersonMatch();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.userId = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.name = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag === 24) {
-              message.roles.push(reader.int32() as any);
-
-              continue;
-            }
-
-            if (tag === 26) {
-              const end2 = reader.uint32() + reader.pos;
-              while (reader.pos < end2) {
-                message.roles.push(reader.int32() as any);
-              }
-
-              continue;
-            }
-
-            break;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.children.push(reader.string());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): PickupPersonMatch {
-    return {
-      userId: isSet(object.userId)
-        ? globalThis.String(object.userId)
-        : isSet(object.user_id)
-        ? globalThis.String(object.user_id)
-        : "",
-      name: isSet(object.name) ? globalThis.String(object.name) : "",
-      roles: globalThis.Array.isArray(object?.roles) ? object.roles.map((e: any) => roleFromJSON(e)) : [],
-      children: globalThis.Array.isArray(object?.children) ? object.children.map((e: any) => globalThis.String(e)) : [],
-    };
-  },
-
-  toJSON(message: PickupPersonMatch): unknown {
-    const obj: any = {};
-    if (message.userId !== "") {
-      obj.userId = message.userId;
-    }
-    if (message.name !== "") {
-      obj.name = message.name;
-    }
-    if (message.roles?.length) {
-      obj.roles = message.roles.map((e) => roleToJSON(e));
-    }
-    if (message.children?.length) {
-      obj.children = message.children;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<PickupPersonMatch>): PickupPersonMatch {
-    return PickupPersonMatch.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<PickupPersonMatch>): PickupPersonMatch {
-    const message = createBasePickupPersonMatch();
-    message.userId = object.userId ?? "";
-    message.name = object.name ?? "";
-    message.roles = object.roles?.map((e) => e) || [];
-    message.children = object.children?.map((e) => e) || [];
-    return message;
-  },
-};
-
-function createBaseFindPickupPersonsRequest(): FindPickupPersonsRequest {
-  return { name: "" };
-}
-
-export const FindPickupPersonsRequest: MessageFns<FindPickupPersonsRequest> = {
-  encode(message: FindPickupPersonsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.name !== "") {
-      writer.uint32(10).string(message.name);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): FindPickupPersonsRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseFindPickupPersonsRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.name = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): FindPickupPersonsRequest {
-    return { name: isSet(object.name) ? globalThis.String(object.name) : "" };
-  },
-
-  toJSON(message: FindPickupPersonsRequest): unknown {
-    const obj: any = {};
-    if (message.name !== "") {
-      obj.name = message.name;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<FindPickupPersonsRequest>): FindPickupPersonsRequest {
-    return FindPickupPersonsRequest.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<FindPickupPersonsRequest>): FindPickupPersonsRequest {
-    const message = createBaseFindPickupPersonsRequest();
-    message.name = object.name ?? "";
-    return message;
-  },
-};
-
-function createBaseFindPickupPersonsResponse(): FindPickupPersonsResponse {
-  return { matches: [] };
-}
-
-export const FindPickupPersonsResponse: MessageFns<FindPickupPersonsResponse> = {
-  encode(message: FindPickupPersonsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    for (const v of message.matches) {
-      PickupPersonMatch.encode(v!, writer.uint32(10).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): FindPickupPersonsResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseFindPickupPersonsResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.matches.push(PickupPersonMatch.decode(reader, reader.uint32()));
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): FindPickupPersonsResponse {
-    return {
-      matches: globalThis.Array.isArray(object?.matches)
-        ? object.matches.map((e: any) => PickupPersonMatch.fromJSON(e))
-        : [],
-    };
-  },
-
-  toJSON(message: FindPickupPersonsResponse): unknown {
-    const obj: any = {};
-    if (message.matches?.length) {
-      obj.matches = message.matches.map((e) => PickupPersonMatch.toJSON(e));
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<FindPickupPersonsResponse>): FindPickupPersonsResponse {
-    return FindPickupPersonsResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<FindPickupPersonsResponse>): FindPickupPersonsResponse {
-    const message = createBaseFindPickupPersonsResponse();
-    message.matches = object.matches?.map((e) => PickupPersonMatch.fromPartial(e)) || [];
-    return message;
-  },
-};
-
-function createBaseKeptChildrenChanged(): KeptChildrenChanged {
+function createBaseRemoveNoHandoverResponse(): RemoveNoHandoverResponse {
   return {};
 }
 
-export const KeptChildrenChanged: MessageFns<KeptChildrenChanged> = {
-  encode(_: KeptChildrenChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+export const RemoveNoHandoverResponse: MessageFns<RemoveNoHandoverResponse> = {
+  encode(_: RemoveNoHandoverResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): KeptChildrenChanged {
+  decode(input: BinaryReader | Uint8Array, length?: number): RemoveNoHandoverResponse {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -1113,7 +380,7 @@ export const KeptChildrenChanged: MessageFns<KeptChildrenChanged> = {
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseKeptChildrenChanged();
+      const message = createBaseRemoveNoHandoverResponse();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
@@ -1129,585 +396,20 @@ export const KeptChildrenChanged: MessageFns<KeptChildrenChanged> = {
     }
   },
 
-  fromJSON(_: any): KeptChildrenChanged {
+  fromJSON(_: any): RemoveNoHandoverResponse {
     return {};
   },
 
-  toJSON(_: KeptChildrenChanged): unknown {
+  toJSON(_: RemoveNoHandoverResponse): unknown {
     const obj: any = {};
     return obj;
   },
 
-  create(base?: DeepPartial<KeptChildrenChanged>): KeptChildrenChanged {
-    return KeptChildrenChanged.fromPartial(base ?? {});
+  create(base?: DeepPartial<RemoveNoHandoverResponse>): RemoveNoHandoverResponse {
+    return RemoveNoHandoverResponse.fromPartial(base ?? {});
   },
-  fromPartial(_: DeepPartial<KeptChildrenChanged>): KeptChildrenChanged {
-    const message = createBaseKeptChildrenChanged();
-    return message;
-  },
-};
-
-function createBaseSavePickupRestrictionRequest(): SavePickupRestrictionRequest {
-  return {
-    idempotencyKey: "",
-    restrictionId: "",
-    studentId: "",
-    guardianId: "",
-    personName: "",
-    reference: "",
-    validFrom: undefined,
-    validUntil: undefined,
-    rowVersion: 0n,
-    userId: "",
-    otherUserIds: [],
-  };
-}
-
-export const SavePickupRestrictionRequest: MessageFns<SavePickupRestrictionRequest> = {
-  encode(message: SavePickupRestrictionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.idempotencyKey !== "") {
-      writer.uint32(10).string(message.idempotencyKey);
-    }
-    if (message.restrictionId !== "") {
-      writer.uint32(18).string(message.restrictionId);
-    }
-    if (message.studentId !== "") {
-      writer.uint32(26).string(message.studentId);
-    }
-    if (message.guardianId !== "") {
-      writer.uint32(34).string(message.guardianId);
-    }
-    if (message.personName !== "") {
-      writer.uint32(42).string(message.personName);
-    }
-    if (message.reference !== "") {
-      writer.uint32(50).string(message.reference);
-    }
-    if (message.validFrom !== undefined) {
-      LocalDate.encode(message.validFrom, writer.uint32(58).fork()).join();
-    }
-    if (message.validUntil !== undefined) {
-      LocalDate.encode(message.validUntil, writer.uint32(66).fork()).join();
-    }
-    if (message.rowVersion !== 0n) {
-      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
-        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
-      }
-      writer.uint32(72).int64(message.rowVersion);
-    }
-    if (message.userId !== "") {
-      writer.uint32(82).string(message.userId);
-    }
-    for (const v of message.otherUserIds) {
-      writer.uint32(90).string(v!);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SavePickupRestrictionRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSavePickupRestrictionRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.idempotencyKey = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.restrictionId = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.studentId = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.guardianId = reader.string();
-            continue;
-          }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.personName = reader.string();
-            continue;
-          }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.reference = reader.string();
-            continue;
-          }
-          case 7: {
-            if (tag !== 58) {
-              break;
-            }
-
-            message.validFrom = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-          case 8: {
-            if (tag !== 66) {
-              break;
-            }
-
-            message.validUntil = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-          case 9: {
-            if (tag !== 72) {
-              break;
-            }
-
-            message.rowVersion = reader.int64() as bigint;
-            continue;
-          }
-          case 10: {
-            if (tag !== 82) {
-              break;
-            }
-
-            message.userId = reader.string();
-            continue;
-          }
-          case 11: {
-            if (tag !== 90) {
-              break;
-            }
-
-            message.otherUserIds.push(reader.string());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): SavePickupRestrictionRequest {
-    return {
-      idempotencyKey: isSet(object.idempotencyKey)
-        ? globalThis.String(object.idempotencyKey)
-        : isSet(object.idempotency_key)
-        ? globalThis.String(object.idempotency_key)
-        : "",
-      restrictionId: isSet(object.restrictionId)
-        ? globalThis.String(object.restrictionId)
-        : isSet(object.restriction_id)
-        ? globalThis.String(object.restriction_id)
-        : "",
-      studentId: isSet(object.studentId)
-        ? globalThis.String(object.studentId)
-        : isSet(object.student_id)
-        ? globalThis.String(object.student_id)
-        : "",
-      guardianId: isSet(object.guardianId)
-        ? globalThis.String(object.guardianId)
-        : isSet(object.guardian_id)
-        ? globalThis.String(object.guardian_id)
-        : "",
-      personName: isSet(object.personName)
-        ? globalThis.String(object.personName)
-        : isSet(object.person_name)
-        ? globalThis.String(object.person_name)
-        : "",
-      reference: isSet(object.reference) ? globalThis.String(object.reference) : "",
-      validFrom: isSet(object.validFrom)
-        ? LocalDate.fromJSON(object.validFrom)
-        : isSet(object.valid_from)
-        ? LocalDate.fromJSON(object.valid_from)
-        : undefined,
-      validUntil: isSet(object.validUntil)
-        ? LocalDate.fromJSON(object.validUntil)
-        : isSet(object.valid_until)
-        ? LocalDate.fromJSON(object.valid_until)
-        : undefined,
-      rowVersion: isSet(object.rowVersion)
-        ? BigInt(object.rowVersion)
-        : isSet(object.row_version)
-        ? BigInt(object.row_version)
-        : 0n,
-      userId: isSet(object.userId)
-        ? globalThis.String(object.userId)
-        : isSet(object.user_id)
-        ? globalThis.String(object.user_id)
-        : "",
-      otherUserIds: globalThis.Array.isArray(object?.otherUserIds)
-        ? object.otherUserIds.map((e: any) => globalThis.String(e))
-        : globalThis.Array.isArray(object?.other_user_ids)
-        ? object.other_user_ids.map((e: any) => globalThis.String(e))
-        : [],
-    };
-  },
-
-  toJSON(message: SavePickupRestrictionRequest): unknown {
-    const obj: any = {};
-    if (message.idempotencyKey !== "") {
-      obj.idempotencyKey = message.idempotencyKey;
-    }
-    if (message.restrictionId !== "") {
-      obj.restrictionId = message.restrictionId;
-    }
-    if (message.studentId !== "") {
-      obj.studentId = message.studentId;
-    }
-    if (message.guardianId !== "") {
-      obj.guardianId = message.guardianId;
-    }
-    if (message.personName !== "") {
-      obj.personName = message.personName;
-    }
-    if (message.reference !== "") {
-      obj.reference = message.reference;
-    }
-    if (message.validFrom !== undefined) {
-      obj.validFrom = LocalDate.toJSON(message.validFrom);
-    }
-    if (message.validUntil !== undefined) {
-      obj.validUntil = LocalDate.toJSON(message.validUntil);
-    }
-    if (message.rowVersion !== 0n) {
-      obj.rowVersion = message.rowVersion.toString();
-    }
-    if (message.userId !== "") {
-      obj.userId = message.userId;
-    }
-    if (message.otherUserIds?.length) {
-      obj.otherUserIds = message.otherUserIds;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<SavePickupRestrictionRequest>): SavePickupRestrictionRequest {
-    return SavePickupRestrictionRequest.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<SavePickupRestrictionRequest>): SavePickupRestrictionRequest {
-    const message = createBaseSavePickupRestrictionRequest();
-    message.idempotencyKey = object.idempotencyKey ?? "";
-    message.restrictionId = object.restrictionId ?? "";
-    message.studentId = object.studentId ?? "";
-    message.guardianId = object.guardianId ?? "";
-    message.personName = object.personName ?? "";
-    message.reference = object.reference ?? "";
-    message.validFrom = (object.validFrom !== undefined && object.validFrom !== null)
-      ? LocalDate.fromPartial(object.validFrom)
-      : undefined;
-    message.validUntil = (object.validUntil !== undefined && object.validUntil !== null)
-      ? LocalDate.fromPartial(object.validUntil)
-      : undefined;
-    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
-      ? BigInt(object.rowVersion)
-      : 0n;
-    message.userId = object.userId ?? "";
-    message.otherUserIds = object.otherUserIds?.map((e) => e) || [];
-    return message;
-  },
-};
-
-function createBaseSavePickupRestrictionResponse(): SavePickupRestrictionResponse {
-  return { restrictionId: "" };
-}
-
-export const SavePickupRestrictionResponse: MessageFns<SavePickupRestrictionResponse> = {
-  encode(message: SavePickupRestrictionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.restrictionId !== "") {
-      writer.uint32(10).string(message.restrictionId);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SavePickupRestrictionResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSavePickupRestrictionResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.restrictionId = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): SavePickupRestrictionResponse {
-    return {
-      restrictionId: isSet(object.restrictionId)
-        ? globalThis.String(object.restrictionId)
-        : isSet(object.restriction_id)
-        ? globalThis.String(object.restriction_id)
-        : "",
-    };
-  },
-
-  toJSON(message: SavePickupRestrictionResponse): unknown {
-    const obj: any = {};
-    if (message.restrictionId !== "") {
-      obj.restrictionId = message.restrictionId;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<SavePickupRestrictionResponse>): SavePickupRestrictionResponse {
-    return SavePickupRestrictionResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<SavePickupRestrictionResponse>): SavePickupRestrictionResponse {
-    const message = createBaseSavePickupRestrictionResponse();
-    message.restrictionId = object.restrictionId ?? "";
-    return message;
-  },
-};
-
-function createBaseEndPickupRestrictionRequest(): EndPickupRestrictionRequest {
-  return { idempotencyKey: "", restrictionId: "", rowVersion: 0n, mistaken: false, reason: "" };
-}
-
-export const EndPickupRestrictionRequest: MessageFns<EndPickupRestrictionRequest> = {
-  encode(message: EndPickupRestrictionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.idempotencyKey !== "") {
-      writer.uint32(10).string(message.idempotencyKey);
-    }
-    if (message.restrictionId !== "") {
-      writer.uint32(18).string(message.restrictionId);
-    }
-    if (message.rowVersion !== 0n) {
-      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
-        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
-      }
-      writer.uint32(24).int64(message.rowVersion);
-    }
-    if (message.mistaken !== false) {
-      writer.uint32(32).bool(message.mistaken);
-    }
-    if (message.reason !== "") {
-      writer.uint32(42).string(message.reason);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): EndPickupRestrictionRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseEndPickupRestrictionRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.idempotencyKey = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.restrictionId = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.rowVersion = reader.int64() as bigint;
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.mistaken = reader.bool();
-            continue;
-          }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.reason = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): EndPickupRestrictionRequest {
-    return {
-      idempotencyKey: isSet(object.idempotencyKey)
-        ? globalThis.String(object.idempotencyKey)
-        : isSet(object.idempotency_key)
-        ? globalThis.String(object.idempotency_key)
-        : "",
-      restrictionId: isSet(object.restrictionId)
-        ? globalThis.String(object.restrictionId)
-        : isSet(object.restriction_id)
-        ? globalThis.String(object.restriction_id)
-        : "",
-      rowVersion: isSet(object.rowVersion)
-        ? BigInt(object.rowVersion)
-        : isSet(object.row_version)
-        ? BigInt(object.row_version)
-        : 0n,
-      mistaken: isSet(object.mistaken) ? globalThis.Boolean(object.mistaken) : false,
-      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
-    };
-  },
-
-  toJSON(message: EndPickupRestrictionRequest): unknown {
-    const obj: any = {};
-    if (message.idempotencyKey !== "") {
-      obj.idempotencyKey = message.idempotencyKey;
-    }
-    if (message.restrictionId !== "") {
-      obj.restrictionId = message.restrictionId;
-    }
-    if (message.rowVersion !== 0n) {
-      obj.rowVersion = message.rowVersion.toString();
-    }
-    if (message.mistaken !== false) {
-      obj.mistaken = message.mistaken;
-    }
-    if (message.reason !== "") {
-      obj.reason = message.reason;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<EndPickupRestrictionRequest>): EndPickupRestrictionRequest {
-    return EndPickupRestrictionRequest.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<EndPickupRestrictionRequest>): EndPickupRestrictionRequest {
-    const message = createBaseEndPickupRestrictionRequest();
-    message.idempotencyKey = object.idempotencyKey ?? "";
-    message.restrictionId = object.restrictionId ?? "";
-    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
-      ? BigInt(object.rowVersion)
-      : 0n;
-    message.mistaken = object.mistaken ?? false;
-    message.reason = object.reason ?? "";
-    return message;
-  },
-};
-
-function createBaseEndPickupRestrictionResponse(): EndPickupRestrictionResponse {
-  return {};
-}
-
-export const EndPickupRestrictionResponse: MessageFns<EndPickupRestrictionResponse> = {
-  encode(_: EndPickupRestrictionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): EndPickupRestrictionResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseEndPickupRestrictionResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(_: any): EndPickupRestrictionResponse {
-    return {};
-  },
-
-  toJSON(_: EndPickupRestrictionResponse): unknown {
-    const obj: any = {};
-    return obj;
-  },
-
-  create(base?: DeepPartial<EndPickupRestrictionResponse>): EndPickupRestrictionResponse {
-    return EndPickupRestrictionResponse.fromPartial(base ?? {});
-  },
-  fromPartial(_: DeepPartial<EndPickupRestrictionResponse>): EndPickupRestrictionResponse {
-    const message = createBaseEndPickupRestrictionResponse();
+  fromPartial(_: DeepPartial<RemoveNoHandoverResponse>): RemoveNoHandoverResponse {
+    const message = createBaseRemoveNoHandoverResponse();
     return message;
   },
 };
@@ -1867,7 +569,7 @@ export const GetPickupListResponse: MessageFns<GetPickupListResponse> = {
 };
 
 function createBasePickupChild(): PickupChild {
-  return { studentId: "", name: "", className: "", allowed: [], restrictions: [] };
+  return { studentId: "", name: "", className: "", allowed: [], notTo: [] };
 }
 
 export const PickupChild: MessageFns<PickupChild> = {
@@ -1884,8 +586,8 @@ export const PickupChild: MessageFns<PickupChild> = {
     for (const v of message.allowed) {
       PickupPerson.encode(v!, writer.uint32(34).fork()).join();
     }
-    for (const v of message.restrictions) {
-      PickupRestriction.encode(v!, writer.uint32(42).fork()).join();
+    for (const v of message.notTo) {
+      writer.uint32(42).string(v!);
     }
     return writer;
   },
@@ -1940,7 +642,7 @@ export const PickupChild: MessageFns<PickupChild> = {
               break;
             }
 
-            message.restrictions.push(PickupRestriction.decode(reader, reader.uint32()));
+            message.notTo.push(reader.string());
             continue;
           }
         }
@@ -1971,8 +673,10 @@ export const PickupChild: MessageFns<PickupChild> = {
       allowed: globalThis.Array.isArray(object?.allowed)
         ? object.allowed.map((e: any) => PickupPerson.fromJSON(e))
         : [],
-      restrictions: globalThis.Array.isArray(object?.restrictions)
-        ? object.restrictions.map((e: any) => PickupRestriction.fromJSON(e))
+      notTo: globalThis.Array.isArray(object?.notTo)
+        ? object.notTo.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.not_to)
+        ? object.not_to.map((e: any) => globalThis.String(e))
         : [],
     };
   },
@@ -1991,8 +695,8 @@ export const PickupChild: MessageFns<PickupChild> = {
     if (message.allowed?.length) {
       obj.allowed = message.allowed.map((e) => PickupPerson.toJSON(e));
     }
-    if (message.restrictions?.length) {
-      obj.restrictions = message.restrictions.map((e) => PickupRestriction.toJSON(e));
+    if (message.notTo?.length) {
+      obj.notTo = message.notTo;
     }
     return obj;
   },
@@ -2006,7 +710,7 @@ export const PickupChild: MessageFns<PickupChild> = {
     message.name = object.name ?? "";
     message.className = object.className ?? "";
     message.allowed = object.allowed?.map((e) => PickupPerson.fromPartial(e)) || [];
-    message.restrictions = object.restrictions?.map((e) => PickupRestriction.fromPartial(e)) || [];
+    message.notTo = object.notTo?.map((e) => e) || [];
     return message;
   },
 };
@@ -2167,12 +871,9 @@ export const PickupChanged: MessageFns<PickupChanged> = {
 };
 
 /**
- * Authorization rows (PROFILES §3): "Pickup restriction (court or KESB): record, change, end" (the school admin; the secretary reads) and
- * "Pickup verification & restrictions" for the list (care staff, secretary, school admin). Whoever is named by a restriction never learns
- * of it, in no role: it is missing from every answer she gets, and a request that names it answers PERMISSION_DENIED "student", like every
- * request about the child. A restriction has
- * no exception, not even for a day. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID
- * or that another person or another call used before.
+ * Authorization rows (PROFILES §3): "Nicht an … übergeben: enter and remove the note" (school admin and secretary) and "Who may collect a child" for the
+ * list (care staff, secretary, school admin). Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID or
+ * that another person or another call used before.
  */
 export type PickupServiceDefinition = typeof PickupServiceDefinition;
 export const PickupServiceDefinition = {
@@ -2180,62 +881,29 @@ export const PickupServiceDefinition = {
   fullName: "schulkern.core.v1.PickupService",
   methods: {
     /**
-     * The restrictions of the school, those of one child with student_id: the active and coming ones first, then those that are over.
-     * INVALID_ARGUMENT "student_id" for an ID that is no UUID. Reading tells nobody.
+     * Notes at a child whom she must not be handed to: one of her guardians, or anybody else by name. It is a hint: it blocks nothing and tells nobody.
+     * INVALID_ARGUMENT "student_id" for an unknown child, "person" for neither a guardian of hers nor a name of at most 120 characters, or for both.
      */
-    listPickupRestrictions: {
-      name: "ListPickupRestrictions",
-      requestType: ListPickupRestrictionsRequest as typeof ListPickupRestrictionsRequest,
+    addNoHandover: {
+      name: "AddNoHandover",
+      requestType: AddNoHandoverRequest as typeof AddNoHandoverRequest,
       requestStream: false,
-      responseType: ListPickupRestrictionsResponse as typeof ListPickupRestrictionsResponse,
+      responseType: AddNoHandoverResponse as typeof AddNoHandoverResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** Removes such a note; one that is gone already is no error. INVALID_ARGUMENT "id" for an ID that is no UUID. */
+    removeNoHandover: {
+      name: "RemoveNoHandover",
+      requestType: RemoveNoHandoverRequest as typeof RemoveNoHandoverRequest,
+      requestStream: false,
+      responseType: RemoveNoHandoverResponse as typeof RemoveNoHandoverResponse,
       responseStream: false,
       options: {},
     },
     /**
-     * Records a restriction, or changes the one named by restriction_id. It holds at once on every screen, one audit row, and nobody is
-     * told (PROFILES §3). INVALID_ARGUMENT "student_id" (not at the school), "person" (neither a guardian of the child nor a name, or
-     * both), "reference" (empty or over 200 characters), "period" (a day that is none, or a last day before the first or before today);
-     * NOT_FOUND "not found" for an unknown restriction; ABORTED "stale" when somebody changed or ended it since row_version;
-     * FAILED_PRECONDITION "similar_person" when an account has the name of the person and neither user_id nor other_user_ids says who she is
-     * (FindPickupPersons names them), and "STEP_UP_REQUIRED" for a change after which it holds on fewer days or names
-     * another account than before.
-     */
-    savePickupRestriction: {
-      name: "SavePickupRestriction",
-      requestType: SavePickupRestrictionRequest as typeof SavePickupRestrictionRequest,
-      requestStream: false,
-      responseType: SavePickupRestrictionResponse as typeof SavePickupRestrictionResponse,
-      responseStream: false,
-      options: {},
-    },
-    /**
-     * Ends a restriction at once, because the authority lifted it or, with mistaken, because it was recorded by mistake: it holds no more, and
-     * stays in the list as ended. Nobody is told. FAILED_PRECONDITION "STEP_UP_REQUIRED"; INVALID_ARGUMENT "reason" (missing for a mistake, or over
-     * 300 characters); NOT_FOUND "not found"; ABORTED "stale" when somebody changed or ended it since row_version.
-     */
-    endPickupRestriction: {
-      name: "EndPickupRestriction",
-      requestType: EndPickupRestrictionRequest as typeof EndPickupRestrictionRequest,
-      requestStream: false,
-      responseType: EndPickupRestrictionResponse as typeof EndPickupRestrictionResponse,
-      responseStream: false,
-      options: {},
-    },
-    /**
-     * The accounts of guardians and staff members whose name may be that of a person: the school admin says which one she is, or none.
-     * INVALID_ARGUMENT "name" (empty or over 120 characters).
-     */
-    findPickupPersons: {
-      name: "FindPickupPersons",
-      requestType: FindPickupPersonsRequest as typeof FindPickupPersonsRequest,
-      requestStream: false,
-      responseType: FindPickupPersonsResponse as typeof FindPickupPersonsResponse,
-      responseStream: false,
-      options: {},
-    },
-    /**
-     * The children enrolled today with who may collect them and who may not (REQ-CUST-SAFE-012), by last name; query narrows them by name.
-     * A child for whom a restriction names the caller is missing. INVALID_ARGUMENT "query" over 100 characters.
+     * The children enrolled today with who may collect them and whom nobody hands them over to, by last name; query narrows them by name.
+     * INVALID_ARGUMENT "query" over 100 characters.
      */
     getPickupList: {
       name: "GetPickupList",
@@ -2256,28 +924,6 @@ export type DeepPartial<T> = T extends bigint ? string | number | bigint
   : T extends { $case: string } ? { [K in keyof Omit<T, "$case">]?: DeepPartial<T[K]> } & { $case: T["$case"] }
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
-
-function toTimestamp(date: Date): Timestamp {
-  const seconds = BigInt(Math.floor(date.getTime() / 1_000));
-  const nanos = (((date.getTime() % 1_000) + 1_000) % 1_000) * 1_000_000;
-  return { seconds, nanos };
-}
-
-function fromTimestamp(t: Timestamp): Date {
-  let millis = (globalThis.Number(t.seconds.toString()) || 0) * 1_000;
-  millis += (t.nanos || 0) / 1_000_000;
-  return new globalThis.Date(millis);
-}
-
-function fromJsonTimestamp(o: any): Date {
-  if (o instanceof globalThis.Date) {
-    return o;
-  } else if (typeof o === "string") {
-    return new globalThis.Date(o);
-  } else {
-    return fromTimestamp(Timestamp.fromJSON(o));
-  }
-}
 
 function isSet(value: any): boolean {
   return value !== null && value !== undefined;

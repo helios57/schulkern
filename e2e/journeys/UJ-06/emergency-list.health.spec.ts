@@ -27,7 +27,7 @@ import { signIn, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 
 // UJ-06.S82 to S84, E80: the emergency list to hang up, with whom to call and what is important about each child (slice 9B.16, feature health;
-// REQ-CUST-GOV-071; boards EmergencyList, EmergencyListPdf, HealthProfile, SettingsSchool, Dashboard, AuditTrail, HealthAccessLog). Restrictions and one's own child: Go tests of
+// REQ-CUST-GOV-071; boards EmergencyList, EmergencyListPdf, HealthProfile, SettingsSchool, Dashboard, AuditTrail, HealthAccessLog). A person the child is not handed over to, and one's own child: Go tests of
 // domain/health.
 
 const { mirjam, claudia, thomas, elena, marc } = seed.people;

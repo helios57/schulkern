@@ -39,7 +39,7 @@ type copySite struct {
 
 func newCopySite(t *testing.T) *copySite {
 	t.Helper()
-	c := &copySite{ruleSite: newRuleSiteOn(t, newSiteWith(t, true))}
+	c := &copySite{ruleSite: newRuleSiteOn(t, newSite(t))}
 	c.copies, c.coach = plans.NewEpochCopyService(c.site.svc, c.off), plans.NewCoachService(c.site.svc)
 	c.petraID = c.id(`SELECT user_id::text FROM users WHERE last_name = 'Lang'`)
 	c.epoch2, c.epoch3 = c.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`), c.id(`SELECT epoch_id::text FROM epochs WHERE number = 3`)
@@ -622,14 +622,12 @@ func TestTakenAlong_returnedPlan(t *testing.T) {
 	}
 }
 
-// Whoever copies hears the number of the children the list shows her: her own child, and one a pickup restriction keeps from her, are in neither.
+// Whoever copies hears the number of the children the list shows her: her own child is in neither.
 func TestTakenAlong_countsWhatIsListed(t *testing.T) {
 	t.Parallel()
 	c := newCopySite(t)
 	c.exec(`WITH g AS (INSERT INTO guardians (user_id, created_at, updated_at) VALUES ($1::uuid, '2026-08-01', '2026-08-01') RETURNING guardian_id)
 		INSERT INTO student_guardians SELECT $2::uuid, guardian_id, true, true, false, false, false, false, '[2026-08-01,)' FROM g`, c.petraID, c.leo)
-	c.exec(`INSERT INTO pickup_restrictions (student_id, person_name, user_id, reference, valid_period, recorded_at)
-		VALUES ($1::uuid, 'Petra Lang', $2::uuid, 'KESB', '[2026-08-01,)', '2026-08-01')`, c.mael, c.petraID)
 	got, err := c.copyEpoch(c.petra, true)
 	if err != nil || got.Copied != 2 {
 		t.Fatalf("the copy: %v %v", got, err)
@@ -642,8 +640,8 @@ func TestTakenAlong_countsWhatIsListed(t *testing.T) {
 	for _, o := range list.Offerings {
 		listed += len(o.Children)
 	}
-	if int(got.Taken+got.NotTaken) != listed || listed != 2 {
-		t.Errorf("%d taken and %d not, %d listed; want 2", got.Taken, got.NotTaken, listed)
+	if int(got.Taken+got.NotTaken) != listed || listed != 4 {
+		t.Errorf("%d taken and %d not, %d listed; want 4", got.Taken, got.NotTaken, listed)
 	}
 	if n := c.count(`SELECT count(*)::integer FROM taken_along`); n != 6 {
 		t.Errorf("%d children stand beside the drafts, want all 6", n)

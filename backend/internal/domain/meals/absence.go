@@ -10,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/feature"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -64,12 +63,7 @@ func (s *Service) AbsenceChanged(ctx context.Context, tx pgx.Tx, fact feature.Fa
 	if _, err := s.settle(ctx, tx, f.At, st.id, r, f.ActorUserID, time.Time{}); err != nil {
 		return err
 	}
-	first, last := changed[0], changed[len(changed)-1]
-	silent, err := unaware(ctx, tx, f.At, st.id, first, last)
-	if err != nil {
-		return err
-	}
-	return announce(ctx, tx, f.At, st.id, first, last, silent...)
+	return announce(ctx, tx, f.At, st.id, changed[0], changed[len(changed)-1])
 }
 
 // AbsencesFollow is the handler of the fact before many: the lunches of all these children first, then their lines at once.
@@ -140,92 +134,6 @@ func (st *state) absent(ctx context.Context, tx pgx.Tx, now time.Time, actor str
 	return changed, nil
 }
 
-// A guardian whom a pickup restriction names learns nothing of where the child is (REQ-CUST-SAFE-012). For her today and every coming day look as
-// planned, as if no absence existed: the lunch and what she may do about it (dayFor), the bill, what she is told and the live events. From the day
-// after on she reads what is true, because then it no longer says where the child is, and she may pay for it. A restriction that begins after a day
-// holds for that day too, from today on; one that ends before it does not.
-
-// unaware are the guardians who hear nothing of an absence on the days, nobody once they are over.
-func unaware(ctx context.Context, db querier, now time.Time, studentID string, first, last time.Time) ([]string, error) {
-	today := dayOf(now)
-	if last.Before(today) {
-		return nil, nil
-	}
-	booking, billing, err := guardians(ctx, db, studentID, today)
-	if err != nil {
-		return nil, err
-	}
-	var out []string
-	var all []string // also those who are Kept: they are the ones
-	for _, g := range append(booking, billing...) {
-		all = append(all, g.UserID)
-	}
-	for _, id := range slices.Compact(slices.Sorted(slices.Values(all))) {
-		named, err := people.RestrictedFor(ctx, db, people.Days{From: later(first, today)}, id)
-		if err != nil {
-			return nil, err
-		}
-		if named[studentID] {
-			out = append(out, id)
-		}
-	}
-	return out, nil
-}
-
-// readFor reads the lunch of a student for the caller: hidden are the days whose absence she must not learn of (dayFor).
-func readFor(ctx context.Context, db querier, c caller, studentID string, r rules, today time.Time) (*state, error) {
-	st, err := readState(ctx, db, studentID, r, today)
-	if err != nil || c.staff {
-		return st, err
-	}
-	st.hidden = map[string]bool{}
-	if err := st.hideTakenBack(ctx, db, c.UserID, today); err != nil {
-		return nil, err
-	}
-	for day, o := range st.overrides {
-		// A waiver that waits speaks of an absence, also when that was withdrawn since.
-		if (o.AbsentAt == nil && !o.Waits) || o.Day.Before(today) {
-			continue
-		}
-		named, err := people.RestrictedFor(ctx, db, people.Days{From: o.Day}, c.UserID)
-		if err != nil {
-			return nil, err
-		}
-		if st.hidden[day] = named[st.id]; !named[st.id] || o.HandAt != nil {
-			continue
-		}
-		// A waiver that came before the restriction is on the bill already.
-		st.lines = slices.DeleteFunc(st.lines, func(l line) bool { return l.Kind == LineGoodwill && l.Service.From.Equal(o.Day) })
-	}
-	return st, nil
-}
-
-// hideTakenBack leaves out the credits for days from today on that were taken back, each with the line that did it, for whom a restriction names on that
-// day or from a later one on: they speak of an absence that was withdrawn.
-func (st *state) hideTakenBack(ctx context.Context, db querier, account string, today time.Time) error {
-	gone := map[string]bool{}
-	for _, credit := range st.lines {
-		if credit.Kind != LineGoodwill || credit.Service.From.Before(today) {
-			continue
-		}
-		back := slices.IndexFunc(st.lines, func(l line) bool {
-			return !gone[l.ID] && l.Unit == -credit.Unit && l.Quantity == 1 && l.Service == credit.Service && l.Account == credit.Account && l.Kind == LineAdjustment
-		})
-		if back < 0 {
-			continue
-		}
-		named, err := people.RestrictedFor(ctx, db, people.Days{From: credit.Service.From}, account)
-		if err != nil {
-			return err
-		}
-		if named[st.id] {
-			gone[credit.ID], gone[st.lines[back].ID] = true, true
-		}
-	}
-	st.lines = slices.DeleteFunc(st.lines, func(l line) bool { return gone[l.ID] })
-	return nil
-}
-
 // lunchDay is one day of the lunch as somebody reads it, and what she may do about it.
 type lunchDay struct {
 	meal
@@ -239,16 +147,11 @@ type lunchDay struct {
 }
 
 // dayFor is the day as the reader of the state reads it, the one place that says so: the pages, the buttons and the commands ask it. What was decided
-// by hand and the absence are two facts. Whoever may know both reads the day as it is: cancelled since the first of them. For whom the absence is
-// hidden there is only what was decided by hand, whatever else the row says.
+// by hand and the absence are two facts: the day is cancelled since the first of them.
 func (st *state) dayFor(day time.Time) lunchDay {
 	o := st.overrides[iso(day)]
 	v := lunchDay{Day: day, CancelledAt: o.HandAt, Late: o.HandLate, Waived: o.Waived}
 	v.meal, v.Has = st.meal(day)
-	if st.hidden[iso(day)] {
-		v.Waived = o.Waived && !o.Waits && o.HandAt != nil
-		return v
-	}
 	v.Absent, v.Over = o.AbsentAt != nil && !o.AbsenceOver, o.AbsenceOver
 	if o.AbsentAt != nil && (o.HandAt == nil || o.AbsentAt.Before(*o.HandAt)) {
 		v.CancelledAt, v.Late = o.AbsentAt, o.AbsentLate

@@ -69,8 +69,6 @@ export interface GetChildCalendarResponse {
   studentId: string;
   /** The entries that touch the days, by time. */
   entries: CalendarEntry[];
-  /** The school's pages say nothing about this child to the caller: she asks the school by phone. */
-  withheld: boolean;
   /** The types of the live events after which the entries can be other ones: each enabled feature names its own. */
   live: string[];
 }
@@ -489,7 +487,7 @@ export const CalendarEntry: MessageFns<CalendarEntry> = {
 };
 
 function createBaseGetChildCalendarResponse(): GetChildCalendarResponse {
-  return { children: [], studentId: "", entries: [], withheld: false, live: [] };
+  return { children: [], studentId: "", entries: [], live: [] };
 }
 
 export const GetChildCalendarResponse: MessageFns<GetChildCalendarResponse> = {
@@ -502,9 +500,6 @@ export const GetChildCalendarResponse: MessageFns<GetChildCalendarResponse> = {
     }
     for (const v of message.entries) {
       CalendarEntry.encode(v!, writer.uint32(26).fork()).join();
-    }
-    if (message.withheld !== false) {
-      writer.uint32(32).bool(message.withheld);
     }
     for (const v of message.live) {
       writer.uint32(42).string(v!);
@@ -549,14 +544,6 @@ export const GetChildCalendarResponse: MessageFns<GetChildCalendarResponse> = {
             message.entries.push(CalendarEntry.decode(reader, reader.uint32()));
             continue;
           }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.withheld = reader.bool();
-            continue;
-          }
           case 5: {
             if (tag !== 42) {
               break;
@@ -590,7 +577,6 @@ export const GetChildCalendarResponse: MessageFns<GetChildCalendarResponse> = {
       entries: globalThis.Array.isArray(object?.entries)
         ? object.entries.map((e: any) => CalendarEntry.fromJSON(e))
         : [],
-      withheld: isSet(object.withheld) ? globalThis.Boolean(object.withheld) : false,
       live: globalThis.Array.isArray(object?.live) ? object.live.map((e: any) => globalThis.String(e)) : [],
     };
   },
@@ -606,9 +592,6 @@ export const GetChildCalendarResponse: MessageFns<GetChildCalendarResponse> = {
     if (message.entries?.length) {
       obj.entries = message.entries.map((e) => CalendarEntry.toJSON(e));
     }
-    if (message.withheld !== false) {
-      obj.withheld = message.withheld;
-    }
     if (message.live?.length) {
       obj.live = message.live;
     }
@@ -623,7 +606,6 @@ export const GetChildCalendarResponse: MessageFns<GetChildCalendarResponse> = {
     message.children = object.children?.map((e) => CalendarChild.fromPartial(e)) || [];
     message.studentId = object.studentId ?? "";
     message.entries = object.entries?.map((e) => CalendarEntry.fromPartial(e)) || [];
-    message.withheld = object.withheld ?? false;
     message.live = object.live?.map((e) => e) || [];
     return message;
   },

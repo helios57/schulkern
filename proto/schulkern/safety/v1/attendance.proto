@@ -1,6 +1,6 @@
 // AttendanceService: who is expected at a site at a moment or in a part of a day, the week overview for the emergency folder (*Wer ist da*;
-// REQ-CUST-SAFE-012 to -014; slice 7B.3, UJ-09.S82, S83, S93, E81), and the assembly point (evacuation.proto). The answer comes from one place in core (core/onsite), which the assembly
-// point and the lunch list ask too. Somebody from whom a pickup restriction keeps a child of the site reads no number here, on any day.
+// REQ-CUST-SAFE-013, -014; slice 7B.3, UJ-09.S82, S83, S93), and the assembly point (evacuation.proto). The answer comes from one place in core (core/onsite), which the assembly
+// point and the lunch list ask too.
 syntax = "proto3";
 
 package schulkern.safety.v1;
@@ -40,7 +40,7 @@ service AttendanceService {
   // "marks", "mark_id", "person_id", "state", "replaces", "ago_ms", "name"; NOT_FOUND "evacuation".
   rpc MarkEvacuation(MarkEvacuationRequest) returns (MarkEvacuationResponse);
   // Ends an alarm. INVALID_ARGUMENT "told" (somebody is missing and nobody was told, or too long); ABORTED "stale" when somebody else is missing
-  // or without an answer than the page said; FAILED_PRECONDITION "ended", "ask_office" for a reader who does not see everybody of the site;
+  // or without an answer than the page said; FAILED_PRECONDITION "ended";
   // NOT_FOUND "evacuation".
   rpc EndEvacuation(EndEvacuationRequest) returns (EndEvacuationResponse);
   // Says what was with somebody who was open when the alarm ended: for a list that nobody ended the school admin, for a missing adult or visitor
@@ -144,10 +144,6 @@ message GetAttendanceResponse {
   repeated AttendancePerson coming = 16;
   // When it begins, "HH:MM".
   string coming_from = 17;
-  // The page shows no number, because the reader does not see everybody of the site; ask_name gives the numbers.
-  bool no_numbers = 18;
-  // Who gives the numbers, when no_numbers is set; empty when nobody is known.
-  string ask_name = 19;
   // The beginning and the end of the school day, "HH:MM".
   string day_from = 20;
   // The end of the school day, "HH:MM".

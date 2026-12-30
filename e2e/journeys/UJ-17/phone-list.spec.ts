@@ -33,7 +33,7 @@ import { openEntry } from '../../fixtures/nav';
 import { seed } from '../../fixtures/seed';
 
 // UJ-17.S120 to S123, E121, E122, E126: the telephone list of the children and their contact persons (slice 9B.5; REQ-CUST-GOV-049 to -051, boards ContactList,
-// ContactRoles, PersonDetail, PersonEdit, AuditTrail). Rights, restrictions and the import: Go tests of core/lists, core/adapters.
+// ContactRoles, PersonDetail, PersonEdit, AuditTrail). Rights, to whom a child is not handed over and the import: Go tests of core/lists, core/adapters.
 
 const [LERNWIL, SPIELHAUSEN] = seed.grids.sites.map((s) => s.name) as [string, string];
 const NAME = `${MAEL.lastName} ${MAEL.firstName}`;

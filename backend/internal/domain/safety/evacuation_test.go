@@ -22,7 +22,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/safety"
 	safetyv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1"
 	"github.com/helios57/schulkern/backend/internal/testfx"
-	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 const (
@@ -190,7 +189,7 @@ func TestEvacuation(t *testing.T) {
 	if p := of(l, "Emma Vogel"); p == nil || p.Name != "Emma V." || p.ClassName == "" || p.Who != safetyv1.EvacuationWho_EVACUATION_WHO_CHILD || p.State != open || p.Level == "" {
 		t.Errorf("Emma: %v", p)
 	}
-	if of(l, "Leo Keller") != nil || of(l, "Sara W.") == nil || l.Unknown || l.NoNumbers || l.Counting || l.Me != "Claudia Schmid" || len(l.Levels) == 0 {
+	if of(l, "Leo Keller") != nil || of(l, "Sara W.") == nil || l.Unknown || l.Counting || l.Me != "Claudia Schmid" || len(l.Levels) == 0 {
 		t.Errorf("the list: %v", l)
 	}
 	// Lukas Meier has no plan; nobody of the families hears of it, and whoever started it knows.
@@ -377,8 +376,7 @@ func TestEvacuation_startedTwice(t *testing.T) {
 	}
 }
 
-// An emergency that is started while a drill runs opens everybody again; the ticks of the drill are hints, also one that arrives later. Whom a pickup
-// restriction names reads a running alarm the same with the child on it and without (UJ-09.E92).
+// An emergency that is started while a drill runs opens everybody again; the ticks of the drill are hints, also one that arrives later.
 // @UJ-09.E92
 func TestEvacuation_emergencyAfterADrill(t *testing.T) {
 	t.Parallel()
@@ -451,119 +449,6 @@ func TestEvacuation_emergencyAfterADrill(t *testing.T) {
 	s.exec(`DELETE FROM evacuation_events`)
 	id = s.starts(lukas, svc, aDrill).EvacuationId
 	want(t, "not counting", second(svc.TurnIntoEmergency(s.as(petra), &safetyv1.TurnIntoEmergencyRequest{IdempotencyKey: key(), EvacuationId: id})), codes.FailedPrecondition, "not_counting")
-	s.restricted(svc)
-}
-
-// restricted: Claudia Schmid works at Lernwil, where the class of Emma is, and may not know of her: the running alarm reads the same for her with Emma on
-// it and without, her ticks count, and she does not end it; at Spielhausen she does (UJ-09.E90, E92).
-func (s *school) restricted(open *safety.Attendance) {
-	t := s.t
-	t.Helper()
-	emma, ctx := s.id("Emma Vogel"), s.as(claudia)
-	pool, guard := namedfx.Named(t, ctx, s.pool, s.clock, emma)
-	svc := s.service(pool)
-	read := func(id string) *safetyv1.GetEvacuationResponse {
-		t.Helper()
-		req := &safetyv1.GetEvacuationRequest{EvacuationId: id}
-		out, err := svc.GetEvacuation(guard(ctx, methodOf+"GetEvacuation", req), req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return out
-	}
-	ends := func(id string, asked []string) error {
-		req := &safetyv1.EndEvacuationRequest{IdempotencyKey: key(), EvacuationId: id, Told: "Karin", MissingIds: asked}
-		return second(svc.EndEvacuation(guard(ctx, methodOf+"EndEvacuation", req), req))
-	}
-	var seen []*safetyv1.GetEvacuationResponse
-	for _, away := range []bool{false, true} {
-		s.at(12, "14:00")
-		s.exec(`DELETE FROM evacuation_events`)
-		s.exec(`DELETE FROM notifications`)
-		s.absent.list = nil
-		if away {
-			s.absent.list = []presence.Span{{StudentID: emma, Day: tuesday, Halves: presence.Whole, Why: presence.Absent}}
-		}
-		id := s.starts(petra, open, aDrill).EvacuationId
-		if (of(s.list(petra, open, id), "Emma Vogel") == nil) != away {
-			t.Fatal("Emma is on the wrong list")
-		}
-		req := &safetyv1.MarkEvacuationRequest{EvacuationId: id, Marks: []*safetyv1.EvacuationMark{tick(s.id("Mia Roth"), there, 0)}}
-		if _, err := svc.MarkEvacuation(guard(ctx, methodOf+"MarkEvacuation", req), req); err != nil {
-			t.Fatal(err)
-		}
-		if of(s.list(petra, open, id), "Mia Roth").State != there {
-			t.Error("her tick does not count")
-		}
-		got := read(id)
-		if !got.NoNumbers || got.AskName != "Petra Lang" || of(got, "Emma Vogel") != nil || of(got, "Mia Roth") == nil || got.MayAnswer {
-			t.Errorf("what she reads: %v", got)
-		}
-		want(t, "she ends it", ends(id, nil), codes.FailedPrecondition, "ask_office")
-		s.all(petra, open, id)
-		if err := s.end(petra, open, id, ""); err != nil {
-			t.Fatal(err)
-		}
-		if n := s.notices(); !slices.Contains(n, "Claudia: ended DRILL|14:00|12.01.2027|Lernwil ") || !slices.Contains(n, "Karin: ended DRILL|14:00|12.01.2027|Lernwil 0|0|0") {
-			t.Errorf("the notices of the end: %v", n)
-		}
-		after := read(id)
-		if after.Evacuation.End.Missing != nil {
-			t.Errorf("she reads a number: %v", after.Evacuation)
-		}
-		for _, x := range []*safetyv1.GetEvacuationResponse{got, after} {
-			x.Evacuation.Id = ""
-			for _, p := range x.People {
-				for _, y := range p.Ticks {
-					y.Id = ""
-				}
-			}
-			seen = append(seen, x)
-		}
-	}
-	if !proto.Equal(seen[0], seen[2]) || !proto.Equal(seen[1], seen[3]) {
-		t.Errorf("she reads otherwise while Emma is absent:\n%v\n%v", seen[0], seen[2])
-	}
-	a, err := start(s.as(petra), open, aDrill, s.spielhausen, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	other := read(a.EvacuationId)
-	if other.NoNumbers {
-		t.Error("no numbers for Spielhausen")
-	}
-	asked, _ := gone(other)
-	if err := ends(a.EvacuationId, asked); err != nil {
-		t.Errorf("she ends the drill at Spielhausen: %v", err)
-	}
-	// Emma is at Spielhausen for a day, and missing: Claudia reads its numbers without her, and somebody else ends it.
-	s.at(12, "14:40")
-	s.exec(`DELETE FROM notifications`)
-	if a, err = start(s.as(petra), open, aDrill, s.spielhausen, 0); err != nil {
-		t.Fatal(err)
-	}
-	s.all(petra, open, a.EvacuationId)
-	s.ticks(petra, open, a.EvacuationId, tick(emma, missing, 0))
-	if other = read(a.EvacuationId); other.NoNumbers || strings.Contains(fmt.Sprint(other), "Emma") {
-		t.Errorf("Spielhausen with Emma: %v", other)
-	}
-	asked, _ = gone(other)
-	want(t, "she ends it without the one she cannot name", ends(a.EvacuationId, asked), codes.FailedPrecondition, "ask_office")
-	s.exec(`INSERT INTO evacuation_told (event_id, user_id) SELECT $1::uuid, user_id FROM users WHERE email = $2`, a.EvacuationId, claudia)
-	if err := s.end(petra, open, a.EvacuationId, "Karin"); err != nil {
-		t.Fatal(err)
-	}
-	if n := s.notices(); !slices.Contains(n, "Karin: ended DRILL|14:40|12.01.2027|Spielhausen 1|0|0") || !slices.Contains(n, "Claudia: ended DRILL|14:40|12.01.2027|Spielhausen 0|0|0") {
-		t.Errorf("the notices with Emma missing: %v", n)
-	}
-	if e := read(a.EvacuationId).Evacuation; e.End.Missing.Children != 0 || e.Unanswered != 0 {
-		t.Errorf("the end as Claudia reads it: %v", e)
-	}
-	lists := &safetyv1.GetEvacuationListsRequest{SiteId: s.lernwil}
-	kept, err := svc.GetEvacuationLists(guard(ctx, methodOf+"GetEvacuationLists", lists), lists)
-	if err != nil || !kept.NoNumbers || kept.AskName == "" || strings.Contains(fmt.Sprint(kept), "Emma") {
-		t.Errorf("what her device keeps: %v, %v", kept.GetNoNumbers(), err)
-	}
 }
 
 // The same ticks in another order, twice and from two devices give the same state; how long ago counts, never a clock of the device; families and the

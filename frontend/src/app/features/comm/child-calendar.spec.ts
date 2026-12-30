@@ -220,15 +220,6 @@ describe('ChildCalendarPage', () => {
     expect(all(f, 'calendar.failed')).toHaveLength(0);
   });
 
-  it('says whom to ask about a child the school tells nothing about here', async () => {
-    const school = new School();
-    const f = await page(school);
-    school.say(school.asked.length - 1, '', 'leo', { entries: [], withheld: true });
-    await settle(f);
-    expect(words(f, 'calendar.withheld')).toEqual(['Auskunft über Leo gibt dir die Schule am Telefon.']);
-    expect(all(f, 'calendar.days')).toHaveLength(0);
-  });
-
   it('goes on at the first new day after Weitere Tage laden', async () => {
     const school = new School();
     const f = await page(school);

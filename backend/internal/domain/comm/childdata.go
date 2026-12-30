@@ -63,10 +63,14 @@ func phonesValue(p *corev1.ChildPhones) *corev1.ChildValue {
 	return &corev1.ChildValue{Value: &corev1.ChildValue_Phones{Phones: p}}
 }
 
-// shownPhones are the entries of a child but for those that a pickup restriction hides.
+// shownPhones are the entries of a child that a list shows (phoneEntries).
 func shownPhones(ctx context.Context, tx pgx.Tx, now time.Time, student string) ([]phoneEntry, error) {
-	all, err := phoneEntries(ctx, tx, dayOf(now), []string{student})
-	return slices.DeleteFunc(all[student], func(e phoneEntry) bool { return e.hidden }), err
+	notTo, err := people.NotHandedTo(ctx, tx, []string{student})
+	if err != nil {
+		return nil, err
+	}
+	all, err := phoneEntries(ctx, tx, []string{student}, notTo)
+	return all[student], err
 }
 
 // phoneTerms are what a guardian agrees to with a number: whom the list is for, and the version of the text that says it.

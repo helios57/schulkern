@@ -85,25 +85,14 @@
   data-e2e="alarm.head"
 >
   <div class="sk-over" data-e2e="alarm.since">{{ head() }}</div>
-  @if (numbers()) {
-    @if (allThere()) {
-      <h1 class="sk-h1 sk-m0" data-e2e="alarm.allThere">{{ i18n.t('alarm.allThere') }}</h1>
-      <p class="sk-m0">{{ i18n.t('alarm.allThere.text', { there: there(), gone: notHere() }) }}</p>
-    } @else {
-      <h1 class="sk-h1 sk-m0">
-        {{ i18n.t('alarm.open') }} <span class="sk-num" data-e2e="alarm.open">{{ open() }}</span>
-      </h1>
-      <p class="sk-m0 sk-strong" data-e2e="alarm.split">{{ split() || i18n.t('alarm.open.nobody') }}</p>
-    }
+  @if (allThere()) {
+    <h1 class="sk-h1 sk-m0" data-e2e="alarm.allThere">{{ i18n.t('alarm.allThere') }}</h1>
+    <p class="sk-m0">{{ i18n.t('alarm.allThere.text', { there: there(), gone: notHere() }) }}</p>
   } @else {
-    <h1 class="sk-h1 sk-m0">{{ i18n.t('alarm.title') }}</h1>
-    <p class="sk-m0 sk-strong" data-e2e="alarm.ask">
-      {{
-        view().answer.askName
-          ? i18n.t('attendance.ask', { name: view().answer.askName })
-          : i18n.t('attendance.ask.nobody')
-      }}
-    </p>
+    <h1 class="sk-h1 sk-m0">
+      {{ i18n.t('alarm.open') }} <span class="sk-num" data-e2e="alarm.open">{{ open() }}</span>
+    </h1>
+    <p class="sk-m0 sk-strong" data-e2e="alarm.split">{{ split() || i18n.t('alarm.open.nobody') }}</p>
   }
   @if (view().answer.unknown) {
     <p class="sk-m0" data-e2e="alarm.unknown">

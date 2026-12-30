@@ -72,7 +72,7 @@ func officeRole(p session.Principal) string {
 	return asSecretary
 }
 
-// standingOf decides once for every call about a child. Whoever is her guardian, or is kept from her by a restriction, is nothing more than that,
+// standingOf decides once for every call about a child. Whoever is her guardian is nothing more than that,
 // whatever she is at the school (people.OwnChildren); then what core says of the staff
 // (importantinfo.StaffReads).
 func (s *Service) standingOf(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, studentID string) (standing, error) {
@@ -155,17 +155,6 @@ func (s *EmergencyList) GetImportantInfo(ctx context.Context, req *healthv1.GetI
 			out.ConsentAt, out.ConsentByName = stamp(&k.RevokedAt), k.RevokedBy
 		}
 		out.CanChange, out.CanDecide, out.CanReport = st.change, st.decide, st.family
-		// Whom a pickup restriction names reads the text and the report, but not who else wrote or agreed (authz.OpenToNamed).
-		hideOthers := false
-		if st.family {
-			banned, err := people.RestrictedFor(ctx, tx, people.Days{From: duty.DayOf(now)}, p.UserID)
-			if err != nil {
-				return err
-			}
-			if hideOthers = banned[id]; hideOthers {
-				out.ChangedByName, out.ConsentByName = "", ""
-			}
-		}
 		e := accesslog.Entry{At: now, Actor: p.UserID, Role: st.role, Action: accesslog.Read, Purpose: purposeImportant}
 		if err := importantinfo.Record(ctx, tx, s.log, e, importantinfo.Field, map[string]importantinfo.Text{id: x.Text}); err != nil {
 			return err
@@ -178,9 +167,6 @@ func (s *EmergencyList) GetImportantInfo(ctx context.Context, req *healthv1.GetI
 			return err
 		}
 		out.Report = &healthv1.ImportantInfoReport{Text: sealedText(r.Text), RowVersion: r.Version, ReportedAt: timestamppb.New(r.At), ReportedByName: r.By}
-		if hideOthers && r.ByID != p.UserID {
-			out.Report.ReportedByName = ""
-		}
 		return importantinfo.Record(ctx, tx, s.log, e, importantinfo.ReportField, map[string]importantinfo.Text{id: r.Text})
 	})
 	if err = s.refused(ctx, p, id, importantinfo.Field, err); err != nil {
@@ -220,7 +206,7 @@ func (s *EmergencyList) keep(ctx context.Context, key, method, student string, o
 		if err := people.LockStudents(ctx, tx, []string{id}); err != nil {
 			return err
 		}
-		// Under the lock: a restriction or a change of her rights may have come first.
+		// Under the lock: a change of her rights may have come first.
 		if st, err = s.standingOf(ctx, tx, now, p, id); err != nil {
 			return err
 		}
@@ -282,7 +268,7 @@ func (s *EmergencyList) write(ctx context.Context, tx pgx.Tx, now time.Time, p s
 	if err != nil {
 		return w, err
 	}
-	// A coach who is kept from the child hears nothing as her coach; with custody she is among the guardians.
+	// A coach who is her guardian hears nothing as her coach; with custody she is among the guardians.
 	staff, err := notKept(ctx, tx, now, id, []string{r.Coach})
 	if err != nil {
 		return w, err
@@ -434,8 +420,6 @@ func (s *EmergencyList) SetEmergencyListConsent(ctx context.Context, req *health
 }
 
 // importantChanged tells the open pages and lists that something about a child's information changed, by her ID alone; "" is a printed list.
-// It names the child: it is written to no guardian whom a pickup restriction names from today on, and the stream keeps it from staff she is kept from
-// (core events, withheld).
 func importantChanged(ctx context.Context, tx pgx.Tx, now time.Time, studentID string) error {
 	scopes := []string{events.ScopeOffice}
 	entity := audit.SchoolID
@@ -443,7 +427,7 @@ func importantChanged(ctx context.Context, tx pgx.Tx, now time.Time, studentID s
 		entity = studentID
 		scopes = append(scopes, events.ScopeTeachers, events.ScopeCare)
 		today := duty.DayOf(now)
-		guardians, err := people.InformedGuardians(ctx, tx, today, people.Days{From: today}, studentID)
+		guardians, err := people.InformedGuardians(ctx, tx, today, studentID)
 		if err != nil {
 			return err
 		}
@@ -478,7 +462,7 @@ func deciders(ctx context.Context, tx pgx.Tx, now time.Time, studentID string) (
 	return notKept(ctx, tx, now, studentID, who)
 }
 
-// notKept leaves out of the staff whoever reads about the child only as a guardian does, or is kept from her by a restriction.
+// notKept leaves out of the staff whoever reads about the child only as a guardian does.
 func notKept(ctx context.Context, tx pgx.Tx, now time.Time, studentID string, staff []string) ([]string, error) {
 	kept, err := people.KeptFrom(ctx, tx, duty.DayOf(now), []string{studentID})
 	if err != nil {

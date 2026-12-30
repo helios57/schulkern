@@ -305,9 +305,6 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 			if err := do(tx, now); err != nil {
 				return err
 			}
-			if err := people.AskAgain(ctx, tx); err != nil {
-				return err
-			}
 			response, err := proto.Marshal(out)
 			if err != nil {
 				return err
@@ -647,21 +644,7 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 	if err != nil {
 		return nil, s.done("recording the completions", err)
 	}
-	if kept, named := people.Again(ctx); named && out.Completions != nil {
-		if out.Completions, err = s.savedView(kept, p, req.GetOfferingId()); err != nil {
-			return nil, s.done("recording the completions", err)
-		}
-	}
 	return out, nil
-}
-
-// savedView reads the completions of an offering once more, for an answer without the children who are kept from the caller (people.Again).
-func (s *Service) savedView(ctx context.Context, p session.Principal, offering string) (*epochsv1.GetCompletionsResponse, error) {
-	f, err := facts(ctx, s.db, p, offering)
-	if err != nil {
-		return nil, err
-	}
-	return view(ctx, s.db, p, s.clock.Now(), offering, f)
 }
 
 // askRemoval tells the student's coach (catalog.CoachFor: in the summer the one at the end of the school year) and her deputy of the day at this student that a teacher asks to take the student out of the module

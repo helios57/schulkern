@@ -33,7 +33,7 @@ func TestFamily_aRemovedGuardiansTicketOpensNothing(t *testing.T) {
 	}{
 		{"her rights change", func() {
 			unary(t, karin, people+"SetGuardianFlags", &corev1.SetGuardianFlagsRequest{IdempotencyKey: uuid.New().String(), StudentId: leo, GuardianId: guardian,
-				Flags: &corev1.GuardianFlags{InfoOnly: true}, Reason: "KESB"}, &corev1.SetGuardianFlagsResponse{})
+				Flags: &corev1.GuardianFlags{InfoOnly: true}, Reason: "Vereinbarung"}, &corev1.SetGuardianFlagsResponse{})
 		}},
 		{"her link is removed", func() {
 			unary(t, karin, people+"UnlinkGuardian", &corev1.UnlinkGuardianRequest{IdempotencyKey: uuid.New().String(), StudentId: leo, GuardianId: guardian},

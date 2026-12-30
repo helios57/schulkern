@@ -91,8 +91,7 @@ type ChoreServiceClient interface {
 	// current one, "holiday_week" for a week without a school day.
 	SetChoreCheck(ctx context.Context, in *SetChoreCheckRequest, opts ...grpc.CallOption) (*SetChoreCheckResponse, error)
 	// Removes a chore from the active list: archived when it has checks or was given for a day or an epoch, deleted otherwise; a chore that is
-	// archived already stays so (archived = true). For a caller whom a pickup restriction names it is always archived, so that the answer says nothing of the
-	// child. Whoever has it in an epoch that is not over or on a day to come loses it and is told as by RemoveChoreAssignment. INVALID_ARGUMENT "chore_id" or
+	// archived already stays so (archived = true). Whoever has it in an epoch that is not over or on a day to come loses it and is told as by RemoveChoreAssignment. INVALID_ARGUMENT "chore_id" or
 	// "idempotency_key" (no UUID); NOT_FOUND "chore"; PERMISSION_DENIED "class" unless the caller is the school
 	// admin, the class teacher or, for the list of a level, one of its teachers.
 	RemoveChore(ctx context.Context, in *RemoveChoreRequest, opts ...grpc.CallOption) (*RemoveChoreResponse, error)
@@ -103,7 +102,7 @@ type ChoreServiceClient interface {
 	// or not of the current school year; PERMISSION_DENIED "class" for any role that may not read the class.
 	ExportChoreGrid(ctx context.Context, in *ExportChoreGridRequest, opts ...grpc.CallOption) (*ExportChoreGridResponse, error)
 	// A list whose chores are given for an epoch or for a day, as it stands on a day: who has what, who is there, what is free, and the
-	// proposals of the program, which nobody has confirmed yet. Read by the team of the level and the office. A child kept from the caller is not in it, an own
+	// proposals of the program, which nobody has confirmed yet. Read by the team of the level and the office. An own
 	// child only as her guardians read it. INVALID_ARGUMENT "class_id", "site_id", "level_id" or "term_id" (no UUID, or an epoch nobody knows), "day" (no date);
 	// NOT_FOUND "class"; PERMISSION_DENIED "class"; FAILED_PRECONDITION "period" for a list by school weeks.
 	GetChorePlan(ctx context.Context, in *GetChorePlanRequest, opts ...grpc.CallOption) (*GetChorePlanResponse, error)
@@ -338,8 +337,7 @@ type ChoreServiceServer interface {
 	// current one, "holiday_week" for a week without a school day.
 	SetChoreCheck(context.Context, *SetChoreCheckRequest) (*SetChoreCheckResponse, error)
 	// Removes a chore from the active list: archived when it has checks or was given for a day or an epoch, deleted otherwise; a chore that is
-	// archived already stays so (archived = true). For a caller whom a pickup restriction names it is always archived, so that the answer says nothing of the
-	// child. Whoever has it in an epoch that is not over or on a day to come loses it and is told as by RemoveChoreAssignment. INVALID_ARGUMENT "chore_id" or
+	// archived already stays so (archived = true). Whoever has it in an epoch that is not over or on a day to come loses it and is told as by RemoveChoreAssignment. INVALID_ARGUMENT "chore_id" or
 	// "idempotency_key" (no UUID); NOT_FOUND "chore"; PERMISSION_DENIED "class" unless the caller is the school
 	// admin, the class teacher or, for the list of a level, one of its teachers.
 	RemoveChore(context.Context, *RemoveChoreRequest) (*RemoveChoreResponse, error)
@@ -350,7 +348,7 @@ type ChoreServiceServer interface {
 	// or not of the current school year; PERMISSION_DENIED "class" for any role that may not read the class.
 	ExportChoreGrid(context.Context, *ExportChoreGridRequest) (*ExportChoreGridResponse, error)
 	// A list whose chores are given for an epoch or for a day, as it stands on a day: who has what, who is there, what is free, and the
-	// proposals of the program, which nobody has confirmed yet. Read by the team of the level and the office. A child kept from the caller is not in it, an own
+	// proposals of the program, which nobody has confirmed yet. Read by the team of the level and the office. An own
 	// child only as her guardians read it. INVALID_ARGUMENT "class_id", "site_id", "level_id" or "term_id" (no UUID, or an epoch nobody knows), "day" (no date);
 	// NOT_FOUND "class"; PERMISSION_DENIED "class"; FAILED_PRECONDITION "period" for a list by school weeks.
 	GetChorePlan(context.Context, *GetChorePlanRequest) (*GetChorePlanResponse, error)

@@ -4021,8 +4021,7 @@ export const BusRouteServiceDefinition = {
      * line has or had in the same direction: send that id, or `fresh`), "stop_name:<n>", "stop_time:<n>" (no time in a direction that runs, no
      * time of day, on the way out not before the arrival, on the way home not after the departure; n counts from 1), "from_day",
      * "idempotency_key"; NOT_FOUND "route"; FAILED_PRECONDITION "day_past"; ABORTED "stale" when somebody else saved the line since it was
-     * opened. PERMISSION_DENIED "student" for whoever a pickup restriction names for a child, as for the two other commands: the answer would tell
-     * when and where she rides, so somebody else in the office does it.
+     * opened.
      */
     saveBusRoute: {
       name: "SaveBusRoute",

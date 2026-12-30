@@ -13,7 +13,6 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { lazyCard } from '../lazy-card';
 import { SessionStore } from '../rpc/session.store';
 import { deviceChange } from './device-audit';
-import { familyChange } from './family-audit';
 import { mealChange } from './meal-audit';
 import { yearChange, yearChoice } from './year-audit';
 import { AuditText, drawn } from './audit-text';
@@ -352,8 +351,6 @@ export class DashboardPage {
             : 'people.audit.studentCreated';
       return this.i18n.t(key, { name });
     }
-    const family = familyChange(this.i18n, entry);
-    if (family) return `${entry.subjectName}: ${family}`;
     if (entry.action === 'YEAR_STUDENT_SET')
       return this.i18n.t('people.audit.year.student', { name, after: yearChoice(this.i18n, entry.after) });
     const year = yearChange(this.i18n, entry);

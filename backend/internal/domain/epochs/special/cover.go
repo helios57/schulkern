@@ -111,15 +111,5 @@ func (s *Service) SetOfferingCover(ctx context.Context, req *epochsv1.SetOfferin
 		}
 		return changed(ctx, tx, now, d)
 	})
-	if req.GetSpecialDayId() == "" {
-		return out, err
-	}
-	return out, s.seen(ctx, err, func(tx pgx.Tx, now time.Time) error {
-		d, err := findDay(ctx, tx, req.GetSpecialDayId(), "")
-		if err != nil {
-			return err
-		}
-		out.Clashes, err = covers.Clashes(ctx, tx, d.covers())
-		return err
-	})
+	return out, err
 }

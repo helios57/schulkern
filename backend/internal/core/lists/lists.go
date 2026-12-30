@@ -40,8 +40,6 @@ type Person struct {
 	NoCustody           bool
 	// Pickup: the family wrote that this emergency contact may collect the child.
 	Pickup bool
-	// Forbidden: a pickup restriction names her today. Only the card of the office has such a person.
-	Forbidden bool
 }
 
 // Name is the whole name.
@@ -67,7 +65,7 @@ type Child struct {
 	Persons []Person
 	// NotTo are the names of those the school does not hand her over to; they are not among the persons.
 	NotTo []string
-	// Own: the viewer is a guardian of the child, or a pickup restriction keeps the child from her. She reads what a guardian reads.
+	// Own: the viewer is a guardian of the child and reads no contact of it at work (people.OwnChildren).
 	Own bool
 }
 
@@ -179,7 +177,7 @@ func PlaceOf(x people.ListedStudent) Place { return Place{SiteID: x.SiteID, Leve
 
 // OwnPlaces are the places of a teacher, each a site with its level, never the one without the other: those of the children who are at the school (here,
 // people.WhoIsHere) whose class she has, whom she coaches, also as a deputy, for whom she stands in now, or who are among also, the children a feature knows
-// to be hers. A teacher without any of them has none, and a child whom a pickup restriction keeps from her gives none (people.Hers). userID is the caller.
+// to be hers. A teacher without any of them has none. userID is the caller.
 func (r Reader) OwnPlaces(ctx context.Context, db people.Querier, here []people.Pupil, userID string, also map[string]bool) (map[Place]bool, error) {
 	mine, err := people.RelationsHere(ctx, db, here, r.today(), userID)
 	if err != nil {
@@ -190,7 +188,7 @@ func (r Reader) OwnPlaces(ctx context.Context, db people.Querier, here []people.
 		return nil, err
 	}
 	out := map[Place]bool{}
-	for _, x := range people.Hers(ctx, here) {
+	for _, x := range here {
 		if mine.Coachees[x.ID] || mine.ClassMembers[x.ID] || also[x.ID] || slices.Contains(stood, x.ID) {
 			out[PlaceOf(x.ListedStudent)] = true
 		}
@@ -218,7 +216,7 @@ func (r Reader) One(ctx context.Context, db people.Querier, v Viewer, student pe
 }
 
 // children adds to the students what the viewer may read of them today. card is the card of the contact persons on a child's page in the office, where
-// the roles are set: it names everybody who has or may get one, also whom a restriction names (Forbidden) and, on the page of her own child, the
+// the roles are set: it names everybody who has or may get one, also whom nobody hands the child over to and, on the page of her own child, the
 // others, whose numbers and addresses she does not read; a list to call from leaves them out.
 func (r Reader) children(ctx context.Context, db people.Querier, v Viewer, students []people.ListedStudent, card bool) ([]Child, error) {
 	today := r.today()
@@ -226,7 +224,7 @@ func (r Reader) children(ctx context.Context, db people.Querier, v Viewer, stude
 	for i, s := range students {
 		ids[i] = s.ID
 	}
-	own, err := people.OwnChildren(ctx, db, today, v.UserID)
+	closed, err := people.OwnChildren(ctx, db, today, v.UserID)
 	if err != nil {
 		return nil, err
 	}
@@ -238,18 +236,14 @@ func (r Reader) children(ctx context.Context, db people.Querier, v Viewer, stude
 	if err != nil {
 		return nil, err
 	}
-	notTo, err := people.NotToEach(ctx, db, people.On(today), ids)
-	if err != nil {
-		return nil, err
-	}
-	banned, err := people.RestrictedFor(ctx, db, people.Days{From: today}, v.UserID)
+	notTo, err := people.NotHandedTo(ctx, db, ids)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]Child, len(students))
 	for i, s := range students {
-		if own[s.ID] {
-			out[i] = ownChild(v, s, guardians[s.ID], called[s.ID], card && !banned[s.ID])
+		if closed[s.ID] {
+			out[i] = ownChild(v, s, guardians[s.ID], called[s.ID], card)
 		} else {
 			out[i] = staffChild(s, guardians[s.ID], called[s.ID], notTo[s.ID], card)
 		}
@@ -270,31 +264,31 @@ func contactPerson(c contacts.Contact) Person {
 	return p
 }
 
-// staffChild is a child as the staff reads her: the parents first, those with custody in their own order (the one of the emergency contacts), then
-// the others, then the emergency contacts in the parents' order. Whoever a pickup restriction names is left out of everything and named in NotTo; on
-// the card of the office she stands among the persons, marked.
-func staffChild(s people.ListedStudent, guardians []people.ListedGuardian, called contacts.List, notTo []people.NotTo, card bool) Child {
-	out := Child{ListedStudent: s}
-	for _, n := range notTo {
-		if !slices.Contains(out.NotTo, n.Name) {
-			out.NotTo = append(out.NotTo, n.Name)
+func notToNames(list []people.NotTo) (out []string) {
+	for _, n := range list {
+		if !slices.Contains(out, n.Name) {
+			out = append(out, n.Name)
 		}
 	}
+	return out
+}
+
+// staffChild is a child as the staff reads her: the parents first, those with custody in their own order (the one of the emergency contacts), then
+// the others, then the emergency contacts in the parents' order. Whoever nobody hands her over to stands in NotTo alone; on the
+// card of the office she stands among the persons too.
+func staffChild(s people.ListedStudent, guardians []people.ListedGuardian, called contacts.List, notTo []people.NotTo, card bool) Child {
+	out := Child{ListedStudent: s, NotTo: notToNames(notTo)}
 	for _, e := range []string{s.Email, s.AccountEmail} {
 		if e != "" && !slices.Contains(out.Emails, e) {
 			out.Emails = append(out.Emails, e)
 		}
-	}
-	// Also a restriction that has only a name finds a guardian or a contact who is called so.
-	forbidden := func(guardianID, name string) bool {
-		return slices.ContainsFunc(notTo, func(n people.NotTo) bool { return n.Is(guardianID, name) })
 	}
 	add := func(p Person) {
 		id := ""
 		if p.Guardian {
 			id = p.ID
 		}
-		if p.Forbidden = forbidden(id, p.Name()); card || !p.Forbidden {
+		if card || !people.Names(notTo, id, p.Name()) {
 			out.Persons = append(out.Persons, p)
 		}
 	}
@@ -317,7 +311,9 @@ func staffChild(s people.ListedStudent, guardians []people.ListedGuardian, calle
 			add(contactPerson(c))
 		}
 	}
-	out.Homes = homes(slices.DeleteFunc(custodians, func(g people.ListedGuardian) bool { return forbidden(g.GuardianID, g.FirstName+" "+g.LastName) }))
+	out.Homes = homes(slices.DeleteFunc(slices.Concat(custodians, others), func(g people.ListedGuardian) bool {
+		return !g.Custody || people.Names(notTo, g.GuardianID, g.FirstName+" "+g.LastName)
+	}))
 	return out
 }
 
@@ -356,15 +352,13 @@ func homes(guardians []people.ListedGuardian) []Home {
 }
 
 // ownChild is a child of the viewer's own as she reads her in her account as a guardian: her own entry with her own address, and with custody the
-// people the school calls, whose list she keeps. She learns neither the other household's address nor whether a restriction exists, and the child's
-// own number and addresses are left out, because her account as a guardian does not show them. Whoever is not linked to the child, but kept from her
-// by a restriction, reads her name and her class. With names the others stand there too, with their name and role alone.
+// people the school calls, whose list she keeps. She learns not the other household's address, and the child's own number and addresses are left out,
+// because her account as a guardian does not show them. With names the others stand there too, with their name and role alone.
 func ownChild(v Viewer, s people.ListedStudent, guardians []people.ListedGuardian, called contacts.List, names bool) Child {
 	s.Mobile, s.Email, s.AccountEmail = "", "", ""
 	out := Child{ListedStudent: s, Own: true}
 	at := slices.IndexFunc(guardians, func(g people.ListedGuardian) bool { return g.UserID == v.UserID })
 	if at < 0 {
-		out.BirthDate = nil
 		return out
 	}
 	me := guardians[at]
@@ -472,8 +466,8 @@ func (r Reader) OwnPlace(ctx context.Context, db people.Querier, userID string) 
 			       coalesce(c.class_teacher_user_id = $1::uuid, false) AS own_class
 			FROM unnest($2::uuid[], $3::date[]) AS d (student_id, day) JOIN student_enrollments e ON e.student_id = d.student_id AND e.active_period @> d.day
 			JOIN classes c ON c.class_id = e.class_id
-			WHERE (c.class_teacher_user_id = $1::uuid OR e.coach_user_id = $1::uuid) AND NOT pickup_restricted(e.student_id, $1::uuid, daterange($4::date, NULL)))
-		SELECT DISTINCT site, level FROM mine WHERE own_class OR NOT EXISTS (SELECT 1 FROM mine WHERE own_class)`, userID, students, days, r.today().Format(time.DateOnly))
+			WHERE c.class_teacher_user_id = $1::uuid OR e.coach_user_id = $1::uuid)
+		SELECT DISTINCT site, level FROM mine WHERE own_class OR NOT EXISTS (SELECT 1 FROM mine WHERE own_class)`, userID, students, days)
 	if err != nil {
 		return Scope{}, fmt.Errorf("lists: reading her children: %w", err)
 	}

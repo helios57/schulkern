@@ -7,5 +7,5 @@ const loaders: Record<Locale, () => Promise<{ default: Dictionary }>> = {
   en: () => import('../../../i18n/en/family.json'),
 };
 
-/** The texts about who may do what for a child: her guardians' start page, the pickup list and the pickup restrictions (slice 9B.2). */
+/** The texts about who may do what for a child: her guardians' start page, the pickup list and whom the child is not handed over to (slice 9B.2). */
 export const familyDictionary: DictionaryLoader = (locale) => loaders[locale]().then((m) => m.default);

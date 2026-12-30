@@ -144,11 +144,7 @@ func TestEffects(t *testing.T) {
 		t.Errorf("the weeks of the change: %v", weeks)
 	}
 	s.mustAsk(mirjam, leo, "1111001000", date(2026, 10, 12))
-	// A pickup restriction that names her: no feature tells her where Leo is when, and the office reads it all the same.
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'Entscheid', '[2027-01-11,)', '2026-10-05' FROM guardians WHERE user_id = $2::uuid`, leo, s.user("Mirjam Keller"))
-	_, err := s.svc.PreviewScheduleChange(mirjam, &schedulesv1.PreviewScheduleChangeRequest{StudentId: leo, HalfDays: leoPlus, EffectiveFrom: date(2026, 10, 19)})
-	want(t, err, codes.PermissionDenied, "student")
+	// The office reads it with the request.
 	if list, err := s.svc.ListScheduleRequests(s.as("Karin Tobler"), nil); err != nil || len(list.Open) != 1 || len(list.Open[0].Preview.Effects) != 1 {
 		t.Errorf("the office reads %+v, %v", list, err)
 	}

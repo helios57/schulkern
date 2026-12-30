@@ -3,13 +3,11 @@ package meals_test
 import (
 	"context"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/protobuf/encoding/prototext"
 
 	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/domain/meals"
@@ -293,20 +291,6 @@ func TestAbsence_preview(t *testing.T) {
 	}
 }
 
-// restricted is Mael with lunch on Tuesday and Thursday, a single meal on Friday the 13th, and Reto, who pays and whom a pickup restriction names.
-func restricted(t *testing.T) *school {
-	s := newSchool(t)
-	s.leo = s.student("Mael", "Wyss")
-	s.subscribe(s.as(karin), s.leo, tueThu(christmas, day(2026, 11, 3)))
-	if _, err := s.svc.AddMeal(s.as(karin), &mealsv1.AddMealRequest{IdempotencyKey: key(), StudentId: s.leo, Day: day(2026, 11, 13), Menu: veg}); err != nil {
-		t.Fatal(err)
-	}
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, g.guardian_id, 'Entscheid', '[2026-11-02,)', '2026-11-02' FROM guardians g JOIN users u USING (user_id) WHERE u.email = $2`, s.leo, reto)
-	s.quiet()
-	return s
-}
-
 func (s *school) quiet() {
 	s.exec(`DELETE FROM domain_events`)
 	s.exec(`DELETE FROM notifications`)
@@ -318,159 +302,4 @@ const sandra = "sandra@example.ch"
 func (s *school) heard(address string) string {
 	return s.one(`SELECT (SELECT count(*) FROM domain_events e WHERE 'user:' || u.user_id = ANY(e.scopes)) || ' ' || (SELECT count(*) FROM notifications n WHERE n.user_id = u.user_id)
 		FROM users u WHERE email = $1`, address)
-}
-
-// view is the lunch as the guardian reads it, to compare before and after.
-func (s *school) view(address string) string {
-	s.t.Helper()
-	out, err := prototext.MarshalOptions{}.Marshal(s.get(address, s.leo))
-	if err != nil {
-		s.t.Fatal(err)
-	}
-	return strings.Join(strings.Fields(string(out)), " ")
-}
-
-// A guardian whom a pickup restriction names learns nothing of an absence of today or later, neither from the lunch and the bill nor from a waiver,
-// a notice or a live event: all of it looks as planned. When the day is over he reads what is true, and what he does not pay (REQ-CUST-SAFE-012).
-func TestAbsence_aRestrictedGuardian(t *testing.T) {
-	for _, exported := range []bool{false, true} {
-		s := restricted(t)
-		if exported {
-			s.exec(`UPDATE billable_lines SET consumed_at = '2026-11-03'`)
-		}
-		thu, fri := day(2026, 11, 12), day(2026, 11, 13)
-		s.clock.Set(at(2026, 11, 12, 8, 30))
-		planned := s.view(reto)
-		same := func(what string) {
-			t.Helper()
-			if got := s.view(reto); got != planned {
-				t.Errorf("exported %v, %s: Reto reads\n%s\nplanned was\n%s", exported, what, got, planned)
-			}
-			if got := s.heard(reto); got != "0 0" {
-				t.Errorf("exported %v, %s: Reto heard %s", exported, what, got)
-			}
-		}
-		s.report(s.leo, wholeDay, thu, fri)
-		same("the absence")
-		if m := s.meal(sandra, thu); m.State != late {
-			t.Errorf("Sandra reads %v", m)
-		}
-		if _, err := s.svc.WaiveMeal(s.as(thomas), &mealsv1.WaiveMealRequest{IdempotencyKey: key(), StudentId: s.leo, Day: thu, Reason: "x", Message: "Bis bald."}); err != nil {
-			t.Fatal(err)
-		}
-		same("the waiver")
-		credits := func(want string) {
-			t.Helper()
-			if n := s.one(`SELECT count(*)::text FROM billable_lines WHERE kind = $1`, meals.LineGoodwill); n != want {
-				t.Errorf("exported %v: %s credits of a waiver, want %s", exported, n, want)
-			}
-		}
-		credits("0") // nothing of it can leave with an export
-		_, err := s.svc.AddMeal(s.as(reto), &mealsv1.AddMealRequest{IdempotencyKey: key(), StudentId: s.leo, Day: thu, Menu: veg})
-		if want(t, "signing in", err, codes.PermissionDenied, "student"); s.heard(reto) != "0 0" {
-			t.Error("a refusal is heard")
-		}
-		if got := s.heard(sandra); got != "3 1" {
-			t.Errorf("Sandra heard %s", got)
-		}
-		// The nightly run in between tells nothing either; it is Friday now, and Thursday is over.
-		s.quiet()
-		s.clock.Set(at(2026, 11, 13, 0, 10))
-		s.settle()
-		credits("1")
-		if m := s.meal(reto, thu); m.State != late || !m.Waived {
-			t.Errorf("exported %v: when Thursday is over Reto reads %v", exported, m)
-		}
-		if m := s.meal(reto, fri); m.State != on {
-			t.Errorf("exported %v: Friday is still planned: %v", exported, m)
-		}
-		if got := s.get(reto, s.leo).TotalRappen; got != 13300 {
-			t.Errorf("exported %v: without the waived meal, with the one of Friday, the bill is %d", exported, got)
-		}
-		if n := s.one(`SELECT count(*)::text FROM notifications WHERE position(convert_to('Bis bald.', 'UTF8') IN payload) > 0`); n != "0" { // she reads it on her page: no notice about the child reaches her
-			t.Errorf("exported %v: %s notices with the message", exported, n)
-		}
-		if n := s.one(`SELECT count(*)::text FROM meal_day_overrides WHERE waiver_untold IS NOT NULL`); n != "0" {
-			t.Errorf("exported %v: %s waivers still wait", exported, n)
-		}
-		if got := s.told(meals.KindWaived); got != "" {
-			t.Errorf("exported %v: told of the waiver when the day is over: %s", exported, got)
-		}
-		s.clock.Set(at(2026, 11, 14, 0, 10))
-		s.settle()
-		if m, bill := s.meal(reto, fri), s.get(reto, s.leo).TotalRappen; m.State != off || bill != 12350 {
-			t.Errorf("exported %v: when Friday is over: %v, %d", exported, m, bill)
-		}
-	}
-}
-
-// lifted runs what somebody did before the restriction was recorded.
-func (s *school) lifted(do func()) {
-	s.exec(`UPDATE pickup_restrictions SET ended_at = '2026-11-02'`)
-	do()
-	s.exec(`UPDATE pickup_restrictions SET ended_at = NULL`)
-}
-
-// What the guardian cancelled himself before a restriction named him he reads as he did it, also when the absence is withdrawn; whoever may know reads
-// the first of both instants. A single meal that he takes back in time is gone for everybody, as without an absence.
-func TestAbsence_aRestrictedGuardianCancels(t *testing.T) {
-	s := restricted(t)
-	thu, fri := day(2026, 11, 12), day(2026, 11, 13)
-	s.report(s.leo, wholeDay, thu, fri)
-	s.clock.Set(at(2026, 11, 11, 18, 0))
-	mine := s.clock.Now()
-	s.lifted(func() {
-		for _, d := range []*commonv1.LocalDate{thu, fri} {
-			if err := s.cancel(s.as(reto), s.leo, d); err != nil {
-				t.Fatal(err)
-			}
-		}
-	})
-	if m := s.meal(reto, thu); m.State != off || !m.CancelledAt.AsTime().Equal(mine) || m.CanSignIn {
-		t.Errorf("Reto reads %v", m)
-	}
-	if m := s.meal(sandra, thu); m.State != off || m.CancelledAt.AsTime().Equal(mine) || m.CanSignIn {
-		t.Errorf("Sandra reads %v", m)
-	}
-	if a, b := s.meal(reto, fri), s.meal(sandra, fri); a != nil || b != nil {
-		t.Errorf("the single meal: Reto reads %v, Sandra %v", a, b)
-	}
-	if bill := s.get(reto, s.leo).TotalRappen; bill != 13300 {
-		t.Errorf("the bill is %d", bill)
-	}
-	s.report(s.leo, nothing, thu)
-	for _, who := range []string{reto, sandra} {
-		if m := s.meal(who, thu); m.State != off || !m.CancelledAt.AsTime().Equal(mine) {
-			t.Errorf("expected again, %s reads %v", who, m)
-		}
-	}
-	if _, err := s.svc.AddMeal(s.as(sandra), &mealsv1.AddMealRequest{IdempotencyKey: key(), StudentId: s.leo, Day: thu, Menu: veg}); err != nil || s.count(thu) != 1 {
-		t.Errorf("signed in again: %v, %d eat", err, s.count(thu))
-	}
-}
-
-// Waived because of the absence, and cancelled by himself before the restriction: he reads his own cancellation and nothing of the waiver, also when the absence is
-// withdrawn.
-func TestAbsence_aRestrictedGuardianCancelsAWaivedMeal(t *testing.T) {
-	s := restricted(t)
-	s.clock.Set(at(2026, 11, 11, 12, 0))
-	thu := day(2026, 11, 12)
-	s.report(s.leo, wholeDay, thu)
-	if err := s.waive(s.as(thomas), thu, "x"); err != nil {
-		t.Fatal(err)
-	}
-	s.lifted(func() {
-		if err := s.cancel(s.as(reto), s.leo, thu); err != nil {
-			t.Fatal(err)
-		}
-	})
-	for _, what := range []string{"while he is absent", "expected again"} {
-		if m := s.meal(reto, thu); m.State != off || m.Waived || m.CanSignIn {
-			t.Errorf("%s Reto reads %v", what, m)
-		}
-		if m := s.meal(sandra, thu); m.State != off || !m.Waived {
-			t.Errorf("%s Sandra reads %v", what, m)
-		}
-		s.report(s.leo, nothing, thu)
-	}
 }

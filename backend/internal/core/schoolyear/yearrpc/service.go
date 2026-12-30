@@ -62,8 +62,7 @@ func (s *Service) GetYearPreparation(ctx context.Context, _ *corev1.GetYearPrepa
 	return out, nil
 }
 
-// read reads the preparation. Whoever a pickup restriction names reads it in a school without the child (people.Keeper, REQ-CUST-SAFE-012), so the
-// child is in no row and in no number.
+// read reads the preparation.
 func read(ctx context.Context, db schoolyear.Querier) (*corev1.YearPreparation, error) {
 	y, ok, err := schoolyear.InPreparation(ctx, db)
 	if err != nil || !ok {

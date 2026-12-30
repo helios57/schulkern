@@ -30,36 +30,29 @@
     </dd>
     <dt>{{ i18n.t('alarm.log.ended') }}</dt>
     <dd data-e2e="alarm.log.ended">{{ end(l) }}</dd>
-    @if (l.noNumbers) {
-      <dt>{{ i18n.t('alarm.log.missed') }}</dt>
-      <dd>
-        {{ l.askName ? i18n.t('attendance.ask', { name: l.askName }) : i18n.t('attendance.ask.nobody') }}
-      </dd>
-    } @else {
-      <dt>{{ i18n.t('alarm.log.expected') }}</dt>
-      <dd class="sk-num" data-e2e="alarm.log.expected">{{ l.expected }}</dd>
-      <dt>{{ i18n.t('alarm.there') }}</dt>
-      <dd class="sk-num" data-e2e="alarm.log.present">{{ l.present }}</dd>
-      <dt>{{ i18n.t('alarm.notHere') }}</dt>
-      <dd class="sk-num" data-e2e="alarm.log.notHere">{{ l.notHere }}</dd>
-      <dt>{{ i18n.t('alarm.log.added') }}</dt>
-      <dd class="sk-num" data-e2e="alarm.log.added">{{ l.added }}</dd>
-      <dt>{{ i18n.t('alarm.log.missed') }}</dt>
-      <dd data-e2e="alarm.log.missed">
-        @for (m of missing(l); track $index) {
+    <dt>{{ i18n.t('alarm.log.expected') }}</dt>
+    <dd class="sk-num" data-e2e="alarm.log.expected">{{ l.expected }}</dd>
+    <dt>{{ i18n.t('alarm.there') }}</dt>
+    <dd class="sk-num" data-e2e="alarm.log.present">{{ l.present }}</dd>
+    <dt>{{ i18n.t('alarm.notHere') }}</dt>
+    <dd class="sk-num" data-e2e="alarm.log.notHere">{{ l.notHere }}</dd>
+    <dt>{{ i18n.t('alarm.log.added') }}</dt>
+    <dd class="sk-num" data-e2e="alarm.log.added">{{ l.added }}</dd>
+    <dt>{{ i18n.t('alarm.log.missed') }}</dt>
+    <dd data-e2e="alarm.log.missed">
+      @for (m of missing(l); track $index) {
+        <div>{{ m }}</div>
+      } @empty {
+        {{ allThere(l) ? i18n.t('alarm.allThere') : i18n.t('alarm.open.nobody') }}
+      }
+    </dd>
+    @if (l.asked.length > 0) {
+      <dt>{{ i18n.t('alarm.log.asked') }}</dt>
+      <dd data-e2e="alarm.log.asked">
+        @for (m of asked(l); track $index) {
           <div>{{ m }}</div>
-        } @empty {
-          {{ allThere(l) ? i18n.t('alarm.allThere') : i18n.t('alarm.open.nobody') }}
         }
       </dd>
-      @if (l.asked.length > 0) {
-        <dt>{{ i18n.t('alarm.log.asked') }}</dt>
-        <dd data-e2e="alarm.log.asked">
-          @for (m of asked(l); track $index) {
-            <div>{{ m }}</div>
-          }
-        </dd>
-      }
     }
   </dl>
   <section class="sk-vstack" aria-labelledby="al-lines">

@@ -106,12 +106,6 @@
 
   <sk-people-search [search]="search" by="names" [shown]="shown()" [of]="of()" />
 
-  @if (a.noNumbers) {
-    <div class="sk-notice-line" role="note" data-e2e="attendance.ask">
-      <sk-icon name="info" />
-      <span>{{ a.askName ? i18n.t('attendance.ask', { name: a.askName }) : i18n.t('attendance.ask.nobody') }}</span>
-    </div>
-  }
   @if (after()) {
     <div class="sk-banner" role="status" data-e2e="attendance.after">
       <sk-icon name="alert" />

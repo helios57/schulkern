@@ -11,6 +11,9 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/kitchen"
 )
 
+// Days are the days from From on, up to To (exclusive).
+type Days struct{ From, To time.Time }
+
 // YearMove is a school year whose first or last day changed: the days it had and those it has (To is exclusive), when and by whom.
 type YearMove struct {
 	YearID  string

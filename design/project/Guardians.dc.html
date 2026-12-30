@@ -84,9 +84,7 @@ a{color:inherit}
       <div class="sk-cols">
         <section style="flex: 999 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px" aria-labelledby="gu-see">
           <h2 class="sk-h3" id="gu-see">Das siehst du</h2>
-          <sc-if value="{{r3}}" hint-placeholder-val="{{ false }}">
-            <div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><span style="flex: 1; min-width: 0">Wann und wo Mael ist, sagt dir die Schule am Telefon: Belegung, Bus, Hort und Abholung.</span></div>
-          </sc-if>
+          
           <ul class="sk-list">
             <sc-for list="{{see}}" as="x" hint-placeholder-count="4"><a href="{{x.h}}"><span class="sk-list-main"><span class="sk-list-title">{{x.t}}</span><span class="sk-list-meta sk-num">{{x.s}}</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></sc-for>
           </ul>
@@ -134,13 +132,13 @@ a{color:inherit}
       <div class="sk-cols" style="align-items: stretch">
         <section class="sk-card sk-vstack" style="flex: 1 1 380px; min-width: 0" aria-labelledby="gu-mael">
           <h2 class="sk-h2" id="gu-mael">Mael Wyss</h2>
-          <div class="sk-banner" role="group" style="border-color: var(--sk-danger); background: var(--sk-danger-soft)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px"><div><strong>Abholverbot: Reto Wyss darf Mael nicht abholen.</strong><br>Gültig ab 11.01.2027, ohne Ende · Dokument KESB 2027-014</div><div>Mael nicht mitgeben, auch nicht mit einer Ausnahme. Sofort die Dienstnummer anrufen: <a href="tel:0440003399" class="sk-num" style="display: inline-flex; align-items: center; min-height: 44px; font-weight: 650">044 000 33 99</a></div></div></div>
+          <div class="sk-banner" role="note" style="border-color: var(--sk-danger); background: var(--sk-danger-soft)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><strong style="flex: 1; min-width: 0; color: var(--sk-danger)">Nicht an Reto Wyss übergeben</strong></div>
           <div class="sk-over">Darf abholen</div>
           <ul class="sk-list"><li><span class="sk-list-main"><span class="sk-list-title">Sandra Wyss</span><span class="sk-list-meta">Mutter</span></span><a href="tel:+41790005566" class="sk-btn">Anrufen</a></li></ul>
         </section>
         <section class="sk-card sk-vstack" style="flex: 1 1 380px; min-width: 0" aria-labelledby="gu-lina2">
           <h2 class="sk-h2" id="gu-lina2">Lina Graf</h2>
-          <div class="sk-banner" role="group" style="border-color: var(--sk-danger); background: var(--sk-danger-soft)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px"><div><strong>Abholverbot: Daniel Graf darf Lina nicht abholen.</strong><br>Gültig 18.09.2026 bis 31.07.2027 · Dokument KESB 2026-114</div><div>Lina nicht mitgeben, auch nicht mit einer Ausnahme. Sofort die Dienstnummer anrufen: <a href="tel:0440003399" class="sk-num" style="display: inline-flex; align-items: center; min-height: 44px; font-weight: 650">044 000 33 99</a></div></div></div>
+          <div class="sk-banner" role="note" style="border-color: var(--sk-danger); background: var(--sk-danger-soft)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><strong style="flex: 1; min-width: 0; color: var(--sk-danger)">Nicht an Daniel Graf übergeben</strong></div>
           <div class="sk-over">Darf abholen</div>
           <ul class="sk-list"><li><span class="sk-list-main"><span class="sk-list-title">Anna Graf</span><span class="sk-list-meta">Mutter</span></span><a href="tel:+41790007788" class="sk-btn">Anrufen</a></li><li><span class="sk-list-main"><span class="sk-list-title">Marco Lehmann</span><span class="sk-list-meta">Partner der Mutter · neu seit 11.01.2027</span></span><a href="tel:+41790009900" class="sk-btn">Anrufen</a></li></ul>
         </section>
@@ -151,7 +149,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Info-Elternteil: Rechte geändert","options":["Info-Elternteil: Rechte geändert","Info-Elternteil: nicht mehr möglich","Elternteil: Auskunft am Telefon","Abholperson","Betreuung: Abholverbot"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Info-Elternteil: Rechte geändert","options":["Info-Elternteil: Rechte geändert","Info-Elternteil: nicht mehr möglich","Abholperson","Betreuung: Abholen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -160,7 +158,7 @@ class Component extends DCLogic {
   renderVals() {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
-    const V = {"Info-Elternteil: Rechte geändert": "r1", "Info-Elternteil: nicht mehr möglich": "r2", "Elternteil: Auskunft am Telefon": "r3", "Abholperson": "m1", "Betreuung: Abholverbot": "c1"};
+    const V = {"Info-Elternteil: Rechte geändert": "r1", "Info-Elternteil: nicht mehr möglich": "r2", "Abholperson": "m1", "Betreuung: Abholen": "c1"};
     const P = this.props.ansicht ?? 'Info-Elternteil: Rechte geändert';
     if (this._p !== P) { this._p = P; this.state.view = P; }
     const now = V[this.state.view] || 'r1';
@@ -177,9 +175,7 @@ class Component extends DCLogic {
       ]
     };
     Object.keys(V).forEach((label) => { out[V[label]] = V[label] === now; out['go_' + V[label]] = () => this.setState({ view: label }); });
-    out.reto = ["r1", "r2", "r3"].includes(now);
-    // Who a pickup restriction names finds nothing that tells where the child is, and never why.
-    if (now === "r3") out.see = out.see.filter((x) => ["Lernberichte", "Ankündigungen"].includes(x.t)).map((x) => (x.t === "Ankündigungen" ? { ...x, s: "Neue Lesebücher, 08.01.2027" } : x));
+    out.reto = ["r1", "r2"].includes(now);
     return out;
   }
 }

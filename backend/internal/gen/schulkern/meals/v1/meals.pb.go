@@ -1404,8 +1404,6 @@ type StudentMeals struct {
 	SiteId string `protobuf:"bytes,11,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	// The next ends of a billing period that a guardian may choose as the last day; none while the last subscription ends by itself.
 	EndDays []*v1.LocalDate `protobuf:"bytes,12,rep,name=end_days,json=endDays,proto3" json:"end_days,omitempty"`
-	// The caller reads the lunch and changes nothing: the page says that the school does it with her by phone, never why (REQ-CUST-SAFE-012).
-	ByPhone bool `protobuf:"varint,13,opt,name=by_phone,json=byPhone,proto3" json:"by_phone,omitempty"`
 	// The caller may enter the weekdays, and begin and end a subscription.
 	MayWeekdays bool `protobuf:"varint,14,opt,name=may_weekdays,json=mayWeekdays,proto3" json:"may_weekdays,omitempty"`
 	// What a single meal costs in the coming months, one entry per month of the school year from today on.
@@ -1526,13 +1524,6 @@ func (x *StudentMeals) GetEndDays() []*v1.LocalDate {
 		return x.EndDays
 	}
 	return nil
-}
-
-func (x *StudentMeals) GetByPhone() bool {
-	if x != nil {
-		return x.ByPhone
-	}
-	return false
 }
 
 func (x *StudentMeals) GetMayWeekdays() bool {
@@ -4289,7 +4280,7 @@ const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	"\x0fdiscount_rappen\x18\f \x01(\x03R\x0ediscountRappen\x127\n" +
 	"\aends_on\x18\r \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x06endsOn\x12#\n" +
 	"\rflat_weekdays\x18\x0e \x01(\x05R\fflatWeekdays\x12\x1b\n" +
-	"\tcan_waive\x18\x0f \x01(\bR\bcanWaive\"\xfb\x04\n" +
+	"\tcan_waive\x18\x0f \x01(\bR\bcanWaive\"\xe0\x04\n" +
 	"\fStudentMeals\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -4306,8 +4297,7 @@ const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	"\rbilling_names\x18\n" +
 	" \x03(\tR\fbillingNames\x12\x17\n" +
 	"\asite_id\x18\v \x01(\tR\x06siteId\x129\n" +
-	"\bend_days\x18\f \x03(\v2\x1e.schulkern.common.v1.LocalDateR\aendDays\x12\x19\n" +
-	"\bby_phone\x18\r \x01(\bR\abyPhone\x12!\n" +
+	"\bend_days\x18\f \x03(\v2\x1e.schulkern.common.v1.LocalDateR\aendDays\x12!\n" +
 	"\fmay_weekdays\x18\x0e \x01(\bR\vmayWeekdays\x12A\n" +
 	"\fsingle_meals\x18\x0f \x03(\v2\x1e.schulkern.meals.v1.MealSingleR\vsingleMeals\"\xba\x01\n" +
 	"\n" +

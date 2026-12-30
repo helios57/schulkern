@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -18,7 +17,6 @@ import (
 	loginsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
 	"github.com/helios57/schulkern/backend/internal/pdf"
 	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
-	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 // drawn is a line of text on a page of pdftest.Plain.
@@ -64,17 +62,7 @@ func TestPrint_nothingButTheLogins(t *testing.T) {
 	same(t, "the log", s.entries(), "PRINTED Lukas Meier/TEACHER Norah Lernplattform, Tipptrainer\nCHANGED Karin Tobler/SCHOOL_ADMIN Tim Lernplattform\n"+
 		"PRINTED Karin Tobler/SCHOOL_ADMIN Tim Lernplattform\nPRINTED Karin Tobler/SCHOOL_ADMIN Norah Lernplattform, Tipptrainer")
 
-	// A child somebody is kept from has no page in her pile, and nothing says that she is in the class (REQ-CUST-SAFE-012).
-	_, guard := namedfx.Named(t, karin, s.pool, s.clock, s.nora)
-	req := &loginsv1.PrintLoginsRequest{ClassId: class}
-	out, err = s.svc.PrintLogins(guard(karin, "/schulkern.logins.v1.LoginsService/PrintLogins", req), req)
-	if s.ok(err); pages(pdftest.Plain(out.Data)) != 1 || len(out.Barred) != 0 || slices.Contains(out.Without, "Norah Keller") || bytes.Contains(pdftest.Plain(out.Data), pdf.Literal("Norah Keller")) {
-		t.Errorf("the pile of somebody who is kept from Nora: barred %v", out.Barred)
-	}
-	s.exec(`DELETE FROM pickup_restrictions`)
-	s.exec(`DELETE FROM guardians WHERE user_id = $1::uuid`, s.person("Karin Tobler"))
-
-	// Nor has her own child, whose logins she reads as its mother: the school prints them, not the family.
+	// Her own child has no page in it, whose logins she reads as its mother: the school prints them, not the family.
 	s.link("Karin Tobler", s.nora, true)
 	out, err = s.svc.PrintLogins(s.as("Karin Tobler"), &loginsv1.PrintLoginsRequest{ClassId: class})
 	if s.ok(err); pages(pdftest.Plain(out.Data)) != 1 || strings.Join(out.Barred, ", ") != "Norah Keller" || bytes.Contains(pdftest.Plain(out.Data), pdf.Literal("Norah Keller")) {
@@ -161,8 +149,8 @@ func TestPrint_nothingIsCut(t *testing.T) {
 	}
 }
 
-// UJ-17.S133: a guardian with custody gets the slip of her own child, the same as the school's; the child herself, a guardian who is only informed and one a
-// pickup restriction names get none.
+// UJ-17.S133: a guardian with custody gets the slip of her own child, the same as the school's; the child herself, a guardian who is only informed and one the
+// child is not handed over to get none.
 func TestPrint_family(t *testing.T) {
 	s := newSite(t)
 	of := func(who string) (*loginsv1.PrintLoginsResponse, error) {
@@ -188,9 +176,9 @@ func TestPrint_family(t *testing.T) {
 	_, err = of("Mirjam Keller")
 	want(t, "a guardian without custody", err, codes.PermissionDenied, "student")
 	s.exec(custody, s.nora, s.person("Mirjam Keller"), true)
-	s.bar("Mirjam Keller", s.nora, "[2027-06-01,)")
+	s.notHandedTo("Mirjam Keller", s.nora)
 	_, err = of("Mirjam Keller")
-	want(t, "a restriction that begins later", err, codes.PermissionDenied, "student")
+	want(t, "a child who is not handed over to her", err, codes.PermissionDenied, "student")
 }
 
 // UJ-17.S180: the school switches uncovering and printing off in the log; a change is an entry all the same, and the switch is one row of the audit trail.

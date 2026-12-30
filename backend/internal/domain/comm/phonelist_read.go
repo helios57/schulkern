@@ -40,78 +40,53 @@ var phonePers = map[string]commv1.PhoneListPer{perLevel: commv1.PhoneListPer_PHO
 // phoneEntry is a number released for a child.
 type phoneEntry struct {
 	id, student, label, number, by string
-	// owner is the guardian whose number it was in the contact data when it was entered, numberBy the account of the guardian who entered it herself.
-	owner, numberBy  string
-	at               time.Time
-	version          int64
-	byOffice, hidden bool
+	// numberBy is the account of the guardian who entered it herself.
+	numberBy string
+	at       time.Time
+	version  int64
+	byOffice bool
 }
 
-// phoneEntries reads the entries of the children in the order they were released. One is hidden while a pickup restriction names the person whose number
-// it is: she entered it herself, it was hers in the contact data when it was entered or is today, or the label is her name (REQ-CUST-SAFE-012).
-func phoneEntries(ctx context.Context, db querier, today time.Time, students []string) (map[string][]phoneEntry, error) {
+// phoneEntries reads the entries of the children in the order they were released. Those of somebody whom the school does not
+// hand the child over to (isHers) are left out: they are on no list (REQ-CUST-SAFE-012).
+func phoneEntries(ctx context.Context, db querier, students []string, notTo map[string][]people.NotTo) (map[string][]phoneEntry, error) {
 	rows, err := db.Query(ctx, `
-		SELECT e.entry_id::text, e.student_id::text, e.label, e.number, coalesce(e.owner_id::text, ''), coalesce(e.number_by::text, ''),
+		SELECT e.entry_id::text, e.student_id::text, e.label, e.number, coalesce(e.number_by::text, ''),
 		       coalesce(u.first_name || ' ' || u.last_name, ''), e.released_at, e.row_version, e.by_office
 		FROM phone_entries e LEFT JOIN users u ON u.user_id = e.released_by WHERE e.student_id = ANY($1::uuid[]) ORDER BY e.entry_id`, students)
 	if err != nil {
 		return nil, err
 	}
 	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (e phoneEntry, err error) {
-		return e, r.Scan(&e.id, &e.student, &e.label, &e.number, &e.owner, &e.numberBy, &e.by, &e.at, &e.version, &e.byOffice)
+		return e, r.Scan(&e.id, &e.student, &e.label, &e.number, &e.numberBy, &e.by, &e.at, &e.version, &e.byOffice)
 	})
-	if err != nil {
-		return nil, err
-	}
-	hides, err := phoneBans(ctx, db, today, students)
 	if err != nil {
 		return nil, err
 	}
 	out := map[string][]phoneEntry{}
 	for _, e := range list {
-		e.hidden = hides(e)
-		out[e.student] = append(out[e.student], e)
+		if !isHers(e, notTo[e.student]) {
+			out[e.student] = append(out[e.student], e)
+		}
 	}
 	return out, nil
 }
 
-// phoneBans reads whom a pickup restriction keeps from each of the children, with her numbers, and returns whether an entry is one of hers.
-func phoneBans(ctx context.Context, db querier, today time.Time, students []string) (func(phoneEntry) bool, error) {
-	bans, err := people.NotToEach(ctx, db, people.On(today), students)
-	if err != nil || len(bans) == 0 {
-		return func(phoneEntry) bool { return false }, err
-	}
-	rows, err := db.Query(ctx, `
-		SELECT student_id::text, '', name, unnest(phones) FROM emergency_contacts WHERE student_id = ANY($1::uuid[]) AND name IS NOT NULL
-		UNION ALL SELECT '', guardian_id::text, '', number FROM guardian_phones`, students)
-	if err != nil {
-		return nil, err
-	}
-	type known struct{ student, guardian, name, number string }
-	numbers, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (k known, err error) {
-		return k, r.Scan(&k.student, &k.guardian, &k.name, &k.number)
+// isHers reports whether an entry is the number of somebody of the notes of its child: she entered it herself, it is hers in the contact data, or the
+// label is her name.
+func isHers(e phoneEntry, notTo []people.NotTo) bool {
+	return slices.ContainsFunc(notTo, func(n people.NotTo) bool {
+		return e.numberBy != "" && e.numberBy == n.UserID || slices.Contains(n.Phones, e.number) || people.SameName(e.label, n.Name)
 	})
-	if err != nil {
-		return nil, err
-	}
-	return func(e phoneEntry) bool {
-		return slices.ContainsFunc(bans[e.student], func(n people.NotTo) bool {
-			if n.Is(e.owner, e.label) || e.numberBy != "" && e.numberBy == n.UserID {
-				return true
-			}
-			return slices.ContainsFunc(numbers, func(k known) bool {
-				return k.number == e.number && (k.student == "" || k.student == e.student) && n.Is(k.guardian, k.name)
-			})
-		})
-	}, nil
 }
 
 // phoneBook is what somebody may read: the children of the school in their lists.
 type phoneBook struct {
 	rules rules
 	seen  lists.Seen
-	// own are her children as a guardian; banned those whom a pickup restriction keeps from her, whatever she is at the school.
-	own, banned map[string]bool
+	// own are her children as a guardian, notTo whom the school does not hand each child over to.
+	own   map[string]bool
+	notTo map[string][]people.NotTo
 	// sites are the names by ID, none while the school has only one site.
 	sites, levels map[string]string
 	entries       map[string][]phoneEntry
@@ -133,8 +108,8 @@ func (b phoneBook) place(c people.ListedStudent) (site, name string) {
 	return b.sites[c.SiteID], b.levels[c.LevelID]
 }
 
-// book reads the lists for a person in the capacity of the action. A list with a child whom a pickup restriction keeps from her is left out as a whole;
-// the entries of her other children on it are hers to keep all the same (REQ-CUST-SAFE-012).
+// book reads the lists for a person in the capacity of the action. A list with a child whom the school does not hand over to her is left out as a
+// whole; the entries of her other children on it are hers to keep all the same (REQ-CUST-SAFE-012).
 func (s PhoneListService) book(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, action authz.Action) (phoneBook, error) {
 	b := phoneBook{own: map[string]bool{}, sites: map[string]string{}, levels: map[string]string{}}
 	var err error
@@ -142,9 +117,6 @@ func (s PhoneListService) book(ctx context.Context, tx pgx.Tx, p session.Princip
 		return b, err
 	}
 	today := dayOf(now)
-	if b.banned, err = people.RestrictedFor(ctx, tx, people.Days{From: today}, p.UserID); err != nil {
-		return b, err
-	}
 	if b.seen, err = (lists.Reader{Now: now, Duty: s.Duty}).Enrolled(ctx, tx, lists.Viewer{UserID: p.UserID, Roles: p.Roles}, action); err != nil {
 		return b, err
 	}
@@ -173,33 +145,34 @@ func (s PhoneListService) book(ctx context.Context, tx pgx.Tx, p session.Princip
 	for _, l := range levels {
 		b.levels[l.ID] = l.Name
 	}
-	shut := map[string]bool{}
-	for _, c := range b.seen.List {
-		if b.banned[c.ID] {
-			shut[b.listOf(c)] = true
-		}
-	}
-	b.seen.List = slices.DeleteFunc(b.seen.List, func(c people.ListedStudent) bool {
-		return b.banned[c.ID] || action != authz.ActionPhoneEntries && shut[b.listOf(c)]
-	})
-	slices.SortStableFunc(b.seen.List, func(x, y people.ListedStudent) int {
-		return cmp.Or(strings.Compare(strings.ToLower(x.FirstName), strings.ToLower(y.FirstName)), strings.Compare(strings.ToLower(x.LastName), strings.ToLower(y.LastName)))
-	})
 	ids := make([]string, len(b.seen.List))
 	for i, c := range b.seen.List {
 		ids[i] = c.ID
 	}
-	b.entries, err = phoneEntries(ctx, tx, today, ids)
+	if b.notTo, err = people.NotHandedTo(ctx, tx, ids); err != nil {
+		return b, err
+	}
+	shut := map[string]bool{}
+	for _, c := range b.seen.List {
+		if people.NamesAccount(b.notTo[c.ID], p.UserID) {
+			shut[b.listOf(c)] = true
+		}
+	}
+	b.seen.List = slices.DeleteFunc(b.seen.List, func(c people.ListedStudent) bool {
+		return people.NamesAccount(b.notTo[c.ID], p.UserID) || action != authz.ActionPhoneEntries && shut[b.listOf(c)]
+	})
+	slices.SortStableFunc(b.seen.List, func(x, y people.ListedStudent) int {
+		return cmp.Or(strings.Compare(strings.ToLower(x.FirstName), strings.ToLower(y.FirstName)), strings.Compare(strings.ToLower(x.LastName), strings.ToLower(y.LastName)))
+	})
+	b.entries, err = phoneEntries(ctx, tx, ids, b.notTo)
 	return b, err
 }
 
-// pupil is a child as the list shows her; without a number that is shown she is on none.
+// pupil is a child as the list shows her; without a number she is on none.
 func (b phoneBook) pupil(c people.ListedStudent) *commv1.PhoneListPupil {
 	out := &commv1.PhoneListPupil{StudentId: c.ID, FirstName: c.FirstName, LastName: c.LastName}
 	for _, e := range b.entries[c.ID] {
-		if !e.hidden {
-			out.Numbers = append(out.Numbers, &commv1.PhoneNumber{Label: e.label, Number: e.number})
-		}
+		out.Numbers = append(out.Numbers, &commv1.PhoneNumber{Label: e.label, Number: e.number})
 	}
 	return out
 }
@@ -236,13 +209,9 @@ func (s PhoneListService) GetPhoneList(ctx context.Context, req *commv1.GetPhone
 		if err != nil || !b.rules.phoneList {
 			return err
 		}
-		for id := range b.own {
-			out.ByPhone = out.ByPhone || b.banned[id]
-		}
 		out.Groups = b.groups()
-		if req.GetListId() == "" && len(out.Groups) == 0 && out.ByPhone {
-			out.Offered = true
-			return nil
+		if req.GetListId() == "" && len(out.Groups) == 0 && p.Roles.Has(authz.RoleGuardian) {
+			return nil // every list with a child of hers also holds one whom the school does not hand over to her, or she has none here
 		}
 		at := slices.IndexFunc(out.Groups, func(g *commv1.PhoneListGroup) bool { return req.GetListId() == "" || g.Id == req.GetListId() })
 		if at < 0 {
@@ -379,7 +348,7 @@ func (s PhoneListService) GetPhoneEntries(ctx context.Context, req *commv1.GetPh
 		for i, c := range asked {
 			ids[i] = c.ID
 		}
-		may, asOffice, err := keepsNumbers(ctx, tx, p, dayOf(now), ids)
+		may, asOffice, err := keepsNumbers(ctx, tx, p, dayOf(now), ids, b.notTo)
 		if err != nil {
 			return err
 		}
@@ -395,7 +364,7 @@ func (s PhoneListService) GetPhoneEntries(ctx context.Context, req *commv1.GetPh
 			x.Site, x.Group = b.place(c)
 			for _, e := range b.entries[c.ID] {
 				x.Entries = append(x.Entries, &commv1.PhoneEntry{Id: e.id, Label: e.label, Number: e.number, Version: e.version, By: e.by, At: timestamppb.New(e.at),
-					ByOffice: e.byOffice, New: e.byOffice && !asOffice[c.ID] && !slices.Contains(read, e.id), Hidden: e.hidden})
+					ByOffice: e.byOffice, New: e.byOffice && !asOffice[c.ID] && !slices.Contains(read, e.id)})
 			}
 			out.Children = append(out.Children, x)
 		}

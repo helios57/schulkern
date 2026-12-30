@@ -19,7 +19,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
@@ -42,26 +41,9 @@ type site struct {
 
 func newSite(t *testing.T) *site {
 	t.Helper()
-	return newSiteWith(t, false)
-}
-
-// newSiteWith opens the database as the installation does when kept: a family does not see what came with a copy (people.Keeper).
-func newSiteWith(t *testing.T, kept bool) *site {
-	t.Helper()
 	clk := clocktest.NewFakeClock(time.Date(2026, 10, 6, 10, 0, 0, 0, clock.Zurich))
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	pool := testfx.NewPool(t)
-	if kept {
-		hooks := &people.Hooks{}
-		hooks.AddHidden(plans.Hidden...)
-		cfg := pool.Config()
-		cfg.PrepareConn = people.NewKeeper(clk, log, hooks).PrepareConn
-		var err error
-		if pool, err = pgxpool.NewWithConfig(context.Background(), cfg); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(pool.Close)
-	}
 	svc, off := plans.NewService(pool, clk, log), offerings.NewService(pool, clk, log)
 	// The feature's wiring: a cancel ends the enrolments, a raised maximum promotes the waitlist (slice 2D.3).
 	off.Places = svc

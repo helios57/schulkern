@@ -701,10 +701,7 @@ type ContactPerson struct {
 	// The email address, empty for none.
 	Email string `protobuf:"bytes,8,opt,name=email,proto3" json:"email,omitempty"`
 	// A guardian without custody.
-	NoCustody bool `protobuf:"varint,9,opt,name=no_custody,json=noCustody,proto3" json:"no_custody,omitempty"`
-	// A pickup restriction names her today: the school does not hand the child over to her. Only on the child's page in the office; a list to call
-	// from leaves her out.
-	Forbidden     bool `protobuf:"varint,10,opt,name=forbidden,proto3" json:"forbidden,omitempty"`
+	NoCustody     bool `protobuf:"varint,9,opt,name=no_custody,json=noCustody,proto3" json:"no_custody,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -798,13 +795,6 @@ func (x *ContactPerson) GetEmail() string {
 func (x *ContactPerson) GetNoCustody() bool {
 	if x != nil {
 		return x.NoCustody
-	}
-	return false
-}
-
-func (x *ContactPerson) GetForbidden() bool {
-	if x != nil {
-		return x.Forbidden
 	}
 	return false
 }
@@ -1528,9 +1518,7 @@ type GetContactPersonsResponse struct {
 	// The people in the order of the telephone list.
 	Persons []*ContactPerson `protobuf:"bytes,1,rep,name=persons,proto3" json:"persons,omitempty"`
 	// The roles of the school in its order.
-	Roles []*ContactRole `protobuf:"bytes,2,rep,name=roles,proto3" json:"roles,omitempty"`
-	// Whom else the school does not hand her over to today, by name: somebody who is not among the persons.
-	NotTo         []string `protobuf:"bytes,3,rep,name=not_to,json=notTo,proto3" json:"not_to,omitempty"`
+	Roles         []*ContactRole `protobuf:"bytes,2,rep,name=roles,proto3" json:"roles,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1575,13 +1563,6 @@ func (x *GetContactPersonsResponse) GetPersons() []*ContactPerson {
 func (x *GetContactPersonsResponse) GetRoles() []*ContactRole {
 	if x != nil {
 		return x.Roles
-	}
-	return nil
-}
-
-func (x *GetContactPersonsResponse) GetNotTo() []string {
-	if x != nil {
-		return x.NotTo
 	}
 	return nil
 }
@@ -2862,7 +2843,7 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"\rPhoneListHome\x124\n" +
 	"\aaddress\x18\x01 \x01(\v2\x1a.schulkern.core.v1.AddressR\aaddress\x12\x16\n" +
 	"\x06phones\x18\x02 \x03(\tR\x06phones\x12\x1c\n" +
-	"\tguardians\x18\x03 \x03(\tR\tguardians\"\xa9\x02\n" +
+	"\tguardians\x18\x03 \x03(\tR\tguardians\"\x8b\x02\n" +
 	"\rContactPerson\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\bguardian\x18\x02 \x01(\bR\bguardian\x12\x17\n" +
@@ -2874,9 +2855,7 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"\x06phones\x18\a \x03(\v2\x18.schulkern.core.v1.PhoneR\x06phones\x12\x14\n" +
 	"\x05email\x18\b \x01(\tR\x05email\x12\x1d\n" +
 	"\n" +
-	"no_custody\x18\t \x01(\bR\tnoCustody\x12\x1c\n" +
-	"\tforbidden\x18\n" +
-	" \x01(\bR\tforbidden\"\xa3\x01\n" +
+	"no_custody\x18\t \x01(\bR\tnoCustody\"\xa3\x01\n" +
 	"\x13SetListScopeRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\asite_id\x18\x02 \x01(\tR\x06siteId\x12\x19\n" +
@@ -2929,11 +2908,10 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"\x04file\x18\x01 \x01(\v2\x1b.schulkern.core.v1.ListFileR\x04file\"9\n" +
 	"\x18GetContactPersonsRequest\x12\x1d\n" +
 	"\n" +
-	"student_id\x18\x01 \x01(\tR\tstudentId\"\xa4\x01\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\"\x8d\x01\n" +
 	"\x19GetContactPersonsResponse\x12:\n" +
 	"\apersons\x18\x01 \x03(\v2 .schulkern.core.v1.ContactPersonR\apersons\x124\n" +
-	"\x05roles\x18\x02 \x03(\v2\x1e.schulkern.core.v1.ContactRoleR\x05roles\x12\x15\n" +
-	"\x06not_to\x18\x03 \x03(\tR\x05notTo\"\x9a\x01\n" +
+	"\x05roles\x18\x02 \x03(\v2\x1e.schulkern.core.v1.ContactRoleR\x05roles\"\x9a\x01\n" +
 	"\x16SetGuardianRoleRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +

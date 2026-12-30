@@ -373,9 +373,7 @@ type GetPhoneListResponse struct {
 	// The list the pupils are of; empty when there is none for her.
 	ListId string `protobuf:"bytes,3,opt,name=list_id,json=listId,proto3" json:"list_id,omitempty"`
 	// The children with at least one number, by first name.
-	Pupils []*PhoneListPupil `protobuf:"bytes,4,rep,name=pupils,proto3" json:"pupils,omitempty"`
-	// For at least one child the school answers by phone alone, and there is no list with that child. It does not say why.
-	ByPhone       bool `protobuf:"varint,5,opt,name=by_phone,json=byPhone,proto3" json:"by_phone,omitempty"`
+	Pupils        []*PhoneListPupil `protobuf:"bytes,4,rep,name=pupils,proto3" json:"pupils,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -436,13 +434,6 @@ func (x *GetPhoneListResponse) GetPupils() []*PhoneListPupil {
 		return x.Pupils
 	}
 	return nil
-}
-
-func (x *GetPhoneListResponse) GetByPhone() bool {
-	if x != nil {
-		return x.ByPhone
-	}
-	return false
 }
 
 // Asks for every list.
@@ -956,9 +947,7 @@ type PhoneEntry struct {
 	// The office entered it.
 	ByOffice bool `protobuf:"varint,7,opt,name=by_office,json=byOffice,proto3" json:"by_office,omitempty"`
 	// The office entered or changed it, and the caller has not confirmed it yet.
-	New bool `protobuf:"varint,8,opt,name=new,proto3" json:"new,omitempty"`
-	// It is on no list. It does not say why.
-	Hidden        bool `protobuf:"varint,9,opt,name=hidden,proto3" json:"hidden,omitempty"`
+	New           bool `protobuf:"varint,8,opt,name=new,proto3" json:"new,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1045,13 +1034,6 @@ func (x *PhoneEntry) GetByOffice() bool {
 func (x *PhoneEntry) GetNew() bool {
 	if x != nil {
 		return x.New
-	}
-	return false
-}
-
-func (x *PhoneEntry) GetHidden() bool {
-	if x != nil {
-		return x.Hidden
 	}
 	return false
 }
@@ -1532,13 +1514,12 @@ const file_schulkern_comm_v1_phone_list_proto_rawDesc = "" +
 	"\x13GetPhoneListRequest\x12\x17\n" +
 	"\alist_id\x18\x01 \x01(\tR\x06listId\x120\n" +
 	"\x04view\x18\x02 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
-	"\x05_view\"\xda\x01\n" +
+	"\x05_view\"\xbf\x01\n" +
 	"\x14GetPhoneListResponse\x12\x18\n" +
 	"\aoffered\x18\x01 \x01(\bR\aoffered\x129\n" +
 	"\x06groups\x18\x02 \x03(\v2!.schulkern.comm.v1.PhoneListGroupR\x06groups\x12\x17\n" +
 	"\alist_id\x18\x03 \x01(\tR\x06listId\x129\n" +
-	"\x06pupils\x18\x04 \x03(\v2!.schulkern.comm.v1.PhoneListPupilR\x06pupils\x12\x19\n" +
-	"\bby_phone\x18\x05 \x01(\bR\abyPhone\"V\n" +
+	"\x06pupils\x18\x04 \x03(\v2!.schulkern.comm.v1.PhoneListPupilR\x06pupils\"V\n" +
 	"\x19GetSchoolPhoneListRequest\x120\n" +
 	"\x04view\x18\x01 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
 	"\x05_view\"\xf2\x01\n" +
@@ -1577,7 +1558,7 @@ const file_schulkern_comm_v1_phone_list_proto_rawDesc = "" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x12\n" +
 	"\x04site\x18\x04 \x01(\tR\x04site\x12\x14\n" +
 	"\x05group\x18\x05 \x01(\tR\x05group\x127\n" +
-	"\aentries\x18\x06 \x03(\v2\x1d.schulkern.comm.v1.PhoneEntryR\aentries\"\xe7\x01\n" +
+	"\aentries\x18\x06 \x03(\v2\x1d.schulkern.comm.v1.PhoneEntryR\aentries\"\xcf\x01\n" +
 	"\n" +
 	"PhoneEntry\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
@@ -1587,8 +1568,7 @@ const file_schulkern_comm_v1_phone_list_proto_rawDesc = "" +
 	"\x02by\x18\x05 \x01(\tR\x02by\x12*\n" +
 	"\x02at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12\x1b\n" +
 	"\tby_office\x18\a \x01(\bR\bbyOffice\x12\x10\n" +
-	"\x03new\x18\b \x01(\bR\x03new\x12\x16\n" +
-	"\x06hidden\x18\t \x01(\bR\x06hidden\"\xd3\x02\n" +
+	"\x03new\x18\b \x01(\bR\x03new\"\xd3\x02\n" +
 	"\x15SavePhoneEntryRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +

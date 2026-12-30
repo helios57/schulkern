@@ -46,8 +46,7 @@ func recipients(ctx context.Context, tx interface {
 		SELECT DISTINCT u FROM (
 		    SELECT user_id::text AS u FROM students WHERE student_id = $1::uuid
 		    UNION ALL SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
-		            WHERE $3::boolean AND sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND guardian_is_told(sg.info_only, sg.informed, sg.custody, sg.academic_view)
-		              AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL))) x
+		            WHERE $3::boolean AND sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND guardian_is_told(sg.info_only, sg.informed, sg.custody, sg.academic_view)) x
 		WHERE u IS NOT NULL ORDER BY u`, student, catalog.Day(now).Format(time.DateOnly), guardians)
 	if err != nil {
 		return nil, err

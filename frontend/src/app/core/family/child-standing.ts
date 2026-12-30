@@ -40,10 +40,7 @@ export class ChildStanding {
   /** The rights changed while the page was open. */
   protected readonly justNow = signal(false);
   /** She may collect the child and reads no timetable: the times are all she gets. */
-  protected readonly collects = computed(() => {
-    const c = this.child();
-    return !!c.rights?.pickup && !c.askSchool;
-  });
+  protected readonly collects = computed(() => !!this.child().rights?.pickup);
   protected readonly changed = computed(() => {
     const c = this.child();
     return c.rightsBefore && c.rightsSince

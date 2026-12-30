@@ -291,7 +291,7 @@ func (s *Service) open(ctx context.Context, db command.Querier, now time.Time, p
 				g.members = append(g.members, x)
 			}
 		}
-		if g.rules == nil || !g.rules.ByLevel || len(people.Hers(ctx, g.members)) == 0 { // a level where only a child kept from the caller is, is none, as in a read
+		if g.rules == nil || !g.rules.ByLevel || len(g.members) == 0 {
 			return g, command.Missing("class")
 		}
 		if err := db.QueryRow(ctx, `SELECT lower(period), upper(period) FROM released_years WHERE upper(period) > $1::date ORDER BY period LIMIT 1`, command.ISO(at.today)).Scan(&g.from, &g.to); err != nil {

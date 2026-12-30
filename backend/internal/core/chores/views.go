@@ -118,8 +118,7 @@ func (s *Service) ListFamilyChores(ctx context.Context, _ *corev1.ListFamilyChor
 	return out, s.run.Read(ctx, "reading the family's chores", func(tx pgx.Tx, now time.Time) error {
 		today := command.ISO(command.Today(now))
 		rows, err := tx.Query(ctx, `
-			SELECT s.student_id::text, s.first_name, s.last_name, coalesce(s.user_id = $1::uuid, false),
-			       pickup_restricted(s.student_id, $1::uuid, daterange($2::date, NULL)) FROM students s
+			SELECT s.student_id::text, s.first_name, s.last_name, coalesce(s.user_id = $1::uuid, false) FROM students s
 			WHERE s.user_id = $1::uuid OR EXISTS (
 				SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id)
 				WHERE sg.student_id = s.student_id AND g.user_id = $1::uuid AND sg.valid_period @> $2::date
@@ -130,11 +129,11 @@ func (s *Service) ListFamilyChores(ctx context.Context, _ *corev1.ListFamilyChor
 		}
 		type child struct {
 			corev1.ChoreStudent
-			own, kept bool
+			own bool
 		}
 		children, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*child, error) {
 			x := &child{}
-			return x, r.Scan(&x.StudentId, &x.FirstName, &x.LastName, &x.own, &x.kept)
+			return x, r.Scan(&x.StudentId, &x.FirstName, &x.LastName, &x.own)
 		})
 		if err != nil || len(children) == 0 {
 			return err
@@ -164,7 +163,7 @@ func (s *Service) ListFamilyChores(ctx context.Context, _ *corev1.ListFamilyChor
 				if err := assignments(ctx, tx, []*corev1.ChoreStudent{st}, open, g.from, g.args()...); err != nil {
 					return err
 				}
-			} else if err := s.ahead(ctx, tx, at.today, g, st, !x.kept); err != nil {
+			} else if err := s.ahead(ctx, tx, at.today, g, st); err != nil {
 				return err
 			}
 			out.Students = append(out.Students, st)
@@ -193,8 +192,8 @@ func (s *Service) listOf(ctx context.Context, tx pgx.Tx, at school, x people.Pup
 	return g, true, nil
 }
 
-// ahead fills what a child has in the epochs that are not over and, with days, on the days from today on.
-func (s *Service) ahead(ctx context.Context, tx pgx.Tx, today time.Time, g group, st *corev1.ChoreStudent, days bool) error {
+// ahead fills what a child has in the epochs that are not over and on the days from today on.
+func (s *Service) ahead(ctx context.Context, tx pgx.Tx, today time.Time, g group, st *corev1.ChoreStudent) error {
 	terms, err := s.epochs(ctx, tx, g)
 	if err != nil {
 		return err
@@ -210,8 +209,8 @@ func (s *Service) ahead(ctx context.Context, tx pgx.Tx, today time.Time, g group
 	rows, err := tx.Query(ctx, `
 		SELECT a.assignment_id::text, ch.chore_id::text, ch.name, ch.note, ch.archived_at IS NOT NULL, coalesce(a.term_id::text, ''), a.day
 		FROM chore_assignments a JOIN chores ch USING (chore_id)
-		WHERE a.student_id = $5::uuid AND (a.term_id = ANY($6::uuid[]) OR $7 AND a.day >= $8::date) AND `+where+`
-		ORDER BY a.day NULLS FIRST, ch.name, a.assignment_id`, g.args(st.StudentId, ids, days, today)...)
+		WHERE a.student_id = $5::uuid AND (a.term_id = ANY($6::uuid[]) OR a.day >= $7::date) AND `+where+`
+		ORDER BY a.day NULLS FIRST, ch.name, a.assignment_id`, g.args(st.StudentId, ids, today)...)
 	if err != nil {
 		return err
 	}
@@ -234,8 +233,7 @@ func (s *Service) ahead(ctx context.Context, tx pgx.Tx, today time.Time, g group
 	return nil
 }
 
-// InMenu reports whether somebody of a family has the chores in her menu: she, or a child of hers whose level shows them, has or had one this school year. What
-// is given for a day says that the child is there, so whoever a pickup restriction keeps from her does not learn of it here either.
+// InMenu reports whether somebody of a family has the chores in her menu: she, or a child of hers whose level shows them, has or had one this school year.
 func InMenu(ctx context.Context, db people.Querier, now time.Time, userID string) (bool, error) {
 	var has bool
 	err := db.QueryRow(ctx, `
@@ -248,7 +246,6 @@ func InMenu(ctx context.Context, db people.Querier, now time.Time, userID string
 		SELECT EXISTS (
 			SELECT 1 FROM mine m JOIN chore_assignments a USING (student_id) JOIN released_years y ON y.period @> $2::date AND a.created_at >= lower(y.period)
 			WHERE a.chore_id IS NOT NULL
-			  AND (m.own OR coalesce((SELECT parents FROM chore_rules WHERE level_id = student_level_id(m.student_id, $2::date, $2::date)), true))
-			  AND (m.own OR a.day IS NULL OR NOT pickup_restricted(m.student_id, $1::uuid, daterange($2::date, NULL))))`, userID, command.ISO(command.Today(now))).Scan(&has)
+			  AND (m.own OR coalesce((SELECT parents FROM chore_rules WHERE level_id = student_level_id(m.student_id, $2::date, $2::date)), true)))`, userID, command.ISO(command.Today(now))).Scan(&has)
 	return has, err
 }

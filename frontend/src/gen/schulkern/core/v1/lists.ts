@@ -247,11 +247,6 @@ export interface ContactPerson {
   email: string;
   /** A guardian without custody. */
   noCustody: boolean;
-  /**
-   * A pickup restriction names her today: the school does not hand the child over to her. Only on the child's page in the office; a list to call
-   * from leaves her out.
-   */
-  forbidden: boolean;
 }
 
 /** Asks to save what the lists are narrowed to. */
@@ -374,8 +369,6 @@ export interface GetContactPersonsResponse {
   persons: ContactPerson[];
   /** The roles of the school in its order. */
   roles: ContactRole[];
-  /** Whom else the school does not hand her over to today, by name: somebody who is not among the persons. */
-  notTo: string[];
 }
 
 /** Asks to say what a guardian is to a child. */
@@ -1581,7 +1574,6 @@ function createBaseContactPerson(): ContactPerson {
     phones: [],
     email: "",
     noCustody: false,
-    forbidden: false,
   };
 }
 
@@ -1613,9 +1605,6 @@ export const ContactPerson: MessageFns<ContactPerson> = {
     }
     if (message.noCustody !== false) {
       writer.uint32(72).bool(message.noCustody);
-    }
-    if (message.forbidden !== false) {
-      writer.uint32(80).bool(message.forbidden);
     }
     return writer;
   },
@@ -1705,14 +1694,6 @@ export const ContactPerson: MessageFns<ContactPerson> = {
             message.noCustody = reader.bool();
             continue;
           }
-          case 10: {
-            if (tag !== 80) {
-              break;
-            }
-
-            message.forbidden = reader.bool();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1754,7 +1735,6 @@ export const ContactPerson: MessageFns<ContactPerson> = {
         : isSet(object.no_custody)
         ? globalThis.Boolean(object.no_custody)
         : false,
-      forbidden: isSet(object.forbidden) ? globalThis.Boolean(object.forbidden) : false,
     };
   },
 
@@ -1787,9 +1767,6 @@ export const ContactPerson: MessageFns<ContactPerson> = {
     if (message.noCustody !== false) {
       obj.noCustody = message.noCustody;
     }
-    if (message.forbidden !== false) {
-      obj.forbidden = message.forbidden;
-    }
     return obj;
   },
 
@@ -1807,7 +1784,6 @@ export const ContactPerson: MessageFns<ContactPerson> = {
     message.phones = object.phones?.map((e) => Phone.fromPartial(e)) || [];
     message.email = object.email ?? "";
     message.noCustody = object.noCustody ?? false;
-    message.forbidden = object.forbidden ?? false;
     return message;
   },
 };
@@ -3038,7 +3014,7 @@ export const GetContactPersonsRequest: MessageFns<GetContactPersonsRequest> = {
 };
 
 function createBaseGetContactPersonsResponse(): GetContactPersonsResponse {
-  return { persons: [], roles: [], notTo: [] };
+  return { persons: [], roles: [] };
 }
 
 export const GetContactPersonsResponse: MessageFns<GetContactPersonsResponse> = {
@@ -3048,9 +3024,6 @@ export const GetContactPersonsResponse: MessageFns<GetContactPersonsResponse> = 
     }
     for (const v of message.roles) {
       ContactRole.encode(v!, writer.uint32(18).fork()).join();
-    }
-    for (const v of message.notTo) {
-      writer.uint32(26).string(v!);
     }
     return writer;
   },
@@ -3084,14 +3057,6 @@ export const GetContactPersonsResponse: MessageFns<GetContactPersonsResponse> = 
             message.roles.push(ContactRole.decode(reader, reader.uint32()));
             continue;
           }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.notTo.push(reader.string());
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3110,11 +3075,6 @@ export const GetContactPersonsResponse: MessageFns<GetContactPersonsResponse> = 
         ? object.persons.map((e: any) => ContactPerson.fromJSON(e))
         : [],
       roles: globalThis.Array.isArray(object?.roles) ? object.roles.map((e: any) => ContactRole.fromJSON(e)) : [],
-      notTo: globalThis.Array.isArray(object?.notTo)
-        ? object.notTo.map((e: any) => globalThis.String(e))
-        : globalThis.Array.isArray(object?.not_to)
-        ? object.not_to.map((e: any) => globalThis.String(e))
-        : [],
     };
   },
 
@@ -3126,9 +3086,6 @@ export const GetContactPersonsResponse: MessageFns<GetContactPersonsResponse> = 
     if (message.roles?.length) {
       obj.roles = message.roles.map((e) => ContactRole.toJSON(e));
     }
-    if (message.notTo?.length) {
-      obj.notTo = message.notTo;
-    }
     return obj;
   },
 
@@ -3139,7 +3096,6 @@ export const GetContactPersonsResponse: MessageFns<GetContactPersonsResponse> = 
     const message = createBaseGetContactPersonsResponse();
     message.persons = object.persons?.map((e) => ContactPerson.fromPartial(e)) || [];
     message.roles = object.roles?.map((e) => ContactRole.fromPartial(e)) || [];
-    message.notTo = object.notTo?.map((e) => e) || [];
     return message;
   },
 };
@@ -5225,7 +5181,7 @@ export const ExportCoachListPdfResponse: MessageFns<ExportCoachListPdfResponse> 
 /**
  * Authorization (PROFILES §3, "Telephone list and class list" and "Roles of the contact persons"): the lists for every teacher and the
  * office; the roles for the office; who sees which children for the school admin. Whom a person of the staff reads as a guardian elsewhere,
- * her own child, she reads here as a guardian too: never the address of the other household, never a pickup restriction. Every command
+ * her own child, she reads here as a guardian too: never the address of the other household, never whom nobody hands her over to. Every command
  * takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID or that another person or another call used.
  */
 export type ContactListServiceDefinition = typeof ContactListServiceDefinition;

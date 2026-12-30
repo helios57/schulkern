@@ -8,13 +8,9 @@ import (
 	"time"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
-	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
-	"github.com/helios57/schulkern/backend/internal/core/session"
-	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
 	"github.com/helios57/schulkern/backend/internal/testfx"
-	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 // answers are the sources of features that are on.
@@ -99,20 +95,6 @@ func TestDuty(t *testing.T) {
 	if on, err := full.OnDuty(ctx, pool, monday, secretary); err != nil || !on {
 		t.Errorf("a substitute in her window: %t, %v", on, err)
 	}
-	// In a command a child whom a pickup restriction keeps from the substitute is nobody she stands in for, as on the page.
-	var substitute string
-	if err := pool.QueryRow(ctx, `SELECT user_id::text FROM users WHERE roles = $1 ORDER BY user_id LIMIT 1`, int32(authz.RoleSecretary)).Scan(&substitute); err != nil {
-		t.Fatal(err)
-	}
-	named := session.WithPrincipal(ctx, session.Principal{UserID: substitute, SessionID: "s", Roles: authz.RoleSecretary})
-	_, guard := namedfx.Named(t, named, pool, clocktest.NewFakeClock(monday), leo)
-	named = guard(named, "/schulkern.health.v1.HealthService/OpenEmergencyCardInEmergency", &healthv1.OpenEmergencyCardInEmergencyRequest{})
-	if on, err := full.OnDuty(named, pool, monday, authz.Subject{UserID: substitute, Roles: authz.RoleSecretary}); err != nil || on {
-		t.Errorf("a substitute for a child kept from her: %t, %v", on, err)
-	}
-	if ids, err := full.StandsInLesson(ctx, pool, duty.DayOf(monday), substitute); err != nil || len(ids) != 0 {
-		t.Errorf("in a lesson of a child kept from her: %v, %v", ids, err)
-	}
 	if on, err := full.OnDuty(ctx, pool, monday, authz.Subject{}); err != nil || on {
 		t.Errorf("nobody is on duty: %t, %v", on, err)
 	}
@@ -140,9 +122,6 @@ func TestDuty(t *testing.T) {
 		}
 	}
 	pool.Close()
-	if _, err := full.StandsInLesson(ctx, pool, monday, secretary.UserID); err == nil {
-		t.Error("StandsInLesson hides a database error")
-	}
 	if _, err := none.OnDuty(ctx, pool, monday, teacher); err == nil {
 		t.Error("OnDuty hides a database error")
 	}

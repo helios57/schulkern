@@ -21,7 +21,7 @@ import { planned } from '../../fixtures/staff-plan';
 import { KARIN, enter, onDay } from '../../fixtures/year-report';
 
 // UJ-06.S85 to S88, E83: the diagnoses of the children and the sealed store for the documents about them (slice 9B.17, feature health;
-// REQ-CUST-GOV-072, -073; boards Diagnosis, Diagnoses, DiagnosesPdf, HealthProfile, SettingsSchool, Notifications, HealthAccessLog). Restrictions, one's own
+// REQ-CUST-GOV-072, -073; boards Diagnosis, Diagnoses, DiagnosesPdf, HealthProfile, SettingsSchool, Notifications, HealthAccessLog). One's own
 // child, values that do not open and the rotation of the keys: Go tests of domain/health and core/documents.
 
 const { mirjam, claudia, thomas, elena, marc } = seed.people;

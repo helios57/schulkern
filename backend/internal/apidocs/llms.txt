@@ -396,11 +396,9 @@
 
 ### PickupService
 
-- /api/v1/schulkern.core.v1.PickupService/EndPickupRestriction  [step-up; roles SCHOOL_ADMIN]: Ends a restriction at once, because the authority lifted it or, with mistaken, because it was recorded by mistake: it holds no more, and stays in the list as ended.
-- /api/v1/schulkern.core.v1.PickupService/FindPickupPersons  [read only; roles SCHOOL_ADMIN]: The accounts of guardians and staff members whose name may be that of a person: the school admin says which one she is, or none.
-- /api/v1/schulkern.core.v1.PickupService/GetPickupList  [read only; roles SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: The children enrolled today with who may collect them and who may not, by last name; query narrows them by name.
-- /api/v1/schulkern.core.v1.PickupService/ListPickupRestrictions  [read only; roles SECRETARY,SCHOOL_ADMIN]: The restrictions of the school, those of one child with student_id: the active and coming ones first, then those that are over.
-- /api/v1/schulkern.core.v1.PickupService/SavePickupRestriction  [step-up; roles SCHOOL_ADMIN]: Records a restriction, or changes the one named by restriction_id.
+- /api/v1/schulkern.core.v1.PickupService/AddNoHandover  [roles SECRETARY,SCHOOL_ADMIN]: Notes at a child whom she must not be handed to: one of her guardians, or anybody else by name.
+- /api/v1/schulkern.core.v1.PickupService/GetPickupList  [read only; roles SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: The children enrolled today with who may collect them and whom nobody hands them over to, by last name; query narrows them by name.
+- /api/v1/schulkern.core.v1.PickupService/RemoveNoHandover  [roles SECRETARY,SCHOOL_ADMIN]: Removes such a note; one that is gone already is no error.
 
 ### SchoolDatesService
 

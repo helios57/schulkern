@@ -211,9 +211,6 @@ type MyChild struct {
 	DeputyUntil *v1.LocalDate `protobuf:"bytes,18,opt,name=deputy_until,json=deputyUntil,proto3" json:"deputy_until,omitempty"`
 	// The caller has custody of the child: she keeps the child's health data and emergency contacts (PROFILES §3, "Emergency card").
 	Custody bool `protobuf:"varint,11,opt,name=custody,proto3" json:"custody,omitempty"`
-	// Where the child is or will be is told by the school by phone: the pages show no time and no place of hers, and say so. They never
-	// say why (REQ-CUST-SAFE-012).
-	AskSchool bool `protobuf:"varint,12,opt,name=ask_school,json=askSchool,proto3" json:"ask_school,omitempty"`
 	// The caller's rights for the child.
 	Rights *GuardianFlags `protobuf:"bytes,13,opt,name=rights,proto3" json:"rights,omitempty"`
 	// Her rights before their last change, while that is at most 30 days ago; unset otherwise.
@@ -344,13 +341,6 @@ func (x *MyChild) GetDeputyUntil() *v1.LocalDate {
 func (x *MyChild) GetCustody() bool {
 	if x != nil {
 		return x.Custody
-	}
-	return false
-}
-
-func (x *MyChild) GetAskSchool() bool {
-	if x != nil {
-		return x.AskSchool
 	}
 	return false
 }
@@ -573,7 +563,7 @@ const file_schulkern_core_v1_family_proto_rawDesc = "" +
 	"\fNextHolidays\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x124\n" +
 	"\x05first\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x05first\x122\n" +
-	"\x04last\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04last\"\x85\x06\n" +
+	"\x04last\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04last\"\xe6\x05\n" +
 	"\aMyChild\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -594,9 +584,7 @@ const file_schulkern_core_v1_family_proto_rawDesc = "" +
 	"\vdeputy_name\x18\x11 \x01(\tR\n" +
 	"deputyName\x12A\n" +
 	"\fdeputy_until\x18\x12 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\vdeputyUntil\x12\x18\n" +
-	"\acustody\x18\v \x01(\bR\acustody\x12\x1d\n" +
-	"\n" +
-	"ask_school\x18\f \x01(\bR\taskSchool\x128\n" +
+	"\acustody\x18\v \x01(\bR\acustody\x128\n" +
 	"\x06rights\x18\r \x01(\v2 .schulkern.core.v1.GuardianFlagsR\x06rights\x12E\n" +
 	"\rrights_before\x18\x0e \x01(\v2 .schulkern.core.v1.GuardianFlagsR\frightsBefore\x12A\n" +
 	"\frights_since\x18\x0f \x01(\v2\x1e.schulkern.common.v1.LocalDateR\vrightsSince\x120\n" +

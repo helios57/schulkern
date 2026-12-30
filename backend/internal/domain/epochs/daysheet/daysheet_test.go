@@ -29,7 +29,6 @@ import (
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 	"github.com/helios57/schulkern/backend/internal/testfx"
-	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 // The day sheet and the marks *nicht da* of slice 2E.6 against a clone of the fixtures (REQ-CUST-ACAD-034, -035; UJ-17.S64, S65,
@@ -517,82 +516,6 @@ func TestNotThere_ownSiteAndLevel(t *testing.T) {
 	s.exec(`UPDATE users SET roles = $2 WHERE user_id = $1::uuid`, simon, int32(authz.RoleCareStaff))
 	if _, err := s.svc.SetNotThere(s.as(simon), &epochsv1.SetNotThereRequest{IdempotencyKey: key(), StudentId: sara, Date: monday, WindowId: w1}); code(err) != codes.PermissionDenied {
 		t.Errorf("no teacher any more: %v", err)
-	}
-}
-
-// UJ-10.E50, UJ-17.E224: a child whom a pickup restriction keeps from the teacher gives her no place, however the child is hers, and after a move neither: for
-// every child the server allows what the switch shows, so no answer tells where the child is.
-func TestNotThere_keptChildGivesNoPlace(t *testing.T) {
-	s := newSite(t)
-	s.at(2026, 10, 6)
-	s.exec(`INSERT INTO sites (name) VALUES ('Spielhausen')`)
-	s.exec(`UPDATE classes SET site_id = (SELECT site_id FROM sites)`)
-	s.exec(`WITH l AS (INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id) UPDATE classes SET site_id = (SELECT site_id FROM l) WHERE name IN ('5./6. Klasse', 'OS 8/9')`)
-	noah, tim, sara, ben := s.student("Noah", "Stucki"), s.student("Tim", "Aebi"), s.student("Sara", "Ramadani"), s.student("Ben", "Kaufmann")
-	math := s.offering("Mathematik: Prozentrechnen", 1, 4, 4)
-	s.enrol(math, noah)
-	s.at(2026, 11, 2)
-	monday, w1 := date(2026, 11, 2), s.window(1, 1)
-	const rpc = "/schulkern.epochs.v1.DaySheetService/"
-	for _, x := range []struct {
-		name, kept string
-		// planned is whether the staff plan has her at the child's place: then she marks the others there, the same before and after the move.
-		planned bool
-		hers    func(teacher string)
-	}{
-		{"Offering", noah, false, func(id string) {
-			s.exec(`INSERT INTO module_offering_teachers (offering_id, user_id) VALUES ($1::uuid, $2::uuid)`, math, id)
-		}},
-		{"Plan", tim, true, func(id string) { s.inPlan(id, "Spielhausen", "Orientierungsschule") }},
-		{"Coach", ben, false, func(id string) {
-			s.exec(`UPDATE student_enrollments SET coach_user_id = $1::uuid WHERE student_id = $2::uuid`, id, ben)
-		}},
-	} {
-		id := s.id(`INSERT INTO users (email, first_name, last_name, roles, status, preferred_locale, created_at, updated_at)
-			VALUES ($1 || '@example.ch', 'Alma', $1, $2, 'ACTIVE', 'de-CH', $3, $3) RETURNING user_id::text`, x.name, int32(authz.RoleTeacher), s.clock.Now())
-		x.hers(id)
-		ctx := s.as(id)
-		pool, guard := namedfx.Named(t, ctx, s.pool, s.clock, x.kept)
-		svc := daysheet.NewService(pool, s.clock, slog.New(slog.DiscardHandler))
-		// compare says how many children are free for her.
-		compare := func(when string) int {
-			t.Helper()
-			get := &epochsv1.GetDaySheetRequest{Date: monday}
-			sheet, err := svc.GetDaySheet(guard(ctx, rpc+"GetDaySheet", get), get)
-			if err != nil {
-				t.Fatal(err)
-			}
-			free, wrong := 0, 0
-			for _, st := range sheet.Students {
-				if st.StudentId == x.kept {
-					t.Fatalf("%s, %s: the kept child is on the sheet", x.name, when)
-				}
-				set := &epochsv1.SetNotThereRequest{IdempotencyKey: key(), StudentId: st.StudentId, Date: monday, WindowId: w1}
-				_, err := svc.SetNotThere(guard(ctx, rpc+"SetNotThere", set), set)
-				if err != nil && code(err) != codes.PermissionDenied {
-					t.Fatal(err)
-				}
-				if st.CanMark {
-					free++
-				}
-				if st.CanMark != (err == nil) {
-					wrong++
-				}
-			}
-			if wrong > 0 || (free > 0) != x.planned {
-				t.Errorf("%s, %s: of %d children %d switches say something else than the server, %d are free", x.name, when, len(sheet.Students), wrong, free)
-			}
-			s.exec(`DELETE FROM not_there_marks`)
-			return free
-		}
-		before := compare("before the move")
-		// To the class of another site and level.
-		s.exec(`UPDATE student_enrollments e SET class_id = o.class_id, grade = o.grade FROM student_enrollments o
-			WHERE e.student_id = $1::uuid AND e.active_period @> DATE '2026-11-02' AND o.student_id = $2::uuid AND o.active_period @> DATE '2026-11-02'`,
-			x.kept, map[bool]string{true: sara, false: s.student("Leo", "Keller")}[x.kept != noah])
-		if after := compare("after the move"); after != before {
-			t.Errorf("%s: %d children free before the move of the kept one, %d after it", x.name, before, after)
-		}
 	}
 }
 

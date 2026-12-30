@@ -33,6 +33,7 @@ const choreService = "/schulkern.core.v1.ChoreService/"
 
 // The status codes the steps assert.
 const (
+	codePermissionDenied   = 7
 	codeFailedPrecondition = 9
 )
 

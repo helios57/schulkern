@@ -148,11 +148,6 @@ func TestPaper_aHiddenLookBackIsOnNone(t *testing.T) {
 		_, _, err = s.print(ctx, &weekplansv1.PrintWeekPlansRequest{StudentIds: []string{s.norah}, Paper: large})
 		s.want("an empty form for the family", err, codes.PermissionDenied, "student")
 	}
-	s.ban("Mirjam Keller", s.norah)
-	_, _, err = s.print(mirjam, &weekplansv1.PrintWeekPlansRequest{PlanIds: []string{plan.PlanId}, Paper: large})
-	s.want("whom a restriction names", err, codes.PermissionDenied, "student")
-	_, err = s.export(mirjam, s.norah)
-	s.want("all plans for whom a restriction names", err, codes.PermissionDenied, "student")
 }
 
 // picture is a PNG of one colour.

@@ -14,7 +14,7 @@ export function short(name: string): string {
 
 /**
  * The list of an alarm as it may outlive the page (ADR-13, features/safety/alarm-store.ts): first name and initial, class or level, site, group, state and who
- * ticked. Never a full last name, why somebody is not there, what a visit is about, or whom to ask because a pickup restriction holds back the numbers.
+ * ticked. Never a full last name, why somebody is not there or what a visit is about.
  */
 export function toKeep(answer: GetEvacuationResponse): GetEvacuationResponse {
   const e = answer.evacuation!;
@@ -57,7 +57,6 @@ export function toKeep(answer: GetEvacuationResponse): GetEvacuationResponse {
     dayUntil: answer.dayUntil,
     reopened: answer.reopened,
     counting: answer.counting,
-    noNumbers: answer.noNumbers,
     me: short(answer.me),
     comingFrom: answer.comingFrom,
     clock: answer.clock,

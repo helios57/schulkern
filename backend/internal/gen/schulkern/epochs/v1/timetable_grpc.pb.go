@@ -56,7 +56,7 @@ type TimetableServiceClient interface {
 	// only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that
 	// time and are at the school in its half-day by their usual half-days (a student without any entered is there; wish #514). Confirmed, waiting (PENDING, REQUESTED) and trial enrolments, study time, self modules and repeated coaching appointments hold
 	// it, compared by their real times; a place on the waitlist and a rejected enrolment (not of a cancelled offering) do not and are named beside the student. A child
-	// whom a pickup restriction keeps from the caller, or whose plan she as a guardian does not read, is not in it. INVALID_ARGUMENT
+	// whose plan she as a guardian does not read, is not in it. INVALID_ARGUMENT
 	// "epoch_id" or "grid" (not a UUID); NOT_FOUND "epoch" or "grid"; PERMISSION_DENIED for students and guardians, also in the view of a
 	// guardian who is staff.
 	ListFreeStudents(ctx context.Context, in *ListFreeStudentsRequest, opts ...grpc.CallOption) (*ListFreeStudentsResponse, error)
@@ -161,7 +161,7 @@ type TimetableServiceServer interface {
 	// only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that
 	// time and are at the school in its half-day by their usual half-days (a student without any entered is there; wish #514). Confirmed, waiting (PENDING, REQUESTED) and trial enrolments, study time, self modules and repeated coaching appointments hold
 	// it, compared by their real times; a place on the waitlist and a rejected enrolment (not of a cancelled offering) do not and are named beside the student. A child
-	// whom a pickup restriction keeps from the caller, or whose plan she as a guardian does not read, is not in it. INVALID_ARGUMENT
+	// whose plan she as a guardian does not read, is not in it. INVALID_ARGUMENT
 	// "epoch_id" or "grid" (not a UUID); NOT_FOUND "epoch" or "grid"; PERMISSION_DENIED for students and guardians, also in the view of a
 	// guardian who is staff.
 	ListFreeStudents(context.Context, *ListFreeStudentsRequest) (*ListFreeStudentsResponse, error)

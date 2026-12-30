@@ -20,8 +20,6 @@
   "call.118": "Call 118, fire brigade",
   "call.144": "144 Ambulance",
   "call.117": "117 Police",
-  "ask": "{name} gives the state to the fire brigade.",
-  "ask.nobody": "The school admin gives the state to the fire brigade.",
   "after": "The school day has been over since {time}.",
   "before": "The school day begins at {time}.",
   "unknown": "Schulkern does not know who is in the house. Count on the spot.",

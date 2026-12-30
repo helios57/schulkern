@@ -72,7 +72,7 @@ func TestListed_withoutATable(t *testing.T) {
 		out := map[string]error{}
 		_, out["children"] = people.EnrolledStudents(ctx, s.pool, today)
 		_, out["guardians"] = people.ListGuardians(ctx, s.pool, today, mael)
-		_, out["not to"] = people.NotToEach(ctx, s.pool, people.On(today), mael)
+		_, out["not to"] = people.NotHandedTo(ctx, s.pool, mael)
 		_, out["own"] = people.OwnChildren(ctx, s.pool, today, s.user("Reto", "Wyss"))
 		_, out["kept"] = people.KeptFrom(ctx, s.pool, today, mael)
 		_, out["fill"] = people.FillMobile(ctx, s.pool, mael[0], "+41790004370", true)
@@ -87,13 +87,9 @@ func TestListed_withoutATable(t *testing.T) {
 	if len(own) != 1 || !own[mael[0]] {
 		t.Errorf("Reto's children: %v", own)
 	}
-	// The same question from the side of the children, also for whoever a pickup restriction names without being a guardian.
-	if _, err := s.pool.Exec(ctx, `INSERT INTO pickup_restrictions (student_id, person_name, user_id, reference, valid_period, recorded_at) VALUES ($1::uuid, 'L. M.', $2::uuid, 'KESB 1', '[2027-01-01,)', '2027-01-01')`,
-		mael[0], s.user("Lukas", "Meier")); err != nil {
-		t.Fatal(err)
-	}
+	// The same question from the side of the children.
 	kept, err := people.KeptFrom(ctx, s.pool, today, []string{mael[0], s.student("Julia", "Widmer")})
-	if err != nil || !kept[mael[0]][s.user("Reto", "Wyss")] || !kept[mael[0]][s.user("Lukas", "Meier")] || kept[mael[0]][s.user("Petra", "Lang")] || kept[s.student("Julia", "Widmer")][s.user("Reto", "Wyss")] {
+	if err != nil || !kept[mael[0]][s.user("Reto", "Wyss")] || kept[mael[0]][s.user("Petra", "Lang")] || kept[s.student("Julia", "Widmer")][s.user("Reto", "Wyss")] {
 		t.Errorf("who reads about them as a guardian: %v %v", kept, err)
 	}
 	for child, users := range kept {
@@ -103,7 +99,7 @@ func TestListed_withoutATable(t *testing.T) {
 			}
 		}
 	}
-	for table, broken := range map[string][]string{"guardian_phones": {"guardians"}, "student_guardians": {"guardians", "own", "kept"}, "pickup_restrictions": {"not to", "own", "kept"}, "students": {"children", "fill"}} {
+	for table, broken := range map[string][]string{"guardian_phones": {"guardians", "not to"}, "student_guardians": {"guardians", "own", "kept"}, "no_handovers": {"not to"}, "students": {"children", "fill"}} {
 		if _, err := s.pool.Exec(ctx, `ALTER TABLE `+table+` RENAME TO gone`); err != nil {
 			t.Fatal(err)
 		}
@@ -118,8 +114,8 @@ func TestListed_withoutATable(t *testing.T) {
 	}
 }
 
-// UJ-17.E121 (Go): a teacher who is a guardian of the child finds on the child's page only herself and nothing of the child's own contact data, also when a
-// restriction keeps the child from her and the link is gone; a colleague reads the page as before.
+// UJ-17.E121 (Go): a teacher who is a guardian of the child finds on the child's page only herself and nothing of the child's own contact data. She
+// does not read there that the child is not handed over to her; everybody else does (REQ-CUST-SAFE-012).
 func TestGetPerson_ownChildOfATeacher(t *testing.T) {
 	s := newSite(t)
 	ctx := context.Background()
@@ -152,28 +148,22 @@ func TestGetPerson_ownChildOfATeacher(t *testing.T) {
 	if got := read(s.user("Petra", "Lang")); got != all {
 		t.Errorf("a colleague: %s", got)
 	}
-	if _, err := s.pool.Exec(ctx, `INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at) SELECT student_id, guardian_id, 'x', '[2027-01-01,)', '2027-01-01'
+	if _, err := s.pool.Exec(ctx, `INSERT INTO no_handovers (student_id, guardian_id, entered_at) SELECT student_id, guardian_id, '2027-01-01'
 		FROM student_guardians WHERE guardian_id = (SELECT guardian_id FROM guardians WHERE user_id = $1::uuid)`, lukas); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.pool.Exec(ctx, `DELETE FROM student_guardians WHERE guardian_id = (SELECT guardian_id FROM guardians WHERE user_id = $1::uuid)`, lukas); err != nil {
-		t.Fatal(err)
+	if got := read(lukas); got != "||Lukas Meier" {
+		t.Errorf("with the note: %s", got)
 	}
-	if got := read(lukas); got != "|" {
-		t.Errorf("restricted and not linked: %s", got)
-	}
-	// He reads who it is and the class, nothing else; no reader learns from his page that a restriction names him, whatever her roles.
+	// Nobody learns from his page it from his page, whatever his roles.
 	for _, roles := range []authz.Role{authz.RoleTeacher, authz.RoleSecretary, authz.RoleSchoolAdmin, authz.RoleTeacher | authz.RoleSecretary} {
 		got, err := s.svc.GetPerson(session.WithPrincipal(ctx, session.Principal{UserID: lukas, SessionID: "s", Roles: roles}), &corev1.GetPersonRequest{Id: mael})
 		if err != nil || got.Person.NotTo != nil {
-			t.Errorf("%v reads that a restriction names him: %v, %v", roles, got.GetPerson().GetNotTo(), err)
-		}
-		if roles == authz.RoleTeacher && !proto.Equal(got.Person, &corev1.Person{Id: mael, Kind: corev1.PersonKind_PERSON_KIND_STUDENT, FirstName: "Mael", LastName: "Wyss", ClassName: "3./4. Klasse"}) {
-			t.Errorf("he reads %v", got.Person)
+			t.Errorf("%v reads the note about him: %v, %v", roles, got.GetPerson().GetNotTo(), err)
 		}
 	}
 	for _, who := range []string{"UP-12", "UP-09"} {
-		if got, err := s.svc.GetPerson(s.as(who), &corev1.GetPersonRequest{Id: mael}); err != nil || !slices.Equal(got.Person.NotTo, []string{"Lukas Meier"}) {
+		if got, err := s.svc.GetPerson(s.as(who), &corev1.GetPersonRequest{Id: mael}); err != nil || len(got.Person.NotTo) != 1 || got.Person.NotTo[0].Name != "Lukas Meier" {
 			t.Errorf("%s reads %v, %v", who, got.GetPerson().GetNotTo(), err)
 		}
 	}

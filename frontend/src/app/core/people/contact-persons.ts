@@ -31,13 +31,6 @@ import { value } from './labels';
         </p>
       }
       @if (data(); as d) {
-        @for (n of d.notTo; track n) {
-          <div>
-            <span skChip tone="danger" data-e2e="people.persons.notTo"
-              ><sk-icon name="alert" />{{ i18n.t('lists.notTo', { name: n }) }}</span
-            >
-          </div>
-        }
         <ol class="sk-pd-list">
           @for (p of d.persons; track p.id) {
             <li class="sk-pd-box" data-e2e="people.person">
@@ -45,11 +38,6 @@ import { value } from './labels';
                 >{{ p.firstName }} {{ p.lastName }}</span
               >
               <span class="sk-xs sk-muted sk-num sk-block">{{ facts(p) }}</span>
-              @if (p.forbidden) {
-                <span skChip tone="danger" class="sk-pd-forbidden" data-e2e="people.persons.forbidden"
-                  ><sk-icon name="alert" />{{ i18n.t('lists.forbidden') }}</span
-                >
-              }
               @if (p.guardian) {
                 <sk-field [label]="i18n.t('lists.persons.role')">
                   <select skInput [disabled]="busy()" (change)="set(p, $event)" data-e2e="people.persons.role">

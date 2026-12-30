@@ -222,7 +222,7 @@ func TestCheck_changesAndEnds(t *testing.T) {
 	}
 }
 
-// UJ-17.S191, E190: a child who comes during a check, one who left, one whose mother is on the staff, and one whom a pickup restriction keeps from her father.
+// UJ-17.S191, E190: a child who comes during a check, one who left, and one whose mother is on the staff.
 func TestCheck_comingAndLeaving(t *testing.T) {
 	s := newSite(t)
 	leo := s.student("Leo", "Keller")

@@ -196,7 +196,6 @@
   "loadNew": "Carica il nuovo stato",
   "error.entry": "Non salvato: più in alto un dato non è ancora corretto.",
   "toEntry": "Vai al dato",
-  "error.someoneElse": "Qui non puoi rimuovere né riordinare nulla. Chiedilo a un’altra persona della direzione.",
   "error.save": "Non salvato: il server non ha risposto. Salva di nuovo.",
   "error.load": "Non è stato possibile caricare le impostazioni.",
   "more": "Altre impostazioni",

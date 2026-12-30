@@ -641,7 +641,7 @@ func tellDay(ctx context.Context, tx pgx.Tx, now time.Time, actor string, list [
 			which[i] = x.studentName + " " + hourOf(x.slot.from)
 		}
 		batch := notify.NewBatch(actor, now)
-		if err := addToBatch(ctx, tx, now, batch, notify.Notice{Kind: KindConferenceDayOff, SubjectKind: notify.SubjectStudent, SubjectID: b.student, RelatedID: b.slot.series,
+		if _, err := batch.Add(ctx, tx, notify.Notice{Kind: KindConferenceDayOff, SubjectKind: notify.SubjectStudent, SubjectID: b.student, RelatedID: b.slot.series,
 			Params: notify.Params{Before: strings.Join(which, ", "), After: iso(dayOf(b.slot.from)), Subject: b.slot.teacherName, Message: text}}, u); err != nil {
 			return err
 		}

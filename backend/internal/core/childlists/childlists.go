@@ -66,7 +66,7 @@ type Service struct {
 
 // logged runs a read that keeps in the log what was seen, so its transaction writes and commits.
 func (s *Service) logged(ctx context.Context, what string, do func(tx pgx.Tx, now time.Time) error) error {
-	return s.run.Done(what, pgx.BeginFunc(ctx, s.pool, people.Asking(ctx, func(tx pgx.Tx) error { return do(tx, s.clock.Now()) })))
+	return s.run.Done(what, pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return do(tx, s.clock.Now()) }))
 }
 
 var shown = []string{"CHILDREN", "CHILDREN", "BOTH", "NUMBERS"} // by the number of the contract

@@ -19,7 +19,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/letters"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
-	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 // What was decided about the confirmations of a child before something happens to her: nothing, because the day of the year was over when the school set it, or each of the four; and where two were finished, in which order the office noted them as sent.
@@ -399,29 +398,6 @@ func TestConfirmations_fileAfterAYear(t *testing.T) {
 	p, err := o.file(andrea, sendingFile(id))
 	s.ok("the file", err)
 	s.eq("Norah, not Leo", fmt.Sprint(shows(p, "Schulbestätigung für Norah Keller"), shows(p, "Schulbestätigung für Leo Keller")), "true false")
-}
-
-// REQ-CUST-SAFE-012: what somebody takes back whom a restriction keeps from Leo leaves the confirmation of Leo where it is.
-func TestConfirmations_takenBackBySomebodyNamed(t *testing.T) {
-	o := newOffice(t)
-	s := o.site
-	o.day(2, 9)
-	_, err := o.finish(o.talwil, o.of(talwil).Due...)
-	s.ok("finishing", err)
-	ctx := o.as(andrea)
-	pool, guard := namedfx.Named(t, ctx, s.pool, s.clock, s.leo)
-	o.with(pool, o.keys(o.spec))
-	com := o.svc.Communes()
-	const rpc = "/schulkern.core.v1.CommuneService/"
-	read := &corev1.ListConfirmationsRequest{}
-	list, err := com.ListConfirmations(guard(ctx, rpc+"ListConfirmations", read), read)
-	s.ok("the confirmations", err)
-	at := slices.IndexFunc(list.Communes, func(g *corev1.CommuneConfirmations) bool { return g.Name == talwil })
-	back := &corev1.SettleConfirmationRequest{IdempotencyKey: key(), Item: list.Communes[at].Sendings[0].Confirmations[0], Restore: true}
-	s.eq("she sees Norah", back.Item.ChildName, "Norah Keller")
-	_, err = com.SettleConfirmation(guard(ctx, rpc+"SettleConfirmation", back), back)
-	s.ok("taking Norah back", err)
-	s.eq("Leo's is there", s.text(`SELECT count(*)::text FROM commune_confirmations c JOIN commune_sendings d USING (sending_id) WHERE c.student_id = $1::uuid`, s.leo), 1)
 }
 
 // statements keeps what a call sends to the database.

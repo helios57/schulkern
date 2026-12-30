@@ -199,8 +199,7 @@ func (s *Service) workOut(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	return t, s.saw(ctx, tx, now, p, t, l.opening)
 }
 
-// readable are those of the children of whom p reads the field, in their order. Of her own child, and of one she is kept from, she reads what the class list shows and
-// nothing else.
+// readable are those of the children of whom p reads the field, in their order. Of her own child she reads what the class list shows and nothing else.
 func readable(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, f childdata.Field, children []people.ListedStudent, own map[string]bool) ([]string, error) {
 	var others, ids []string
 	for _, c := range children {

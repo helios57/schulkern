@@ -292,7 +292,7 @@ func (p *pieces) Send(m *corev1.ExportDateLetterPdfResponse) error {
 }
 
 // Step UJ-17.E148 (Go): the letter has the released dates for the parents, those of a site and a level or those of the children of a family, each with their names;
-// nothing for the team, no draft and nobody whom a pickup restriction keeps apart. The page and the paper say the same.
+// nothing for the team and no draft. The page and the paper say the same.
 //
 // @UJ-17.E148
 func TestDateLetter(t *testing.T) {
@@ -400,16 +400,15 @@ func TestDateLetter(t *testing.T) {
 	if a, b := names(leo), names(hers); a != "Mirjam Keller: Leo Keller+Norah Keller" || b != "Sandra Wyss: Leo Keller+Mael Wyss+Norah Keller" {
 		t.Errorf("a letter each: %s, %s", a, b)
 	}
-	// A restriction for Leo that names her: his sister does not carry his name to her, neither on the page nor on the paper, also in one household with his mother.
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'KESB 1', '[2027-03-01,)', $3 FROM guardians WHERE user_id = $2::uuid`, s.student("Leo Keller"), s.user(sandra), s.clock.Now())
+	// The mother of one of them does not live with the other: in one household too the paper names a child only to who may read about her.
+	s.exec(`DELETE FROM student_guardians WHERE guardian_id = $1::uuid AND student_id = $2::uuid`, s.guardian(sandra), s.student("Leo Keller"))
 	s.exec(`WITH h AS (INSERT INTO households (postal_code, town, country_code) VALUES ('9998', 'Lernwil', 'CH') RETURNING household_id)
 		UPDATE guardians SET household_id = (SELECT household_id FROM h) WHERE user_id = ANY($1::uuid[])`, []string{s.user(mirjam), s.user(sandra)})
 	if a, b := names(leo), names(hers); a != "Mirjam Keller: Leo Keller+Norah Keller" || b != "Sandra Wyss: Mael Wyss+Norah Keller" {
-		t.Errorf("a restriction: %s, %s", a, b)
+		t.Errorf("one household: %s, %s", a, b)
 	}
 	if doc := paper(hers); strings.Contains(doc, "Leo") {
-		t.Error("the paper names the child a restriction keeps from her")
+		t.Error("the paper names a child she may not read about")
 	}
 	// Two children from two relationships: the father of Leo alone reads nothing of Norah, though they live together.
 	s.exec(`DELETE FROM student_guardians WHERE guardian_id = $1::uuid AND student_id = $2::uuid`, s.guardian(sandra), s.student("Mael Wyss"))

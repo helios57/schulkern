@@ -22,7 +22,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/letters"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
-	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 const (
@@ -428,60 +427,6 @@ func TestCommunes_inTheDataOfAChild(t *testing.T) {
 		return err
 	}))
 	s.eq("audit", s.text(`SELECT string_agg(coalesce(before_value, '') || '>' || after_value, ' ' ORDER BY entry_id) FROM admin_audit_log WHERE field = 'child_commune'`), ">"+talwil+" "+talwil+">"+bergwil)
-}
-
-// REQ-CUST-SAFE-012: a secretary whom a pickup restriction keeps from Leo learns of no number and no file that he is there.
-func TestCommunes_forSomebodyNamed(t *testing.T) {
-	o := newOffice(t)
-	s := o.site
-	o.day(2, 9)
-	id, err := o.finish(o.talwil, o.of(talwil).Due...)
-	s.ok("finishing", err)
-	ctx := o.as(andrea)
-	pool, guard := namedfx.Named(t, ctx, s.pool, s.clock, s.leo)
-	o.with(pool, o.keys(o.spec))
-	com := o.svc.Communes()
-	const rpc = "/schulkern.core.v1.CommuneService/"
-	read := &corev1.ListCommunesRequest{}
-	list, err := com.ListCommunes(guard(ctx, rpc+"ListCommunes", read), read)
-	s.ok("the communes", err)
-	at := slices.IndexFunc(list.Communes, func(c *corev1.Commune) bool { return c.Id == o.talwil })
-	s.eq("only Norah", list.Communes[at].Children, 1)
-	remove := &corev1.RemoveCommuneRequest{IdempotencyKey: key(), Id: o.talwil, Version: 1}
-	out, err := com.RemoveCommune(guard(ctx, rpc+"RemoveCommune", remove), remove)
-	s.ok("asking", err)
-	s.eq("the same number", out.Children, 1)
-	due := &corev1.ListConfirmationsRequest{}
-	all, err := com.ListConfirmations(guard(ctx, rpc+"ListConfirmations", due), due)
-	s.ok("the confirmations", err)
-	if strings.Contains(fmt.Sprint(all), "Leo Keller") {
-		t.Errorf("the list names Leo: %v", all)
-	}
-	at = slices.IndexFunc(all.Communes, func(g *corev1.CommuneConfirmations) bool { return g.Name == talwil })
-	x := all.Communes[at].Sendings[0]
-	s.eq("the sending is complete for her", fmt.Sprint(names(x.Confirmations), x.Letters, x.Missing), "Norah Keller1 0")
-	file := &confirmed{pieces: pieces{ctx: guard(ctx, rpc+"OpenConfirmations", sendingFile(id))}}
-	s.ok("the file", com.OpenConfirmations(sendingFile(id), file))
-	s.eq("without Leo", fmt.Sprint(shows(&file.pieces, "Schulbestätigung für Norah Keller"), shows(&file.pieces, "Schulbestätigung für Leo Keller")), "true false")
-
-	// She notes the sending as sent: hers is complete then, a second click says so, and Leo's waits for somebody else.
-	mark := func(asked string) error { // asked is the sending the guard in front looks at
-		_, err := com.MarkConfirmationsSent(guard(ctx, rpc+"MarkConfirmationsSent", &corev1.MarkConfirmationsSentRequest{SendingId: asked}), &corev1.MarkConfirmationsSentRequest{IdempotencyKey: key(), SendingId: id})
-		return err
-	}
-	s.ok("noting it", mark(id))
-	s.refused("again", mark(id), codes.FailedPrecondition, "out")
-	s.eq("Leo's is not sent", s.text(`SELECT string_agg(s.first_name, ' ') FROM commune_confirmations JOIN students s USING (student_id) WHERE sent_at IS NULL`), "Leo")
-
-	// A sending with Leo alone is not there for her: the guard refuses its ID like every one about him, and behind it there is nothing.
-	s.exec(`DELETE FROM commune_confirmations WHERE sent_at IS NOT NULL`)
-	all, err = com.ListConfirmations(guard(ctx, rpc+"ListConfirmations", due), due)
-	s.ok("the confirmations", err)
-	if at := slices.IndexFunc(all.Communes, func(g *corev1.CommuneConfirmations) bool { return g.Name == talwil }); at >= 0 && len(all.Communes[at].Sendings) > 0 {
-		t.Errorf("she sees the sending of Leo: %v", all.Communes[at])
-	}
-	s.refused("noting it", mark(""), codes.NotFound, "sending")
-	s.refused("its file", com.OpenConfirmations(sendingFile(id), &confirmed{pieces: pieces{ctx: guard(ctx, rpc+"OpenConfirmations", &corev1.OpenConfirmationsRequest{})}}), codes.NotFound, "sending")
 }
 
 // UJ-19.E54: the office notes what it sent, for one child or for all of them, once; what is with the commune is not taken back.

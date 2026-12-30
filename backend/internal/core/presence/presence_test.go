@@ -311,38 +311,12 @@ func TestHooks_errorsAndEffects(t *testing.T) {
 	h.AddEffects(line("meals"))
 	h.AddEffects(line("bus"))
 	mael := student(t, pool, "Mael", "Wyss")
-	var reto, sandra string
-	if err := pool.QueryRow(ctx, `SELECT (SELECT user_id::text FROM users WHERE email = 'reto@example.ch'), (SELECT user_id::text FROM users WHERE email = 'sandra@example.ch')`).Scan(&reto, &sandra); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := pool.Exec(ctx, `INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, g.guardian_id, 'Entscheid', '[2027-01-12,)', '2027-01-11' FROM guardians g JOIN users u USING (user_id) WHERE u.email = 'reto@example.ch'`, mael); err != nil {
-		t.Fatal(err)
-	}
-	plan := presence.AbsencePlan{StudentID: mael, Reader: sandra, Days: []presence.DayChange{{Day: monday, After: presence.Whole}, {Day: date(2027, 1, 12), After: presence.Whole}}}
+	plan := presence.AbsencePlan{StudentID: mael, Days: []presence.DayChange{{Day: monday, After: presence.Whole}, {Day: date(2027, 1, 12), After: presence.Whole}}}
 	if got, err := h.AbsenceEffects(ctx, pool, monday, plan); err != nil || len(got) != 2 || got[0].Title+got[1].Title != "mealsbus" {
 		t.Errorf("the effects: %v, %v", got, err)
 	}
-	// Whom a pickup restriction names on one of the days or from a later one on reads no line of any feature; about days after its end she does.
-	plan.Reader = reto
-	if got, err := h.AbsenceEffects(ctx, pool, monday, plan); err != nil || len(got) != 0 {
-		t.Errorf("a restricted guardian reads %v, %v", got, err)
-	}
-	plan.Days = plan.Days[:1]
-	if got, err := h.AbsenceEffects(ctx, pool, monday, plan); err != nil || len(got) != 0 {
-		t.Errorf("before a restriction that begins later: %v, %v", got, err)
-	}
-	if _, err := pool.Exec(ctx, `UPDATE pickup_restrictions SET valid_period = '[2027-01-04,2027-01-11)'`); err != nil {
-		t.Fatal(err)
-	}
-	if got, err := h.AbsenceEffects(ctx, pool, monday, plan); err != nil || len(got) != 2 {
-		t.Errorf("after the restriction: %v, %v", got, err)
-	}
-	if got, err := h.AbsenceEffects(ctx, pool, monday, presence.AbsencePlan{Reader: reto}); err != nil || got != nil {
+	if got, err := h.AbsenceEffects(ctx, pool, monday, presence.AbsencePlan{}); err != nil || got != nil {
 		t.Errorf("no days: %v, %v", got, err)
-	}
-	if _, err := h.AbsenceEffects(ctx, pool, monday, presence.AbsencePlan{Days: plan.Days}); err == nil {
-		t.Error("a preview for nobody")
 	}
 	h.AddEffects(broken{})
 	if _, err := h.AbsenceEffects(ctx, pool, monday, plan); !errors.Is(err, errBroken) {

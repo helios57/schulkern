@@ -11,15 +11,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
-	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
-	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
@@ -40,9 +35,6 @@ func (h *Hooks) AddLifecycle(x Lifecycle) { h.lifecycles = append(h.lifecycles, 
 // AddContacts registers a feature's ContactObserver.
 func (h *Hooks) AddContacts(x ContactObserver) { h.contacts = append(h.contacts, x) }
 
-// AddFamilies registers a feature's FamilyObserver.
-func (h *Hooks) AddFamilies(x FamilyObserver) { h.families = append(h.families, x) }
-
 // AddTaught registers a feature's TaughtGroups.
 func (h *Hooks) AddTaught(x TaughtGroups) { h.taught = append(h.taught, x) }
 
@@ -58,90 +50,6 @@ func LockStudents(ctx context.Context, db Querier, ids []string) error {
 		return fmt.Errorf("people: locking the students: %w", err)
 	}
 	return nil
-}
-
-// AddHidden registers such a table of a feature.
-func (h *Hooks) AddHidden(more ...Hidden) { h.hidden = append(h.hidden, more...) }
-
-// NewKeeper returns the keeper; hooks may be filled until the installation serves.
-func NewKeeper(clk clock.Clock, log *slog.Logger, hooks *Hooks) *Keeper {
-	return &Keeper{clock: clk, log: log, hooks: hooks}
-}
-
-// Guard returns what the transport asks before every RPC, once the request is decoded: the context the method runs in, or the refusal.
-func (x *Keeper) Guard(pool *pgxpool.Pool) func(ctx context.Context, method string, req any) (context.Context, error) {
-	return func(ctx context.Context, method string, req any) (context.Context, error) {
-		p, ok := session.PrincipalFrom(ctx)
-		open := p.Roles.Has(authz.RoleGuardian) && authz.OpenToNamed(method)
-		if !ok || p.Device != "" || open && p.Roles == authz.RoleGuardian || authz.JudgesEverybody(method) {
-			return ctx, nil // a shared tablet is no person (ADR-23)
-		}
-		m, ok := req.(proto.Message)
-		if !ok {
-			return ctx, status.Error(codes.Internal, "internal")
-		}
-		k, err := readKept(ctx, pool, x.clock.Now(), p.UserID)
-		if err != nil {
-			return ctx, x.failed(err)
-		}
-		if len(k.students) == 0 {
-			if !open && !authz.Reads(method) {
-				ctx = context.WithValue(ctx, askedKey{}, asked{p.UserID, x.clock.Now().In(clock.Zurich)})
-			}
-			return ctx, nil
-		}
-		if open {
-			// Whoever works at the school too reads and does it as a guardian alone: the lists of the staff are not open to her.
-			if !authz.JudgesNamed(method) {
-				p = p.InView(corev1.Role_ROLE_GUARDIAN)
-			}
-			return session.WithPrincipal(ctx, p), nil
-		}
-		if authz.ClosedToNamed(method) {
-			return ctx, status.Error(codes.PermissionDenied, "student")
-		}
-		reads := authz.Reads(method)
-		named, err := x.names(ctx, pool, k, namedIn(m.ProtoReflect(), nil), !reads)
-		if err != nil {
-			return ctx, x.failed(err)
-		}
-		if named {
-			return ctx, status.Error(codes.PermissionDenied, "student")
-		}
-		if reads {
-			return context.WithValue(ctx, keptOutKey{}, k), nil
-		}
-		return context.WithValue(ctx, keptForKey{}, k), nil
-	}
-}
-
-// PrepareConn gives a read of somebody named a connection on which the children kept from her are not there: a temporary view stands in front of
-// every table about them. Every other call, also her own question who is kept from her, gets the tables: on a connection with views they go behind first.
-// They are built once for a connection, because building them takes longer than most calls, and are written anew for another person named. It is the
-// PrepareConn of the pool.
-func (x *Keeper) PrepareConn(ctx context.Context, conn *pgx.Conn) (bool, error) {
-	k, named := ctx.Value(keptOutKey{}).(keptOut)
-	have, _ := conn.PgConn().CustomData()[keptConn].(keptViews)
-	built := !named || have.signature == k.signature()
-	if built && have.front == named {
-		return true, nil
-	}
-	sql := viewsBehind
-	if named {
-		sql = viewsInFront
-	}
-	if !built {
-		s, err := x.schemaOf(ctx, conn)
-		if err != nil {
-			return false, err
-		}
-		sql, have.signature = s.views(k, x.hidden())+sql, k.signature()
-	}
-	have.front = named
-	// Noted before it runs: a connection on which it failed is closed.
-	conn.PgConn().CustomData()[keptConn] = have
-	_, err := conn.Exec(ctx, sql)
-	return err == nil, err
 }
 
 // SetOfferingTexts and SetYearReportFields register the parts of the enabled features.

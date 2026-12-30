@@ -17,7 +17,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
@@ -185,15 +184,6 @@ func (a *AdminService) GetOfferingEnrolments(ctx context.Context, req *epochsv1.
 		return nil, a.s.done("reading the enrolments of an offering", err)
 	}
 	return out, nil
-}
-
-// again reads the roster a command answers with once more for somebody a child is kept from (people.Again); everybody else's answer stands.
-func (a *AdminService) again(ctx context.Context, p session.Principal, offeringID string, r *epochsv1.GetOfferingEnrolmentsResponse) (*epochsv1.GetOfferingEnrolmentsResponse, error) {
-	kept, named := people.Again(ctx)
-	if !named || r == nil {
-		return r, nil
-	}
-	return a.roster(kept, a.s.pool, p, a.s.clock.Now(), offeringID)
 }
 
 // roster reads an offering's enrolments: the confirmed students, the waitlist in lottery order (staff
@@ -483,9 +473,6 @@ func (a *AdminService) EnrolOverMaximum(ctx context.Context, req *epochsv1.Enrol
 		return err
 	})
 	if err != nil {
-		return nil, a.s.done("enrolling over the maximum", err)
-	}
-	if out.Offering, err = a.again(ctx, p, req.GetOfferingId(), out.Offering); err != nil {
 		return nil, a.s.done("enrolling over the maximum", err)
 	}
 	return out, nil

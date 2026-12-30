@@ -86,6 +86,5 @@ export const REFUSED: Readonly<Record<string, I18nKey>> = {
   not_counting: 'alarm.error.notCounting',
   quiet: 'alarm.error.quiet',
   ended: 'alarm.error.ended',
-  ask_office: 'alarm.error.askOffice',
   stale: 'alarm.error.stale',
 };

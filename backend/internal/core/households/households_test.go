@@ -62,11 +62,6 @@ func TestOf(t *testing.T) {
 	if got := of(mael, leo); !strings.Contains(got, "Reto@Spielhausen:Mael") || strings.Contains(got, "Reto+") {
 		t.Errorf("who reads about other children: %s", got)
 	}
-	exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'KESB 1', '[2026-10-01,)', '2026-10-01' FROM guardians JOIN users USING (user_id) WHERE first_name = 'Reto' AND last_name = 'Wyss'`, mael)
-	if got := of(mael); got != "Sandra@Spielhausen:Mael" {
-		t.Errorf("a restriction: %s", got)
-	}
 	if got := of(); got != "" {
 		t.Errorf("no child: %s", got)
 	}

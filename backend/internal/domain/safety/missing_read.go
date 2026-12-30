@@ -8,7 +8,6 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -203,13 +202,6 @@ func (c *missingCase) wire(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		out.Coach = c.coachName
 	}
 	today := command.Today(now)
-	notTo, err := people.NotToEach(ctx, tx, people.On(today), []string{c.student})
-	if err != nil {
-		return nil, err
-	}
-	for _, x := range notTo[c.student] {
-		out.NotTo = append(out.NotTo, x.Name)
-	}
 	if c.closed != nil {
 		return out, nil
 	}

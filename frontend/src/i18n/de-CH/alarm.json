@@ -82,8 +82,6 @@
   "end.back": "Weiter zählen",
   "end.look": "Ich schaue nach",
   "end.offline": "Zum Beenden braucht es das Netz.",
-  "end.ask": "Den Stand für die Feuerwehr gibt {name}. Sie oder die Schulleitung beendet den Alarm.",
-  "end.ask.nobody": "Den Stand für die Feuerwehr gibt die Schulleitung. Sie beendet den Alarm.",
   "home.one": "{n} Person war eben noch da: Ist sie heimgegangen?",
   "home.other": "{n} waren eben noch da: Sind sie heimgegangen?",
   "home.yes.one": "Sie ist heimgegangen",
@@ -145,7 +143,6 @@
   "error.notCounting": "Du hast hier noch niemanden abgehakt. Starte einen Ernstfall.",
   "error.quiet": "Dieser Haken zählt nicht: Die Liste nimmt keine mehr. Beende sie oder starte neu.",
   "error.ended": "Der Alarm ist schon beendet.",
-  "error.askOffice": "Diesen Alarm beendet jemand anderes.",
   "error.stale": "Inzwischen hat jemand abgehakt. Bitte schau die Namen nochmals an.",
   "error.other": "Das hat nicht geklappt. Bitte versuch es nochmals."
 }

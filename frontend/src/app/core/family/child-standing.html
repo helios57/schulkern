@@ -10,13 +10,6 @@
     </div>
   }
 </div>
-@if (c.askSchool) {
-  <div class="sk-row sk-row--info sk-pk-note" role="note" data-e2e="family.askSchool">
-    <sk-icon name="phone" /><span class="sk-grow sk-min0">{{
-      i18n.t('family.askSchool', { child: c.firstName })
-    }}</span>
-  </div>
-}
 @if (collects()) {
   <div class="sk-cluster">
     <span skChip tone="ok" data-e2e="family.collect"

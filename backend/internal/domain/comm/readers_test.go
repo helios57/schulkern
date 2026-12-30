@@ -101,11 +101,6 @@ func TestReaders(t *testing.T) {
 			absent(s)
 			s.linkedForAnHour(ruth, "Leo", "Keller")
 		}, "Lukas Meier", november(13, 7, 30), true},
-		{"a pickup restriction names the stand-in", november(10, 10, 0), func(s *site) {
-			absent(s)
-			s.exec(`INSERT INTO pickup_restrictions (student_id, person_name, user_id, reference, valid_period, recorded_at) VALUES ($1::uuid, 'Ruth Ammann', $2::uuid, 'KESB 1', '[2026-12-01,)', $3)`,
-				s.student("Leo", "Keller"), s.user(ruth), s.clock.Now())
-		}, "Lukas Meier", november(13, 7, 30), true},
 		{"the stand-in is away herself for a day", november(10, 10, 0), func(s *site) { absent(s); s.mustAway(ruth, petra, 10, 10, nil) }, "Ruth Ammann", november(11, 7, 30), true},
 		{"the stand-in is away for longer", november(10, 10, 0), func(s *site) { absent(s); s.mustAway(ruth, petra, 10, 20, nil) }, "Lukas Meier", november(13, 7, 30), true},
 		{"her account is locked", november(10, 10, 0), func(s *site) { status(s, `UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`) }, "Lukas Meier", november(13, 7, 30), true},

@@ -76,7 +76,7 @@ export function categoryText(i18n: I18n, c: AbsenceCategory | undefined): string
 export interface StateLook {
   id: string;
   key: I18nKey;
-  tone: 'ok' | 'warn' | 'danger' | 'accent';
+  tone: 'ok' | 'warn' | 'danger';
 }
 
 export function stateLook(a: Pick<Absence, 'state'>): StateLook {
@@ -87,10 +87,6 @@ export function stateLook(a: Pick<Absence, 'state'>): StateLook {
       return { id: 'confirmed', key: 'absences.state.confirmed', tone: 'ok' };
     case AbsenceState.ABSENCE_STATE_DECLINED:
       return { id: 'declined', key: 'absences.state.declined', tone: 'danger' };
-    case AbsenceState.ABSENCE_STATE_WITH_SCHOOL:
-      return { id: 'with-school', key: 'absences.state.withSchool', tone: 'accent' };
-    case AbsenceState.ABSENCE_STATE_SENT:
-      return { id: 'sent', key: 'absences.state.sent', tone: 'accent' };
     default:
       return { id: 'active', key: 'absences.state.active', tone: 'ok' };
   }

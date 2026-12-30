@@ -1149,7 +1149,7 @@ type GetRollCallChildResponse struct {
 	ClassName string `protobuf:"bytes,2,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
 	// Whom the school calls, in the order of the family.
 	Persons []*RollCallPerson `protobuf:"bytes,3,rep,name=persons,proto3" json:"persons,omitempty"`
-	// Nobody hands her over to these people (a pickup restriction).
+	// Nobody hands her over to these people (REQ-CUST-SAFE-012).
 	NotTo []string `protobuf:"bytes,4,rep,name=not_to,json=notTo,proto3" json:"not_to,omitempty"`
 	// The reader may open the important information.
 	MayOpenInfo bool `protobuf:"varint,5,opt,name=may_open_info,json=mayOpenInfo,proto3" json:"may_open_info,omitempty"`

@@ -9,7 +9,6 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 )
 
 // Who reads a conversation with a teacher (REQ-CUST-COMM-003, -014) is decided here and nowhere else. The form, the page, the list, what the
@@ -111,8 +110,7 @@ func activeTeachers(ctx context.Context, db querier, now time.Time, ids []string
 }
 
 // noStandIn are the pairs "teacher child" of the teachers who never read for a colleague about a child: whoever is or ever was linked to her as a
-// guardian, also when the link was deleted (what another guardian writes is not for them), and whom a pickup restriction of the child names
-// now or later on.
+// guardian, also when the link was deleted: what another guardian writes is not for them.
 func noStandIn(ctx context.Context, db querier, day time.Time, teachers []string) (map[string]bool, error) {
 	out := map[string]bool{}
 	if len(teachers) == 0 {
@@ -126,15 +124,6 @@ func noStandIn(ctx context.Context, db querier, day time.Time, teachers []string
 	}
 	for _, pair := range list {
 		out[pair] = true
-	}
-	for _, teacher := range teachers {
-		children, err := people.RestrictedFor(ctx, db, people.Days{From: day}, teacher)
-		if err != nil {
-			return nil, err
-		}
-		for child := range children {
-			out[teacher+" "+child] = true
-		}
 	}
 	return out, nil
 }

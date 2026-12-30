@@ -351,8 +351,6 @@ func (s *Service) RemoveChore(ctx context.Context, req *corev1.RemoveChoreReques
 			               WHERE a.chore_id = $1::uuid AND (a.first_week IS NULL OR k.assignment_id IS NOT NULL))`, c.id).Scan(&out.Archived); err != nil {
 			return err
 		}
-		// Whether it was deleted would tell whoever a pickup restriction names that only the child kept from her had it: for her it is always kept.
-		out.Archived = out.Archived || len(people.KeptBack(ctx)) > 0
 		if out.Archived {
 			_, err = tx.Exec(ctx, `UPDATE chores SET archived_at = $2, extra = false, extra_since = NULL, row_version = row_version + 1 WHERE chore_id = $1::uuid`, c.id, now)
 		} else {
@@ -453,15 +451,14 @@ func inWords(r *corev1.ChoreRules) string {
 }
 
 // audience are the accounts a change about a child's chore reaches: her own, and, where the level says so, those of the guardians who are told about her
-// (guardian_is_told). told are those of the guardians. What is given for a day tells where she is then, so it reaches nobody whom a pickup restriction names.
+// (guardian_is_told). told are those of the guardians.
 func audience(ctx context.Context, db command.Querier, g group, a assignment, today time.Time) (all, told []string, err error) {
 	rows, err := db.Query(ctx, `
 		SELECT user_id::text, true FROM students WHERE student_id = $1::uuid AND user_id IS NOT NULL
 		UNION
 		SELECT g.user_id::text, false FROM student_guardians sg JOIN guardians g USING (guardian_id)
 		WHERE $3 AND sg.student_id = $1::uuid AND g.user_id IS NOT NULL AND sg.valid_period @> $2::date AND guardian_is_told(sg.info_only, sg.informed, sg.custody, sg.academic_view)
-		  AND ($4::date IS NULL OR NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL)))
-		ORDER BY 1`, a.student, command.ISO(today), g.of(a.student).Parents, a.day)
+		ORDER BY 1`, a.student, command.ISO(today), g.of(a.student).Parents)
 	if err != nil {
 		return nil, nil, err
 	}

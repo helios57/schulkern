@@ -183,7 +183,6 @@ core.v1.PermissionService/ListPermissions	Mirjam	4.7	8
 core.v1.PermissionService/ListPermissions	Nora	3.5	10
 core.v1.PickupService/FindPickupPersons	Karin	11.6	2
 core.v1.PickupService/GetPickupList	Karin	15.1	9
-core.v1.PickupService/ListPickupRestrictions	Karin	0.3	2
 core.v1.SchoolDatesService/ExportDateLetterPdf	Karin	2.0	15
 core.v1.SchoolDatesService/GetDateLetter	Karin	12.6	16
 core.v1.SchoolDatesService/GetStaffPlaces	Karin	0.6	7

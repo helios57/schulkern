@@ -13,15 +13,6 @@
             ><span class="sk-strong" data-e2e="phones.own.label">{{ e.label }}</span
             >&ngsp; <span class="sk-num" data-e2e="phones.own.number">{{ format(e.number) }}</span></span
           ><span class="sk-xs sk-muted" data-e2e="phones.own.by">{{ by(e) }}</span>
-          @if (e.hidden) {
-            <span data-e2e="phones.own.hidden"
-              ><span skChip tone="warn"
-                ><sk-icon name="alert" />{{
-                  i18n.t(office() ? 'comm.phones.hiddenOffice' : 'comm.phones.hidden')
-                }}</span
-              ></span
-            >
-          }
         </span>
         <button
           skButton

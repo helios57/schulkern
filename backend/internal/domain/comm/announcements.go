@@ -231,9 +231,9 @@ func (r reader) sees(first int) (string, []any) {
 	n := func(i int) string { return "$" + strconv.Itoa(first+i) }
 	return `a.state <> 'DRAFT' AND (` + n(0) + `::boolean OR (` + n(1) + `::boolean AND a.audience_kind = 'SCHOOL') OR EXISTS (
 			SELECT 1 FROM announcement_students x WHERE x.announcement_id = a.announcement_id AND x.student_id = ANY(` + n(2) + `::uuid[])
-			AND (a.kind <> 'EVENT' OR x.student_id <> ALL(` + n(3) + `::uuid[])) AND (a.kind <> 'REQUEST' OR x.left_on IS NULL AND x.student_id = ANY(` + n(5) + `::uuid[]))) OR EXISTS (
-			SELECT 1 FROM announcement_audiences o WHERE o.announcement_id = a.announcement_id AND o.offering_id = ANY(` + n(4) + `::uuid[])))`,
-		[]any{isOffice(r.p), r.p.Roles.Has(authz.RoleTeacher), append(keys(r.kids), keys(r.charges)...), r.withheld(), r.teaches, r.inCustody()}
+			AND (a.kind <> 'REQUEST' OR x.left_on IS NULL AND x.student_id = ANY(` + n(4) + `::uuid[]))) OR EXISTS (
+			SELECT 1 FROM announcement_audiences o WHERE o.announcement_id = a.announcement_id AND o.offering_id = ANY(` + n(3) + `::uuid[])))`,
+		[]any{isOffice(r.p), r.p.Roles.Has(authz.RoleTeacher), append(keys(r.kids), keys(r.charges)...), r.teaches, r.inCustody()}
 }
 
 // inCustody are the children the reader answers for.
@@ -241,18 +241,6 @@ func (r reader) inCustody() []string {
 	out := []string{}
 	for id, k := range r.kids {
 		if k.custody {
-			out = append(out, id)
-		}
-	}
-	return out
-}
-
-// withheld are the children whose events the reader does not see: a pickup restriction names her (REQ-CUST-SAFE-012), and an event says when
-// and where the child will be. The letters and consent forms about them stay readable.
-func (r reader) withheld() []string {
-	out := []string{}
-	for id, k := range r.kids {
-		if k.withheld {
 			out = append(out, id)
 		}
 	}
@@ -311,9 +299,6 @@ func (r reader) answers(ctx context.Context, tx pgx.Tx, list []record) (map[stri
 	var left bool
 	_, err = pgx.ForEachRow(rows, []any{&id, &student, &name, &coming, &given, &by, &at, &left}, func() error {
 		a := byID[id]
-		if a.kind == event && r.kids[student].withheld {
-			return nil
-		}
 		if a.kind == consent && r.kids[student].self {
 			// A student reads the form and never what her parents decided about her (PROFILES §3).
 			return nil
@@ -447,7 +432,7 @@ func (s AnnouncementService) ListAnnouncements(ctx context.Context, req *commv1.
 			}
 		}
 		cond, args := r.sees(3)
-		got, more, err := collect(` WHERE NOT ($2 AND (`+managerOf+` IS NOT DISTINCT FROM $1::uuid OR $9)) AND `+cond+` ORDER BY a.published_at DESC, a.announcement_id DESC LIMIT $10`,
+		got, more, err := collect(` WHERE NOT ($2 AND (`+managerOf+` IS NOT DISTINCT FROM $1::uuid OR $8)) AND `+cond+` ORDER BY a.published_at DESC, a.announcement_id DESC LIMIT $9`,
 			append(append([]any{p.UserID, out.MayWrite}, args...), isAdmin(p), limit+1)...)
 		if err != nil {
 			return err

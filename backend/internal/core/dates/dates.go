@@ -294,8 +294,7 @@ func pupils(ctx context.Context, db command.Querier, yearID string, list []Date,
 	return out, nil
 }
 
-// children are the children whose calendar the person reads today, by ID with the first name: her own as a guardian, or herself. Whom a pickup restriction
-// names learns nothing about the child here either (REQ-CUST-SAFE-012).
+// children are the children whose calendar the person reads today, by ID with the first name: her own as a guardian, or herself.
 func children(ctx context.Context, tx pgx.Tx, p session.Principal, today time.Time) (map[string]string, error) {
 	ids := []string{}
 	if p.Roles.Has(authz.RoleGuardian) {
@@ -303,12 +302,8 @@ func children(ctx context.Context, tx pgx.Tx, p session.Principal, today time.Ti
 		if err != nil {
 			return nil, err
 		}
-		held, err := people.RestrictedFor(ctx, tx, people.Days{From: today}, p.UserID)
-		if err != nil {
-			return nil, err
-		}
 		for id := range rel.Guardian {
-			if rel.SeesCalendarOf(id) && !held[id] {
+			if rel.SeesCalendarOf(id) {
 				ids = append(ids, id)
 			}
 		}

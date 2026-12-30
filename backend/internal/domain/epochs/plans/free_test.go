@@ -137,7 +137,7 @@ func TestFreeStudents(t *testing.T) {
 	}
 }
 
-// UJ-02.E107: nobody of a family reads who is free, a teacher nothing of a child a restriction keeps from her.
+// UJ-02.E107: nobody of a family reads who is free.
 func TestFreeStudents_denied(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
@@ -164,17 +164,6 @@ func TestFreeStudents_denied(t *testing.T) {
 		if _, err := ask(teacher, c.epoch, c.grid); code(err) != c.want {
 			t.Errorf("epoch %q, grid %q: %v", c.epoch, c.grid, err)
 		}
-	}
-	before, err := ask(teacher, "", def)
-	if err != nil {
-		t.Fatal(err)
-	}
-	child := s.id(`SELECT student_id::text FROM students WHERE user_id = $1::uuid`, s.students(1)[0])
-	s.exec2(`INSERT INTO pickup_restrictions (student_id, person_name, user_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, first_name || ' ' || last_name, user_id, 'KESB 2026-1', '[2026-09-01,)', '2026-09-01' FROM users WHERE user_id = $2::uuid`, child, teacherID)
-	after, err := ask(teacher, "", def)
-	if err != nil || len(after.Students) != len(before.Students)-1 {
-		t.Errorf("a restricted child: %d of %d students, %v", len(after.Students), len(before.Students), err)
 	}
 }
 

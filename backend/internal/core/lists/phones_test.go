@@ -51,55 +51,48 @@ func TestPhoneList_contactPersons(t *testing.T) {
 	}
 }
 
-// UJ-17.E120 (Go; REQ-CUST-SAFE-012): whom a restriction names on the day is not on the list, also as an emergency contact with her name; her name
-// stands in the red note, and the other parent stays. On the other days she is on it.
+// UJ-17.E120 (Go; REQ-CUST-SAFE-012): whom the school does not hand the child over to is not on the list, also as an emergency contact with her name; her name
+// stands in the red note, and the other parent stays.
 //
 // @UJ-17.E120
-func TestPhoneList_restriction(t *testing.T) {
+func TestPhoneList_notHandedTo(t *testing.T) {
 	for _, c := range []struct {
-		name, period   string
-		notTo, persons []string
-		homes          int
+		name, note string
+		persons    []string
+		homes      int
 	}{
-		{"Reto Wyss", "[2027-01-11,2027-01-12)", []string{"Reto Wyss"}, []string{sandra, verena, urs}, 1},
-		{"Reto Wyss", "[2027-01-01,)", []string{"Reto Wyss"}, []string{sandra, verena, urs}, 1},
-		{"Reto Wyss", "[2027-01-12,)", nil, []string{sandra, reto, verena, urs}, 2},
-		{"Reto Wyss", "[2027-01-01,2027-01-11)", nil, []string{sandra, reto, verena, urs}, 2},
-		{"  verena   MUSTER ", "[2027-01-01,)", []string{"verena   MUSTER"}, []string{sandra, reto, urs}, 2},
-		{"Kurt Unbekannt", "[2027-01-01,)", []string{"Kurt Unbekannt"}, []string{sandra, reto, verena, urs}, 2},
+		{"Reto Wyss", "Reto Wyss", []string{sandra, verena, urs}, 1},
+		{"verena   MUSTER", "verena   MUSTER", []string{sandra, reto, urs}, 2},
+		{"Wyss Reto", "Wyss Reto", []string{sandra, verena, urs}, 1},
+		{"Kurt Unbekannt", "Kurt Unbekannt", []string{sandra, reto, verena, urs}, 2},
 	} {
 		s := newSchool(t)
 		s.family()
-		s.forbid(s.mael, c.name, c.period)
+		s.forbid(s.mael, c.name)
 		for _, who := range []string{"Petra Lang", "Andrea Brunner"} {
 			got := s.child(s.as(who), s.mael)
-			equal(t, c.name+" "+c.period+": the note", got.NotTo, c.notTo)
-			equal(t, c.name+" "+c.period, persons(got.Persons), c.persons)
+			equal(t, c.name+": the note", got.NotTo, []string{c.note})
+			equal(t, c.name, persons(got.Persons), c.persons)
 			if len(got.Homes) != c.homes {
-				t.Errorf("%s %s: homes %v", c.name, c.period, homes(got))
+				t.Errorf("%s: homes %v", c.name, homes(got))
 			}
+		}
+		// The page of the office keeps everybody, so that her role can be set.
+		page, err := s.svc.GetContactPersons(s.as("Andrea Brunner"), &corev1.GetContactPersonsRequest{StudentId: s.mael})
+		if err != nil || len(page.Persons) != 4 {
+			t.Errorf("%s: on the page %v, %v", c.name, page, err)
 		}
 	}
 	// She counts by her name also when somebody entered her once more as an emergency contact.
 	s := newSchool(t)
 	s.family()
 	s.exec(`UPDATE emergency_contacts SET name = 'Reto  wyss' WHERE name = 'Urs Hug'`)
-	s.forbid(s.mael, "Reto Wyss", "[2027-01-01,)")
-	petra := s.as("Petra Lang")
-	equal(t, "entered again", persons(s.child(petra, s.mael).Persons), []string{sandra, verena})
-	// One that the authority lifted (the column of slice 9B.2) keeps nobody away.
-	s.exec(`ALTER TABLE pickup_restrictions ADD COLUMN IF NOT EXISTS ended_at timestamptz`)
-	if s.child(petra, s.mael).NotTo == nil {
-		t.Error("an open restriction does not count")
-	}
-	s.exec(`UPDATE pickup_restrictions SET ended_at = '2027-01-05'`)
-	if got := s.child(petra, s.mael); got.NotTo != nil {
-		t.Errorf("lifted: %v", got.NotTo)
-	}
+	s.forbid(s.mael, "Reto Wyss")
+	equal(t, "entered again", persons(s.child(s.as("Petra Lang"), s.mael).Persons), []string{sandra, verena})
 }
 
 // UJ-17.E121 (Go): somebody of the staff who is a guardian of the child reads what she reads as a guardian, in the list, in the PDF and on the page
-// of the office: never the other household's address, the child's own number or that a restriction exists, whatever her link is.
+// of the office: never the other household's address, the child's own number or whom the school does not hand the child over to, whatever her link is.
 func TestPhoneList_ownChild(t *testing.T) {
 	custody := people.Flags{Custody: true, AcademicView: true}
 	petra := "Petra Lang | petra.lang@example.ch"
@@ -113,19 +106,6 @@ func TestPhoneList_ownChild(t *testing.T) {
 		{"with custody", func(s *school) { s.link("Petra Lang", s.mael, custody) }, family},
 		{"for information", func(s *school) { s.link("Petra Lang", s.mael, people.Flags{InfoOnly: true}) }, []string{petra + " | ohne Sorgerecht"}},
 		{"the bills alone", func(s *school) { s.link("Petra Lang", s.mael, people.Flags{Billing: true}) }, []string{petra + " | ohne Sorgerecht"}},
-		{"the other parent is restricted", func(s *school) {
-			s.link("Petra Lang", s.mael, custody)
-			s.forbid(s.mael, "Reto Wyss", "[2027-01-01,)")
-		}, family},
-		{"restricted herself", func(s *school) {
-			s.link("Petra Lang", s.mael, custody)
-			s.forbid(s.mael, "Petra Lang", "[2027-01-01,)")
-		}, family},
-		{"restricted and not linked any more", func(s *school) {
-			s.link("Petra Lang", s.mael, custody)
-			s.forbid(s.mael, "Petra Lang", "[2027-01-01,)")
-			s.exec(`DELETE FROM student_guardians WHERE guardian_id = $1::uuid`, s.guardian("Petra Lang"))
-		}, nil},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			s := newSchool(t)
@@ -138,7 +118,7 @@ func TestPhoneList_ownChild(t *testing.T) {
 				t.Errorf("her child: %v", got)
 			}
 			file := s.pdf(ctx, "", "", s.mael)
-			for _, word := range []string{"Bernstrasse", "Hofmatt", "Thun", "+41790004370", "+41 79 000 43 70", "mael@example.ch", "sandra@example.ch", "Nicht an", "KESB"} {
+			for _, word := range []string{"Bernstrasse", "Hofmatt", "Thun", "+41790004370", "+41 79 000 43 70", "mael@example.ch", "sandra@example.ch", "Nicht an"} {
 				if strings.Contains(got.String(), word) || strings.Contains(file, word) {
 					t.Errorf("she reads %q", word)
 				}
@@ -238,39 +218,6 @@ func TestPhoneList_summer(t *testing.T) {
 		if len(all) != c.all || len(own) != c.own {
 			t.Errorf("%s: %d children, %d of her site; want %d and %d", c.day, len(all), len(own), c.all, c.own)
 		}
-	}
-}
-
-// UJ-17.E120, E121 (Go): a restriction names somebody of the staff who is no guardian of the child, by the account the school admin chose. She reads
-// neither the numbers nor the addresses nor whose name is forbidden, on the page and in the file; a colleague reads her name in the red note.
-func TestPhoneList_forbiddenColleague(t *testing.T) {
-	s := newSchool(t)
-	s.family()
-	s.exec(`INSERT INTO pickup_restrictions (student_id, person_name, user_id, reference, valid_period, recorded_at)
-		VALUES ($1::uuid, 'S. Hunziker', $2::uuid, 'KESB 2027-1', '[2027-01-01,)', '2027-01-01')`, s.mael, s.user("Simon Hunziker"))
-	simon := s.as("Simon Hunziker")
-	if c := s.child(simon, s.mael); !c.OwnChild || c.Persons != nil || c.Homes != nil || c.Mobile != "" || c.Emails != nil || c.NotTo != nil || c.BirthDate != nil || c.ClassName != "3./4. Klasse" {
-		t.Errorf("he reads %v", c)
-	}
-	file := s.pdf(simon, "", "", s.mael)
-	for _, text := range []string{"Sandra", "Hofmatt", "+41 79 000 43 70", "S. Hunziker"} {
-		if strings.Contains(file, text) {
-			t.Errorf("%q in his file", text)
-		}
-	}
-	if c := s.child(s.as("Petra Lang"), s.mael); !slices.Equal(c.NotTo, []string{"S. Hunziker"}) || len(c.Persons) != 4 {
-		t.Errorf("a colleague reads %v", c)
-	}
-}
-
-// UJ-17.E120 (Go): a restriction that has only a name finds the guardian who is called so.
-func TestPhoneList_forbiddenByNameOnly(t *testing.T) {
-	s := newSchool(t)
-	s.family()
-	s.exec(`INSERT INTO pickup_restrictions (student_id, person_name, reference, valid_period, recorded_at) VALUES ($1::uuid, 'Wyss Reto', 'KESB 2027-1', '[2027-01-01,)', '2027-01-01')`, s.mael)
-	c := s.child(s.as("Petra Lang"), s.mael)
-	if got := strings.Join(persons(c.Persons), ";") + strings.Join(homes(c), ";"); strings.Contains(got, "Reto") || !slices.Equal(c.NotTo, []string{"Wyss Reto"}) {
-		t.Errorf("%s, not to %v", got, c.NotTo)
 	}
 }
 
@@ -380,7 +327,7 @@ func TestScope(t *testing.T) {
 func TestExportPhoneList(t *testing.T) {
 	s := newSchool(t)
 	s.family()
-	s.forbid(s.mael, "Reto Wyss", "[2027-01-01,)")
+	s.forbid(s.mael, "Reto Wyss")
 	petra := s.as("Petra Lang")
 	leo, lara := s.student("Leo Keller"), s.student("Lara Wenger")
 	file := s.pdf(petra, s.spielhausen, s.mittelstufe, s.mael, leo, lara, idem(), s.mael)
@@ -403,15 +350,15 @@ func TestExportPhoneList(t *testing.T) {
 			t.Errorf("%q begins at %v, the name at %v", text, got, name)
 		}
 	}
-	if strings.Contains(file, "KESB") || strings.Index(file, "(Wyss Mael)") > strings.Index(file, "(Keller Leo)") || strings.Count(file, "(Wyss Mael)") != 1 {
-		t.Error("the reason is in the file, or not the order of the page")
+	if strings.Index(file, "(Wyss Mael)") > strings.Index(file, "(Keller Leo)") || strings.Count(file, "(Wyss Mael)") != 1 {
+		t.Error("not the order of the page")
 	}
 	if got := s.text(`SELECT string_agg(action || ' ' || field || ' ' || after_value, '; ') FROM admin_audit_log`); got != `PHONE_LIST_EXPORTED phone_list {"site":"Spielhausen","level":"Mittelstufe","children":2,"of":9}` {
 		t.Errorf("the trail: %s", got)
 	}
 
 	// Everybody: several pages, each with the heads of the columns, and two homes named.
-	s.exec(`DELETE FROM pickup_restrictions`)
+	s.exec(`DELETE FROM no_handovers`)
 	_, list := s.phones(petra)
 	var ids []string
 	for _, c := range list {

@@ -2321,8 +2321,8 @@ export const EpochCopyServiceDefinition = {
     },
     /**
      * The children taken along with the copied offerings of an epoch, and those who were not, with the reason. The school admin and the named
-     * persons see every offering, a teacher her own offerings and the rows of the children she coaches. Her own child, and a child a pickup
-     * restriction keeps from the reader, is left out. INVALID_ARGUMENT "epoch_id", NOT_FOUND "epoch".
+     * persons see every offering, a teacher her own offerings and the rows of the children she coaches. Her own child
+     * is left out. INVALID_ARGUMENT "epoch_id", NOT_FOUND "epoch".
      */
     getTakenAlong: {
       name: "GetTakenAlong",

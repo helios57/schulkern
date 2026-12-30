@@ -105,7 +105,6 @@ describe('the store of a running alarm below the vault', () => {
     const kept = toKeep(
       GetEvacuationResponse.fromPartial({
         me: 'Lukas Meier',
-        askName: 'Karin Tobler',
         evacuation: { id: 'a', startedBy: 'Claudia Schmid' },
         people: [person],
       }),

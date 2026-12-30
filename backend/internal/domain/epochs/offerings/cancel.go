@@ -16,7 +16,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -74,24 +73,16 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	if r.status == Draft {
 		return status.Error(codes.FailedPrecondition, "draft")
 	}
-	enrolled, _, err := counts(ctx, tx, r.offering.Id, nil)
+	enrolled, _, err := counts(ctx, tx, r.offering.Id)
 	if err != nil {
 		return err
 	}
-	// Whoever a pickup restriction names is answered without the child, and cancels every offering like one with enrolments, so that it never
-	// tells whether the child is in it, and nobody loses a module by her click (REQ-CUST-SAFE-012).
-	held, seen := enrolled > 0, enrolled
-	if kept := people.KeptBack(ctx); len(kept) > 0 {
-		held = true
-		if seen, _, err = counts(ctx, tx, r.offering.Id, kept); err != nil {
-			return err
-		}
-	}
+	held := enrolled > 0
 	out.Held = held
 	// The plain confirmation of an offering nobody held when the page opened: enrolments that came in since
 	// hold it back and are counted, for everyone who asks.
 	if req.GetOnlyIfEmpty() && held {
-		out.Enrolments = int32(seen)
+		out.Enrolments = int32(enrolled)
 		out.Offering = r.offering
 		return errHeld
 	}
@@ -100,7 +91,7 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		if !req.GetPreview() {
 			return status.Error(codes.PermissionDenied, "enrolments")
 		}
-		out.Enrolments, out.Offering = int32(seen), r.offering
+		out.Enrolments, out.Offering = int32(enrolled), r.offering
 		if out.DeciderNames, err = schoolAdmins(ctx, tx, now); err != nil {
 			return err
 		}
@@ -112,7 +103,7 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		r.offering.Fields.EpochId, catalog.Day(now).Format(time.DateOnly), held).Scan(&started); err != nil {
 		return err
 	}
-	out.Enrolments = int32(seen)
+	out.Enrolments = int32(enrolled)
 	if started {
 		out.Warnings = []string{WarningEpochStarted}
 	}

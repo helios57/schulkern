@@ -119,7 +119,7 @@
         </p>
       }
     }
-    @if ((preview()?.pastDays?.length || (past() && !preview()?.waitingDays?.length)) && !preview()?.withSchool) {
+    @if (preview()?.pastDays?.length || (past() && !preview()?.waitingDays?.length)) {
       <div class="sk-banner" role="alert" data-e2e="absences.past">
         <sk-icon name="alert" />
         <div>
@@ -153,11 +153,7 @@
         data-e2e="absences.note"
       ></textarea>
     </sk-field>
-    @if (preview()?.withSchool) {
-      <p class="sk-notice-line" data-e2e="absences.school">
-        <sk-icon name="info" /><span>{{ i18n.t('absences.school') }}</span>
-      </p>
-    } @else if (preview(); as p) {
+    @if (preview(); as p) {
       @if (tells().length > 0) {
         <section class="sk-vstack" aria-labelledby="absences-tells" data-e2e="absences.tells">
           <h2 class="sk-h3 sk-m0" id="absences-tells">{{ i18n.t('absences.tells') }}</h2>
@@ -247,16 +243,6 @@
               }
               @if (decision(a)) {
                 <span class="sk-list-meta" data-e2e="absences.item.decision">{{ decision(a) }}</span>
-              }
-              @if (look(a).id === 'with-school' || look(a).id === 'sent') {
-                <span class="sk-list-meta" data-e2e="absences.item.school">{{
-                  i18n.t(look(a).id === 'sent' ? 'absences.withSchool.sent' : 'absences.withSchool')
-                }}</span>
-                @if (phone()) {
-                  <a class="sk-link sk-dl-mail sk-num" [href]="`tel:${phone()}`" data-e2e="absences.item.phone"
-                    ><sk-icon name="phone" />{{ phoneText() }}</a
-                  >
-                }
               }
             </span>
             <span skChip [tone]="look(a).tone" data-e2e="absences.item.state">{{ i18n.t(look(a).key) }}</span>

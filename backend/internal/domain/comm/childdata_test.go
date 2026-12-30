@@ -14,7 +14,7 @@ import (
 )
 
 // REQ-CUST-GOV-074: the numbers of the list of the parents in the directory, while the school offers the list. What the office takes over is entered in the
-// name of the guardian who agreed, and a number that a pickup restriction hides stays out of sight.
+// name of the guardian who agreed, and a number of somebody the child is not handed to stays out of sight.
 func TestChildData(t *testing.T) {
 	s := newSite(t)
 	mael := s.student("Mael", "Wyss")
@@ -82,14 +82,14 @@ func TestChildData(t *testing.T) {
 	want(t, "twice", take(sandra, phones("Mami", one, "Papi", one)), codes.InvalidArgument, "phone_number")
 	want(t, "too many", take(sandra, phones("a", one, "b", two, "c", "+41790005566", "d", "+41790007788")), codes.InvalidArgument, "full")
 	want(t, "somebody without custody", take(mirjam, phones("Mami", two)), codes.PermissionDenied, "student")
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'KESB 2026-9', '[2026-09-01,)', '2026-09-01' FROM guardians WHERE user_id = $2::uuid`, mael, s.user(sandra))
+	s.exec(`INSERT INTO no_handovers (student_id, guardian_id, entered_at)
+		SELECT $1::uuid, guardian_id, '2026-09-01' FROM guardians WHERE user_id = $2::uuid`, mael, s.user(sandra))
 	s.eq("a number of hers is hidden", read(), "")
 	if err := take(sandra, nil); err == nil {
 		s.eq("nothing of hers is touched", get[string](s, `SELECT count(*)::text FROM phone_entries`), "1")
 	}
 	// She agreed to the parents of the level: when the list is for the class now, her number reaches nobody.
-	s.exec(`DELETE FROM pickup_restrictions`)
+	s.exec(`DELETE FROM no_handovers`)
 	s.exec(`UPDATE comm_settings SET phone_list_per = CASE phone_list_per WHEN 'LEVEL' THEN 'CLASS' ELSE 'LEVEL' END`)
 	if fields()[0].Terms == terms || terms == "" {
 		t.Errorf("the terms of the list: %q", terms)

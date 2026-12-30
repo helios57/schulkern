@@ -3,7 +3,6 @@ package onsite_test
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -133,63 +132,6 @@ func TestDay(t *testing.T) {
 	cancel()
 	if _, err := h.On(gone, s.pool, s.clock.Now(), tuesday); err == nil {
 		t.Error("a day without a database")
-	}
-}
-
-// Who gives the numbers in place of somebody from whom a child is kept, and for which site she reads none (REQ-CUST-SAFE-012, UJ-09.E81).
-func TestWhoCounts(t *testing.T) {
-	s := newSite(t)
-	s.twoSites()
-	ctx, tuesday := context.Background(), date(1, 12)
-	emma := s.student("Emma Vogel")
-	for _, day := range []time.Time{tuesday, date(2, 23), date(8, 1), date(1, 4)} {
-		sites, err := onsite.SitesOf(ctx, s.pool, []string{emma}, tuesday, day)
-		if err != nil || fmt.Sprint(sites) != fmt.Sprint(map[string]bool{s.lernwil: true}) {
-			t.Errorf("the sites on %v: %v, %v", day, sites, err)
-		}
-	}
-	office := s.as("Andrea Brunner")
-	for _, who := range []string{"Claudia Schmid", "Petra Lang"} {
-		if _, err := s.svc.SaveStaffPlan(office, &corev1.SaveStaffPlanRequest{IdempotencyKey: key(), PersonId: s.user(who), From: on(1, 11), Slots: slots(s.lernwil, "", "2 pm")}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	h := onsite.NewHooks(&presence.Hooks{})
-	asks := func(site, at, reader string) string {
-		t.Helper()
-		d, err := h.On(ctx, s.pool, s.clock.Now(), tuesday)
-		if err != nil {
-			t.Fatal(err)
-		}
-		name, err := onsite.WhoCounts(ctx, s.pool, s.clock.Now(), d, site, at, s.user(reader))
-		if err != nil {
-			t.Fatal(err)
-		}
-		return name
-	}
-	if got := asks(s.lernwil, "14:00", "Claudia Schmid"); got != "Petra Lang" {
-		t.Errorf("at Lernwil: %q", got)
-	}
-	if got := asks(s.spielhausen, "14:00", "Claudia Schmid"); got != "Karin Tobler" {
-		t.Errorf("where nobody is planned: %q", got)
-	}
-	// Somebody a restriction names herself, also a later one, gives no numbers.
-	s.exec(`INSERT INTO pickup_restrictions (student_id, user_id, person_name, reference, valid_period, recorded_at) VALUES ($1::uuid, $2::uuid, 'P. Lang', 'Entscheid', daterange('2027-03-01', NULL), $3)`,
-		s.student("Leo Keller"), s.user("Petra Lang"), s.clock.Now())
-	if got := asks(s.lernwil, "14:00", "Claudia Schmid"); got != "Karin Tobler" {
-		t.Errorf("without the one a restriction names: %q", got)
-	}
-	s.exec(`UPDATE users SET status = 'LOCKED' WHERE roles & 256 <> 0`)
-	if got := asks(s.lernwil, "14:00", "Claudia Schmid"); got != "" {
-		t.Errorf("nobody is left: %q", got)
-	}
-	gone, cancel := context.WithCancel(ctx)
-	cancel()
-	if _, err := onsite.WhoCounts(gone, s.pool, s.clock.Now(), onsite.Day{}, "", "14:00", emma); err == nil {
-		t.Error("who counts without a database")
-	}
-	if _, err := onsite.SitesOf(gone, s.pool, []string{emma}, tuesday, tuesday); err == nil {
-		t.Error("the sites without a database")
 	}
 }
 

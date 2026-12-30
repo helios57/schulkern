@@ -25,7 +25,6 @@
   "reason.label": "Motif",
   "reason.help": "Sans motif, rien ne se fait, pas même un refus. La personne qui a demandé le lit.",
   "reason.missing": "Merci d'indiquer un motif, aussi pour refuser.",
-  "reason.help.silent": "Un motif est nécessaire. Il figure dans le journal.",
   "reason.ILLNESS": "Maladie",
   "reason.APPOINTMENT": "Rendez-vous",
   "reason.FAMILY": "Famille",
@@ -44,13 +43,11 @@
   "dashboard.other": "{n} demandes ouvertes",
   "dashboard.oldest": "la plus ancienne attend chez {owner}",
   "kind.absence": "Absence pour des jours passés",
-  "kind.restricted": "Absence : appeler d'abord",
   "also": "{name} demande la même chose.",
   "also.reason": "{name} demande la même chose : « {reason} »",
   "yes": "Oui",
   "no": "Non",
   "what.absence": "{requester} annonce après coup l'absence de {student} : {module}.",
-  "what.restricted": "{requester} annonce l'absence de {student} : {module}. Jusqu'à ta confirmation, {student} est attendu·e.",
   "part.DAY": "toute la journée",
   "part.AM": "matin",
   "part.PM": "après-midi",
@@ -61,7 +58,5 @@
   "same": "{n} annonces pour les mêmes jours",
   "same.how": "{n} annonces pour les mêmes jours. Chacune est décidée séparément.",
   "left": "Décidé. Il reste pour le même enfant :",
-  "restricted.how": "Interdiction de venir chercher l'enfant pour {requester} : appelle d'abord un autre parent. Ne donne aucun renseignement à {requester} ; {requester} ne lit pas la décision.",
-  "warn.PAST_DATE": "Date passée",
-  "warn.PICKUP_RESTRICTION": "Interdiction de venir chercher"
+  "warn.PAST_DATE": "Date passée"
 }

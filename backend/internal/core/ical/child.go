@@ -28,8 +28,8 @@ const (
 	KindDate       = "date"       // a date of the school year
 )
 
-// Child are the entries about a student, sorted by time, in the reader's language. Whoever reads the calendar of the student is decided before:
-// people.Relations, and people.RestrictedFor for whom a pickup restriction names, who gets nothing at all about her.
+// Child are the entries about a student, sorted by time, in the reader's language. Whoever reads the calendar of the student is decided before
+// (people.Relations).
 func (s *Sources) Child(ctx context.Context, db DB, q Asked, studentID string, l i18n.Locale) ([]Event, error) {
 	out, err := s.collect(q, func(src Source) ([]Event, error) { return src.StudentEvents(ctx, db, q, studentID) })
 	if err != nil {

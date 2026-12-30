@@ -100,8 +100,6 @@ func (s *site) phoneList(email string) string {
 		return err.Error()
 	case !out.Offered:
 		return "not offered"
-	case out.ListId == "":
-		return "by phone"
 	}
 	return numbersOf(out.Pupils)
 }
@@ -119,11 +117,6 @@ func (s *site) schoolList(email string) string {
 // log is who did what with the entries: "RELEASED mirjam@example.ch, …".
 func (s *site) phoneLog() string {
 	return get[string](s, `SELECT coalesce(string_agg(l.action || ' ' || coalesce(u.email::text, '-'), ', ' ORDER BY l.done_at, l.log_id), '') FROM phone_entry_log l LEFT JOIN users u ON u.user_id = l.done_by`)
-}
-
-func (s *site) ban(student, guardian, name string) {
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, person_name, reference, valid_period, recorded_at)
-		VALUES ($1::uuid, NULLIF($2, '')::uuid, NULLIF($3, ''), 'KESB 2026-1', '[2026-01-01,)', '2026-01-01')`, student, guardian, name)
 }
 
 func (s *site) setPhones(offered bool, per commv1.PhoneListPer, most int32) error {
@@ -156,7 +149,7 @@ func TestPhoneNumbers(t *testing.T) {
 		s.eq(who+" reads every list", s.schoolList(who), "Ben Aeschlimann: Papi +41790003355 | "+list)
 	}
 	out, err := s.phones.GetPhoneList(s.as(mirjam), &commv1.GetPhoneListRequest{})
-	if err != nil || len(out.Groups) != 2 || out.Groups[0].Children[0] != "Leo" || out.Groups[0].Site != "" || out.Groups[0].Name == "" || out.ByPhone {
+	if err != nil || len(out.Groups) != 2 || out.Groups[0].Children[0] != "Leo" || out.Groups[0].Site != "" || out.Groups[0].Name == "" {
 		t.Errorf("Mirjam's lists: %v %v", out, err)
 	}
 	other, err := s.phones.GetPhoneList(s.as(mirjam), &commv1.GetPhoneListRequest{ListId: out.Groups[1].Id})
@@ -298,54 +291,41 @@ func TestPhoneNumbers_atOnce(t *testing.T) {
 	}
 }
 
-// UJ-04.E61 (Go): a pickup restriction hides the list with the child and the person's number, in every role, and forbids entries, also for old ones.
-func TestPhoneNumbers_restriction(t *testing.T) {
+// UJ-04.E61 (Go; REQ-CUST-SAFE-012): whom the school does not hand the child over to sees no list on which the child stands, makes no entry for her, and her
+// number stands nowhere; for another child everything stays.
+func TestPhoneNumbers_notHandedTo(t *testing.T) {
 	s := newSite(t)
 	leo, mael, ben := s.student("Leo", "Keller"), s.student("Mael", "Wyss"), s.student("Ben", "Aeschlimann")
+	note := func(student, guardian, name string) {
+		s.exec(`INSERT INTO no_handovers (student_id, guardian_id, person_name, entered_at) VALUES ($1::uuid, NULLIF($2, '')::uuid, NULLIF($3, ''), '2026-01-01')`, student, guardian, name)
+	}
 	s.phone(reto, "MOBILE", retoCell)
 	s.mustEnter(mirjam, leo, "Mami", mirjamCell)
 	s.mustEnter(sandra, mael, "Mami", sandraCell)
-	s.mustEnter(sandra, mael, "Papi", retoCell)                       // his number of the contact data
-	s.mustEnter(reto, mael, "Arbeit", "+41440004342")                 // he entered it himself
-	s.exec(`DELETE FROM guardian_phones WHERE number = $1`, retoCell) // the office has another one now
+	s.mustEnter(sandra, mael, "Papi", retoCell)       // his number of the contact data
+	s.mustEnter(reto, mael, "Arbeit", "+41440004342") // he entered it himself
 	s.mustEnter(marcoA, ben, "Papi", "+41790003355")
-	s.ban(mael, s.guardian(reto), "")
+	note(mael, s.guardian(reto), "")
 
 	list := "Leo Keller: Mami +41790001122 | Mael Wyss: Mami +41790002211"
 	s.eq("Sandra", s.phoneList(sandra), list)
 	s.eq("a teacher", s.schoolList(lukas), "Ben Aeschlimann: Papi +41790003355 | "+list)
-	s.eq("Reto", s.phoneList(reto), "by phone")
+	s.eq("Reto", s.phoneList(reto), "not offered")
 	s.want("Reto enters", s.enterPhone(reto, mael, "Papi", "+41790009999"), codes.PermissionDenied, "student")
 	_, err := s.phones.RemovePhoneEntry(s.as(reto), &commv1.RemovePhoneEntryRequest{IdempotencyKey: key(), EntryId: s.entry(mael, "Mami").Id})
 	s.want("Reto withdraws", err, codes.PermissionDenied, "student")
 	if out, err := s.phones.GetPhoneEntries(s.as(reto), &commv1.GetPhoneEntriesRequest{}); err != nil || out.Offered {
 		t.Errorf("Reto's entries: %v %v", out, err)
 	}
-	if e := s.entry(mael, "Papi"); !e.Hidden || !s.entry(mael, "Arbeit").Hidden || s.entry(mael, "Mami").Hidden {
-		t.Errorf("the office does not see which are hidden: %v", e)
-	}
-	s.phone(reto, "WORK", "+41440004343")
-	s.want("his number once more", s.enterPhone(sandra, mael, "Geschäft", "+41440004343"), codes.FailedPrecondition, "restricted")
+	s.want("his number once more", s.enterPhone(sandra, mael, "Geschäft", retoCell), codes.FailedPrecondition, "restricted")
 
-	// The same as a teacher and as the office: the lists of the other levels stay.
-	for _, roles := range []int{5, 9} { // guardian with teacher, guardian with secretary
-		s.exec(`UPDATE users SET roles = $2 WHERE user_id = $1::uuid`, s.user(reto), roles)
-		s.eq("Reto on the staff", s.schoolList(reto), "Ben Aeschlimann: Papi +41790003355")
-		s.want("Reto enters for the school", s.enterPhone(reto, mael, "Papi", "+41790009999"), codes.PermissionDenied, "student")
-		out, err := s.phones.GetPhoneEntries(s.as(reto), &commv1.GetPhoneEntriesRequest{StudentId: mael})
-		if err == nil {
-			t.Errorf("Reto reads the entries: %v", out)
-		}
-	}
-	if err := s.enterPhone(reto, ben, "Büro", "+41440009999"); err != nil {
-		t.Errorf("for another child he acts as the office: %v", err)
-	}
+	// As the father of a child on another list he goes on.
+	s.exec(`INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
+		VALUES ($1::uuid, $2::uuid, true, true, false, true, false, false, '[2026-01-01,)')`, ben, s.guardian(reto))
+	s.mustEnter(reto, ben, "Reto", retoCell)
 
-	// A person without an account, by her name on the list or in the emergency contacts.
-	s.exec(`INSERT INTO emergency_contacts (student_id, contact_id, place, name, relationship, phones, phone_kinds, set_at)
-		VALUES ($1::uuid, uuidv7(), 9, 'Karl Hug', 'Onkel', '{+41790007777}', '{MOBILE}', '2026-01-01')`, leo)
-	s.ban(leo, "", "Karl Hug")
-	s.want("by the emergency contact", s.enterPhone(mirjam, leo, "Onkel", "+41790007777"), codes.FailedPrecondition, "restricted")
+	// A person without an account, by her name on the list.
+	note(leo, "", "Karl Hug")
 	s.want("by the name", s.enterPhone(mirjam, leo, "Hug Karl", "+41790008888"), codes.FailedPrecondition, "restricted")
 	s.mustEnter(mirjam, leo, "Tante", "+41790008888")
 }
@@ -601,57 +581,6 @@ func (s *site) changePhone(email string, e *commv1.PhoneEntry, student, label, n
 	return err
 }
 
-// REQ-CUST-SAFE-012 (Go): whose number it is stays with the number. Another label brings no number of a restricted person back, whoever changes it and when.
-func TestPhoneNumbers_restrictionOutlivesTheLabel(t *testing.T) {
-	s := newSite(t)
-	mael := s.student("Mael", "Wyss")
-	const work = "+41440004342"
-	s.phone(reto, "MOBILE", retoCell)
-	s.mustEnter(sandra, mael, "Papi", retoCell) // his by the contact data of that day
-	s.mustEnter(reto, mael, "Arbeit", work)     // he entered it himself
-	s.exec(`DELETE FROM guardian_phones WHERE number = $1`, retoCell)
-	// Before there is a restriction Sandra and the office give them other labels.
-	if err := s.changePhone(sandra, s.entry(mael, "Arbeit"), mael, "Büro", work); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.changePhone(andrea, s.entry(mael, "Papi"), mael, "Vater", retoCell); err != nil {
-		t.Fatal(err)
-	}
-	s.eq("before", s.phoneList(sandra), "Mael Wyss: Vater "+retoCell+", Büro "+work)
-	s.ban(mael, s.guardian(reto), "")
-	s.eq("with the restriction", s.phoneList(sandra), "")
-	for label, number := range map[string]string{"Büro": work, "Vater": retoCell} {
-		for _, who := range []string{sandra, andrea} {
-			s.want(who+" gives "+label+" another label", s.changePhone(who, s.entry(mael, label), mael, "Mami", number), codes.FailedPrecondition, "restricted")
-		}
-	}
-	// Another number is hers.
-	if err := s.changePhone(sandra, s.entry(mael, "Büro"), mael, "Mami", sandraCell); err != nil {
-		t.Fatal(err)
-	}
-	s.eq("her own", s.phoneList(sandra), "Mael Wyss: Mami "+sandraCell)
-}
-
-// REQ-CUST-SAFE-012 (Go): a restriction for one child takes nobody the numbers of another: he keeps and withdraws them, though he reads no list with both.
-func TestPhoneNumbers_restrictionOfASibling(t *testing.T) {
-	s := newSite(t)
-	mael, leo := s.student("Mael", "Wyss"), s.student("Leo", "Keller") // on one list
-	s.exec(`INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
-		VALUES ($1::uuid, $2::uuid, true, true, false, true, false, false, '[2026-01-01,)')`, leo, s.guardian(reto))
-	s.mustEnter(reto, leo, "Papi", retoCell)
-	s.mustEnter(sandra, mael, "Mami", sandraCell)
-	s.ban(mael, s.guardian(reto), "")
-	s.eq("the list", s.phoneList(reto), "by phone")
-	out, err := s.phones.GetPhoneEntries(s.as(reto), &commv1.GetPhoneEntriesRequest{})
-	if err != nil || len(out.Children) != 1 || out.Children[0].StudentId != leo || len(out.Children[0].Entries) != 1 {
-		t.Fatalf("his entries: %v %v", out, err)
-	}
-	if _, err := s.phones.RemovePhoneEntry(s.as(reto), &commv1.RemovePhoneEntryRequest{IdempotencyKey: key(), EntryId: out.Children[0].Entries[0].Id}); err != nil {
-		t.Errorf("he withdraws it: %v", err)
-	}
-	s.eq("withdrawn", s.schoolList(lukas), "Mael Wyss: Mami "+sandraCell)
-}
-
 // UJ-04.S64 (Go): she confirms what she has read; an entry that came or changed meanwhile stays new.
 func TestPhoneNumbers_confirmsWhatSheRead(t *testing.T) {
 	s := newSite(t)
@@ -749,19 +678,4 @@ func TestPhoneNumbers_custodyEndsAtTheSameMoment(t *testing.T) {
 			}
 		})
 	}
-}
-
-// REQ-CUST-SAFE-012: a restriction that begins later keeps the list from whoever it names from today on, as every other page does.
-func TestPhoneNumbers_aRestrictionThatBeginsLater(t *testing.T) {
-	s := newSite(t)
-	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
-	s.mustEnter(mirjam, leo, "Mami", mirjamCell)
-	s.mustEnter(sandra, mael, "Mami", sandraCell)
-	if got := s.phoneList(reto); !strings.Contains(got, sandraCell) {
-		t.Fatalf("before the restriction: %s", got)
-	}
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		VALUES ($1::uuid, $2::uuid, 'KESB 2026-2', '[2027-06-01,)', '2026-01-01')`, mael, s.guardian(reto))
-	s.eq("Reto", s.phoneList(reto), "by phone")
-	s.want("Reto enters", s.enterPhone(reto, mael, "Papi", "+41790009999"), codes.PermissionDenied, "student")
 }

@@ -20,8 +20,6 @@
   "call.118": "118 anrufen, Feuerwehr",
   "call.144": "144 Sanität",
   "call.117": "117 Polizei",
-  "ask": "Den Stand für die Feuerwehr gibt {name}.",
-  "ask.nobody": "Den Stand für die Feuerwehr gibt die Schulleitung.",
   "after": "Der Schultag ist seit {time} zu Ende.",
   "before": "Der Schultag beginnt um {time}.",
   "unknown": "Schulkern weiss nicht, wer im Haus ist. Zählt vor Ort.",

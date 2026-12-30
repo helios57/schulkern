@@ -85,9 +85,7 @@ export class StudentMealsView {
       (this.mode() !== MealBillingMode.MEAL_BILLING_MODE_NONE || (this.staff() && this.student().lines.length > 0)),
   );
   /** The office alone enters the weekdays: a guardian reads whom to call. */
-  protected readonly byOffice = computed(
-    () => !this.staff() && this.rules().weekdaysByOffice && !this.student().byPhone,
-  );
+  protected readonly byOffice = computed(() => !this.staff() && this.rules().weekdaysByOffice);
   protected readonly phone = computed(() => this.rules().officePhone);
   protected readonly formatPhone = formatPhone;
   protected readonly chf = chf;

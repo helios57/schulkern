@@ -205,59 +205,8 @@
         />
         {{ i18n.t('people.rights.invite') }}
       </label>
-    } @else {
-      <section class="sk-card sk-vstack" aria-labelledby="pr-lock" data-e2e="people.rights.restriction">
-        <h2 class="sk-h3 sk-m0" id="pr-lock">{{ i18n.t('people.rights.restriction') }}</h2>
-        @if (restrictions(); as list) {
-          @for (r of list; track r.id) {
-            <p class="sk-sm sk-m0" data-e2e="people.rights.restriction.text">{{ restrictionText(r) }}</p>
-          } @empty {
-            <p class="sk-sm sk-m0" data-e2e="people.rights.restriction.none">
-              {{ i18n.t('people.rights.restriction.none') }}
-            </p>
-          }
-        } @else if (restrictionsFailed()) {
-          <p class="sk-error sk-m0" role="alert" data-e2e="people.rights.restriction.unknown">
-            {{ i18n.t('people.rights.restriction.unknown') }}
-          </p>
-        }
-        <div class="sk-actions">
-          @if (restrictions()?.length !== 0) {
-            <a skButton routerLink="/people/restrictions" data-e2e="people.rights.restriction.change">{{
-              i18n.t('people.rights.restriction.change')
-            }}</a>
-          } @else {
-            <a
-              skButton
-              routerLink="/people/restrictions"
-              [queryParams]="{ student: id, guardian: guardian()?.guardianId }"
-              data-e2e="people.rights.restriction.record"
-              >{{ i18n.t('people.rights.restriction.record') }}</a
-            >
-          }
-        </div>
-      </section>
     }
 
-    @if (warned() && warned() === typed()) {
-      <div class="sk-banner" role="alert" data-e2e="people.rights.restricted">
-        <sk-icon name="alert" />
-        <div class="sk-vstack">
-          <span>{{ i18n.t('people.restricted.warning') }}</span>
-          <a class="sk-self-start" routerLink="/people/restrictions">{{ i18n.t('people.restricted.open') }}</a>
-          <button
-            skButton
-            type="button"
-            class="sk-self-start"
-            [disabled]="saving()"
-            (click)="save(true)"
-            data-e2e="people.rights.restricted.anyway"
-          >
-            {{ i18n.t('people.restricted.anyway') }}
-          </button>
-        </div>
-      </div>
-    }
     <div class="sk-pe-foot">
       <div class="sk-sm sk-pe-status" role="status" data-e2e="people.rights.status">
         @if (serverError(); as failed) {

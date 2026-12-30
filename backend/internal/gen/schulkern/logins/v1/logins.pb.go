@@ -1816,7 +1816,7 @@ type PrintLoginsResponse struct {
 	FileName string `protobuf:"bytes,3,opt,name=file_name,json=fileName,proto3" json:"file_name,omitempty"`
 	// The children of the class without a login: they have no page.
 	Without []string `protobuf:"bytes,4,rep,name=without,proto3" json:"without,omitempty"`
-	// The caller's own children in the class: somebody else prints their pages. A child a pickup restriction keeps from the caller is named nowhere.
+	// The caller's own children in the class: somebody else prints their pages.
 	Barred        []string `protobuf:"bytes,5,rep,name=barred,proto3" json:"barred,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

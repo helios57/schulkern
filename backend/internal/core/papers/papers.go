@@ -226,7 +226,7 @@ func (st sight) checks(k kind) bool {
 	return st.admin() || st.role == asSecretary && k.office == officeChecks && st.reads(k)
 }
 
-// sights is the one place that says who somebody is to the people of c. Whoever is a guardian of a child, or is kept from her by a pickup restriction, is nothing more
+// sights is the one place that says who somebody is to the people of c. Whoever is a guardian of a child is nothing more
 // than that, whatever she is at the school (people.OwnChildren); and only with custody, not for information only, and while the child is not gone. A member of the team
 // is to herself no secretary: somebody else checks what she sends. A school admin files her own, which counts at once.
 func (s *Service) sights(ctx context.Context, tx pgx.Tx, p session.Principal, c school) (map[string]sight, error) {
@@ -265,7 +265,7 @@ func (s *Service) sights(ctx context.Context, tx pgx.Tx, p session.Principal, c 
 		switch {
 		case own[id]:
 			g := relations.Guardian[id]
-			if p.Roles.Has(authz.RoleGuardian) && g.Custody && !g.InfoOnly && !relations.WhereaboutsWithheld(id) && !x.left() {
+			if p.Roles.Has(authz.RoleGuardian) && g.Custody && !g.InfoOnly && !x.left() {
 				out[id] = sight{role: asGuardian}
 			}
 		case p.Roles.Has(authz.RoleSchoolAdmin):
@@ -445,13 +445,13 @@ func emit(ctx context.Context, tx pgx.Tx, now time.Time, entity string, changed 
 	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: EventType, EntityID: entity, Payload: b})
 }
 
-// circle are the accounts that hear of the documents of a person as her own: the guardians of a child with custody who may hear of her, never one whom a pickup restriction
-// names from today on; or the member of the team herself.
+// circle are the accounts that hear of the documents of a person as her own: the guardians of a child with custody who may hear of her;
+// or the member of the team herself.
 func (w who) circle(ctx context.Context, tx pgx.Tx, now time.Time) ([]string, error) {
 	if w.side == team {
 		return []string{w.id}, nil
 	}
 	today := command.Today(now)
-	all, err := people.InformedGuardians(ctx, tx, today, people.Days{From: today}, w.id)
+	all, err := people.InformedGuardians(ctx, tx, today, w.id)
 	return people.UserIDs(people.WithCustody(all)), err
 }

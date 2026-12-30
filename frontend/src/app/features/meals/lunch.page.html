@@ -47,11 +47,6 @@
   @if (kept.failed()) {
     <p class="sk-error sk-m0" role="alert">{{ i18n.t('lists.notKept') }}</p>
   }
-  @if (a.noNumbers) {
-    <p class="sk-m0 sk-strong" data-e2e="lunch.ask">
-      {{ a.askName ? i18n.t('meals.lunch.ask', { name: a.askName }) : i18n.t('meals.lunch.ask.nobody') }}
-    </p>
-  }
   <div class="sk-ml-lunch" [class.sk-ml-lunch--week]="week()" [attr.data-kept]="kept.saved()" data-e2e="lunch.days">
     @for (d of days(); track d.id) {
       <section class="sk-card sk-ml-card" [attr.aria-label]="d.name" data-e2e="lunch.day">

@@ -31,21 +31,18 @@ func (s *Service) begin(ctx context.Context, tx pgx.Tx, p session.Principal, id 
 		}
 		return e, err
 	}
-	if e.by, err = access(ctx, tx, p, e.StudentID, today, e.reach(), true); err != nil {
+	if e.by, err = access(ctx, tx, p, e.StudentID, today, true); err != nil {
 		return e, err
 	}
 	if err := lockStudent(ctx, tx, e.StudentID); err != nil {
 		return e, err
 	}
-	// Under the lock: the absence as it is now, and whom a restriction names now.
+	// Under the lock: the absence and the rights as they are now.
 	if e.absence, err = one(ctx, tx, today, id); err != nil {
 		return e, err
 	}
-	if e.by, err = access(ctx, tx, p, e.StudentID, today, e.reach(), true); err != nil {
+	if e.by, err = access(ctx, tx, p, e.StudentID, today, true); err != nil {
 		return e, err
-	}
-	if e.by.withSchool && !e.by.office {
-		return e, command.Refused("with_school")
 	}
 	if e.Withdrawn {
 		return e, command.Missing("absence")
@@ -57,9 +54,8 @@ func (s *Service) begin(ctx context.Context, tx pgx.Tx, p session.Principal, id 
 }
 
 // apply brings the absence to the stretches of days that are left, each from its first to its last day that counts: the first one keeps the
-// row, a second one is a row of its own. What the reporter changes herself is what she sent (sent_*); what somebody else changes is not.
+// row, a second one is a row of its own.
 func (s *Service) apply(ctx context.Context, tx pgx.Tx, now time.Time, e edit, left []span, category, note, reason string) (difference, error) {
-	own := e.ReporterID == e.by.UserID
 	var after []span
 	d, err := s.change(ctx, tx, now, e.StudentID, e.span, e.by.UserID, nil, func(slots []presence.Slot) error {
 		for _, sp := range left {
@@ -73,18 +69,15 @@ func (s *Service) apply(ctx context.Context, tx pgx.Tx, now time.Time, e edit, l
 		}
 		for i, sp := range after {
 			sql := `
-				UPDATE absences SET first_day = $2::date, last_day = $3::date, part = $4, category_id = $5::uuid, note = NULLIF($6, ''), row_version = row_version + 1,
-				    sent_first_day = CASE WHEN $7 THEN $2::date ELSE sent_first_day END, sent_last_day = CASE WHEN $7 THEN $3::date ELSE sent_last_day END,
-				    sent_part = CASE WHEN $7 THEN $4 ELSE sent_part END
+				UPDATE absences SET first_day = $2::date, last_day = $3::date, part = $4, category_id = $5::uuid, note = NULLIF($6, ''), row_version = row_version + 1
 				WHERE absence_id = $1::uuid`
 			if i > 0 {
 				sql = `
-					INSERT INTO absences (student_id, first_day, last_day, part, sent_first_day, sent_last_day, sent_part, category_id, note, reported_by, reported_at, counts_since, request_id)
-					SELECT student_id, $2::date, $3::date, $4, CASE WHEN $7 THEN $2::date ELSE sent_first_day END, CASE WHEN $7 THEN $3::date ELSE sent_last_day END,
-					       CASE WHEN $7 THEN $4 ELSE sent_part END, $5::uuid, NULLIF($6, ''), reported_by, reported_at, counts_since, request_id
+					INSERT INTO absences (student_id, first_day, last_day, part, category_id, note, reported_by, reported_at, counts_since, request_id)
+					SELECT student_id, $2::date, $3::date, $4, $5::uuid, NULLIF($6, ''), reported_by, reported_at, counts_since, request_id
 					FROM absences WHERE absence_id = $1::uuid`
 			}
-			if _, err := tx.Exec(ctx, sql, e.ID, command.ISO(sp.First), command.ISO(sp.Last), sp.Part, category, note, own); err != nil {
+			if _, err := tx.Exec(ctx, sql, e.ID, command.ISO(sp.First), command.ISO(sp.Last), sp.Part, category, note); err != nil {
 				return err
 			}
 		}
@@ -177,7 +170,7 @@ func (s *Service) ChangeAbsence(ctx context.Context, req *absencesv1.ChangeAbsen
 			if _, err := tx.Exec(ctx, `UPDATE absences SET category_id = $2::uuid, note = NULLIF($3, ''), row_version = row_version + 1 WHERE absence_id = $1::uuid`, e.ID, category, newNote); err != nil {
 				return err
 			}
-			if err := announce(ctx, tx, now, e.StudentID, e.reach(), p.UserID); err != nil {
+			if err := announce(ctx, tx, now, e.StudentID, p.UserID); err != nil {
 				return err
 			}
 			a, err := s.recalled(ctx, tx, now, p, &absencesv1.Absence{Id: e.ID})
@@ -290,16 +283,9 @@ func (s *Service) TakeBackReport(ctx context.Context, req *absencesv1.TakeBackRe
 		if len(list) == 0 {
 			return command.Missing("request")
 		}
-		// The secretary may decide in the same moment, and a restriction may be recorded: the child's lock comes first, as in a decision.
-		if err := lockStudent(ctx, tx, list[0].student); err != nil {
+		// The secretary may decide in the same moment: the child's lock comes first, as in a decision. Whoever is no guardian of the child any more takes nothing back.
+		if err := hold(ctx, tx, p, list[0].student, command.Today(now), false); err != nil {
 			return err
-		}
-		held, err := restricted(ctx, tx, command.Today(now), list[0].span, list[0].student, p.UserID)
-		if err != nil {
-			return err
-		}
-		if held || list[0].kind != KindPast {
-			return command.Refused("with_school")
 		}
 		ok, err := s.Requests.TakeBack(ctx, tx, now, req.GetRequestId(), p.UserID)
 		if err == nil && !ok {

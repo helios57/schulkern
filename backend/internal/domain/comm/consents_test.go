@@ -11,19 +11,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/encoding/prototext"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
-	"github.com/helios57/schulkern/backend/internal/core/authz"
-	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/domain/comm"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
@@ -850,32 +846,6 @@ func TestConsents_revokedAfterLeaving(t *testing.T) {
 	s.eq("and for him", outside(), "Leo,Mael")
 	s.last(andrea, "Mael Wyss: «Öffentlich» widerrufen. Bitte prüfe Website, Flyer und Zeitung.")
 
-	// Whom a pickup restriction keeps from the child finds the notice in the office no more either.
-	office := func() (n int) {
-		if err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
-			if _, err := notify.NewBatch("", s.clock.Now()).Add(context.Background(), tx, notify.Notice{Kind: comm.KindTakedown, SubjectKind: notify.SubjectStudent, SubjectID: leo}, s.principal(sandra).UserID); err != nil {
-				return err
-			}
-			list, _, err := notify.NewReader(s.notices).List(context.Background(), tx, authz.Subject{UserID: s.principal(sandra).UserID, Roles: authz.RoleSecretary}, s.clock.Now(), i18n.DeCH, 0)
-			for _, e := range list {
-				if e.Kind == comm.KindTakedown {
-					n++
-				}
-			}
-			return err
-		}); err != nil {
-			t.Fatal(err)
-		}
-		return n
-	}
-	if n := office(); n != 1 {
-		t.Errorf("the office finds %d notices about him, want 1", n)
-	}
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'KESB 1', daterange($3::date, NULL), $4 FROM guardians WHERE user_id = $2::uuid`, leo, s.principal(sandra).UserID, today, s.clock.Now())
-	if n := office(); n != 0 {
-		t.Errorf("whom a restriction names finds %d notices about him", n)
-	}
 }
 
 // The consent for the public ends without a no as well: with another text of the audience and with the right of whoever gave it. The office

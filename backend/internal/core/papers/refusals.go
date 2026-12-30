@@ -104,7 +104,7 @@ func (s *Service) noted(ctx context.Context, p session.Principal, w who, purpose
 	return answer
 }
 
-// Denied writes down a call that was refused before the service saw it: by authz (feature.DeniedHandler) or by the pickup restriction (people.Keeper).
+// Denied writes down a call that was refused before the service saw it, by authz (feature.DeniedHandler).
 // Whoever asked only for the card on the page of a person asked for no document.
 func (s *Service) Denied(ctx context.Context, p session.Principal, fullMethod string, req any) {
 	name, ours := strings.CutPrefix(fullMethod, "/schulkern.core.v1.DocumentService/")

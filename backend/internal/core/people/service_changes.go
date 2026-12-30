@@ -265,13 +265,6 @@ func (s *Service) LinkGuardian(ctx context.Context, req *corev1.LinkGuardianRequ
 			req.GetStudentId()).Scan(&locale) != nil {
 			return ErrNotFound
 		}
-		if !req.GetRestrictedPersonConfirmed() {
-			if may, err := mayBeRestricted(ctx, tx, s.today(), p.UserID, req.GetFirstName(), req.GetLastName(), req.GetEmail()); err != nil {
-				return err
-			} else if may {
-				return errRestrictedPerson
-			}
-		}
 		flags := flagsOf(req.GetFlags())
 		guardianID, created, linked, err := LinkGuardian(ctx, tx, now, s.today(), req.GetStudentId(), NewGuardian{
 			FirstName: req.GetFirstName(), LastName: req.GetLastName(), Email: req.GetEmail(), Locale: i18n.Locale(locale),
@@ -365,9 +358,6 @@ func (s *Service) SetGuardianFlags(ctx context.Context, req *corev1.SetGuardianF
 			}); err != nil {
 				return err
 			}
-			if err := s.followRights(ctx, tx, now, *c); err != nil {
-				return err
-			}
 		}
 		if err := childrenChanged(ctx, tx, now, c.StudentID, c.UserID); err != nil {
 			return err
@@ -409,10 +399,6 @@ func (s *Service) UnlinkGuardian(ctx context.Context, req *corev1.UnlinkGuardian
 		if err := s.tellGuardian(ctx, tx, now, p, notify.KindGuardianUnlinked, userID, req.GetStudentId(), notify.Params{
 			Before: strings.Join(before.Names(), ","),
 		}); err != nil {
-			return err
-		}
-		if err := s.followRights(ctx, tx, now, RightsChange{StudentID: req.GetStudentId(), GuardianID: req.GetGuardianId(), UserID: userID,
-			Before: before, From: s.today()}); err != nil {
 			return err
 		}
 		if err := childrenChanged(ctx, tx, now, req.GetStudentId(), userID); err != nil {
@@ -642,11 +628,6 @@ func lastDayOf(until time.Time) string {
 	return until.AddDate(0, 0, -1).Format("02.01.2006")
 }
 
-// followRights lets the features follow a change of a guardian's rights (UJ-10.S3).
-func (s *Service) followRights(ctx context.Context, tx pgx.Tx, now time.Time, c RightsChange) error {
-	return s.hooks.rightsChanged(ctx, tx, now, c)
-}
-
 // facts tells the live streams of the accounts that their authorization facts changed (after a
 // commit; an account of "" is none, as after a repeated command).
 func (s *Service) facts(userIDs ...string) {
@@ -682,12 +663,12 @@ func (f *Family) ListMyChildren(ctx context.Context, _ *corev1.ListMyChildrenReq
 			ClassTeacherName: c.ClassTeacherName, CoachName: c.CoachName, InfoOnly: c.InfoOnly, HasLogin: c.HasLogin,
 			SeesTimetable: c.SeesTimetable, Custody: c.Custody,
 			CoachSince: dateProto(c.CoachSince), DeputyName: c.DeputyName, DeputyUntil: dateProto(c.DeputyUntil),
-			AskSchool: c.AskSchool, Rights: flagsProto(c.Rights),
+			Rights: flagsProto(c.Rights),
 		}
 		if c.RightsBefore != nil {
 			child.RightsBefore, child.RightsSince = flagsProto(flagsOfMask(*c.RightsBefore)), dateProto(c.RightsSince)
 		}
-		if c.Rights.Pickup && !c.SeesTimetable && !c.AskSchool {
+		if c.Rights.Pickup && !c.SeesTimetable {
 			if child.Days, err = f.people.collectDays(ctx, c.StudentID); err != nil {
 				return nil, f.people.internal("the school days", err)
 			}

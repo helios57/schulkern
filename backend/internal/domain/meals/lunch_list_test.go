@@ -22,7 +22,6 @@ import (
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
-	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 // The lunch list (slice 7B.7; REQ-CUST-OPS-021; UJ-03.S88, S89).
@@ -388,57 +387,6 @@ func TestLunchList_paper(t *testing.T) {
 		FROM s CROSS JOIN (SELECT e.* FROM student_enrollments e JOIN students x USING (student_id) WHERE x.last_name = 'Vogel' LIMIT 1) e`)
 	if _, text := b.paper(b.as(karin), b.lists, b.lernwil, ""); strings.Count(text, "Vertraulich") < 2 || !strings.Contains(text, "Kind150 M.") || !strings.Contains(text, "Kein Mittagessen") {
 		t.Errorf("a big school: %d pages", strings.Count(text, "Vertraulich"))
-	}
-}
-
-// A pickup restriction names Claudia Schmid for Emma Vogel of Lernwil: she reads no name of Emma and no number for Lernwil, whether Emma eats or not
-// (REQ-CUST-SAFE-012).
-func TestLunchList_restricted(t *testing.T) {
-	b := newBoard(t)
-	b.signUp("Ben Kaufmann", std, 2)
-	emma := b.one(`SELECT student_id::text FROM students WHERE first_name = 'Emma' AND last_name = 'Vogel'`)
-	ctx := b.as(claudia)
-	pool, guard := namedfx.Named(t, ctx, b.pool, b.clock, emma)
-	hooks := &presence.Hooks{}
-	hooks.AddSource(b.absent)
-	svc := meals.LunchListService{Service: meals.NewService(pool, b.clock, quiet()).WithPresence(hooks), Onsite: onsite.NewHooks(hooks), Duty: &duty.Hooks{}}
-	read := func(view mealsv1.LunchListView, site string) *mealsv1.GetLunchListResponse {
-		t.Helper()
-		req := &mealsv1.GetLunchListRequest{View: view, SiteId: site}
-		out, err := svc.GetLunchList(guard(ctx, "/schulkern.meals.v1.LunchListService/GetLunchList", req), req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return out
-	}
-	paper := func() string {
-		t.Helper()
-		req := &mealsv1.ExportLunchWeekRequest{Day: day(2027, 1, 14), SiteId: b.lernwil}
-		_, text := b.paper(guard(ctx, "/schulkern.meals.v1.LunchListService/ExportLunchWeek", req), svc, b.lernwil, "")
-		return text
-	}
-	views := []mealsv1.LunchListView{onDay, inWeek}
-	before := []*mealsv1.GetLunchListResponse{read(onDay, b.lernwil), read(inWeek, b.lernwil)}
-	onPaper := paper()
-	for i, a := range before {
-		if !a.NoNumbers || a.AskName == "" || strings.Contains(a.String(), "Emma") || strings.Contains(a.String(), "portions:") {
-			t.Errorf("view %d: %v", i, a)
-		}
-	}
-	b.signUp("Emma Vogel", veg, 2)
-	for i, v := range views {
-		if a := read(v, b.lernwil); !proto.Equal(a, before[i]) {
-			t.Errorf("view %d reads otherwise once Emma eats", i)
-		}
-	}
-	if text := paper(); text != onPaper || strings.Contains(text, "Emma") || strings.Contains(text, "Portion") && !strings.Contains(text, "nicht in den Portionen") {
-		t.Error("the paper says something of Emma")
-	}
-	if a := read(onDay, ""); !a.NoNumbers {
-		t.Error("the whole school has numbers")
-	}
-	if a := read(onDay, b.spielhausen); a.NoNumbers || a.AskName != "" {
-		t.Errorf("Spielhausen: %v", a)
 	}
 }
 

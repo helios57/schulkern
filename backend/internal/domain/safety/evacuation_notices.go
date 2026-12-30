@@ -9,15 +9,13 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
-	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // KindAlarm is a notice about an alarm at the assembly point, which nobody mutes; the related record is the alarm. Params.Subject says what happened, Before
-// is the alarm as "DRILL|14:05|12.01.2027|Lernwil", After the children, adults and visitors who are missing as "1|0|0", "" for a reader who reads no
-// number, "?" where nobody knows who is in the house.
+// is the alarm as "DRILL|14:05|12.01.2027|Lernwil", After the children, adults and visitors who are missing as "1|0|0", "?" where nobody knows who is in the house.
 const KindAlarm = Name + ".alarm"
 
 // What happened to an alarm.
@@ -49,33 +47,15 @@ func tellAlarm(ctx context.Context, tx pgx.Tx, now time.Time, actor string, a *a
 	if err != nil {
 		return err
 	}
-	blind, err := onsite.ReadersWithoutNumbers(ctx, tx, command.Today(now), a.siteID, users)
-	if err != nil {
-		return err
-	}
-	// Whoever may not know of a missing child reads the numbers without her.
-	kept := map[string]int{}
-	if len(a.missed) > 0 {
-		rows, err := tx.Query(ctx, `SELECT u::text, count(*) FROM unnest($1::uuid[]) u, unnest($2::uuid[]) s WHERE pickup_restricted(s, u, daterange($3::date, NULL)) GROUP BY u`, users, a.missed, command.Today(now))
-		if err != nil {
-			return err
-		}
-		var id string
-		var n int
-		if _, err := pgx.ForEachRow(rows, []any{&id, &n}, func() error { kept[id] = n; return nil }); err != nil {
-			return err
-		}
-	}
 	params := notify.Params{Subject: what, Before: strings.Join([]string{a.kind, clockOf(a.started), a.day.Format("02.01.2006"), a.site}, "|")}
 	batch := notify.NewBatch(actor, now)
-	for _, id := range users {
-		params.After = ""
-		if a.ended != nil && !blind[id] {
-			params.After = strings.Join([]string{strconv.Itoa(a.total.children - kept[id]), strconv.Itoa(a.total.adults), strconv.Itoa(a.total.visits)}, "|")
-			if a.unknown && a.total.missing() == kept[id] {
-				params.After = "?"
-			}
+	if a.ended != nil {
+		params.After = strings.Join([]string{strconv.Itoa(a.total.children), strconv.Itoa(a.total.adults), strconv.Itoa(a.total.visits)}, "|")
+		if a.unknown && a.total.missing() == 0 {
+			params.After = "?"
 		}
+	}
+	for _, id := range users {
 		if _, err := batch.Add(ctx, tx, notify.Notice{Kind: KindAlarm, SubjectKind: notify.SubjectAccount, SubjectID: id, RelatedID: a.id, Params: params}, id); err != nil {
 			return err
 		}
@@ -118,7 +98,7 @@ func renderAlarm(l i18n.Locale, v notify.View) notify.Text {
 	return t
 }
 
-// missingText writes "1|0|2" as "1 Kind und 2 Besuche"; "" for nobody and for a reader without numbers.
+// missingText writes "1|0|2" as "1 Kind und 2 Besuche"; "" for nobody.
 func missingText(l i18n.Locale, stored string) string {
 	f := strings.Split(stored, "|")
 	if len(f) != 3 {

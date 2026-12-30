@@ -152,10 +152,6 @@ message GetLunchListResponse {
   string site_id = 7;
   // The level shown; empty for all.
   string level_id = 8;
-  // The page shows no number, because the reader does not see everybody of the site.
-  bool no_numbers = 9;
-  // Who gives the numbers then; empty when nobody is known.
-  string ask_name = 10;
   // The reader sees the hints on the list of a day.
   bool hints = 11;
 }

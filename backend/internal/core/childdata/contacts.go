@@ -98,27 +98,15 @@ func readContacts(ctx context.Context, tx pgx.Tx, now time.Time, _, student stri
 	return shown(l), nil
 }
 
-// contactsOfEach are the contacts for a list of children: with the numbers of the guardians, as the telephone list has them, and without whom a pickup
-// restriction names, because nobody calls her or hands the child over to her.
+// contactsOfEach are the contacts for a list of children: with the numbers of the guardians, as the telephone list has them.
 func contactsOfEach(ctx context.Context, tx pgx.Tx, now time.Time, students []string) (map[string]Got, error) {
 	today := command.Today(now)
 	all, err := contacts.OfEach(ctx, tx, today, students)
 	if err != nil {
 		return nil, err
 	}
-	notTo, err := people.NotToEach(ctx, tx, people.On(today), students)
-	if err != nil {
-		return nil, err
-	}
 	out := map[string]Got{}
 	for id, l := range all {
-		l.Contacts = slices.DeleteFunc(slices.Clone(l.Contacts), func(c contacts.Contact) bool {
-			guardian := ""
-			if c.Guardian {
-				guardian = c.ID
-			}
-			return slices.ContainsFunc(notTo[id], func(n people.NotTo) bool { return n.Is(guardian, c.Name) })
-		})
 		if len(l.Contacts) > 0 {
 			p := l.Proto()
 			p.RowVersion = 0

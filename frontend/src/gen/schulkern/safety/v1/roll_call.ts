@@ -283,7 +283,7 @@ export interface GetRollCallChildResponse {
   className: string;
   /** Whom the school calls, in the order of the family. */
   persons: RollCallPerson[];
-  /** Nobody hands her over to these people (a pickup restriction). */
+  /** Nobody hands her over to these people (REQ-CUST-SAFE-012). */
   notTo: string[];
   /** The reader may open the important information. */
   mayOpenInfo: boolean;
@@ -4009,7 +4009,7 @@ export const RollCallServiceDefinition = {
     },
     /**
      * Fertig*. INVALID_ARGUMENT "part", "site_id", "level_id"; ABORTED "stale" when other children are missing than the page said; FAILED_PRECONDITION "done",
-     * "too_early", "ask_office" for a reader who does not see everybody of the site; PERMISSION_DENIED "roll_call".
+     * "too_early"; PERMISSION_DENIED "roll_call".
      */
     finishRollCall: {
       name: "FinishRollCall",

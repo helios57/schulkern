@@ -200,8 +200,8 @@ func freePlaces(ctx context.Context, db catalog.DB, out *epochsv1.ListFreeStuden
 	return nil
 }
 
-// studentsOfGrid are the students who use the grid in the epoch, by last name, without the children a member of the staff reads nothing of:
-// whom a pickup restriction keeps from her, and her own whose plan she as a guardian does not read (people.OwnChildren).
+// studentsOfGrid are the students who use the grid in the epoch, by last name, without the own children of a member of the staff
+// whose plan she as a guardian does not read (people.OwnChildren).
 func (s *Service) studentsOfGrid(ctx context.Context, p session.Principal, now time.Time, e catalog.Epoch, grid string) ([]people.ListedStudent, error) {
 	listed, err := people.EnrolledStudents(ctx, s.pool, epochDay(e, now))
 	if err != nil {
@@ -228,19 +228,15 @@ func (s *Service) studentsOfGrid(ctx context.Context, p session.Principal, now t
 	return slices.DeleteFunc(listed, func(st people.ListedStudent) bool { return !seen[st.ID] }), nil
 }
 
-// keptFrom tells of which children a member of the staff finds nothing in a list of plans: whom a pickup restriction keeps from her, and her own
+// keptFrom tells of which children a member of the staff finds nothing in a list of plans: her own
 // whose plan she as a guardian does not read (people.OwnChildren).
 func (s *Service) keptFrom(ctx context.Context, p session.Principal, today time.Time) (func(id string) bool, error) {
 	own, err := people.OwnChildren(ctx, s.pool, today, p.UserID)
 	if err != nil {
 		return nil, err
 	}
-	banned, err := people.RestrictedFor(ctx, s.pool, people.Days{From: today}, p.UserID)
-	if err != nil {
-		return nil, err
-	}
 	rel, err := people.GuardianRelations(ctx, s.pool, today, p.UserID)
-	return func(id string) bool { return banned[id] || own[id] && !rel.ActsFor(id) }, err
+	return func(id string) bool { return own[id] && !rel.ActsFor(id) }, err
 }
 
 // stringsOf runs a query that returns one text per row.

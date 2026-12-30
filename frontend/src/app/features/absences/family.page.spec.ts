@@ -47,7 +47,6 @@ const family = (absences: Absence[] = []) =>
     ],
     categories: [ill],
     absences,
-    schoolPhone: '+41440123456',
   });
 
 // UJ-03.S73, E8, E73: what the page of a guardian says, with the answers of the server written down here.
@@ -299,28 +298,5 @@ describe('the absences of a family', () => {
     await page.click('absences.item.takeBack');
     expect(page.text('absences.notSaved')).toContain('schon entschieden');
     expect(takeBack.mock.calls[0]![0]).toEqual(takeBack.mock.calls[1]![0]);
-  });
-
-  it('shows a guardian whom a pickup restriction names what she sent and whom to call, nothing else', async () => {
-    const page = await render(
-      {
-        preview: vi.fn(() => Promise.resolve(PreviewAbsenceResponse.fromPartial({ withSchool: true }))),
-        report: vi.fn(() =>
-          Promise.resolve(
-            ReportAbsenceResponse.fromPartial({ request: { state: AbsenceState.ABSENCE_STATE_WITH_SCHOOL } }),
-          ),
-        ),
-      },
-      family([absence({ state: AbsenceState.ABSENCE_STATE_SENT, changeable: false })]),
-    );
-    expect(page.text('absences.school')).toContain('ruft dich an');
-    expect(page.at('absences.effects') ?? page.at('absences.informed') ?? page.at('absences.past')).toBeNull();
-    expect(page.text('absences.send')).toBe('Meldung senden');
-    expect(page.text('absences.item.state')).toBe('Gesendet');
-    expect(page.text('absences.item.phone')).toBe('+41 44 012 34 56');
-    expect(page.at('absences.item.phone')!.getAttribute('href')).toBe('tel:+41440123456');
-    expect(page.at('absences.item.change')).toBeNull();
-    await page.click('absences.send');
-    expect(page.text('absences.saved')).toBe('Deine Meldung ist bei der Schule. Sie ruft dich an.');
   });
 });

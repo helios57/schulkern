@@ -35,9 +35,6 @@
     "core/family/pickup-list.page": {
       "path": "/pickup"
     },
-    "core/family/restrictions.page": {
-      "path": "/people/restrictions"
-    },
     "core/child-lists/share-list": {
       "path": "/lists/own"
     },
@@ -241,6 +238,7 @@
       "core/people/person-new.page",
       "core/people/person-read.page",
       "core/people/person.page",
+      "core/family/no-handovers",
       "core/staff/staff-member.page",
       "core/staff/staff-person.page",
       "features/comm/thread.page",

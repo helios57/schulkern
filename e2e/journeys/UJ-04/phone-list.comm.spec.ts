@@ -13,7 +13,7 @@ import { seed } from '../../fixtures/seed';
 import { noticeList } from '../../fixtures/unlock';
 
 // UJ-04.S12, S64, E11, E53 and E61 (slices 8A.10 and 9B.8): *Telefonnummern zum Abmachen*, the numbers that parents release so the children can arrange to
-// meet, a list for each level at a site. Boards Account, PhoneList, SchoolPhoneList, PhoneListPdf and SettingsSchool. A pickup restriction, another
+// meet, a list for each level at a site. Boards Account, PhoneList, SchoolPhoneList, PhoneListPdf and SettingsSchool. To whom a child is not handed over, another
 // level and a child who leaves: Go tests of the feature comm.
 
 const service = PhoneListServiceDefinition;

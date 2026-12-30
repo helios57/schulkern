@@ -984,10 +984,7 @@ UJ-09.E10	7	7A	7A.4	playwright
 UJ-09.E8	7	7A	7A.4	playwright
 UJ-09.S30	7	7A	7A.4	playwright
 UJ-09.S2	7	7A	7A.5	playwright
-UJ-09.S8	7	7A	7A.5	playwright
 UJ-09.E9	7	7A	7A.5	playwright
-UJ-19.E21	7	7A	7A.5	playwright
-UJ-09.S32	7	7A	7A.5	playwright
 UJ-09.S5	7	7A	7A.6	playwright
 UJ-09.E4	7	7A	7A.6	go
 UJ-09.S6	7	7A	7A.7	playwright
@@ -1014,12 +1011,6 @@ UJ-09.S52	7	7A	7A.11	playwright
 UJ-09.S54	7	7A	7A.11	playwright
 UJ-09.E41	7	7A	7A.11	playwright
 UJ-09.E45	7	7A	7A.11	playwright
-UJ-03.E45	7	7A	7A.12	playwright
-UJ-03.E46	7	7A	7A.12	playwright
-UJ-09.E47	7	7A	7A.12	playwright
-UJ-09.E51	7	7A	7A.12	playwright
-UJ-09.E56	7	7A	7A.12	playwright
-UJ-06.E32	7	7A	7A.12	playwright
 UJ-09.S45	7	7A	7A.13	playwright
 UJ-09.S46	7	7A	7A.13	playwright
 UJ-09.S49	7	7A	7A.13	playwright
@@ -1042,7 +1033,6 @@ UJ-09.E80	7	7B	7B.2	go
 UJ-09.S82	7	7B	7B.3	playwright
 UJ-09.S93	7	7B	7B.3	playwright
 UJ-09.S83	7	7B	7B.3	playwright
-UJ-09.E81	7	7B	7B.3	go
 UJ-09.S87	7	7B	7B.8	playwright
 UJ-09.S95	7	7B	7B.8	playwright
 UJ-09.S88	7	7B	7B.8	playwright
@@ -1055,7 +1045,6 @@ UJ-09.E82	7	7B	7B.4	playwright
 UJ-09.E83	7	7B	7B.4	playwright
 UJ-09.E87	7	7B	7B.4	playwright
 UJ-09.E88	7	7B	7B.4	playwright
-UJ-09.E90	7	7B	7B.4	playwright
 UJ-09.E84	7	7B	7B.4	go
 UJ-09.E92	7	7B	7B.4	go
 UJ-09.S89	7	7B	7B.5	playwright
@@ -1135,15 +1124,8 @@ UJ-10.E2	9	9B	9B.1	playwright
 UJ-10.S2	9	9B	9B.2	playwright
 UJ-10.S3	9	9B	9B.2	playwright
 UJ-10.S50	9	9B	9B.2	playwright
-UJ-10.S51	9	9B	9B.2	playwright
 UJ-10.S52	9	9B	9B.2	playwright
 UJ-10.E3	9	9B	9B.2	go
-UJ-10.E50	9	9B	9B.2	go
-UJ-10.E51	9	9B	9B.2	playwright
-UJ-10.E52	9	9B	9B.2	go
-UJ-10.E53	9	9B	9B.2	playwright
-UJ-10.E54	9	9B	9B.2	playwright
-UJ-10.E90	9	9B	9B.2	go
 UJ-10.S4	9	9B	9B.3	playwright
 UJ-10.E1	9	9B	9B.3	playwright
 UJ-10.E8	9	9B	9B.3	go
@@ -1399,7 +1381,6 @@ UJ-06.S42	10	10A	10A.1	playwright
 UJ-06.S3	10	10A	10A.2	playwright
 UJ-06.E6	10	10A	10A.2	playwright
 UJ-06.E8	10	10A	10A.2	playwright
-UJ-06.E27	10	10A	10A.2	playwright
 UJ-06.S4	10	10A	10A.3	playwright
 UJ-10.S5	10	10A	10A.3	go
 UJ-06.S40	10	10A	10A.3	playwright

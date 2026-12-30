@@ -63,8 +63,6 @@
   "ended": "Terminato da",
   "numbers": "Genitori",
   "numbers.later": "Se nessuno decide, presto qui appariranno i numeri dei genitori.",
-  "notTo": "Divieto di ritiro: {names}",
-  "notTo.text": "Dillo subito alla polizia se la chiami.",
   "close": "{name} è ritrovato/a",
   "close.question": "{name} è stato/a ritrovato/a?",
   "close.untold": "I genitori non hanno ricevuto alcun allarme e non lo riceveranno più. Tutte le direzioni vengono informate.",

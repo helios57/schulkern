@@ -590,24 +590,17 @@ func remindExtendAndRemove(t *testing.T) {
 	}
 }
 
-// Whom a pickup restriction keeps from the child is not asked and answers for nobody.
+// Who is in no family of the list is not asked and answers for nobody.
 func whoIsNotAsked(t *testing.T) {
 	s := newSite(t)
 	s.apart()
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at) SELECT $1::uuid, guardian_id, 'KESB 2026-1', '[2026-09-01,)', $3 FROM guardians WHERE user_id = $2::uuid`,
-		s.student("Mael", "Wyss"), s.user(reto), s.clock.Now())
 	list := s.fest(lukas, thirdFourth)
 	id := s.mustAsk(lukas, list.Id, day(2026, 9, 30)).AnnouncementId
-	s.wantHeard(reto)
-	_, err := s.asks.GetListQuestions(s.as(reto), &commv1.GetListQuestionsRequest{AnnouncementId: id})
-	if err == nil {
-		t.Error("Reto reads the questions about Mael")
-	}
 	s.mustAnswerList(sandra, id, "2", true)
 
 	// A guardian of no child of the list, one who only gets information, and an answer in the name of another family.
 	others := s.mustAsk(andrea, s.fest(andrea, "5./6. Klasse").Id, day(2026, 9, 30)).AnnouncementId
-	_, err = s.asks.GetListQuestions(s.as(sandra), &commv1.GetListQuestionsRequest{AnnouncementId: others})
+	_, err := s.asks.GetListQuestions(s.as(sandra), &commv1.GetListQuestionsRequest{AnnouncementId: others})
 	s.want("the questions of other families", err, codes.NotFound, "announcement")
 	s.graf(s.student("Mael", "Wyss"))
 	_, err = s.asks.GetListQuestions(s.as(daniel), &commv1.GetListQuestionsRequest{AnnouncementId: id})

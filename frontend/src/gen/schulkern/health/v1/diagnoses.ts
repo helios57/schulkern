@@ -48,7 +48,7 @@ export interface GetDiagnosisResponse {
   changedAt:
     | Date
     | undefined;
-  /** Who changed it last, empty for nobody, and for a guardian whom a pickup restriction names. */
+  /** Who changed it last, empty for nobody. */
   changedByName: string;
   /** The documents have been handed in, says the office. */
   documentsHandedIn: boolean;
@@ -62,7 +62,7 @@ export interface GetDiagnosisResponse {
   consentAt:
     | Date
     | undefined;
-  /** Who did; empty for a guardian whom a pickup restriction names. */
+  /** Who did. */
   consentByName: string;
   /** The caller changes the text, checks and deletes documents: the office. */
   canChange: boolean;
@@ -88,7 +88,7 @@ export interface DiagnosisDocument {
   uploadedAt:
     | Date
     | undefined;
-  /** Who sent it, empty for an account that is gone, and for a guardian whom a pickup restriction names, unless she did. */
+  /** Who sent it, empty for an account that is gone. */
   uploadedByName: string;
   /** The caller sent it. */
   own: boolean;
@@ -3046,7 +3046,7 @@ export const DiagnosisChanged: MessageFns<DiagnosisChanged> = {
 
 /**
  * Authorization (PROFILES §3): "Diagnoses of a child" and "Documents about the diagnoses". Staff confirm with the second factor first. Whoever is a
- * guardian of the child, or is kept from her by a restriction, reads and does here only what a guardian may. After the child has left, the school
+ * guardian of the child reads and does here only what a guardian may. After the child has left, the school
  * admin alone finds anything.
  */
 export type DiagnosisServiceDefinition = typeof DiagnosisServiceDefinition;
@@ -3148,7 +3148,7 @@ export const DiagnosisServiceDefinition = {
      * Renders the children as a PDF (A4 portrait) in pieces: the school admin alone. The paper has the names, the texts and whether the documents have been
      * handed in, no class and no document, and every page says that it is confidential and when it was printed. Every print is an entry of the access log
      * for each child and one of the audit trail. INVALID_ARGUMENT "site_id", "level_id" or "student_ids"; NOT_FOUND "site" or "level"; FAILED_PRECONDITION
-     * "empty" without a child, "STEP_UP_REQUIRED"; PERMISSION_DENIED "student" for whoever is kept from a child by a pickup restriction. A text that
+     * "empty" without a child, "STEP_UP_REQUIRED". A text that
      * does not open now is named as such on the paper.
      */
     printDiagnoses: {

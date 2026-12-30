@@ -12,7 +12,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	safetyv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1"
 )
 
@@ -70,23 +69,12 @@ func (s *Attendance) EndEvacuation(ctx context.Context, req *safetyv1.EndEvacuat
 		if err != nil {
 			return err
 		}
-		if no, err := withoutNumbers(ctx, tx, now, a.siteID); err != nil || no {
-			if err == nil {
-				err = command.Refused("ask_office")
-			}
-			return err
-		}
 		if a.ended != nil {
 			return command.Refused("ended")
 		}
 		list, err := readPeople(ctx, tx, a)
 		if err != nil {
 			return err
-		}
-		// Somebody is open whom she cannot name: she asks whoever counts here, as at a site whose numbers she does not read, and learns no more than that.
-		if hers := without(ctx, list); len(hers) < len(list) && sameIDs(hers, req.GetMissingIds(), (*somebody).missing) && sameIDs(hers, req.GetUnsettledIds(), (*somebody).unsettled) &&
-			(!sameIDs(list, req.GetMissingIds(), (*somebody).missing) || !sameIDs(list, req.GetUnsettledIds(), (*somebody).unsettled)) {
-			return command.Refused("ask_office")
 		}
 		// Somebody else may have ticked while the question stood there.
 		if !sameIDs(list, req.GetMissingIds(), (*somebody).missing) || !sameIDs(list, req.GetUnsettledIds(), (*somebody).unsettled) {
@@ -143,12 +131,6 @@ func (s *Attendance) AnswerOpenPerson(ctx context.Context, req *safetyv1.AnswerO
 		}
 		if a.notEnded && !p.Roles.Has(authz.RoleSchoolAdmin) {
 			return command.Denied("answer")
-		}
-		if no, err := withoutNumbers(ctx, tx, now, a.siteID); err != nil || no {
-			if err == nil {
-				err = command.Refused("ask_office")
-			}
-			return err
 		}
 		list, err := readPeople(ctx, tx, a)
 		if err != nil {
@@ -229,9 +211,4 @@ func (s *Attendance) Quiet(ctx context.Context, job jobs.Job) error {
 		}
 		return remindAt(ctx, tx, now, a, next)
 	}))
-}
-
-// askingAgain asks for a restriction that was recorded meanwhile, as every command does.
-func askingAgain(ctx context.Context, do func(tx pgx.Tx) error) func(tx pgx.Tx) error {
-	return people.Asking(ctx, do)
 }

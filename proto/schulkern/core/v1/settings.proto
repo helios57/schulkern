@@ -48,8 +48,6 @@ service SettingsService {
   // site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept, slice 2A.8);
   // room_name, subject_name and site_name (empty or over 60 characters); site_unknown (a class or room
   // assignment names a site that is not in the list); rooms, subjects and sites (over 200 entries).
-  // FAILED_PRECONDITION "someone_else" when a caller whom a pickup restriction names removes a room or a level she reads no use of: she is
-  // not told whether there is one, and somebody else of the office removes it (REQ-CUST-SAFE-012).
   rpc SaveSchoolSettings(SaveSchoolSettingsRequest) returns (SaveSchoolSettingsResponse);
   // Saves the weekly grid whole: a window without an ID is new, a saved one missing from the list is
   // removed; each day is sorted by start and numbered. One audit row; live like the other settings;
@@ -63,8 +61,7 @@ service SettingsService {
   // one over 500 characters; "idempotency_key" one that is not a UUID or was used for another command. A
   // day with a module window that has a label, a label over 40 characters or more than 20 windows is
   // named in "time_windows:<weekdays>" too. ABORTED "stale" as for SaveSchoolSettings, also for a window
-  // ID or a grid_id that is not saved. FAILED_PRECONDITION "not initialised" as for GetSchoolSettings, and "someone_else" as for
-  // SaveSchoolSettings for a window that would be removed, renumbered or turned into a fixed block.
+  // ID or a grid_id that is not saved. FAILED_PRECONDITION "not initialised" as for GetSchoolSettings.
   rpc SaveTimeWindows(SaveTimeWindowsRequest) returns (SaveTimeWindowsResponse);
   // Creates or changes a time grid (slice 2D.10; REQ-CUST-ACAD-038; UJ-17.S69, E44): its name and, for a
   // grid other than the default, its site and level (at least one). One audit row, live like the other
@@ -78,7 +75,7 @@ service SettingsService {
   // default grid, which never goes; "grid_id" (not a UUID) and "idempotency_key" as for the other saves;
   // FAILED_PRECONDITION "grid_in_use:<count>" while offerings or self modules name it, also while the
   // feature epochs is off (its data stays). ABORTED "stale" as for SaveSchoolSettings, also for a grid
-  // that is already gone. FAILED_PRECONDITION "someone_else" as for SaveSchoolSettings.
+  // that is already gone.
   rpc DeleteTimeGrid(DeleteTimeGridRequest) returns (DeleteTimeGridResponse);
   // Gives a saved subject one of the 12 colours of the palette, or none (slice 2A.11, REQ-CUST-ACAD-036,
   // UJ-17.S63, E31); the school admin alone (the row "Subject colours (settings)" of PROFILES §3). One

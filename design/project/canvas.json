@@ -2057,23 +2057,6 @@
       "title": "PDF: transition document (A4)",
       "paper": "a4"
     },
-    "PickupRestrictions.dc.html": {
-      "x": 0,
-      "y": 75182,
-      "w": 1280,
-      "h": 940,
-      "title": "Pickup restrictions",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "PickupRestrictionsPhone.dc.html": {
-      "x": 1360,
-      "y": 75182,
-      "w": 390,
-      "h": 844,
-      "title": "Pickup restrictions (phone)",
-      "is_interactive": true
-    },
     "Broadcast.dc.html": {
       "x": 1950,
       "y": 75182,
@@ -2212,7 +2195,7 @@
       "y": 79555,
       "w": 1280,
       "h": 900,
-      "title": "Info-only view, pickup person, pickup restriction",
+      "title": "Info-only view, pickup person, pickup list",
       "expand": "fill",
       "is_interactive": true
     },
@@ -2221,7 +2204,7 @@
       "y": 79555,
       "w": 390,
       "h": 844,
-      "title": "Info-only view, pickup person, pickup restriction (phone)",
+      "title": "Info-only view, pickup person, pickup list (phone)",
       "is_interactive": true
     },
     "Withdrawal.dc.html": {
@@ -3819,8 +3802,6 @@
     "LeaveQueue.dc.html",
     "LeaveQueuePhone.dc.html",
     "TransitionPdf.dc.html",
-    "PickupRestrictions.dc.html",
-    "PickupRestrictionsPhone.dc.html",
     "Broadcast.dc.html",
     "BroadcastPhone.dc.html",
     "BroadcastStatus.dc.html",

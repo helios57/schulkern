@@ -106,6 +106,8 @@ export const FIELD_KEYS: Readonly<Record<string, I18nKey>> = {
   // What a text about the child needs (slice 6B.2, REQ-CUST-GOV-046).
   report_first_name: 'people.report.firstName',
   entered_on: 'people.report.enteredOn',
+  // Whom she is not handed over to (REQ-CUST-SAFE-012).
+  no_handover: 'people.field.noHandover',
 };
 
 /** The roles of the staff in the order the forms offer them (UJ-17.S9, REQ-CUST-GOV-066); the last three only the school admin gives. */

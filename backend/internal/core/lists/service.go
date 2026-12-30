@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -121,9 +120,6 @@ func (s *Service) command(ctx context.Context, p session.Principal, id, method s
 		if err := do(tx, now); err != nil {
 			return err
 		}
-		if err := people.AskAgain(ctx, tx); err != nil {
-			return err
-		}
 		_, err = tx.Exec(ctx, `INSERT INTO processed_commands (idempotency_key, user_id, method, response, created_at) VALUES ($1::uuid, $2::uuid, $3, '', $4)`,
 			id, p.UserID, method, now)
 		return err
@@ -207,7 +203,7 @@ func (c Child) proto() *corev1.PhoneListChild {
 
 func (p Person) proto() *corev1.ContactPerson {
 	out := &corev1.ContactPerson{Id: p.ID, Guardian: p.Guardian, RoleId: p.RoleID, Role: p.Role, FirstName: p.FirstName, LastName: p.LastName, Email: p.Email,
-		NoCustody: p.NoCustody, Forbidden: p.Forbidden}
+		NoCustody: p.NoCustody}
 	for _, n := range p.Phones {
 		out.Phones = append(out.Phones, &corev1.Phone{Kind: corev1.PhoneKind(corev1.PhoneKind_value["PHONE_KIND_"+n.Kind]), Number: n.Number})
 	}
@@ -422,12 +418,6 @@ func (s *Service) GetContactPersons(ctx context.Context, req *corev1.GetContactP
 		for _, x := range list[0].Persons {
 			out.Persons = append(out.Persons, x.proto())
 		}
-		// A restricted person who stands among the persons is marked there.
-		for _, n := range list[0].NotTo {
-			if !slices.ContainsFunc(list[0].Persons, func(x Person) bool { return x.Forbidden && people.SameName(x.Name(), n) }) {
-				out.NotTo = append(out.NotTo, n)
-			}
-		}
 		roles, err := contacts.Roles(ctx, tx, r.today())
 		out.Roles = rolesProto(roles)
 		return err
@@ -486,20 +476,15 @@ func (s *Service) SetGuardianRole(ctx context.Context, req *corev1.SetGuardianRo
 
 // GetRoleHolders names who has a role. See the contract in lists.proto.
 func (s *Service) GetRoleHolders(ctx context.Context, req *corev1.GetRoleHoldersRequest) (*corev1.GetRoleHoldersResponse, error) {
-	p, err := caller(ctx, authz.ActionContactRoles)
-	if err != nil {
+	if _, err := caller(ctx, authz.ActionContactRoles); err != nil {
 		return nil, err
 	}
 	if !isUUID(req.GetRoleId()) {
 		return nil, invalid("role_id")
 	}
 	out := &corev1.GetRoleHoldersResponse{}
-	err = s.read(ctx, func(tx pgx.Tx, r Reader) error {
-		banned, err := people.RestrictedFor(ctx, tx, people.Days{From: r.today()}, p.UserID)
-		if err != nil {
-			return err
-		}
-		list, err := contacts.Holders(ctx, tx, r.today(), req.GetRoleId(), slices.Collect(maps.Keys(banned)))
+	err := s.read(ctx, func(tx pgx.Tx, r Reader) error {
+		list, err := contacts.Holders(ctx, tx, r.today(), req.GetRoleId())
 		for _, h := range list {
 			out.Holders = append(out.Holders, &corev1.RoleHolder{StudentId: h.StudentID, StudentName: h.Student, ContactId: h.ContactID, Name: h.Name, Guardian: h.Guardian})
 		}
@@ -533,7 +518,7 @@ func (s *Service) ClearContactRole(ctx context.Context, req *corev1.ClearContact
 			return err
 		}
 		today := duty.DayOf(now)
-		parents, err := people.InformedGuardians(ctx, tx, today, people.Days{From: today}, req.GetStudentId())
+		parents, err := people.InformedGuardians(ctx, tx, today, req.GetStudentId())
 		if err != nil {
 			return err
 		}

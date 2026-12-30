@@ -48,7 +48,7 @@ type RollCallServiceClient interface {
 	// "too_early" (the afternoon has not come); NOT_FOUND "student"; PERMISSION_DENIED "roll_call".
 	MarkRollCall(ctx context.Context, in *MarkRollCallRequest, opts ...grpc.CallOption) (*MarkRollCallResponse, error)
 	// *Fertig*. INVALID_ARGUMENT "part", "site_id", "level_id"; ABORTED "stale" when other children are missing than the page said; FAILED_PRECONDITION "done",
-	// "too_early", "ask_office" for a reader who does not see everybody of the site; PERMISSION_DENIED "roll_call".
+	// "too_early"; PERMISSION_DENIED "roll_call".
 	FinishRollCall(ctx context.Context, in *FinishRollCallRequest, opts ...grpc.CallOption) (*FinishRollCallResponse, error)
 	// The small window on a name: whom to call and who may fetch the child, and with open_info the important information, which is logged.
 	// NOT_FOUND "student"; PERMISSION_DENIED "student", "info"; FAILED_PRECONDITION "STEP_UP_REQUIRED" for the information.
@@ -167,7 +167,7 @@ type RollCallServiceServer interface {
 	// "too_early" (the afternoon has not come); NOT_FOUND "student"; PERMISSION_DENIED "roll_call".
 	MarkRollCall(context.Context, *MarkRollCallRequest) (*MarkRollCallResponse, error)
 	// *Fertig*. INVALID_ARGUMENT "part", "site_id", "level_id"; ABORTED "stale" when other children are missing than the page said; FAILED_PRECONDITION "done",
-	// "too_early", "ask_office" for a reader who does not see everybody of the site; PERMISSION_DENIED "roll_call".
+	// "too_early"; PERMISSION_DENIED "roll_call".
 	FinishRollCall(context.Context, *FinishRollCallRequest) (*FinishRollCallResponse, error)
 	// The small window on a name: whom to call and who may fetch the child, and with open_info the important information, which is logged.
 	// NOT_FOUND "student"; PERMISSION_DENIED "student", "info"; FAILED_PRECONDITION "STEP_UP_REQUIRED" for the information.

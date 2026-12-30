@@ -38,7 +38,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Authorization (PROFILES §3, "Logins of the children for external services"): the office every child; a teacher the children she teaches in the running epoch and her
-// coachees; a student her own; a guardian with custody her children, never one a pickup restriction names. The server decides at every call.
+// coachees; a student her own; a guardian with custody her children, never one the school does not hand over to her. The server decides at every call.
 type LoginsServiceClient interface {
 	// Lists the children with the state of their logins, never a value. The office reads every child, also one who left in the last 30 days; a
 	// teacher reads the children she may open and the names of the others (readable false); a family its own. PERMISSION_DENIED for everyone else.
@@ -153,7 +153,7 @@ func (c *loginsServiceClient) PrintLogins(ctx context.Context, in *PrintLoginsRe
 // for forward compatibility.
 //
 // Authorization (PROFILES §3, "Logins of the children for external services"): the office every child; a teacher the children she teaches in the running epoch and her
-// coachees; a student her own; a guardian with custody her children, never one a pickup restriction names. The server decides at every call.
+// coachees; a student her own; a guardian with custody her children, never one the school does not hand over to her. The server decides at every call.
 type LoginsServiceServer interface {
 	// Lists the children with the state of their logins, never a value. The office reads every child, also one who left in the last 30 days; a
 	// teacher reads the children she may open and the names of the others (readable false); a family its own. PERMISSION_DENIED for everyone else.

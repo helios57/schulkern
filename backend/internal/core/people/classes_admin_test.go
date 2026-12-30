@@ -2,7 +2,6 @@ package people_test
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -11,7 +10,6 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
-	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 // The school's classes as a setting (slice 1D.17; UJ-17.S72, S73, E47, E48, E49, E53).
@@ -260,20 +258,6 @@ func TestSaveClass_noCoach(t *testing.T) {
 		strings.Count(err.Error(), "|") != follow-1 {
 		t.Fatalf("%v (%d students follow)", err, follow)
 	}
-	// Whoever a pickup restriction names for one of them reads the names of the others only (REQ-CUST-SAFE-012).
-	kept := s.id(`SELECT student_id::text FROM student_enrollments WHERE class_id = $1::uuid AND coach_user_id IS NULL ORDER BY 1 LIMIT 1`, os89)
-	name := s.id(`SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, kept)
-	req := &corev1.SaveClassRequest{ClassId: os89, Name: "OS 8/9"}
-	_, guard := namedfx.Named(t, ctx, s.pool, s.clock, kept)
-	_, named := s.saveClass(guard(ctx, "/schulkern.core.v1.MasterDataService/SaveClass", req), 5, req)
-	if !strings.Contains(err.Error(), name) || code(named) != codes.FailedPrecondition || strings.Contains(named.Error(), name) || strings.Count(named.Error(), "|") != follow-2 {
-		t.Errorf("somebody named reads %v", named)
-	}
-	// Also when she is the only one: somebody has to confirm, and nobody is named.
-	s.exec(`UPDATE student_enrollments SET coach_user_id = $3::uuid WHERE class_id = $1::uuid AND student_id <> $2::uuid AND coach_user_id IS NULL`, os89, kept, simon)
-	if _, only := s.saveClass(guard(ctx, "/schulkern.core.v1.MasterDataService/SaveClass", req), 6, req); code(only) != codes.FailedPrecondition || !strings.HasSuffix(only.Error(), "no_coach:") {
-		t.Errorf("the only child: %v", only)
-	}
 	if s.id(`SELECT class_teacher_user_id::text FROM classes WHERE class_id = $1::uuid`, os89) != simon || s.auditRows("class_teacher") != 0 {
 		t.Fatal("saved without the confirmation")
 	}
@@ -288,26 +272,6 @@ func TestSaveClass_noCoach(t *testing.T) {
 	// An empty class needs no confirmation.
 	made := s.mustSaveClass(ctx, 3, &corev1.SaveClassRequest{Name: "Werkgruppe", ClassTeacherId: simon})
 	s.mustSaveClass(ctx, 4, &corev1.SaveClassRequest{ClassId: made.GetId(), Name: "Werkgruppe"})
-
-	// The numbers of a class do without the child kept from the caller: how many are in it, whom a teacher coaches, and why the class is not archived.
-	all := s.count(`SELECT count(*) FROM student_enrollments WHERE class_id = $1::uuid`, os89)
-	req = &corev1.SaveClassRequest{ClassId: os89, Name: "OS 8/9", ConfirmNoCoach: true}
-	if got, err := s.saveClass(guard(ctx, "/schulkern.core.v1.MasterDataService/SaveClass", req), 7, req); err != nil || got.GetClass().GetStudents() != int32(all-1) {
-		t.Errorf("the class of %d with somebody kept from the caller: %v %v", all, got, err)
-	}
-	arch := &corev1.ArchiveClassRequest{IdempotencyKey: key(8), ClassId: os89}
-	if _, err := s.svc.ArchiveClass(guard(ctx, "/schulkern.core.v1.MasterDataService/ArchiveClass", arch), arch); code(err) != codes.FailedPrecondition || !strings.HasSuffix(err.Error(), fmt.Sprintf("class_in_use:%d", all-1)) {
-		t.Errorf("archiving it: %v", err)
-	}
-	// Nor whether she is the only one: a class without the others is refused to her like an empty one, with who does it instead.
-	s.exec(`UPDATE student_enrollments SET class_id = $1::uuid, coach_user_id = $3::uuid WHERE student_id = $2::uuid`, made.GetId(), kept, simon)
-	s.exec(`INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Leer' FROM classes WHERE class_id = $1::uuid`, os89)
-	for i, id := range []string{made.GetId(), s.class("Leer")} {
-		arch := &corev1.ArchiveClassRequest{IdempotencyKey: key(9 + i), ClassId: id}
-		if _, err := s.svc.ArchiveClass(guard(ctx, "/schulkern.core.v1.MasterDataService/ArchiveClass", arch), arch); code(err) != codes.FailedPrecondition || !strings.HasSuffix(err.Error(), "someone_else") {
-			t.Errorf("archiving a class without the others: %v", err)
-		}
-	}
 }
 
 // UJ-17.E47 (Go): a class with students is not archived; an empty one is, leaves the lists and comes back.

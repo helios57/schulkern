@@ -65,7 +65,7 @@ func deciders(ctx context.Context, tx pgx.Tx, now time.Time, student string) ([]
 	return nil, nil
 }
 
-// active are the accounts with the role today that may decide about the child: not for one of their own, nor for one that is kept from them.
+// active are the accounts with the role today that may decide about the child: not for one of their own.
 func active(ctx context.Context, tx pgx.Tx, now time.Time, student string, role authz.Role) ([]string, error) {
 	kept, err := people.KeptFrom(ctx, tx, command.Today(now), []string{student})
 	if err != nil {

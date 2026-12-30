@@ -283,7 +283,7 @@ func remind(ctx context.Context, tx pgx.Tx, now time.Time, g roundGroup, open []
 	batch := notify.NewBatch("", now)
 	for _, o := range open {
 		for _, u := range o.users {
-			if err := addToBatch(ctx, tx, now, batch, notify.Notice{Kind: KindConferenceReminder, SubjectKind: notify.SubjectStudent, SubjectID: o.student, RelatedID: o.series,
+			if _, err := batch.Add(ctx, tx, notify.Notice{Kind: KindConferenceReminder, SubjectKind: notify.SubjectStudent, SubjectID: o.student, RelatedID: o.series,
 				Params: notify.Params{Until: iso(g.deadline), Before: g.kind(), Message: g.texts[slices.Index(i18n.Locales, speaks[u])]}}, u); err != nil {
 				return err
 			}
@@ -316,7 +316,7 @@ func tellInvited(ctx context.Context, tx pgx.Tx, now time.Time, actor string, r 
 	batch := notify.NewBatch(actor, now)
 	for _, o := range open {
 		g := r.group(group[o.student])
-		if err := addToBatch(ctx, tx, now, batch, notify.Notice{Kind: KindConferenceInvited, SubjectKind: notify.SubjectStudent, SubjectID: o.student, RelatedID: o.series,
+		if _, err := batch.Add(ctx, tx, notify.Notice{Kind: KindConferenceInvited, SubjectKind: notify.SubjectStudent, SubjectID: o.student, RelatedID: o.series,
 			Params: notify.Params{Until: iso(o.until), Before: g.kind(), After: iso(g.day), Subject: r.name}}, o.users...); err != nil {
 			return err
 		}
@@ -369,7 +369,7 @@ func (s *Service) confirm(ctx context.Context, tx pgx.Tx, now time.Time, r round
 	}
 	batch := notify.NewBatch("", now)
 	for _, b := range list {
-		if err := addToBatch(ctx, tx, now, batch, conferenceNotice(KindConferenceConfirmed, b), b.users...); err != nil {
+		if _, err := batch.Add(ctx, tx, conferenceNotice(KindConferenceConfirmed, b), b.users...); err != nil {
 			return err
 		}
 	}

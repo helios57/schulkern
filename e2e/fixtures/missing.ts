@@ -49,7 +49,6 @@ export async function addFather(office: Page, urs: Page, server: Server, mail: M
         validFrom: undefined,
         validUntil: undefined,
         invite: false,
-        restrictedPersonConfirmed: false,
       }),
     );
   });

@@ -126,7 +126,7 @@ describe('the texts of an absence', () => {
   });
 
   it('has a word for every state', () => {
-    const states = [1, 2, 3, 4, 5, 6].map((state) => stateLook({ state }).id);
-    expect(states).toEqual(['active', 'requested', 'confirmed', 'declined', 'with-school', 'sent']);
+    const states = [1, 2, 3, 4].map((state) => stateLook({ state }).id);
+    expect(states).toEqual(['active', 'requested', 'confirmed', 'declined']);
   });
 });

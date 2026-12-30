@@ -32,8 +32,6 @@ type Uses struct {
 	// cancelled, in an epoch that is not over; WindowEnrolments the students enrolled in them (slice 2C.4).
 	// Windows is the integrity count (every offering); the banner and the notices use these two.
 	WindowOpen, WindowEnrolments map[string]int
-	// All: the counts leave out a child kept from the caller, so every entry counts as in use (ErrSomeoneElse).
-	All bool
 }
 
 // Usage is what a feature reports about the lists, read in the caller's transaction or pool.

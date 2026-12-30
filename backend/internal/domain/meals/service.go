@@ -142,9 +142,6 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 		if err := do(tx, now); err != nil {
 			return err
 		}
-		if err := people.AskAgain(ctx, tx); err != nil {
-			return err
-		}
 		kept := proto.Clone(out)
 		bare(kept.ProtoReflect())
 		response, err := proto.Marshal(kept)
@@ -180,7 +177,7 @@ func bare(m protoreflect.Message) {
 // studentAgain reads a student's lunch for a repeated request.
 func studentAgain(ctx context.Context, p session.Principal, studentID string, out **mealsv1.StudentMeals) again {
 	return func(tx pgx.Tx, now, _ time.Time) error {
-		c, err := mayChange(ctx, tx, p, studentID, dayOf(now))
+		c, err := access(ctx, tx, p, studentID, dayOf(now))
 		if err != nil {
 			return err
 		}
@@ -409,18 +406,6 @@ type caller struct {
 	waives bool
 	// billing sees the amounts: staff, and a guardian with the right billing.
 	billing bool
-	// byPhone: a pickup restriction names the guardian for the child. She reads what is ordered and paid and changes nothing of it: whoever
-	// cancels a lunch decides where the child is at noon (REQ-CUST-SAFE-012).
-	byPhone bool
-}
-
-// mayChange is access for a command: whoever only reads the lunch is refused like anybody else.
-func mayChange(ctx context.Context, db querier, p session.Principal, studentID string, today time.Time) (caller, error) {
-	c, err := access(ctx, db, p, studentID, today)
-	if err == nil && c.byPhone {
-		err = status.Error(codes.PermissionDenied, "student")
-	}
-	return c, err
 }
 
 // access decides whether the caller may keep the student's lunch: staff every student's, a guardian the children she acts for. Anyone
@@ -449,7 +434,6 @@ func access(ctx context.Context, db querier, p session.Principal, studentID stri
 	if !p.Roles.Has(authz.RoleGuardian) || !rel.ActsFor(studentID) {
 		return c, denied
 	}
-	c.byPhone = rel.WhereaboutsWithheld(studentID)
 	err = db.QueryRow(ctx, `
 		SELECT coalesce(bool_or(sg.billing), false) FROM student_guardians sg JOIN guardians g USING (guardian_id)
 		WHERE sg.student_id = $1::uuid AND g.user_id = $2::uuid AND sg.valid_period @> $3::date`, studentID, p.UserID, iso(today)).Scan(&c.billing)
@@ -469,15 +453,13 @@ func text(field, value string) (string, error) {
 type guardian struct {
 	UserID, Name string
 	Billing      bool
-	// Kept: a pickup restriction names her for the child, so nobody tells her of a change (REQ-CUST-SAFE-012); she still pays.
-	Kept bool
 }
 
 // guardians are the guardians who keep the student's lunch today (custody or academic view) and those with billing, never one who is
-// linked for information only, by name. Whom a pickup restriction names for the child is marked as Kept.
+// linked for information only, by name.
 func guardians(ctx context.Context, db querier, studentID string, today time.Time) (booking, billing []guardian, err error) {
 	rows, err := db.Query(ctx, `
-		SELECT g.user_id::text, u.first_name || ' ' || u.last_name, sg.billing, pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL)),
+		SELECT g.user_id::text, u.first_name || ' ' || u.last_name, sg.billing,
 		       sg.custody OR sg.academic_view
 		FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN users u ON u.user_id = g.user_id
 		WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND NOT sg.info_only
@@ -487,7 +469,7 @@ func guardians(ctx context.Context, db querier, studentID string, today time.Tim
 	}
 	var g guardian
 	var books bool
-	_, err = pgx.ForEachRow(rows, []any{&g.UserID, &g.Name, &g.Billing, &g.Kept, &books}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&g.UserID, &g.Name, &g.Billing, &books}, func() error {
 		if books {
 			booking = append(booking, g)
 		}
@@ -499,14 +481,9 @@ func guardians(ctx context.Context, db querier, studentID string, today time.Tim
 	return booking, billing, err
 }
 
-// told are those of the list who hear of a change.
-func told(list []guardian) []guardian {
-	return slices.DeleteFunc(slices.Clone(list), func(g guardian) bool { return g.Kept })
-}
-
 func ids(list []guardian) []string {
 	out := make([]string, 0, len(list))
-	for _, g := range told(list) {
+	for _, g := range list {
 		out = append(out, g.UserID)
 	}
 	return out
@@ -514,22 +491,22 @@ func ids(list []guardian) []string {
 
 func names(list []guardian) []string {
 	out := make([]string, 0, len(list))
-	for _, g := range told(list) {
+	for _, g := range list {
 		out = append(out, g.Name)
 	}
 	return out
 }
 
 // announce writes the live events of a change of a student's lunch: her guardians and the staff read the student again, the kitchen
-// the days from first to last (last zero: every later day). The kitchen's event names no student. silent are guardians who hear nothing.
-func announce(ctx context.Context, tx pgx.Tx, now time.Time, studentID string, first, last time.Time, silent ...string) error {
+// the days from first to last (last zero: every later day). The kitchen's event names no student.
+func announce(ctx context.Context, tx pgx.Tx, now time.Time, studentID string, first, last time.Time) error {
 	booking, billing, err := guardians(ctx, tx, studentID, dayOf(now))
 	if err != nil {
 		return err
 	}
 	scopes := []string{events.ScopeOffice, events.ScopeFinance}
-	for _, g := range told(append(booking, billing...)) {
-		if scope := events.UserScope(g.UserID); !slices.Contains(scopes, scope) && !slices.Contains(silent, g.UserID) {
+	for _, g := range append(booking, billing...) {
+		if scope := events.UserScope(g.UserID); !slices.Contains(scopes, scope) {
 			scopes = append(scopes, scope)
 		}
 	}

@@ -34,7 +34,7 @@ async function render(page: Type<unknown>, api: object) {
         useValue: { createTransport: () => ({ request: () => NEVER }), connectionState$: NEVER },
       },
       { provide: EventStream, useValue: { of: () => NEVER, snapshots: NEVER } },
-      { provide: PickupApi, useValue: { changes: signal(0), restrictions: async () => [] } },
+      { provide: PickupApi, useValue: { changes: signal(0), add: async () => undefined } },
     ],
   });
   const i18n = TestBed.inject(I18n);

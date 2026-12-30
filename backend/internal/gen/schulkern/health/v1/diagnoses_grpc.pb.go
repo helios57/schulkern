@@ -42,7 +42,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Authorization (PROFILES §3): "Diagnoses of a child" and "Documents about the diagnoses". Staff confirm with the second factor first. Whoever is a
-// guardian of the child, or is kept from her by a restriction, reads and does here only what a guardian may. After the child has left, the school
+// guardian of the child reads and does here only what a guardian may. After the child has left, the school
 // admin alone finds anything.
 type DiagnosisServiceClient interface {
 	// Reads the text and the documents of a child: a guardian with custody, the coach and the office; the team of her site and level the text, while
@@ -75,7 +75,7 @@ type DiagnosisServiceClient interface {
 	// Renders the children as a PDF (A4 portrait) in pieces: the school admin alone. The paper has the names, the texts and whether the documents have been
 	// handed in, no class and no document, and every page says that it is confidential and when it was printed. Every print is an entry of the access log
 	// for each child and one of the audit trail. INVALID_ARGUMENT "site_id", "level_id" or "student_ids"; NOT_FOUND "site" or "level"; FAILED_PRECONDITION
-	// "empty" without a child, "STEP_UP_REQUIRED"; PERMISSION_DENIED "student" for whoever is kept from a child by a pickup restriction. A text that
+	// "empty" without a child, "STEP_UP_REQUIRED". A text that
 	// does not open now is named as such on the paper.
 	PrintDiagnoses(ctx context.Context, in *PrintDiagnosesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[PrintDiagnosesResponse], error)
 	// Reads how long the diagnoses stay after a child left. PERMISSION_DENIED for everyone but the school admin.
@@ -225,7 +225,7 @@ func (c *diagnosisServiceClient) SaveDiagnosisSettings(ctx context.Context, in *
 // for forward compatibility.
 //
 // Authorization (PROFILES §3): "Diagnoses of a child" and "Documents about the diagnoses". Staff confirm with the second factor first. Whoever is a
-// guardian of the child, or is kept from her by a restriction, reads and does here only what a guardian may. After the child has left, the school
+// guardian of the child reads and does here only what a guardian may. After the child has left, the school
 // admin alone finds anything.
 type DiagnosisServiceServer interface {
 	// Reads the text and the documents of a child: a guardian with custody, the coach and the office; the team of her site and level the text, while
@@ -258,7 +258,7 @@ type DiagnosisServiceServer interface {
 	// Renders the children as a PDF (A4 portrait) in pieces: the school admin alone. The paper has the names, the texts and whether the documents have been
 	// handed in, no class and no document, and every page says that it is confidential and when it was printed. Every print is an entry of the access log
 	// for each child and one of the audit trail. INVALID_ARGUMENT "site_id", "level_id" or "student_ids"; NOT_FOUND "site" or "level"; FAILED_PRECONDITION
-	// "empty" without a child, "STEP_UP_REQUIRED"; PERMISSION_DENIED "student" for whoever is kept from a child by a pickup restriction. A text that
+	// "empty" without a child, "STEP_UP_REQUIRED". A text that
 	// does not open now is named as such on the paper.
 	PrintDiagnoses(*PrintDiagnosesRequest, grpc.ServerStreamingServer[PrintDiagnosesResponse]) error
 	// Reads how long the diagnoses stay after a child left. PERMISSION_DENIED for everyone but the school admin.

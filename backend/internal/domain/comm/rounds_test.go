@@ -475,28 +475,3 @@ func TestRounds_separatedParents(t *testing.T) {
 		t.Errorf("the list: %v, %v", a, b)
 	}
 }
-
-// REQ-CUST-SAFE-012: whoever a pickup restriction names is in no conference of the others, is assigned none, and may still ask for one of his own.
-func TestRounds_aRestrictionNamesHim(t *testing.T) {
-	s := newSite(t)
-	mael := s.student("Mael", "Wyss")
-	s.banReto(mael)
-	id := s.opened()
-	if got := s.told(reto); len(got) != 0 {
-		t.Errorf("he was told %q", got)
-	}
-	if _, err := s.book(sandra, s.slotAt(sandra, "Mael", "08:00"), mael, false); err != nil {
-		t.Fatal(err)
-	}
-	s.eq("his page", s.mine(reto), "")
-	if c := s.offers(reto, "Mael"); c.Theirs != nil || c.Booked {
-		t.Errorf("he learns of hers: %v", c)
-	}
-	if _, err := s.book(reto, s.slotAt(reto, "Mael", "09:15"), mael, false); err != nil {
-		t.Fatal(err)
-	}
-	s.eq("hers", s.mine(sandra), "Mael bei Lukas Meier 08:00-08:20")
-	if r := s.row(lukas, id, "Wyss Mael", "Reto"); r == nil || r.StartsAt != "09:15" || len(r.GuardianNames) != 1 {
-		t.Errorf("the coach sees both: %v", r)
-	}
-}

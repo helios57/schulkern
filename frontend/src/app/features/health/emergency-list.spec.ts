@@ -144,7 +144,6 @@ describe('Notfallliste', () => {
               phones: [{ kind: PhoneKind.PHONE_KIND_WORK, number: '+41440003344' }],
               email: '',
               noCustody: true,
-              forbidden: false,
             },
           ],
         }),

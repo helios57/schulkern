@@ -116,9 +116,6 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 		if err := do(tx, now); err != nil {
 			return err
 		}
-		if err := people.AskAgain(ctx, tx); err != nil {
-			return err
-		}
 		response, err := proto.Marshal(out)
 		if err != nil {
 			return err
@@ -167,10 +164,6 @@ func studentFor(ctx context.Context, db Querier, today time.Time, p session.Prin
 	rel, err := people.Relations(ctx, db, today, p.UserID)
 	if err != nil {
 		return student{}, err
-	}
-	// Whoever a pickup restriction names learns nothing about where the student is, in no role (REQ-CUST-SAFE-012).
-	if rel.WhereaboutsWithheld(st.id) {
-		return student{}, status.Error(codes.PermissionDenied, "student")
 	}
 	g := rel.Guardian[st.id]
 	st.guardian = p.Roles.Has(authz.RoleGuardian) && g.Custody && !g.InfoOnly

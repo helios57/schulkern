@@ -19,7 +19,7 @@ import { LunchApi } from './lunch.api';
 import { LunchPage } from './lunch.page';
 import { mealsDictionary } from './meals.i18n';
 
-// The lunch list (slice 7B.7; UJ-03.S88, S89) while answers arrive, fail or hold no numbers.
+// The lunch list (slice 7B.7; UJ-03.S88, S89) while answers arrive or fail.
 
 const day = (d: number) => ({ year: 2027, month: 1, day: d });
 const places = {
@@ -164,13 +164,6 @@ describe('LunchPage', () => {
     expect(x.text('lunch.total')).toEqual(['4 Portionen (ganzer Standort)']);
     await x.type('lists.filter.site', '', 'change');
     expect(x.text('lunch.total')).toEqual(['4 Portionen (ganze Schule)']);
-  });
-
-  it('has no numbers for whoever does not see every child, and says who knows them', async () => {
-    const x = await setup(() => ({ days: [{ ...tuesday, portions: 0 }], noNumbers: true, askName: 'Karin Tobler' }));
-    expect(x.text('lunch.ask')[0]).toContain('Die Zahlen kennt Karin Tobler.');
-    expect(x.all('lunch.total')).toHaveLength(0);
-    expect(x.el.querySelector('[data-e2e="lunch.days"]')!.textContent).not.toMatch(/\(\d|Portion/);
   });
 
   it('asks for a typed day only when it is one, and says when nobody is registered', async () => {

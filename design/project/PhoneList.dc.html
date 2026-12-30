@@ -72,14 +72,12 @@ a{color:inherit}
     <sc-if value="{{stop}}" hint-placeholder-val="{{ false }}">
       <div class="sk-card sk-empty" style="max-width: 860px"><div class="sk-strong">Die Schule bietet diese Liste nicht an.</div></div>
     </sc-if>
-    <sc-if value="{{byPhone}}" hint-placeholder-val="{{ false }}">
-      <div class="sk-note" role="note" style="max-width: 860px">Zu dieser Liste gibt dir die Schule telefonisch Auskunft.</div>
-    </sc-if>
+    
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Liste","options":["Liste","Noch keine Nummern","Die Schule bietet keine an","Auskunft nur telefonisch"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1200}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Liste","options":["Liste","Noch keine Nummern","Die Schule bietet keine an"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1200}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -96,7 +94,7 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220, scheme: mode === 'dark' ? 'dark' : 'light', contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: this.props.frame === 'phone' ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1200px',
       who: 'Mirjam Keller', initials: 'MK', role: 'Mutter von Nora und Leo',
-      offered: z === 'Liste' || z === 'Noch keine Nummern', some: z === 'Liste', none: z === 'Noch keine Nummern', stop: z === 'Die Schule bietet keine an', byPhone: z === 'Auskunft nur telefonisch',
+      offered: z === 'Liste' || z === 'Noch keine Nummern', some: z === 'Liste', none: z === 'Noch keine Nummern', stop: z === 'Die Schule bietet keine an',
       pupils: pupils, count: pupils.length + ' Kinder', released: own, open: this.state.open, closed: !this.state.open,
       add: () => this.setState({ open: true }), close: () => this.setState({ open: false }), release: () => this.setState({ open: false, released: true }), withdraw: () => this.setState({ released: false })
     };

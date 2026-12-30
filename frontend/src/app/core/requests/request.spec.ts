@@ -12,7 +12,6 @@ import {
   ownerText,
   sameDays,
   siblings,
-  silent,
   warningText,
   whatText,
 } from './request';
@@ -66,18 +65,14 @@ describe('the texts of a request', () => {
     });
     expect(whatText(i18n, past)).toContain('"module":"Mo, 16.11.2026, requests.part.PM"');
     expect(factsText(i18n, past)).toBe('requests.reason.ILLNESS · «Fieber»');
-    expect(silent(past)).toBe(false);
     expect(daysText(i18n, '2026-11-15|2026-11-20|DAY')).toContain('{"first":"So, 15.11.2026","last":"Fr, 20.11.2026"}');
-    const banned = request({
-      kind: 'absences.restricted',
+    const own = request({
+      kind: 'absences.past',
       subject: '2026-11-17|2026-11-17|AM',
       facts: ['', 'Zahnarzt', ''],
     });
-    expect(whatText(i18n, banned)).toContain('requests.what.restricted');
-    expect(kindText(i18n, banned)).toBe('requests.kind.restricted');
     expect(kindText(i18n, past)).toBe('requests.kind.absence');
-    expect(factsText(i18n, banned)).toBe('Zahnarzt');
-    expect(silent(banned)).toBe(true);
+    expect(factsText(i18n, own)).toBe('Zahnarzt');
     expect(factsText(i18n, request())).toBe('');
     expect(ownerText(i18n, OwnerRole.OWNER_ROLE_OFFICE, ['Andrea Brunner'])).toBe(
       'requests.owner.office{"name":"Andrea Brunner"}',
@@ -91,7 +86,7 @@ describe('the texts of a request', () => {
     const leo = report('leo', 'leo', '2026-11-16|2026-11-16|DAY');
     const other = request({ id: 'other', studentId: 'mael' });
     const am = report('am', 'mael', '2026-11-13|2026-11-13|AM', { facts: ['', '', '', '2026-11-13|2026-11-13|AM'] });
-    const pm = report('pm', 'mael', '2026-11-13|2026-11-13|PM', { kind: 'absences.restricted' });
+    const pm = report('pm', 'mael', '2026-11-13|2026-11-13|PM');
     const list = [reto, leo, other, am, pm];
     expect(grouped(list).map((r) => r.id)).toEqual(['reto', 'am', 'pm', 'leo', 'other']);
     expect(sameDays(list, reto).map((r) => r.id)).toEqual(['am', 'pm']);

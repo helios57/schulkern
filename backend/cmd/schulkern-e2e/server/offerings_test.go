@@ -17,6 +17,9 @@ import (
 
 const (
 	codeNotFound = 5
+
+	catalogService = "/schulkern.epochs.v1.CatalogService/"
+	planService    = "/schulkern.epochs.v1.PlanService/"
 )
 
 // @UJ-14.E7

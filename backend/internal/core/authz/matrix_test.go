@@ -117,13 +117,10 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.MasterDataService/UnlockAccount":        schoolAdmin,
 	"/schulkern.core.v1.MasterDataService/GetGuardianDefaults":  schoolAdmin,
 	"/schulkern.core.v1.MasterDataService/SaveGuardianDefaults": schoolAdmin,
-	// The pickup restrictions (slice 9B.2; UJ-10.S3, E50): the secretary reads, the school admin records; the list of who may collect a
-	// child is for the care staff and the office.
-	"/schulkern.core.v1.PickupService/ListPickupRestrictions": office,
-	"/schulkern.core.v1.PickupService/SavePickupRestriction":  schoolAdmin,
-	"/schulkern.core.v1.PickupService/EndPickupRestriction":   schoolAdmin,
-	"/schulkern.core.v1.PickupService/FindPickupPersons":      schoolAdmin,
-	"/schulkern.core.v1.PickupService/GetPickupList":          pickupReaders,
+	// Whom a child is not handed to, and who may collect her (slice 9B.2; UJ-10.S2, S3): the office notes, the care staff and the office read.
+	"/schulkern.core.v1.PickupService/AddNoHandover":    office,
+	"/schulkern.core.v1.PickupService/RemoveNoHandover": office,
+	"/schulkern.core.v1.PickupService/GetPickupList":    pickupReaders,
 	// Roles (slice 1A.3): the school admin; the secretary is denied (UJ-17.E6).
 	"/schulkern.core.v1.MasterDataService/SetRoles": office,
 	// A staff member's recovery (slice 5C.2; UJ-11.E41): the secretary and the school admin open it, the school admin alone
@@ -1182,7 +1179,7 @@ var office = map[string]bool{
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
-// pickupReaders is the row "Pickup verification & restrictions": the care staff and the office.
+// pickupReaders is the row "Who may collect a child": the care staff and the office.
 var pickupReaders = map[string]bool{
 	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
 	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,

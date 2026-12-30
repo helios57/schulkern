@@ -218,7 +218,7 @@ var selectOfferings = `
 	                 WHERE t.offering_id = o.offering_id), '{}'),
 	       EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = $1::uuid),
 	       coalesce(o.group_label, ''), coalesce(o.topic, ''), coalesce(o.pass_percent, 0),
-	       ` + OverriddenSQL("o", "{kept}") + `,
+	       ` + OverriddenSQL("o") + `,
 	       coalesce((SELECT t.user_id::text FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND NOT t.lead), ''),
 	       coalesce(s.name, ''), ` + modules.LivedKind + `, coalesce(to_char(o.starts_at, 'HH24:MI'), ''), coalesce(to_char(o.ends_at, 'HH24:MI'), ''),
 	       coalesce(o.personal_for_student_id::text, ''), coalesce(ps.first_name || ' ' || ps.last_name, ''),
@@ -230,7 +230,7 @@ var selectOfferings = `
 	                    WHERE sg.student_id = ps.student_id AND g.user_id = $1::uuid AND sg.valid_period @> {today}
 	                      AND (sg.custody OR sg.academic_view) AND NOT sg.info_only)),
 	       NOT EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.lead),
-	       grid_copies_enrolments(o.grid_id), CASE WHEN o.status = 'DRAFT' THEN (SELECT count(*)::integer FROM taken_along ta WHERE ta.offering_id = o.offering_id AND ta.state = 'LISTED' AND ta.student_id <> ALL({kept})
+	       grid_copies_enrolments(o.grid_id), CASE WHEN o.status = 'DRAFT' THEN (SELECT count(*)::integer FROM taken_along ta WHERE ta.offering_id = o.offering_id AND ta.state = 'LISTED'
 	         -- as many as the list shows her, which leaves out her own children
 	         AND NOT EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id) WHERE sg.student_id = ta.student_id AND g.user_id = $1::uuid AND sg.valid_period @> {today})) ELSE 0 END
 	FROM module_offerings o
@@ -264,9 +264,8 @@ func (r row) visible(p session.Principal) bool {
 
 // read reads offerings as the caller sees them, without what they show for their Art.
 func read(ctx context.Context, db querier, p session.Principal, now time.Time, where string, args ...any) ([]row, error) {
-	args = append(append([]any{p.UserID}, args...), catalog.Day(now).Format(time.DateOnly), append([]string{}, people.KeptBack(ctx)...))
-	rows, err := db.Query(ctx, strings.NewReplacer("{today}", "$"+strconv.Itoa(len(args)-1)+"::date", "{kept}", "$"+strconv.Itoa(len(args))+"::uuid[]").
-		Replace(selectOfferings+` `+where), args...)
+	args = append(append([]any{p.UserID}, args...), catalog.Day(now).Format(time.DateOnly))
+	rows, err := db.Query(ctx, strings.ReplaceAll(selectOfferings+` `+where, "{today}", "$"+strconv.Itoa(len(args))+"::date"), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -353,17 +352,6 @@ func oneOf(ctx context.Context, db querier, p session.Principal, now time.Time, 
 // with custody or academic view (not info-only). Teachers and the office read every offering.
 func (s *Service) seesGrid(ctx context.Context, p session.Principal, r row) error {
 	today := catalog.Day(s.clock.Now()).Format(time.DateOnly)
-	// A personal offering says when and where one student is: whoever a pickup restriction names for her finds none, in no role
-	// (REQ-CUST-SAFE-012).
-	if student := r.offering.PersonalStudentId; student != "" {
-		var withheld bool
-		if err := s.pool.QueryRow(ctx, `SELECT pickup_restricted($1::uuid, $2::uuid, daterange($3::date, NULL))`, student, p.UserID, today).Scan(&withheld); err != nil {
-			return err
-		}
-		if withheld {
-			return status.Error(codes.NotFound, "offering")
-		}
-	}
 	if office(p) || r.teaches || p.Roles.Has(authz.RoleTeacher) {
 		return nil
 	}
@@ -663,9 +651,6 @@ func (s *Service) once(ctx context.Context, p session.Principal, key, method str
 		if err := do(tx, now); err != nil {
 			return err
 		}
-		if err := people.AskAgain(ctx, tx); err != nil {
-			return err
-		}
 		response, err := proto.Marshal(out)
 		if err != nil {
 			return err
@@ -947,14 +932,10 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		if lead != "" && oldLead != "" && oldLead == f.second {
 			switched = append(switched, oldLead)
 		}
-		var enrolled, confirmed, places int // places: every confirmed student; the other two without a child kept from the caller (REQ-CUST-SAFE-012)
-		kept := people.KeptBack(ctx)
+		var enrolled, confirmed int
 		var clashed map[string]bool
 		if released {
-			if _, places, err = counts(ctx, tx, before.Id, nil); err != nil {
-				return err
-			}
-			if enrolled, confirmed, err = counts(ctx, tx, before.Id, kept); err != nil {
+			if enrolled, confirmed, err = counts(ctx, tx, before.Id); err != nil {
 				return err
 			}
 			if clashed, err = clashingPlans(ctx, tx, before.Id); err != nil {
@@ -969,11 +950,6 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		}
 		// A maximum lowered below the confirmed students: nobody loses a place, the change needs a reason.
 		capacity := released && f.max > 0 && f.max < confirmed && int32(f.max) != before.Fields.MaxParticipants
-		// Whoever a pickup restriction names is asked for a reason for every lower maximum: the numbers she reads do not say whether it is below the
-		// confirmed students, and the office reads the exception where it is (REQ-CUST-SAFE-012).
-		if was := int(before.Fields.MaxParticipants); released && len(kept) > 0 && f.max > 0 && (was == 0 || f.max < was) {
-			capacity = true
-		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE module_offerings SET epoch_id = $2::uuid, weekday = $3, first_window = $4, last_window = $5,
 			       room_id = $6::uuid, max_participants = $7, min_participants = $9, updated_at = $8, row_version = row_version + 1,
@@ -1032,7 +1008,7 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 				out.Offering = before
 				return errHeld
 			}
-			if f.max == 0 || f.max >= places {
+			if f.max == 0 || f.max >= confirmed {
 				// The maximum is no longer below the confirmed students: the capacity override ends (the audit rows
 				// stay); a release override stays.
 				if _, err := tx.Exec(ctx, `UPDATE module_offerings SET capacity_override_reason = NULL WHERE offering_id = $1::uuid AND capacity_override_reason IS NOT NULL`, before.Id); err != nil {

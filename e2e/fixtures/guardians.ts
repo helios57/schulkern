@@ -135,7 +135,6 @@ export async function linkChildren(
           validFrom: undefined,
           validUntil: undefined,
           invite: false,
-          restrictedPersonConfirmed: false,
         }),
       );
     }

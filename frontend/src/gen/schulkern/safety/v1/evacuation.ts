@@ -374,7 +374,7 @@ export interface EvacuationEnd {
   notEnded: boolean;
   /** How long it took, in minutes. */
   minutes: number;
-  /** Who was missing; empty for a reader who reads no numbers. */
+  /** Who was missing. */
   missing: EvacuationCount | undefined;
 }
 
@@ -406,7 +406,7 @@ export interface Evacuation {
   end:
     | EvacuationEnd
     | undefined;
-  /** Nobody has answered yet about this many people who were open at the end; 0 for a reader who reads no numbers. */
+  /** Nobody has answered yet about this many people who were open at the end. */
   unanswered: number;
   /** The reader was told of it, or joined it. */
   mine: boolean;
@@ -474,10 +474,6 @@ export interface GetEvacuationListsResponse {
   people: EvacuationPerson[];
   /** The lists of the rest of the day, by time. */
   moments: EvacuationMoment[];
-  /** The page shows no number, because the reader does not see everybody of the site. */
-  noNumbers: boolean;
-  /** Who gives the numbers then. */
-  askName: string;
   /** Who asks, as a tick names her. */
   me: string;
 }
@@ -576,10 +572,6 @@ export interface GetEvacuationResponse {
   reopened: boolean;
   /** The reader has ticked: she may turn a drill into an emergency. */
   counting: boolean;
-  /** The page shows no number, because the reader does not see everybody of the site; she cannot end the alarm. */
-  noNumbers: boolean;
-  /** Who gives the numbers then; empty when nobody is known. */
-  askName: string;
   /** The reader's name, as a tick names her. */
   me: string;
   /** The reader may answer for whoever was open at the end. */
@@ -694,10 +686,6 @@ export interface GetEvacuationLogResponse {
   missing: EvacuationPerson[];
   /** Who was asked about at the end: whether they had gone home, or had not come yet. */
   asked: EvacuationPerson[];
-  /** The reader reads no numbers, because she does not see everybody of the site. */
-  noNumbers: boolean;
-  /** Who gives them then. */
-  askName: string;
 }
 
 /** The live event of an alarm, without anybody's name: the entity is the alarm, and the open pages read again. */
@@ -2220,17 +2208,7 @@ export const EvacuationMoment: MessageFns<EvacuationMoment> = {
 };
 
 function createBaseGetEvacuationListsResponse(): GetEvacuationListsResponse {
-  return {
-    site: undefined,
-    day: undefined,
-    clock: "",
-    leftSeconds: 0,
-    people: [],
-    moments: [],
-    noNumbers: false,
-    askName: "",
-    me: "",
-  };
+  return { site: undefined, day: undefined, clock: "", leftSeconds: 0, people: [], moments: [], me: "" };
 }
 
 export const GetEvacuationListsResponse: MessageFns<GetEvacuationListsResponse> = {
@@ -2252,12 +2230,6 @@ export const GetEvacuationListsResponse: MessageFns<GetEvacuationListsResponse> 
     }
     for (const v of message.moments) {
       EvacuationMoment.encode(v!, writer.uint32(50).fork()).join();
-    }
-    if (message.noNumbers !== false) {
-      writer.uint32(56).bool(message.noNumbers);
-    }
-    if (message.askName !== "") {
-      writer.uint32(66).string(message.askName);
     }
     if (message.me !== "") {
       writer.uint32(74).string(message.me);
@@ -2326,22 +2298,6 @@ export const GetEvacuationListsResponse: MessageFns<GetEvacuationListsResponse> 
             message.moments.push(EvacuationMoment.decode(reader, reader.uint32()));
             continue;
           }
-          case 7: {
-            if (tag !== 56) {
-              break;
-            }
-
-            message.noNumbers = reader.bool();
-            continue;
-          }
-          case 8: {
-            if (tag !== 66) {
-              break;
-            }
-
-            message.askName = reader.string();
-            continue;
-          }
           case 9: {
             if (tag !== 74) {
               break;
@@ -2378,16 +2334,6 @@ export const GetEvacuationListsResponse: MessageFns<GetEvacuationListsResponse> 
       moments: globalThis.Array.isArray(object?.moments)
         ? object.moments.map((e: any) => EvacuationMoment.fromJSON(e))
         : [],
-      noNumbers: isSet(object.noNumbers)
-        ? globalThis.Boolean(object.noNumbers)
-        : isSet(object.no_numbers)
-        ? globalThis.Boolean(object.no_numbers)
-        : false,
-      askName: isSet(object.askName)
-        ? globalThis.String(object.askName)
-        : isSet(object.ask_name)
-        ? globalThis.String(object.ask_name)
-        : "",
       me: isSet(object.me) ? globalThis.String(object.me) : "",
     };
   },
@@ -2412,12 +2358,6 @@ export const GetEvacuationListsResponse: MessageFns<GetEvacuationListsResponse> 
     if (message.moments?.length) {
       obj.moments = message.moments.map((e) => EvacuationMoment.toJSON(e));
     }
-    if (message.noNumbers !== false) {
-      obj.noNumbers = message.noNumbers;
-    }
-    if (message.askName !== "") {
-      obj.askName = message.askName;
-    }
     if (message.me !== "") {
       obj.me = message.me;
     }
@@ -2437,8 +2377,6 @@ export const GetEvacuationListsResponse: MessageFns<GetEvacuationListsResponse> 
     message.leftSeconds = object.leftSeconds ?? 0;
     message.people = object.people?.map((e) => EvacuationPerson.fromPartial(e)) || [];
     message.moments = object.moments?.map((e) => EvacuationMoment.fromPartial(e)) || [];
-    message.noNumbers = object.noNumbers ?? false;
-    message.askName = object.askName ?? "";
     message.me = object.me ?? "";
     return message;
   },
@@ -3270,8 +3208,6 @@ function createBaseGetEvacuationResponse(): GetEvacuationResponse {
     dayUntil: "",
     reopened: false,
     counting: false,
-    noNumbers: false,
-    askName: "",
     me: "",
     mayAnswer: false,
     comingFrom: "",
@@ -3304,12 +3240,6 @@ export const GetEvacuationResponse: MessageFns<GetEvacuationResponse> = {
     }
     if (message.counting !== false) {
       writer.uint32(64).bool(message.counting);
-    }
-    if (message.noNumbers !== false) {
-      writer.uint32(72).bool(message.noNumbers);
-    }
-    if (message.askName !== "") {
-      writer.uint32(82).string(message.askName);
     }
     if (message.me !== "") {
       writer.uint32(90).string(message.me);
@@ -3403,22 +3333,6 @@ export const GetEvacuationResponse: MessageFns<GetEvacuationResponse> = {
             message.counting = reader.bool();
             continue;
           }
-          case 9: {
-            if (tag !== 72) {
-              break;
-            }
-
-            message.noNumbers = reader.bool();
-            continue;
-          }
-          case 10: {
-            if (tag !== 82) {
-              break;
-            }
-
-            message.askName = reader.string();
-            continue;
-          }
           case 11: {
             if (tag !== 90) {
               break;
@@ -3481,16 +3395,6 @@ export const GetEvacuationResponse: MessageFns<GetEvacuationResponse> = {
         : "",
       reopened: isSet(object.reopened) ? globalThis.Boolean(object.reopened) : false,
       counting: isSet(object.counting) ? globalThis.Boolean(object.counting) : false,
-      noNumbers: isSet(object.noNumbers)
-        ? globalThis.Boolean(object.noNumbers)
-        : isSet(object.no_numbers)
-        ? globalThis.Boolean(object.no_numbers)
-        : false,
-      askName: isSet(object.askName)
-        ? globalThis.String(object.askName)
-        : isSet(object.ask_name)
-        ? globalThis.String(object.ask_name)
-        : "",
       me: isSet(object.me) ? globalThis.String(object.me) : "",
       mayAnswer: isSet(object.mayAnswer)
         ? globalThis.Boolean(object.mayAnswer)
@@ -3532,12 +3436,6 @@ export const GetEvacuationResponse: MessageFns<GetEvacuationResponse> = {
     if (message.counting !== false) {
       obj.counting = message.counting;
     }
-    if (message.noNumbers !== false) {
-      obj.noNumbers = message.noNumbers;
-    }
-    if (message.askName !== "") {
-      obj.askName = message.askName;
-    }
     if (message.me !== "") {
       obj.me = message.me;
     }
@@ -3568,8 +3466,6 @@ export const GetEvacuationResponse: MessageFns<GetEvacuationResponse> = {
     message.dayUntil = object.dayUntil ?? "";
     message.reopened = object.reopened ?? false;
     message.counting = object.counting ?? false;
-    message.noNumbers = object.noNumbers ?? false;
-    message.askName = object.askName ?? "";
     message.me = object.me ?? "";
     message.mayAnswer = object.mayAnswer ?? false;
     message.comingFrom = object.comingFrom ?? "";
@@ -4470,8 +4366,6 @@ function createBaseGetEvacuationLogResponse(): GetEvacuationLogResponse {
     added: 0,
     missing: [],
     asked: [],
-    noNumbers: false,
-    askName: "",
   };
 }
 
@@ -4503,12 +4397,6 @@ export const GetEvacuationLogResponse: MessageFns<GetEvacuationLogResponse> = {
     }
     for (const v of message.asked) {
       EvacuationPerson.encode(v!, writer.uint32(74).fork()).join();
-    }
-    if (message.noNumbers !== false) {
-      writer.uint32(80).bool(message.noNumbers);
-    }
-    if (message.askName !== "") {
-      writer.uint32(90).string(message.askName);
     }
     return writer;
   },
@@ -4598,22 +4486,6 @@ export const GetEvacuationLogResponse: MessageFns<GetEvacuationLogResponse> = {
             message.asked.push(EvacuationPerson.decode(reader, reader.uint32()));
             continue;
           }
-          case 10: {
-            if (tag !== 80) {
-              break;
-            }
-
-            message.noNumbers = reader.bool();
-            continue;
-          }
-          case 11: {
-            if (tag !== 90) {
-              break;
-            }
-
-            message.askName = reader.string();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4645,16 +4517,6 @@ export const GetEvacuationLogResponse: MessageFns<GetEvacuationLogResponse> = {
         ? object.missing.map((e: any) => EvacuationPerson.fromJSON(e))
         : [],
       asked: globalThis.Array.isArray(object?.asked) ? object.asked.map((e: any) => EvacuationPerson.fromJSON(e)) : [],
-      noNumbers: isSet(object.noNumbers)
-        ? globalThis.Boolean(object.noNumbers)
-        : isSet(object.no_numbers)
-        ? globalThis.Boolean(object.no_numbers)
-        : false,
-      askName: isSet(object.askName)
-        ? globalThis.String(object.askName)
-        : isSet(object.ask_name)
-        ? globalThis.String(object.ask_name)
-        : "",
     };
   },
 
@@ -4687,12 +4549,6 @@ export const GetEvacuationLogResponse: MessageFns<GetEvacuationLogResponse> = {
     if (message.asked?.length) {
       obj.asked = message.asked.map((e) => EvacuationPerson.toJSON(e));
     }
-    if (message.noNumbers !== false) {
-      obj.noNumbers = message.noNumbers;
-    }
-    if (message.askName !== "") {
-      obj.askName = message.askName;
-    }
     return obj;
   },
 
@@ -4712,8 +4568,6 @@ export const GetEvacuationLogResponse: MessageFns<GetEvacuationLogResponse> = {
     message.added = object.added ?? 0;
     message.missing = object.missing?.map((e) => EvacuationPerson.fromPartial(e)) || [];
     message.asked = object.asked?.map((e) => EvacuationPerson.fromPartial(e)) || [];
-    message.noNumbers = object.noNumbers ?? false;
-    message.askName = object.askName ?? "";
     return message;
   },
 };

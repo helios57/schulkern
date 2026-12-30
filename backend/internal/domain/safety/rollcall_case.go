@@ -280,15 +280,15 @@ func silentAt(ctx context.Context, tx pgx.Tx, now time.Time, id string, at time.
 	return jobs.Enqueue(ctx, tx, now, jobs.New{Feature: Name, Kind: JobWindow, Payload: []byte(id), RunAt: at, IdempotencyKey: JobWindow + ":" + id + ":" + at.UTC().Format(time.RFC3339Nano)})
 }
 
-// knows puts on the case whoever has one of the roles and the accounts named: they read it and hear what becomes of it. Whom a pickup restriction names does not.
+// knows puts on the case whoever has one of the roles and the accounts named: they read it and hear what becomes of it.
 func knows(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase, roles authz.Role, users []string) error {
 	if users == nil {
 		users = []string{}
 	}
 	_, err := tx.Exec(ctx, `
 		INSERT INTO missing_child_told (case_id, user_id, parent)
-		SELECT $1::uuid, u.user_id, false FROM users u WHERE u.status = 'ACTIVE' AND NOT pickup_restricted($2::uuid, u.user_id, daterange($3::date, NULL))
-		  AND (roles_at(u.user_id, u.roles, $4) & $5 <> 0 OR u.user_id = ANY($6::uuid[])) ON CONFLICT DO NOTHING`, c.id, c.student, command.Today(now), now, int32(roles), users)
+		SELECT $1::uuid, u.user_id, false FROM users u WHERE u.status = 'ACTIVE'
+		  AND (roles_at(u.user_id, u.roles, $2) & $3 <> 0 OR u.user_id = ANY($4::uuid[])) ON CONFLICT DO NOTHING`, c.id, now, int32(roles), users)
 	return err
 }
 

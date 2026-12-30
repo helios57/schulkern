@@ -639,28 +639,12 @@ func TestDiagnosis_unreadableAndAtOnce(t *testing.T) {
 	d.valid()
 }
 
-// UJ-06.E83 (Go): a guardian whom a pickup restriction names reads the text and her own document, but not who else wrote, sent or agreed; staff who read
-// about a child only as a guardian hear of no document.
-func TestDiagnosis_restricted(t *testing.T) {
+// UJ-06.E83 (Go): staff who read about a child only as a guardian hear of no document.
+func TestDiagnosis_ownChildOfTheStaff(t *testing.T) {
 	t.Parallel()
 	d := newDesk(t)
-	andrea, mirjam := d.as("Andrea Brunner"), d.as("Mirjam Keller")
-	d.guardian("Sandra Wyss", d.leo, true)
-	sandra := d.as("Sandra Wyss")
-	d.ok(second(d.write(andrea, d.leo, 0, finding, false)))
-	same(t, "sent", d.upload(mirjam, d.leo, scan), "204")
-	d.ok(d.consent(mirjam, d.leo, true))
-	if x := d.read(sandra, d.leo); x.ChangedByName == "" || x.ConsentByName == "" || x.Documents[0].UploadedByName == "" {
-		t.Errorf("without a restriction: %+v", x)
-	}
-	d.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'KESB', daterange('2026-12-01', NULL), $3 FROM guardians WHERE user_id = $2::uuid`, d.leo, d.user("Sandra Wyss"), d.clock.Now())
-	d.clock.Advance(time.Minute)
-	same(t, "she sends", d.upload(sandra, d.leo, scan), "204")
-	got := d.read(sandra, d.leo)
-	if got.Text.Text != finding || got.ChangedByName != "" || got.ConsentByName != "" || got.Documents[0].UploadedByName != "" || got.Documents[1].UploadedByName != "Sandra Wyss" {
-		t.Errorf("the restricted guardian reads %+v", got)
-	}
+	d.as("Andrea Brunner")
+	mirjam := d.as("Mirjam Keller")
 	d.guardian("Karin Tobler", d.nora, false)
 	d.as("Karin Tobler")
 	d.exec(`DELETE FROM notifications`)

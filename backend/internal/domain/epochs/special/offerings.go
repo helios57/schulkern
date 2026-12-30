@@ -184,14 +184,7 @@ func (s *Service) SaveSpecialOffering(ctx context.Context, req *epochsv1.SaveSpe
 		}
 		return changed(ctx, tx, now, d)
 	})
-	return out, s.seen(ctx, err, func(tx pgx.Tx, now time.Time) error {
-		o, err := findOffering(ctx, tx, out.GetOffering().GetId())
-		if err != nil {
-			return err
-		}
-		out.Offering = o.wire(p)
-		return nil
-	})
+	return out, err
 }
 
 // followOffering is what comes after an offering was saved: its teachers and its children.
@@ -343,14 +336,7 @@ func (s *Service) ReleaseSpecialOffering(ctx context.Context, req *epochsv1.Rele
 		out.Offering = o.wire(p)
 		return changed(ctx, tx, now, d)
 	})
-	return out, s.seen(ctx, err, func(tx pgx.Tx, now time.Time) error {
-		o, err := findOffering(ctx, tx, out.GetOffering().GetId())
-		if err != nil {
-			return err
-		}
-		out.Offering = o.wire(p)
-		return nil
-	})
+	return out, err
 }
 
 // DeleteSpecialOffering implements the RPC. See the contract in special_days.proto.

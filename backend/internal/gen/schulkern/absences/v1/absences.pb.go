@@ -99,10 +99,6 @@ const (
 	AbsenceState_ABSENCE_STATE_CONFIRMED AbsenceState = 3
 	// The secretary declined it; it never counted.
 	AbsenceState_ABSENCE_STATE_DECLINED AbsenceState = 4
-	// The school has it and calls; the reporter reads nothing more about it.
-	AbsenceState_ABSENCE_STATE_WITH_SCHOOL AbsenceState = 5
-	// Sent before a pickup restriction named the reporter: she reads what she sent, not what became of it.
-	AbsenceState_ABSENCE_STATE_SENT AbsenceState = 6
 )
 
 // Enum value maps for AbsenceState.
@@ -113,8 +109,6 @@ var (
 		2: "ABSENCE_STATE_REQUESTED",
 		3: "ABSENCE_STATE_CONFIRMED",
 		4: "ABSENCE_STATE_DECLINED",
-		5: "ABSENCE_STATE_WITH_SCHOOL",
-		6: "ABSENCE_STATE_SENT",
 	}
 	AbsenceState_value = map[string]int32{
 		"ABSENCE_STATE_UNSPECIFIED": 0,
@@ -122,8 +116,6 @@ var (
 		"ABSENCE_STATE_REQUESTED":   2,
 		"ABSENCE_STATE_CONFIRMED":   3,
 		"ABSENCE_STATE_DECLINED":    4,
-		"ABSENCE_STATE_WITH_SCHOOL": 5,
-		"ABSENCE_STATE_SENT":        6,
 	}
 )
 
@@ -218,7 +210,7 @@ func (x *AbsenceCategory) GetLabel() string {
 	return ""
 }
 
-// An absence, or a report that waits or was declined.
+// An absence, or a request about days that are over.
 type Absence struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The id of the absence (UUID); empty while it only is a request.
@@ -415,8 +407,7 @@ type AbsenceChild struct {
 	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// Her first name.
 	FirstName string `protobuf:"bytes,2,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	// The first day that a report can be about: today until the last lesson is over, else her next school day; for a
-	// guardian whom a pickup restriction names the next day on which the school is open. Unset when none is known.
+	// The first day that a report can be about: today until the last lesson is over, else her next school day. Unset when none is known.
 	NextDay       *v1.LocalDate `protobuf:"bytes,3,opt,name=next_day,json=nextDay,proto3" json:"next_day,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -518,9 +509,7 @@ type GetFamilyAbsencesResponse struct {
 	// The categories, in the school's order.
 	Categories []*AbsenceCategory `protobuf:"bytes,2,rep,name=categories,proto3" json:"categories,omitempty"`
 	// The absences and reports, newest first.
-	Absences []*Absence `protobuf:"bytes,3,rep,name=absences,proto3" json:"absences,omitempty"`
-	// The phone number of the school office (E.164), a setting of the school; empty for none.
-	SchoolPhone   string `protobuf:"bytes,4,opt,name=school_phone,json=schoolPhone,proto3" json:"school_phone,omitempty"`
+	Absences      []*Absence `protobuf:"bytes,3,rep,name=absences,proto3" json:"absences,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -574,13 +563,6 @@ func (x *GetFamilyAbsencesResponse) GetAbsences() []*Absence {
 		return x.Absences
 	}
 	return nil
-}
-
-func (x *GetFamilyAbsencesResponse) GetSchoolPhone() string {
-	if x != nil {
-		return x.SchoolPhone
-	}
-	return ""
 }
 
 // The days of a report.
@@ -784,13 +766,10 @@ type PreviewAbsenceResponse struct {
 	PastDays []*v1.LocalDate `protobuf:"bytes,2,rep,name=past_days,json=pastDays,proto3" json:"past_days,omitempty"`
 	// The school days of the report on which the child is reported absent already, for all of it.
 	ReportedDays []*v1.LocalDate `protobuf:"bytes,3,rep,name=reported_days,json=reportedDays,proto3" json:"reported_days,omitempty"`
-	// What follows, by feature; empty when the school has to call first.
+	// What follows, by feature.
 	Effects []*AbsenceEffect `protobuf:"bytes,4,rep,name=effects,proto3" json:"effects,omitempty"`
 	// The names of the other guardians who are told.
 	Informed []string `protobuf:"bytes,5,rep,name=informed,proto3" json:"informed,omitempty"`
-	// The report waits until the school has called; nothing follows by itself, and the lists of days are empty: she reads nothing about when
-	// the child comes (REQ-CUST-SAFE-012).
-	WithSchool bool `protobuf:"varint,6,opt,name=with_school,json=withSchool,proto3" json:"with_school,omitempty"`
 	// The school days that are over and about which a report waits for the secretary already.
 	WaitingDays   []*v1.LocalDate `protobuf:"bytes,7,rep,name=waiting_days,json=waitingDays,proto3" json:"waiting_days,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -860,13 +839,6 @@ func (x *PreviewAbsenceResponse) GetInformed() []string {
 		return x.Informed
 	}
 	return nil
-}
-
-func (x *PreviewAbsenceResponse) GetWithSchool() bool {
-	if x != nil {
-		return x.WithSchool
-	}
-	return false
 }
 
 func (x *PreviewAbsenceResponse) GetWaitingDays() []*v1.LocalDate {
@@ -972,7 +944,7 @@ type ReportAbsenceResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The absence from today on; unset when nothing was saved, or only a request.
 	Absence *Absence `protobuf:"bytes,1,opt,name=absence,proto3" json:"absence,omitempty"`
-	// The request about the days that are over, or the report that waits for the school's call; unset for none.
+	// The request about the days that are over; unset for none.
 	Request *Absence `protobuf:"bytes,2,opt,name=request,proto3" json:"request,omitempty"`
 	// "PAST_DATE": nothing was saved, some days are over.
 	Warnings []string `protobuf:"bytes,3,rep,name=warnings,proto3" json:"warnings,omitempty"`
@@ -2034,9 +2006,7 @@ type StoredReport struct {
 	// The category.
 	CategoryId string `protobuf:"bytes,2,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
 	// The note.
-	Note string `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
-	// The absence that this was before a pickup restriction named whoever reported it; empty for a report that waited from the start.
-	WasAbsenceId  string `protobuf:"bytes,4,opt,name=was_absence_id,json=wasAbsenceId,proto3" json:"was_absence_id,omitempty"`
+	Note          string `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2088,13 +2058,6 @@ func (x *StoredReport) GetCategoryId() string {
 func (x *StoredReport) GetNote() string {
 	if x != nil {
 		return x.Note
-	}
-	return ""
-}
-
-func (x *StoredReport) GetWasAbsenceId() string {
-	if x != nil {
-		return x.WasAbsenceId
 	}
 	return ""
 }
@@ -2187,14 +2150,13 @@ const file_schulkern_absences_v1_absences_proto_rawDesc = "" +
 	"\n" +
 	"first_name\x18\x02 \x01(\tR\tfirstName\x129\n" +
 	"\bnext_day\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\anextDay\"\x1a\n" +
-	"\x18GetFamilyAbsencesRequest\"\x83\x02\n" +
+	"\x18GetFamilyAbsencesRequest\"\xe0\x01\n" +
 	"\x19GetFamilyAbsencesResponse\x12?\n" +
 	"\bchildren\x18\x01 \x03(\v2#.schulkern.absences.v1.AbsenceChildR\bchildren\x12F\n" +
 	"\n" +
 	"categories\x18\x02 \x03(\v2&.schulkern.absences.v1.AbsenceCategoryR\n" +
 	"categories\x12:\n" +
-	"\babsences\x18\x03 \x03(\v2\x1e.schulkern.absences.v1.AbsenceR\babsences\x12!\n" +
-	"\fschool_phone\x18\x04 \x01(\tR\vschoolPhone\"\xbd\x01\n" +
+	"\babsences\x18\x03 \x03(\v2\x1e.schulkern.absences.v1.AbsenceR\babsences\"\xbd\x01\n" +
 	"\vAbsenceDays\x12;\n" +
 	"\tfirst_day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +
 	"\blast_day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\x126\n" +
@@ -2207,15 +2169,13 @@ const file_schulkern_absences_v1_absences_proto_rawDesc = "" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x18\n" +
 	"\awarning\x18\x03 \x01(\tR\awarning\x12\x13\n" +
-	"\x05to_do\x18\x04 \x01(\bR\x04toDo\"\x8e\x03\n" +
+	"\x05to_do\x18\x04 \x01(\bR\x04toDo\"\xed\x02\n" +
 	"\x16PreviewAbsenceResponse\x122\n" +
 	"\x04days\x18\x01 \x03(\v2\x1e.schulkern.common.v1.LocalDateR\x04days\x12;\n" +
 	"\tpast_days\x18\x02 \x03(\v2\x1e.schulkern.common.v1.LocalDateR\bpastDays\x12C\n" +
 	"\rreported_days\x18\x03 \x03(\v2\x1e.schulkern.common.v1.LocalDateR\freportedDays\x12>\n" +
 	"\aeffects\x18\x04 \x03(\v2$.schulkern.absences.v1.AbsenceEffectR\aeffects\x12\x1a\n" +
-	"\binformed\x18\x05 \x03(\tR\binformed\x12\x1f\n" +
-	"\vwith_school\x18\x06 \x01(\bR\n" +
-	"withSchool\x12A\n" +
+	"\binformed\x18\x05 \x03(\tR\binformed\x12A\n" +
 	"\fwaiting_days\x18\a \x03(\v2\x1e.schulkern.common.v1.LocalDateR\vwaitingDays\"\xee\x01\n" +
 	"\x14ReportAbsenceRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
@@ -2306,13 +2266,12 @@ const file_schulkern_absences_v1_absences_proto_rawDesc = "" +
 	"\x16GetAbsenceWeekResponse\x126\n" +
 	"\x06monday\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x06monday\x12/\n" +
 	"\x04head\x18\x02 \x01(\v2\x1b.schulkern.core.v1.ListHeadR\x04head\x129\n" +
-	"\x04days\x18\x03 \x03(\v2%.schulkern.absences.v1.AbsenceWeekDayR\x04days\"\xa1\x01\n" +
+	"\x04days\x18\x03 \x03(\v2%.schulkern.absences.v1.AbsenceWeekDayR\x04days\"{\n" +
 	"\fStoredReport\x126\n" +
 	"\x04days\x18\x01 \x01(\v2\".schulkern.absences.v1.AbsenceDaysR\x04days\x12\x1f\n" +
 	"\vcategory_id\x18\x02 \x01(\tR\n" +
 	"categoryId\x12\x12\n" +
-	"\x04note\x18\x03 \x01(\tR\x04note\x12$\n" +
-	"\x0ewas_absence_id\x18\x04 \x01(\tR\fwasAbsenceId\"0\n" +
+	"\x04note\x18\x03 \x01(\tR\x04note\"0\n" +
 	"\x0fAbsencesChanged\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId*w\n" +
@@ -2320,15 +2279,13 @@ const file_schulkern_absences_v1_absences_proto_rawDesc = "" +
 	"\x18ABSENCE_HALF_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10ABSENCE_HALF_DAY\x10\x01\x12\x18\n" +
 	"\x14ABSENCE_HALF_MORNING\x10\x02\x12\x1a\n" +
-	"\x16ABSENCE_HALF_AFTERNOON\x10\x03*\xd4\x01\n" +
+	"\x16ABSENCE_HALF_AFTERNOON\x10\x03*\x9d\x01\n" +
 	"\fAbsenceState\x12\x1d\n" +
 	"\x19ABSENCE_STATE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14ABSENCE_STATE_ACTIVE\x10\x01\x12\x1b\n" +
 	"\x17ABSENCE_STATE_REQUESTED\x10\x02\x12\x1b\n" +
 	"\x17ABSENCE_STATE_CONFIRMED\x10\x03\x12\x1a\n" +
-	"\x16ABSENCE_STATE_DECLINED\x10\x04\x12\x1d\n" +
-	"\x19ABSENCE_STATE_WITH_SCHOOL\x10\x05\x12\x16\n" +
-	"\x12ABSENCE_STATE_SENT\x10\x062\x82\a\n" +
+	"\x16ABSENCE_STATE_DECLINED\x10\x042\x82\a\n" +
 	"\x0eAbsenceService\x12v\n" +
 	"\x11GetFamilyAbsences\x12/.schulkern.absences.v1.GetFamilyAbsencesRequest\x1a0.schulkern.absences.v1.GetFamilyAbsencesResponse\x12m\n" +
 	"\x0ePreviewAbsence\x12,.schulkern.absences.v1.PreviewAbsenceRequest\x1a-.schulkern.absences.v1.PreviewAbsenceResponse\x12j\n" +

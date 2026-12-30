@@ -84,14 +84,9 @@ export function grouped(list: readonly OverrideRequest[]): OverrideRequest[] {
   return out;
 }
 
-/** Whether whoever asked never learns the decision (a report of a guardian whom a pickup restriction names). */
-export function silent(r: OverrideRequest): boolean {
-  return r.kind === 'absences.restricted';
-}
-
 /** What a request asks for, in one sentence: who wants what for whom. */
 export function whatText(i18n: I18n, r: OverrideRequest): string {
-  const absence = r.kind === 'absences.past' || r.kind === 'absences.restricted';
+  const absence = r.kind === 'absences.past';
   const params = {
     requester: r.requesterName,
     student: r.studentName,
@@ -103,8 +98,6 @@ export function whatText(i18n: I18n, r: OverrideRequest): string {
       return i18n.t(r.countAfter > r.countBefore ? 'requests.what.lateOn' : 'requests.what.lateOff', params);
     case 'absences.past':
       return i18n.t('requests.what.absence', params);
-    case 'absences.restricted':
-      return i18n.t('requests.what.restricted', params);
     default:
       return i18n.t('requests.what.unknown', params);
   }
@@ -117,8 +110,6 @@ export function kindText(i18n: I18n, r: OverrideRequest): string {
       return i18n.t('requests.kind.late');
     case 'absences.past':
       return i18n.t('requests.kind.absence');
-    case 'absences.restricted':
-      return i18n.t('requests.kind.restricted');
     default:
       return i18n.t('requests.title');
   }
@@ -143,7 +134,6 @@ export function warningText(i18n: I18n, code: string): string {
   switch (code) {
     case 'REGISTRATION_CLOSED':
     case 'PAST_DATE':
-    case 'PICKUP_RESTRICTION':
       return i18n.t(`requests.warn.${code}`);
     default:
       return code;

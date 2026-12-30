@@ -35,13 +35,10 @@ const MaxPhoneLabel = 30
 const maxConfirmed = 100
 
 // keepsNumbers tells for which of the children the person may enter and withdraw numbers, and whether she does it as the office: a guardian with custody and
-// not for information only; the office for every child but those it reads about only as a guardian. Nobody for a child a pickup restriction keeps from her.
-func keepsNumbers(ctx context.Context, db querier, p session.Principal, today time.Time, students []string) (may, asOffice map[string]bool, err error) {
+// not for information only; the office for every child but those it reads about only as a guardian. Nobody for a child whom the school does not
+// hand over to her (notTo).
+func keepsNumbers(ctx context.Context, db querier, p session.Principal, today time.Time, students []string, notTo map[string][]people.NotTo) (may, asOffice map[string]bool, err error) {
 	may, asOffice = map[string]bool{}, map[string]bool{}
-	banned, err := people.RestrictedFor(ctx, db, people.Days{From: today}, p.UserID)
-	if err != nil {
-		return nil, nil, err
-	}
 	rows, err := db.Query(ctx, `
 		SELECT sg.student_id::text, sg.custody AND NOT sg.info_only FROM student_guardians sg JOIN guardians g USING (guardian_id)
 		WHERE g.user_id = $1::uuid AND sg.valid_period @> $2::date AND sg.student_id = ANY($3::uuid[])`, p.UserID, iso(today), students)
@@ -53,13 +50,13 @@ func keepsNumbers(ctx context.Context, db querier, p session.Principal, today ti
 	var custody bool
 	if _, err := pgx.ForEachRow(rows, []any{&id, &custody}, func() error {
 		linked[id] = true
-		may[id] = custody && !banned[id] && p.Roles.Has(authz.RoleGuardian)
+		may[id] = custody && !people.NamesAccount(notTo[id], p.UserID) && p.Roles.Has(authz.RoleGuardian)
 		return nil
 	}); err != nil {
 		return nil, nil, err
 	}
 	for _, id := range students {
-		if isOffice(p) && !linked[id] && !banned[id] {
+		if isOffice(p) && !linked[id] {
 			may[id], asOffice[id] = true, true
 		}
 	}
@@ -83,7 +80,7 @@ func (s PhoneListService) enter(ctx context.Context, tx pgx.Tx, p session.Princi
 	case req.GetEntryId() != "" && !isUUID(req.GetEntryId()):
 		return invalid("entry_id")
 	}
-	office, err := s.holdPupil(ctx, tx, p, now, student)
+	office, notTo, err := s.holdPupil(ctx, tx, p, now, student)
 	if err != nil {
 		return err
 	}
@@ -106,7 +103,7 @@ func (s PhoneListService) enter(ctx context.Context, tx pgx.Tx, p session.Princi
 	case req.GetTextVersion() != phoneText || req.GetPer() != phonePers[r.phonePer]:
 		return errStale() // she read another text than the one that holds now
 	}
-	all, err := phoneEntries(ctx, tx, dayOf(now), []string{student})
+	all, err := phoneEntries(ctx, tx, []string{student}, notTo)
 	if err != nil {
 		return err
 	}
@@ -124,23 +121,11 @@ func (s PhoneListService) enter(ctx context.Context, tx pgx.Tx, p session.Princi
 	}
 	if was.number == e.number {
 		// Another label does not make it somebody else's number.
-		e.owner, e.numberBy = was.owner, was.numberBy
-	} else {
-		if !office {
-			e.numberBy = p.UserID
-		}
-		if err := tx.QueryRow(ctx, `
-				SELECT coalesce((SELECT ph.guardian_id::text FROM guardian_phones ph JOIN student_guardians sg USING (guardian_id)
-				WHERE ph.number = $1 AND sg.student_id = $2::uuid AND sg.valid_period @> $3::date ORDER BY ph.guardian_id LIMIT 1), '')`,
-			e.number, student, iso(dayOf(now))).Scan(&e.owner); err != nil {
-			return err
-		}
+		e.numberBy = was.numberBy
+	} else if !office {
+		e.numberBy = p.UserID
 	}
-	hides, err := phoneBans(ctx, tx, dayOf(now), []string{student})
-	if err != nil {
-		return err
-	}
-	if hides(e) || was.hidden && was.number == e.number {
+	if isHers(e, notTo[student]) {
 		return refused("restricted")
 	}
 	if slices.ContainsFunc(there, func(x phoneEntry) bool { return x.number == e.number && x.id != req.GetEntryId() }) {
@@ -152,9 +137,9 @@ func (s PhoneListService) enter(ctx context.Context, tx pgx.Tx, p session.Princi
 			return refused("full")
 		}
 		err = tx.QueryRow(ctx, `
-				INSERT INTO phone_entries (student_id, label, number, owner_id, number_by, text_version, by_office, released_by, released_at)
-				VALUES ($1::uuid, $2, $3, NULLIF($4, '')::uuid, NULLIF($5, '')::uuid, $6, $7, $8::uuid, $9) RETURNING entry_id::text`,
-			student, e.label, e.number, e.owner, e.numberBy, phoneText, office, p.UserID, now).Scan(&e.id)
+				INSERT INTO phone_entries (student_id, label, number, number_by, text_version, by_office, released_by, released_at)
+				VALUES ($1::uuid, $2, $3, NULLIF($4, '')::uuid, $5, $6, $7::uuid, $8) RETURNING entry_id::text`,
+			student, e.label, e.number, e.numberBy, phoneText, office, p.UserID, now).Scan(&e.id)
 	} else {
 		action, what, e.id = "CHANGED", entryChanged, was.id
 		if was.label == e.label && was.number == e.number {
@@ -162,9 +147,9 @@ func (s PhoneListService) enter(ctx context.Context, tx pgx.Tx, p session.Princi
 		}
 		_, err = tx.Exec(ctx, `
 				WITH unread AS (DELETE FROM phone_entry_seen WHERE entry_id = $1::uuid)
-				UPDATE phone_entries SET label = $2, number = $3, owner_id = NULLIF($4, '')::uuid, number_by = NULLIF($5, '')::uuid, text_version = $6, by_office = $7,
-				       released_by = $8::uuid, released_at = $9, row_version = row_version + 1 WHERE entry_id = $1::uuid`,
-			e.id, e.label, e.number, e.owner, e.numberBy, phoneText, office, p.UserID, now)
+				UPDATE phone_entries SET label = $2, number = $3, number_by = NULLIF($4, '')::uuid, text_version = $5, by_office = $6,
+				       released_by = $7::uuid, released_at = $8, row_version = row_version + 1 WHERE entry_id = $1::uuid`,
+			e.id, e.label, e.number, e.numberBy, phoneText, office, p.UserID, now)
 	}
 	if err != nil {
 		return err
@@ -179,29 +164,33 @@ func (s PhoneListService) enter(ctx context.Context, tx pgx.Tx, p session.Princi
 	return phonesLater(ctx, tx, now)
 }
 
-// holdPupil holds the child, so two people who enter a number at once follow each other, and returns whether the caller decides as the office;
+// holdPupil holds the child, so two people who enter a number at once follow each other, and returns whether the caller decides as the office
+// and whom the school does not hand the child over to;
 // PERMISSION_DENIED for a child she does not decide for or who is not at the school.
-func (s PhoneListService) holdPupil(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student string) (office bool, err error) {
+func (s PhoneListService) holdPupil(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student string) (office bool, notTo map[string][]people.NotTo, err error) {
 	if err := people.LockStudents(ctx, tx, []string{student}); err != nil {
-		return false, err
+		return false, nil, err
 	}
 	// Her rights stay until this commits: whoever changes them holds the same row before the entries are looked at (PeopleChanged). The student comes first
 	// in every change that locks both.
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM guardians WHERE user_id = $1::uuid FOR SHARE`, p.UserID); err != nil {
-		return false, err
+		return false, nil, err
 	}
-	may, asOffice, err := keepsNumbers(ctx, tx, p, dayOf(now), []string{student})
+	if notTo, err = people.NotHandedTo(ctx, tx, []string{student}); err != nil {
+		return false, nil, err
+	}
+	may, asOffice, err := keepsNumbers(ctx, tx, p, dayOf(now), []string{student}, notTo)
 	if err != nil {
-		return false, err
+		return false, nil, err
 	}
 	here, _, err := attending.At(ctx, tx, dayOf(now), student)
 	if err != nil {
-		return false, err
+		return false, nil, err
 	}
 	if _, there := here[student]; !there || !may[student] {
-		return false, denied("student")
+		return false, nil, denied("student")
 	}
-	return asOffice[student], nil
+	return asOffice[student], notTo, nil
 }
 
 // RemovePhoneEntry withdraws an entry.
@@ -225,7 +214,7 @@ func (s PhoneListService) withdraw(ctx context.Context, tx pgx.Tx, p session.Pri
 	if err != nil {
 		return err
 	}
-	if _, err := s.holdPupil(ctx, tx, p, now, student); err != nil {
+	if _, _, err := s.holdPupil(ctx, tx, p, now, student); err != nil {
 		return err
 	}
 	n, err := endEntries(ctx, tx, now, "WITHDRAWN", p.UserID, `entry_id = $4::uuid`, req.GetEntryId())
@@ -285,8 +274,7 @@ const (
 func tellPhones(ctx context.Context, tx pgx.Tx, now time.Time, actor, what string, students []string) error {
 	rows, err := tx.Query(ctx, `
 		SELECT DISTINCT g.user_id::text, sg.student_id::text FROM student_guardians sg JOIN guardians g USING (guardian_id)
-		WHERE sg.student_id = ANY($1::uuid[]) AND sg.valid_period @> $2::date AND sg.custody AND NOT sg.info_only AND g.user_id::text <> $3
-		  AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL)) ORDER BY 2, 1`, students, iso(dayOf(now)), actor)
+		WHERE sg.student_id = ANY($1::uuid[]) AND sg.valid_period @> $2::date AND sg.custody AND NOT sg.info_only AND g.user_id::text <> $3 ORDER BY 2, 1`, students, iso(dayOf(now)), actor)
 	if err != nil {
 		return err
 	}

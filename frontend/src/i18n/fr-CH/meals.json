@@ -1,7 +1,6 @@
 {
   "title": "Repas de midi",
   "child": "Enfant",
-  "byPhone": "L’école te dit par téléphone quand et où se trouve {name}. Les repas de midi se modifient aussi avec elle par téléphone.",
   "none": "{name} n’a pas d’abonnement aux repas de midi.",
   "noChild": "Tes enfants apparaissent ici dès que l’école les a liés à ton compte.",
   "subscribe": "Inscrire {name}",
@@ -464,8 +463,6 @@
   "lunch.from": "dès {from}",
   "lunch.until": "jusqu’à {until}",
   "lunch.gone": "absent·e {from}–{until}",
-  "lunch.ask": "Tu ne vois pas tous les enfants de cette liste, c’est pourquoi aucun nombre n’est indiqué. {name} connaît les nombres.",
-  "lunch.ask.nobody": "Tu ne vois pas tous les enfants de cette liste, c’est pourquoi aucun nombre n’est indiqué. Demande au secrétariat.",
   "lunch.pdf": "Semaine en PDF",
   "lunch.pdf.all": "Le PDF contient toute la semaine avec tout le monde, pas seulement les personnes trouvées.",
   "lunch.ofSite": "tout le site",

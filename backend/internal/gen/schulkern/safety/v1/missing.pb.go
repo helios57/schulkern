@@ -429,12 +429,10 @@ type MissingCase struct {
 	// Who ended the alarm, or opened the case.
 	OpenedBy string `protobuf:"bytes,24,opt,name=opened_by,json=openedBy,proto3" json:"opened_by,omitempty"`
 	// The numbers of the parents, once the reader may call them: the office at once, the coach and whoever ended the alarm after the first take-over
-	// time, or at once when nobody of the parents could be reached. Never those of a guardian whom a pickup restriction names.
+	// time, or at once when nobody of the parents could be reached.
 	Numbers []*MissingNumber `protobuf:"bytes,25,rep,name=numbers,proto3" json:"numbers,omitempty"`
 	// The number of the school.
 	SchoolPhone string `protobuf:"bytes,26,opt,name=school_phone,json=schoolPhone,proto3" json:"school_phone,omitempty"`
-	// Nobody hands her over to these people (a pickup restriction).
-	NotTo []string `protobuf:"bytes,27,rep,name=not_to,json=notTo,proto3" json:"not_to,omitempty"`
 	// How it ended.
 	Outcome MissingOutcome `protobuf:"varint,28,opt,name=outcome,proto3,enum=schulkern.safety.v1.MissingOutcome" json:"outcome,omitempty"`
 	// When, "HH:MM".
@@ -445,7 +443,7 @@ type MissingCase struct {
 	NumbersLater bool `protobuf:"varint,31,opt,name=numbers_later,json=numbersLater,proto3" json:"numbers_later,omitempty"`
 	// The parents should have been told, and nobody could be reached: somebody has to call.
 	NobodyReached bool `protobuf:"varint,32,opt,name=nobody_reached,json=nobodyReached,proto3" json:"nobody_reached,omitempty"`
-	// The parents whom nothing reached, by name; never one whom a pickup restriction names. Empty for a guardian.
+	// The parents whom nothing reached, by name. Empty for a guardian.
 	NotReached []string `protobuf:"bytes,33,rep,name=not_reached,json=notReached,proto3" json:"not_reached,omitempty"`
 	// Where it comes from.
 	Source MissingSource `protobuf:"varint,34,opt,name=source,proto3,enum=schulkern.safety.v1.MissingSource" json:"source,omitempty"`
@@ -693,13 +691,6 @@ func (x *MissingCase) GetSchoolPhone() string {
 		return x.SchoolPhone
 	}
 	return ""
-}
-
-func (x *MissingCase) GetNotTo() []string {
-	if x != nil {
-		return x.NotTo
-	}
-	return nil
 }
 
 func (x *MissingCase) GetOutcome() MissingOutcome {
@@ -1968,7 +1959,7 @@ const file_schulkern_safety_v1_missing_proto_rawDesc = "" +
 	"\rMissingNumber\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12\x14\n" +
-	"\x05phone\x18\x03 \x01(\tR\x05phone\"\xad\r\n" +
+	"\x05phone\x18\x03 \x01(\tR\x05phone\"\x96\r\n" +
 	"\vMissingCase\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -1999,8 +1990,7 @@ const file_schulkern_safety_v1_missing_proto_rawDesc = "" +
 	"\x04told\x18\x17 \x01(\tR\x04told\x12\x1b\n" +
 	"\topened_by\x18\x18 \x01(\tR\bopenedBy\x12<\n" +
 	"\anumbers\x18\x19 \x03(\v2\".schulkern.safety.v1.MissingNumberR\anumbers\x12!\n" +
-	"\fschool_phone\x18\x1a \x01(\tR\vschoolPhone\x12\x15\n" +
-	"\x06not_to\x18\x1b \x03(\tR\x05notTo\x12=\n" +
+	"\fschool_phone\x18\x1a \x01(\tR\vschoolPhone\x12=\n" +
 	"\aoutcome\x18\x1c \x01(\x0e2#.schulkern.safety.v1.MissingOutcomeR\aoutcome\x12\x16\n" +
 	"\x06closed\x18\x1d \x01(\tR\x06closed\x12\x1b\n" +
 	"\tclosed_by\x18\x1e \x01(\tR\bclosedBy\x12#\n" +

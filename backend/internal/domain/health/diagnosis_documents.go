@@ -147,7 +147,7 @@ func (s *Diagnoses) notTaken(ctx context.Context, w http.ResponseWriter, p sessi
 	}
 }
 
-// officeFor are the active accounts with one of the roles of the office, without whoever reads about the child only as a guardian does or is kept from her.
+// officeFor are the active accounts with one of the roles of the office, without whoever reads about the child only as a guardian does.
 func officeFor(ctx context.Context, tx pgx.Tx, now time.Time, studentID string, roles authz.Role) ([]string, error) {
 	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(roles), now)
 	if err != nil {

@@ -247,7 +247,7 @@ func TestHoldersAndClearRole(t *testing.T) {
 	s.exec(`INSERT INTO guardian_roles SELECT student_id, guardian_id, $2::uuid FROM student_guardians JOIN guardians USING (guardian_id) JOIN users u USING (user_id)
 		WHERE student_id = $1::uuid AND u.first_name = 'Sandra'`, s.mael, role)
 	holders := func() string {
-		list, err := contacts.Holders(ctx, s.pool, day, role, nil)
+		list, err := contacts.Holders(ctx, s.pool, day, role)
 		if err != nil {
 			return err.Error()
 		}

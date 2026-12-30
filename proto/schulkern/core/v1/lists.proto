@@ -11,7 +11,7 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 
 // Authorization (PROFILES §3, "Telephone list and class list" and "Roles of the contact persons"): the lists for every teacher and the
 // office; the roles for the office; who sees which children for the school admin. Whom a person of the staff reads as a guardian elsewhere,
-// her own child, she reads here as a guardian too: never the address of the other household, never a pickup restriction. Every command
+// her own child, she reads here as a guardian too: never the address of the other household, never whom nobody hands her over to. Every command
 // takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID or that another person or another call used.
 service ContactListService {
   // Reads the telephone list: every child the caller may see, by last name, in pieces; the first piece also says what the lists are
@@ -205,9 +205,6 @@ message ContactPerson {
   string email = 8;
   // A guardian without custody.
   bool no_custody = 9;
-  // A pickup restriction names her today: the school does not hand the child over to her. Only on the child's page in the office; a list to call
-  // from leaves her out.
-  bool forbidden = 10;
 }
 
 // Asks to save what the lists are narrowed to.
@@ -328,8 +325,6 @@ message GetContactPersonsResponse {
   repeated ContactPerson persons = 1;
   // The roles of the school in its order.
   repeated ContactRole roles = 2;
-  // Whom else the school does not hand her over to today, by name: somebody who is not among the persons.
-  repeated string not_to = 3;
 }
 
 // Asks to say what a guardian is to a child.

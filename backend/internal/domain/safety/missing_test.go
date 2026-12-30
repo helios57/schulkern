@@ -143,7 +143,7 @@ func (s *lost) must(err error) {
 }
 
 // Who hears of a missing child at once, by the setting (REQ-CUST-SAFE-015): every school admin always, the secretary, the coach and the parents as the
-// school has set it; a guardian whom a pickup restriction names never, and nobody hears of a case for an adult or a visitor. Without a coach the school
+// school has set it; nobody hears of a case for an adult or a visitor. Without a coach the school
 // admins alone are told; two school admins who tell the parents at once give one alert (UJ-09.E86).
 // @UJ-09.E86
 func TestMissing_whoIsTold(t *testing.T) {
@@ -189,13 +189,7 @@ func TestMissing_whoIsTold(t *testing.T) {
 	reset(false, true, true)
 	s.hears("opened", "Karin")
 
-	// A pickup restriction names Urs: he hears nothing, also not of the end, and finds no case.
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'KESB', '[2027-01-01,)', '2027-01-01' FROM guardians JOIN users USING (user_id) WHERE email = $2`, s.julia, urs)
 	c := reset(true, false, true)
-	if fmt.Sprint(c.NotTo) != "[Urs Widmer]" || slices.ContainsFunc(c.Numbers, func(n *safetyv1.MissingNumber) bool { return n.Name == "Urs Widmer" }) {
-		t.Errorf("the case with a restriction: %v", c)
-	}
 	// Two school admins decide at the same moment: one alert.
 	s.exec(`UPDATE users SET roles = roles | $1 WHERE email = $2`, int32(authz.RoleSchoolAdmin), daniel)
 	var wg sync.WaitGroup
@@ -208,15 +202,14 @@ func TestMissing_whoIsTold(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	s.hears("parents", "Katrin")
+	s.hears("parents", "Katrin", "Urs")
 	for _, who := range []string{andrea, claudia, katrin} {
 		want(t, who+" tells the parents", s.tell(who, c.Id), codes.PermissionDenied, "case")
 	}
 	want(t, "somebody who does not know of it tells the parents", s.tell(petra, c.Id), codes.NotFound, "case")
-	want(t, "Urs answers", s.says(urs, c.Id, true), codes.NotFound, "case")
 	s.must(s.close(andrea, c.Id))
 	want(t, "the parents of a closed case", s.tell(karin, c.Id), codes.FailedPrecondition, "closed")
-	s.hears("closed", "Claudia", "Daniel", "Karin", "Katrin")
+	s.hears("closed", "Claudia", "Daniel", "Karin", "Katrin", "Urs")
 }
 
 // The parents wait for a school admin (UJ-09.S89): she is asked again and again, whoever cannot decide gets the numbers after the first take-over time, the
@@ -460,7 +453,7 @@ func TestMissing_seenLateAndTakenBack(t *testing.T) {
 }
 
 // Nobody of the parents could be reached: the case says so and gives the numbers to everybody who reads it, the reminders go on, and nothing claims that the
-// parents know. One of two reached: the other one is named. Whom a restriction names is not among them.
+// parents know. One of two reached: the other one is named.
 func TestMissing_nobodyReached(t *testing.T) {
 	t.Parallel()
 	s := newLost(t)
@@ -492,16 +485,6 @@ func TestMissing_nobodyReached(t *testing.T) {
 	}
 	if got := s.open(katrin); len(got.NotReached) != 0 {
 		t.Errorf("the mother reads who was not reached: %v", got.NotReached)
-	}
-
-	// Both locked out, and a restriction names Urs: he is not named as somebody to call.
-	s.exec(`DELETE FROM missing_child_cases`)
-	s.exec(`DELETE FROM evacuation_events`)
-	s.exec(`UPDATE users SET status = 'LOCKED' WHERE email = ANY($1)`, []string{katrin, urs})
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'KESB', '[2027-01-01,)', '2027-01-01' FROM guardians JOIN users USING (user_id) WHERE email = $2`, s.julia, urs)
-	if c := s.ends(); !c.NobodyReached || fmt.Sprint(c.NotReached) != "[Katrin Widmer]" {
-		t.Errorf("with a restriction: %v", c)
 	}
 }
 

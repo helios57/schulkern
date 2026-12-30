@@ -127,12 +127,12 @@ func (s *school) role(guardian, student, role string) {
 	s.exec(`INSERT INTO guardian_roles (student_id, guardian_id, role_id) SELECT $1::uuid, $2::uuid, role_id FROM contact_roles WHERE name = $3`, student, s.guardian(guardian), role)
 }
 
-// forbid records a pickup restriction of a guardian (by her name) or of somebody without an account.
-func (s *school) forbid(student, name, period string) {
+// forbid notes that the school does not hand the child over to a guardian (by her name) or to somebody without an account.
+func (s *school) forbid(student, name string) {
 	s.t.Helper()
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, person_name, reference, valid_period, recorded_at)
-		SELECT $1::uuid, g.id, CASE WHEN g.id IS NULL THEN $2::text END, 'KESB 2027-1', $3::daterange, '2027-01-01'
-		FROM (SELECT (SELECT guardian_id FROM guardians JOIN users u USING (user_id) WHERE u.first_name || ' ' || u.last_name = $2::text) AS id) g`, student, name, period)
+	s.exec(`INSERT INTO no_handovers (student_id, guardian_id, person_name, entered_at)
+		SELECT $1::uuid, g.id, CASE WHEN g.id IS NULL THEN $2::text END, '2027-01-01'
+		FROM (SELECT (SELECT guardian_id FROM guardians JOIN users u USING (user_id) WHERE u.first_name || ' ' || u.last_name = $2::text) AS id) g`, student, name)
 }
 
 func idem() string { return uuid.New().String() }

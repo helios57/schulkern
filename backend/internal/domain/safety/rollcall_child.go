@@ -60,7 +60,7 @@ func (s *RollCalls) GetRollCallChild(ctx context.Context, req *safetyv1.GetRollC
 	out := &safetyv1.GetRollCallChildResponse{}
 	now := s.run.Clock.Now()
 	// Not a read-only transaction: opening the important information writes the access log.
-	err = pgx.BeginFunc(ctx, s.run.Pool, askingAgain(ctx, func(tx pgx.Tx) error {
+	err = pgx.BeginFunc(ctx, s.run.Pool, func(tx pgx.Tx) error {
 		c, err := pupil(ctx, tx, now, req.GetStudentId())
 		if err != nil {
 			return err
@@ -104,7 +104,7 @@ func (s *RollCalls) GetRollCallChild(ctx context.Context, req *safetyv1.GetRollC
 			return command.Denied("info")
 		}
 		return s.openInfo(ctx, tx, now, p, as, c.ID, out)
-	}))
+	})
 	if err != nil {
 		return nil, s.run.Done("reading whom to call about a child", err)
 	}

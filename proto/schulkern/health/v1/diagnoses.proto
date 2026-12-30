@@ -16,7 +16,7 @@ import "schulkern/health/v1/health.proto";
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1;healthv1";
 
 // Authorization (PROFILES §3): "Diagnoses of a child" and "Documents about the diagnoses". Staff confirm with the second factor first. Whoever is a
-// guardian of the child, or is kept from her by a restriction, reads and does here only what a guardian may. After the child has left, the school
+// guardian of the child reads and does here only what a guardian may. After the child has left, the school
 // admin alone finds anything.
 service DiagnosisService {
   // Reads the text and the documents of a child: a guardian with custody, the coach and the office; the team of her site and level the text, while
@@ -49,7 +49,7 @@ service DiagnosisService {
   // Renders the children as a PDF (A4 portrait) in pieces: the school admin alone. The paper has the names, the texts and whether the documents have been
   // handed in, no class and no document, and every page says that it is confidential and when it was printed. Every print is an entry of the access log
   // for each child and one of the audit trail. INVALID_ARGUMENT "site_id", "level_id" or "student_ids"; NOT_FOUND "site" or "level"; FAILED_PRECONDITION
-  // "empty" without a child, "STEP_UP_REQUIRED"; PERMISSION_DENIED "student" for whoever is kept from a child by a pickup restriction. A text that
+  // "empty" without a child, "STEP_UP_REQUIRED". A text that
   // does not open now is named as such on the paper.
   rpc PrintDiagnoses(PrintDiagnosesRequest) returns (stream PrintDiagnosesResponse);
   // Reads how long the diagnoses stay after a child left. PERMISSION_DENIED for everyone but the school admin.
@@ -77,7 +77,7 @@ message GetDiagnosisResponse {
   int64 row_version = 3;
   // When it was changed last; unset while nobody has.
   google.protobuf.Timestamp changed_at = 4;
-  // Who changed it last, empty for nobody, and for a guardian whom a pickup restriction names.
+  // Who changed it last, empty for nobody.
   string changed_by_name = 5;
   // The documents have been handed in, says the office.
   bool documents_handed_in = 6;
@@ -89,7 +89,7 @@ message GetDiagnosisResponse {
   bool team_reads = 9;
   // When they agreed or, when it does not hold, took it back; unset when nobody ever did.
   google.protobuf.Timestamp consent_at = 10;
-  // Who did; empty for a guardian whom a pickup restriction names.
+  // Who did.
   string consent_by_name = 11;
   // The caller changes the text, checks and deletes documents: the office.
   bool can_change = 12;
@@ -113,7 +113,7 @@ message DiagnosisDocument {
   int64 size = 4;
   // When it arrived.
   google.protobuf.Timestamp uploaded_at = 5;
-  // Who sent it, empty for an account that is gone, and for a guardian whom a pickup restriction names, unless she did.
+  // Who sent it, empty for an account that is gone.
   string uploaded_by_name = 6;
   // The caller sent it.
   bool own = 7;

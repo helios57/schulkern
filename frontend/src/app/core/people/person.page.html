@@ -85,14 +85,6 @@
 </header>
 <sk-leave />
 
-@for (r of restrictions(); track r.id) {
-  <sk-restriction-banner [restriction]="r">
-    <a skButton variant="ghost" class="sk-btn--flush" routerLink="/people/restrictions">{{
-      i18n.t('lists.tab.restrictions')
-    }}</a>
-  </sk-restriction-banner>
-}
-
 @if (failed()) {
   <p class="sk-error" role="alert" data-e2e="people.person.failed">{{ i18n.t('people.person.actionFailed') }}</p>
 }
@@ -309,6 +301,7 @@
         <sk-documents-slot [userId]="p.id" />
       }
       @if (student()) {
+        <sk-no-handovers [studentId]="p.id" [notTo]="p.notTo" [guardians]="p.guardians" />
         <sk-contact-persons [studentId]="p.id" />
         <sk-year-card [studentId]="p.id" />
         <sk-child-data-slot [studentId]="p.id" />
@@ -524,13 +517,6 @@
                       </li>
                     }
                   </ul>
-                  @if (restricted(g)) {
-                    <div>
-                      <span skChip tone="danger" data-e2e="people.person.guardian.restricted"
-                        ><sk-icon name="lock" />{{ i18n.t('people.person.restricted') }}</span
-                      >
-                    </div>
-                  }
                   @for (line of linkLines(g); track $index) {
                     <div class="sk-xs sk-muted sk-num" data-e2e="people.person.guardian.line">{{ line }}</div>
                   }

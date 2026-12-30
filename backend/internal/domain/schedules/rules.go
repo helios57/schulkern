@@ -194,7 +194,7 @@ func (s *Service) effects(ctx context.Context, db Querier, now time.Time, userID
 		return err
 	}
 	c := changeOf(student, pieces)
-	c.Locale, c.Reader = l, userID
+	c.Locale = l
 	lines, err := s.hooks.HalfDayEffects(ctx, db, now, c)
 	if err != nil {
 		return err

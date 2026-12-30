@@ -15,8 +15,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
-// The notices of the absences (PROFILES §3, *Changes and who is informed*). None carries the category or the note, and none goes to a guardian
-// whom a pickup restriction names. The days are stored as `span.text` writes them.
+// The notices of the absences (PROFILES §3, *Changes and who is informed*). None carries the category or the note. The days are stored as `span.text` writes them.
 const (
 	// KindReported: the child is absent and was not before (After the days). KindWithdrawn: she is expected again (Before the days, After
 	// those around them that stay reported). To the other guardians with custody.
@@ -25,8 +24,6 @@ const (
 	// KindRequested: a report about days that are over waits for the secretary; KindDecided: her decision, to whoever reported it.
 	KindRequested = "absences.requested"
 	KindDecided   = "absences.decided"
-	// KindRestrictedReported: a guardian whom a pickup restriction names reported an absence; the office calls the other guardian first.
-	KindRestrictedReported = "absences.restricted_reported"
 )
 
 // over in Params.From: the days were over when the notice was written.
@@ -38,7 +35,7 @@ const Path = "/absences"
 // tell writes the notices of what a change does for the child to the other guardians with custody, without those in skip: the half-days on
 // which she is absent now and was not, and those on which she is expected again, with the days that stay reported.
 func (d difference) tell(ctx context.Context, tx pgx.Tx, now time.Time, actor, student string, skip []string) error {
-	list, err := others(ctx, tx, command.Today(now), span{First: d.slots[0].Day, Last: d.slots[len(d.slots)-1].Day}, student, actor)
+	list, err := others(ctx, tx, command.Today(now), student, actor)
 	if err != nil {
 		return err
 	}

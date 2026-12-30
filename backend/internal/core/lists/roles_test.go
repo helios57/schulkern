@@ -314,63 +314,27 @@ func TestRoleHolders(t *testing.T) {
 	}
 }
 
-// UJ-17.E120, E124 (Go): on the child's page in the office stands also whom a restriction names, marked, so her role can be set and taken away and the role
-// can go; the list to call from leaves her out. Somebody who is not among the persons is named beside them.
-func TestGetContactPersons_restriction(t *testing.T) {
-	s := newSchool(t)
-	s.family()
-	s.forbid(s.mael, "Reto Wyss", "[2027-01-01,)")
-	s.forbid(s.mael, "Verena Muster", "[2027-01-01,)")
-	s.forbid(s.mael, "Karl Hug", "[2027-01-01,)")
-	andrea := s.as("Andrea Brunner")
-	card := func(who context.Context) (out []string, all *corev1.GetContactPersonsResponse) {
-		t.Helper()
-		all, err := s.svc.GetContactPersons(who, &corev1.GetContactPersonsRequest{StudentId: s.mael})
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, p := range all.Persons {
-			out = append(out, fmt.Sprintf("%s %s %v %d", p.Role, strings.TrimSpace(p.FirstName+" "+p.LastName), p.Forbidden, len(p.Phones)))
-		}
-		return out, all
-	}
-	got, all := card(andrea)
-	equal(t, "the card", got, []string{"Mutter Sandra Wyss false 2", "Vater Reto Wyss true 2", "Grossmutter Verena Muster true 2", "Partner:in Urs Hug false 2"})
-	equal(t, "somebody else", all.NotTo, []string{"Karl Hug"})
-	if called := strings.Join(persons(s.child(andrea, s.mael).Persons), ";"); strings.Contains(called, "Reto") || strings.Contains(called, "Verena") {
-		t.Errorf("the list to call from: %s", called)
-	}
-	was := s.roles()
-	if _, err := s.svc.SetGuardianRole(andrea, &corev1.SetGuardianRoleRequest{IdempotencyKey: idem(), StudentId: s.mael, GuardianId: s.guardian("Reto Wyss")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.saveRoles("Andrea Brunner", was.Version, was.Roles[0], was.Roles[2], was.Roles[3], was.Roles[4]); err != nil {
-		t.Errorf("the role of somebody a restriction names stays: %v", err)
-	}
-}
-
-// UJ-17.E121 (Go): on the page of her own child somebody of the office sets the roles of everybody and reads no number or address of the others; whom a
-// restriction keeps from the child finds nobody there, and the child is not named to her among those who have a role.
+// UJ-17.E121 (Go): on the page of her own child somebody of the office sets the roles of everybody and reads no number or address of the others.
 func TestGetContactPersons_ownChildOfTheOffice(t *testing.T) {
 	s := newSchool(t)
 	s.family()
-	s.forbid(s.mael, "Reto Wyss", "[2027-01-01,)")
+	s.forbid(s.mael, "Reto Wyss")
 	andrea := s.as("Andrea Brunner")
 	s.link("Andrea Brunner", s.mael, people.Flags{AcademicView: true})
 	read := func() []string {
 		t.Helper()
 		all, err := s.svc.GetContactPersons(andrea, &corev1.GetContactPersonsRequest{StudentId: s.mael})
-		if err != nil || all.NotTo != nil {
+		if err != nil {
 			t.Fatalf("%v, %v", all, err)
 		}
 		var out []string
 		for _, p := range all.Persons {
-			out = append(out, fmt.Sprintf("%s %s %v %d%s", p.Role, strings.TrimSpace(p.FirstName+" "+p.LastName), p.Forbidden, len(p.Phones), p.Email))
+			out = append(out, fmt.Sprintf("%s %s %d%s", p.Role, strings.TrimSpace(p.FirstName+" "+p.LastName), len(p.Phones), p.Email))
 		}
 		slices.Sort(out)
 		return out
 	}
-	equal(t, "her card", read(), []string{" Andrea Brunner false 0andrea.brunner@example.ch", "Grossmutter Verena Muster false 0", "Mutter Sandra Wyss false 0", "Partner:in Urs Hug false 0", "Vater Reto Wyss false 0"})
+	equal(t, "her card", read(), []string{" Andrea Brunner 0andrea.brunner@example.ch", "Grossmutter Verena Muster 0", "Mutter Sandra Wyss 0", "Partner:in Urs Hug 0", "Vater Reto Wyss 0"})
 	holders := func() int {
 		t.Helper()
 		out, err := s.svc.GetRoleHolders(andrea, &corev1.GetRoleHoldersRequest{RoleId: s.roles().Roles[0].Id})
@@ -381,11 +345,6 @@ func TestGetContactPersons_ownChildOfTheOffice(t *testing.T) {
 	}
 	if holders() != 1 {
 		t.Error("Sandra is not named as a mother")
-	}
-	s.exec(`DELETE FROM student_guardians WHERE guardian_id = $1::uuid`, s.guardian("Andrea Brunner"))
-	s.forbid(s.mael, "Andrea Brunner", "[2027-01-01,)")
-	if got := read(); got != nil || holders() != 0 {
-		t.Errorf("a restriction names her: %v, %d", got, holders())
 	}
 }
 
@@ -426,7 +385,7 @@ func TestLists_withoutTheDatabase(t *testing.T) {
 	list, file, page, roles, classes, printed := "the list", "the file", "a page", "the roles", "the classes", "their file"
 	for table, broken := range map[string][]string{
 		"contact_list_scopes": {list, classes}, "contact_list_settings": {list, file, roles, classes, printed}, "sites": {list, file, roles, classes, printed}, "emergency_contacts": {list, file, page, roles},
-		"emergency_contact_lists": {list, file, page}, "guardian_phones": {list, file, page}, "pickup_restrictions": {list, file, page, classes, printed}, "contact_roles": {list, file, page, roles},
+		"emergency_contact_lists": {list, file, page}, "guardian_phones": {list, file, page}, "no_handovers": {list, file, page}, "contact_roles": {list, file, page, roles},
 		"academic_years": {list, file, classes, printed}, "student_enrollments": {list, file, classes, printed}, "admin_audit_log": {file, printed}, "school_settings": {file, printed}, "coach_deputies": {list, file, classes, printed},
 		"student_guardians": {list, file, page, roles}, "students": {list, file, page, classes, printed},
 	} {

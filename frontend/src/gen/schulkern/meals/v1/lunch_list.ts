@@ -272,10 +272,6 @@ export interface GetLunchListResponse {
   siteId: string;
   /** The level shown; empty for all. */
   levelId: string;
-  /** The page shows no number, because the reader does not see everybody of the site. */
-  noNumbers: boolean;
-  /** Who gives the numbers then; empty when nobody is known. */
-  askName: string;
   /** The reader sees the hints on the list of a day. */
   hints: boolean;
 }
@@ -1094,8 +1090,6 @@ function createBaseGetLunchListResponse(): GetLunchListResponse {
     pairs: [],
     siteId: "",
     levelId: "",
-    noNumbers: false,
-    askName: "",
     hints: false,
   };
 }
@@ -1125,12 +1119,6 @@ export const GetLunchListResponse: MessageFns<GetLunchListResponse> = {
     }
     if (message.levelId !== "") {
       writer.uint32(66).string(message.levelId);
-    }
-    if (message.noNumbers !== false) {
-      writer.uint32(72).bool(message.noNumbers);
-    }
-    if (message.askName !== "") {
-      writer.uint32(82).string(message.askName);
     }
     if (message.hints !== false) {
       writer.uint32(88).bool(message.hints);
@@ -1215,22 +1203,6 @@ export const GetLunchListResponse: MessageFns<GetLunchListResponse> = {
             message.levelId = reader.string();
             continue;
           }
-          case 9: {
-            if (tag !== 72) {
-              break;
-            }
-
-            message.noNumbers = reader.bool();
-            continue;
-          }
-          case 10: {
-            if (tag !== 82) {
-              break;
-            }
-
-            message.askName = reader.string();
-            continue;
-          }
           case 11: {
             if (tag !== 88) {
               break;
@@ -1269,16 +1241,6 @@ export const GetLunchListResponse: MessageFns<GetLunchListResponse> = {
         : isSet(object.level_id)
         ? globalThis.String(object.level_id)
         : "",
-      noNumbers: isSet(object.noNumbers)
-        ? globalThis.Boolean(object.noNumbers)
-        : isSet(object.no_numbers)
-        ? globalThis.Boolean(object.no_numbers)
-        : false,
-      askName: isSet(object.askName)
-        ? globalThis.String(object.askName)
-        : isSet(object.ask_name)
-        ? globalThis.String(object.ask_name)
-        : "",
       hints: isSet(object.hints) ? globalThis.Boolean(object.hints) : false,
     };
   },
@@ -1309,12 +1271,6 @@ export const GetLunchListResponse: MessageFns<GetLunchListResponse> = {
     if (message.levelId !== "") {
       obj.levelId = message.levelId;
     }
-    if (message.noNumbers !== false) {
-      obj.noNumbers = message.noNumbers;
-    }
-    if (message.askName !== "") {
-      obj.askName = message.askName;
-    }
     if (message.hints !== false) {
       obj.hints = message.hints;
     }
@@ -1336,8 +1292,6 @@ export const GetLunchListResponse: MessageFns<GetLunchListResponse> = {
     message.pairs = object.pairs?.map((e) => LunchPair.fromPartial(e)) || [];
     message.siteId = object.siteId ?? "";
     message.levelId = object.levelId ?? "";
-    message.noNumbers = object.noNumbers ?? false;
-    message.askName = object.askName ?? "";
     message.hints = object.hints ?? false;
     return message;
   },

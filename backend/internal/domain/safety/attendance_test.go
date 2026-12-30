@@ -13,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
@@ -27,7 +26,6 @@ import (
 	safetyv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1"
 	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 	"github.com/helios57/schulkern/backend/internal/testfx"
-	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 const (
@@ -146,7 +144,7 @@ func TestAttendance(t *testing.T) {
 	svc := s.service(s.pool)
 	a := s.is(testfx.As(t, s.pool, claudia), svc, &safetyv1.GetAttendanceRequest{})
 	if a.Site.GetName() != "Lernwil" || !a.Now || a.Clock != "14:00" || a.Part != corev1.DayPart_DAY_PART_AFTERNOON || a.Phase != safetyv1.AttendancePhase_ATTENDANCE_PHASE_DURING ||
-		!a.School || a.NoStaffPlan || a.NoNumbers || a.NextInSeconds != 90*60 || !a.HasMidday || len(a.Sites) != 2 || a.DayUntil != "16:00" {
+		!a.School || a.NoStaffPlan || a.NextInSeconds != 90*60 || !a.HasMidday || len(a.Sites) != 2 || a.DayUntil != "16:00" {
 		t.Errorf("now: %v", a)
 	}
 	// The level Primarschule, the OS, and the two adults without a level; the adults of a group stand first, everybody with an initial.
@@ -253,61 +251,5 @@ func TestAttendanceWeek(t *testing.T) {
 		FROM s CROSS JOIN (SELECT e.* FROM student_enrollments e JOIN students x USING (student_id) WHERE x.last_name = 'Vogel' LIMIT 1) e`)
 	if _, text := s.paper(admin, svc, s.lernwil); strings.Count(text, "Vertraulich") < 3 || !strings.Contains(text, "Kind150 M.") {
 		t.Errorf("a big school: %d pages", strings.Count(text, "Vertraulich"))
-	}
-}
-
-// Claudia Schmid works at Lernwil, where the class of Emma Vogel is, and a pickup restriction names her for Emma: whatever she asks, on every day and
-// whether Emma is there or not, she reads the same, no name of Emma and no number for Lernwil, on the page and on the paper; for Spielhausen every
-// number (REQ-CUST-SAFE-012).
-// @UJ-09.E81
-func TestAttendance_restricted(t *testing.T) {
-	t.Parallel()
-	s := newSchool(t)
-	emma := s.text(`SELECT student_id::text FROM students WHERE first_name = 'Emma' AND last_name = 'Vogel'`)
-	ctx := testfx.As(t, s.pool, claudia)
-	open := s.service(s.pool)
-	before := s.is(ctx, open, &safetyv1.GetAttendanceRequest{})
-	pool, guard := namedfx.Named(t, ctx, s.pool, s.clock, emma)
-	svc := s.service(pool)
-	read := func(req *safetyv1.GetAttendanceRequest) *safetyv1.GetAttendanceResponse {
-		t.Helper()
-		return s.is(guard(ctx, methodOf+"GetAttendance", req), svc, req)
-	}
-	paper := func(site string) string {
-		t.Helper()
-		_, text := s.paper(guard(ctx, methodOf+"ExportAttendanceWeek", &safetyv1.ExportAttendanceWeekRequest{Week: on(1, 11), SiteId: site}), svc, site)
-		return text
-	}
-	requests := []*safetyv1.GetAttendanceRequest{{}, {SiteId: s.lernwil}, {SiteId: s.lernwil, Part: corev1.DayPart_DAY_PART_MORNING}, {SiteId: s.lernwil, Day: on(1, 14), Part: corev1.DayPart_DAY_PART_MIDDAY},
-		{SiteId: s.lernwil, Day: on(2, 23)}, {SiteId: s.lernwil, Day: on(1, 6)}}
-	there, thereOnPaper := make([]*safetyv1.GetAttendanceResponse, len(requests)), paper(s.lernwil)
-	for i, req := range requests {
-		a := read(req)
-		there[i] = a
-		if !a.NoNumbers || a.AskName != "Petra Lang" && a.AskName != "Karin Tobler" || slices.Contains(names(a), "Emma V.") {
-			t.Errorf("request %d: numbers %t, ask %q", i, !a.NoNumbers, a.AskName)
-		}
-	}
-	if len(names(there[0])) != len(names(before))-1 {
-		t.Errorf("she reads %d names of %d", len(names(there[0])), len(names(before)))
-	}
-	s.absent.list = []presence.Span{{StudentID: emma, Day: time.Date(2027, 1, 12, 0, 0, 0, 0, time.UTC), Halves: presence.Whole, Why: presence.Absent}}
-	for i, req := range requests {
-		if a := read(req); !proto.Equal(a, there[i]) {
-			t.Errorf("request %d reads otherwise while Emma is absent:\n%v\n%v", i, a, there[i])
-		}
-	}
-	if text := paper(s.lernwil); text != thereOnPaper || strings.Contains(text, "Emma") || !strings.Contains(text, "Ohne Zahlen") {
-		t.Error("the paper of Lernwil says something of Emma, or looks complete")
-	}
-	if a := read(&safetyv1.GetAttendanceRequest{SiteId: s.spielhausen}); a.NoNumbers || a.AskName != "" {
-		t.Errorf("Spielhausen: %v", a)
-	}
-	if strings.Contains(paper(s.spielhausen), "Ohne Zahlen") {
-		t.Error("the paper of Spielhausen has no numbers")
-	}
-	s.absent.list = nil
-	if a := s.is(testfx.As(t, s.pool, karin), open, &safetyv1.GetAttendanceRequest{SiteId: s.lernwil}); a.NoNumbers || !slices.Contains(names(a), "Emma V.") {
-		t.Error("the school admin does not count Emma")
 	}
 }

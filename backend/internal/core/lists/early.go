@@ -168,8 +168,7 @@ func (r Reader) coachesOf(ctx context.Context, db people.Querier, y Year, list [
 //   - the children she coaches herself, or on the class list those of the class she leads;
 //   - the others where she works (yearparts.WorksOf, the same answer as for whom a part is released); whoever works nowhere reads all of them, unless the
 //     school shows the teachers only the children of their own site;
-//   - never more than the sites and levels the part is released for (yearparts.Within);
-//   - nobody a child whom a pickup restriction keeps from her.
+//   - never more than the sites and levels the part is released for (yearparts.Within).
 func seesOf(ctx context.Context, db people.Querier, now time.Time, part yearparts.Part, list []people.ListedStudent, users []string) ([]map[string]bool, error) {
 	out := make([]map[string]bool, len(list))
 	students := make([]string, len(list))
@@ -199,23 +198,21 @@ func seesOf(ctx context.Context, db people.Querier, now time.Time, part yearpart
 		return nil, err
 	}
 	rows, err := db.Query(ctx, `
-		SELECT u.user_id::text, r.bits & $3 <> 0, r.bits & $4 <> 0,
-		       ARRAY(SELECT x::text FROM unnest($5::uuid[]) AS x WHERE pickup_restricted(x, u.user_id, daterange($6::date, NULL)))
+		SELECT u.user_id::text, r.bits & $3 <> 0, r.bits & $4 <> 0
 		FROM users u CROSS JOIN LATERAL (SELECT roles_at(u.user_id, u.roles, $2) AS bits) r WHERE u.user_id = ANY($1::uuid[])`,
-		users, now, int32(authz.Office), int32(authz.RoleTeacher), students, today.Format(time.DateOnly))
+		users, now, int32(authz.Office), int32(authz.RoleTeacher))
 	if err != nil {
 		return nil, fmt.Errorf("lists: reading who reads the children: %w", err)
 	}
 	var id string
 	var office, teacher bool
-	var banned []string
-	if _, err := pgx.ForEachRow(rows, []any{&id, &office, &teacher, &banned}, func() error {
+	if _, err := pgx.ForEachRow(rows, []any{&id, &office, &teacher}, func() error {
 		everywhere := len(works[id]) == 0 && !(teacher && s.TeachersOwnSite)
 		for i, c := range list {
 			hers := part == yearparts.Coaches && c.CoachID == id || part == yearparts.Classes && c.ClassID != "" && leads[c.ClassID] == id
 			at := yearparts.Place{Site: c.SiteID, Level: c.LevelID}
 			released := slices.ContainsFunc(within, func(p yearparts.Place) bool { return p.Holds(c.SiteID, c.LevelID) })
-			out[i][id] = !slices.Contains(banned, c.ID) && (office || released && !own[c.ID][id] && (hers || everywhere || slices.ContainsFunc(works[id], at.Meets)))
+			out[i][id] = office || released && !own[c.ID][id] && (hers || everywhere || slices.ContainsFunc(works[id], at.Meets))
 		}
 		return nil
 	}); err != nil {

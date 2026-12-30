@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-30: the pickup restriction shrinks to a hint (issue 587)
+
+Nobody had ordered the pickup restriction (owner, 2026-12-30). What stays: the office notes at a child whom she is not handed over to, one of her guardians or a name, and removes the note again. Whoever hands her over reads *Nicht an … übergeben* in red, without a reason. It blocks nothing and tells nobody. The person stands on no telephone or emergency list of the child; as a guardian she sees no list of the parents' phone numbers with the child on it, enters nothing there for her, and her number is not on it; and she sees no logins of the child, as the head of the partner school answered.
+
+Everything else is gone: the page *Abholverbote* with document, days, end and history, the guard in front of every call with its views per person, what was hidden or closed for the named person, what waited for a confirmation, the search for accounts with a similar name, and the tests over every call. The slice that would have taken it everywhere (7A.12) is dropped. The table `pickup_restrictions` and its function are dropped with the notes in them (migration 0710). From now on a function grows only when the head of the partner school or the owner orders it.
+
 ## 2026-12-29: epochs and enrolment become smaller (issue 586)
 
 What came neither from the head of the partner school nor from how the school works today leaves the epochs.

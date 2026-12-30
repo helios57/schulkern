@@ -34,7 +34,6 @@ describe('the timetable of a child', () => {
     schedule: Parameters<typeof GetScheduleResponse.fromPartial>[0],
     seesTimetable = true,
     address: Record<string, string> = {},
-    askSchool = false,
     held = false,
   ) {
     const changes = signal(0);
@@ -60,7 +59,6 @@ describe('the timetable of a child', () => {
                   studentId: 'leo',
                   firstName: 'Leo',
                   seesTimetable: seesTimetable && answer.custody,
-                  askSchool,
                   rights: { custody: answer.custody, infoOnly: !answer.custody },
                 }),
               ]),
@@ -138,7 +136,7 @@ describe('the timetable of a child', () => {
   }
 
   it('sends only what the preview has shown: the button waits for the newest one, and not for one that does not come', async () => {
-    const page = await render(LEO, true, {}, false, true);
+    const page = await render(LEO, true, {}, true);
     const waits = () => (page.at('schedule.form.send') as HTMLButtonElement).disabled;
     await page.click('schedule.ask');
     expect(waits()).toBe(true);
@@ -239,15 +237,5 @@ describe('the timetable of a child', () => {
     expect(page.at('schedule.form')).toBeNull();
     expect(page.at('schedule.gone')?.textContent).toContain('Es wurde nichts gespeichert.');
     expect(page.at('schedule.current')).toBeNull();
-  });
-
-  // UJ-10.S3; REQ-CUST-SAFE-012
-  it('sends a guardian the school tells by phone there, without a reason and without the way back', async () => {
-    const page = await render(LEO, false, {}, true);
-    expect(page.at('schedule.askSchool')?.textContent).toContain('am Telefon');
-    expect(page.at('schedule.askSchool')?.textContent).not.toMatch(/Abholverbot|KESB/);
-    expect(page.at('schedule.noChild')).toBeNull();
-    TestBed.resetTestingModule();
-    expect((await render(LEO)).at('schedule.askSchool')).toBeNull();
   });
 });

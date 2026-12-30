@@ -13,7 +13,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
-// REQ-TECH-QA-012: the pages of the absences, the bus, the care, the messages and the pickup restriction have examples on the demo, on a school day, on a
+// REQ-TECH-QA-012: the pages of the absences, the bus, the care, the messages and whom a child is not handed to have examples on the demo, on a school day, on a
 // Sunday, in the Christmas holidays and in the summer, and nobody is told of them.
 func TestWriteDemoDaily(t *testing.T) {
 	keys, err := crypto.ParseKeys(crypto.NewKeySpec())
@@ -58,9 +58,9 @@ func TestWriteDemoDaily(t *testing.T) {
 				t.Errorf("%d lines, %d groups", a, b)
 			}
 			riders, absent := n(`SELECT count(*) FROM bus_riders`), n(`SELECT count(*) FROM absences`)
-			asked, named := n(`SELECT count(DISTINCT kind) FROM override_requests WHERE kind LIKE 'absences.%'`), n(`SELECT count(*) FROM pickup_restrictions`)
-			if c.school && (riders < 4 || absent < 3 || asked != 2 || named != 1) || !c.school && riders+absent+asked != 0 {
-				t.Errorf("%d children on the bus, %d absences, %d kinds of requests, %d restrictions", riders, absent, asked, named)
+			asked, named := n(`SELECT count(DISTINCT kind) FROM override_requests WHERE kind LIKE 'absences.%'`), n(`SELECT count(*) FROM no_handovers`)
+			if c.school && (riders < 4 || absent < 3 || asked != 1 || named != 1) || !c.school && riders+absent+asked != 0 {
+				t.Errorf("%d children on the bus, %d absences, %d kinds of requests, %d notes", riders, absent, asked, named)
 			}
 			planned, visits := n(`SELECT count(DISTINCT member_id) FROM staff_plans`), n(`SELECT count(*) FROM visits WHERE day > date '2026-11-15'`)
 			if c.school && (planned != 9 || visits != 1 || n(`SELECT count(*) FROM staff_absences`) != 1) || !c.school && (planned != 8 || visits != 0) {

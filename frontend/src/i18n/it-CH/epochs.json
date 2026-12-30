@@ -746,7 +746,6 @@
   "td.error.failed": "Non ha funzionato. Riprovare.",
   "td.error.stale": "Nel frattempo qualcuno ha modificato qualcosa. Controllare di nuovo.",
   "td.error.own": "Questa persona vi è già assegnata.",
-  "td.error.kept": "Questa persona non può fare questa supplenza.",
   "td.warn.coaching": "{name} ha già alle {time} il coaching con {children}.",
   "td.warn.busy": "{name} ha già alle {time}: {what}.",
   "td.warn.off": "Secondo il piano di lavoro {name} non lavora: {when}.",

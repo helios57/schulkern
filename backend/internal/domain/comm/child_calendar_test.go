@@ -146,23 +146,6 @@ func TestChildCalendar_entries(t *testing.T) {
 	}
 }
 
-// REQ-CUST-SAFE-012: whom a pickup restriction names reads nothing about the child, also when it begins later, and the page says so. The other
-// guardian and the holidays of another child are as before.
-func TestChildCalendar_aRestrictionGivesNothing(t *testing.T) {
-	s := newSite(t)
-	mael := s.student("Mael", "Wyss")
-	s.publish(lukas, s.excursion())
-	const event = "6.10. 08:30-15:30 event Herbstwaldausflug"
-	s.eq("before", s.october(reto, mael), event)
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at) SELECT $1::uuid, guardian_id, 'KESB 1', '[2026-12-01,)', $3 FROM guardians WHERE user_id = $2::uuid`,
-		mael, s.user(reto), s.clock.Now())
-	got, err := s.calendar(reto, mael, day(2026, 10, 5), day(2026, 10, 16))
-	if err != nil || !got.Withheld || len(got.Entries) != 0 || got.Children[0].FirstName != "Mael" {
-		t.Errorf("he reads %v %v", got, err)
-	}
-	s.eq("the mother", s.october(sandra, mael), event)
-}
-
 // An entry keeps its time of the day on the days on which the clocks change.
 func TestChildCalendar_theClocksChange(t *testing.T) {
 	s := newSite(t)

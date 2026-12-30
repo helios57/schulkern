@@ -36,8 +36,8 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Authorization (PROFILES §3, rows "Phone numbers of the parents"): a guardian reads the lists of her own children, also with the information alone;
-// teachers and the office read every list; entries are made and withdrawn by the guardians with custody and the office. Whoever a pickup restriction
-// keeps from a child reads no list that child belongs to and makes no entry for her, whatever she is at the school, and her number is on none.
+// teachers and the office read every list; entries are made and withdrawn by the guardians with custody and the office. Whomever the
+// school does not hand a child over to reads no list with that child on it and makes no entry for her, and her number is on none (REQ-CUST-SAFE-012).
 // Students, the kitchen, the bus, the care, finance and the DPO are denied.
 type PhoneListServiceClient interface {
 	// A list for a guardian: the one with the ID, without an ID the first of her children. PERMISSION_DENIED "list" for a list none of her children
@@ -56,7 +56,7 @@ type PhoneListServiceClient interface {
 	// Releases a number for the list, or changes an entry. The guardians with custody are told, but whoever did it. INVALID_ARGUMENT "student_id",
 	// "entry_id", "label" (1 to 30 characters) or "number"; PERMISSION_DENIED "student"; NOT_FOUND "entry"; ALREADY_EXISTS "number" for one the
 	// child has already; FAILED_PRECONDITION "not_offered", "full" when the child has as many entries as the school allows, "restricted" for the
-	// number of a person a pickup restriction names, also when only the label of a hidden entry changes; ABORTED "stale" when the entry or the text she agrees to changed since she read it.
+	// number of a person whom the school does not hand the child over to; ABORTED "stale" when the entry or the text she agrees to changed since she read it.
 	SavePhoneEntry(ctx context.Context, in *SavePhoneEntryRequest, opts ...grpc.CallOption) (*SavePhoneEntryResponse, error)
 	// Withdraws an entry: it leaves every open list at once. NOT_FOUND "entry"; PERMISSION_DENIED "student".
 	RemovePhoneEntry(ctx context.Context, in *RemovePhoneEntryRequest, opts ...grpc.CallOption) (*RemovePhoneEntryResponse, error)
@@ -148,8 +148,8 @@ func (c *phoneListServiceClient) ConfirmPhoneEntries(ctx context.Context, in *Co
 // for forward compatibility.
 //
 // Authorization (PROFILES §3, rows "Phone numbers of the parents"): a guardian reads the lists of her own children, also with the information alone;
-// teachers and the office read every list; entries are made and withdrawn by the guardians with custody and the office. Whoever a pickup restriction
-// keeps from a child reads no list that child belongs to and makes no entry for her, whatever she is at the school, and her number is on none.
+// teachers and the office read every list; entries are made and withdrawn by the guardians with custody and the office. Whomever the
+// school does not hand a child over to reads no list with that child on it and makes no entry for her, and her number is on none (REQ-CUST-SAFE-012).
 // Students, the kitchen, the bus, the care, finance and the DPO are denied.
 type PhoneListServiceServer interface {
 	// A list for a guardian: the one with the ID, without an ID the first of her children. PERMISSION_DENIED "list" for a list none of her children
@@ -168,7 +168,7 @@ type PhoneListServiceServer interface {
 	// Releases a number for the list, or changes an entry. The guardians with custody are told, but whoever did it. INVALID_ARGUMENT "student_id",
 	// "entry_id", "label" (1 to 30 characters) or "number"; PERMISSION_DENIED "student"; NOT_FOUND "entry"; ALREADY_EXISTS "number" for one the
 	// child has already; FAILED_PRECONDITION "not_offered", "full" when the child has as many entries as the school allows, "restricted" for the
-	// number of a person a pickup restriction names, also when only the label of a hidden entry changes; ABORTED "stale" when the entry or the text she agrees to changed since she read it.
+	// number of a person whom the school does not hand the child over to; ABORTED "stale" when the entry or the text she agrees to changed since she read it.
 	SavePhoneEntry(context.Context, *SavePhoneEntryRequest) (*SavePhoneEntryResponse, error)
 	// Withdraws an entry: it leaves every open list at once. NOT_FOUND "entry"; PERMISSION_DENIED "student".
 	RemovePhoneEntry(context.Context, *RemovePhoneEntryRequest) (*RemovePhoneEntryResponse, error)

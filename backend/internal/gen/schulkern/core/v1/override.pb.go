@@ -96,8 +96,7 @@ const (
 	OwnerRole_OWNER_ROLE_SCHOOL_ADMIN OwnerRole = 3
 	// The author of the event, a teacher or the office (a registration after the deadline, feature comm).
 	OwnerRole_OWNER_ROLE_AUTHOR OwnerRole = 4
-	// The school office: the secretary, for days that are over in an absence (absences.past), with the school admins for a report that waits
-	// for a call (absences.restricted).
+	// The school office: the secretary, for days that are over in an absence (absences.past).
 	OwnerRole_OWNER_ROLE_OFFICE OwnerRole = 5
 )
 
@@ -295,7 +294,7 @@ type OverrideRequest struct {
 	// The id of the request (UUID).
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// The registered kind: "comm.late_registration",
-	// "absences.past", "absences.restricted".
+	// "absences.past".
 	Kind string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
 	// Whether the request is open, approved or declined.
 	Status OverrideStatus `protobuf:"varint,3,opt,name=status,proto3,enum=schulkern.core.v1.OverrideStatus" json:"status,omitempty"`
@@ -312,8 +311,7 @@ type OverrideRequest struct {
 	// The title of the event the request is about; for an absence its days, "2026-11-16|2026-11-16|PM" (first day, last day,
 	// DAY, AM or PM); empty for a kind whose feature is off.
 	Subject string `protobuf:"bytes,9,opt,name=subject,proto3" json:"subject,omitempty"`
-	// The soft rules the command ran into: "REGISTRATION_CLOSED", "PAST_DATE",
-	// "PICKUP_RESTRICTION".
+	// The soft rules the command ran into: "REGISTRATION_CLOSED", "PAST_DATE".
 	Warnings []string `protobuf:"bytes,10,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	// Who owns the rule the command ran into; unspecified for a kind whose feature is off.
 	OwnerRole OwnerRole `protobuf:"varint,11,opt,name=owner_role,json=ownerRole,proto3,enum=schulkern.core.v1.OwnerRole" json:"owner_role,omitempty"`
@@ -342,7 +340,7 @@ type OverrideRequest struct {
 	AlsoAsked []*AlsoAsked `protobuf:"bytes,22,rep,name=also_asked,json=alsoAsked,proto3" json:"also_asked,omitempty"`
 	// The answers an open request changes, now and after it; empty for a request without questions.
 	Answers []*AnswerChange `protobuf:"bytes,23,rep,name=answers,proto3" json:"answers,omitempty"`
-	// What the owner has to know to decide, in the order of the kind; empty for most. For "absences.past" and "absences.restricted": the
+	// What the owner has to know to decide, in the order of the kind; empty for most. For "absences.past": the
 	// built-in category ("ILLNESS") or empty, the school's own category or empty, the note or empty, and those of its days on which the student
 	// is absent already, written as in subject and separated by ";", or empty, and in the same way the school days on which the student does
 	// not come at that time anyway.

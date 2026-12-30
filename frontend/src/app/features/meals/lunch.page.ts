@@ -93,7 +93,7 @@ export class LunchPage {
       .map(({ full, d }) => ({
         id: numericDate(d.day),
         name: `${weekdayName(this.i18n, weekdayOf(d.day!))}, ${numericDate(d.day)}`,
-        total: a!.noNumbers ? '' : this.search.on() ? this.some(d, full.portions) : this.portions(d.portions),
+        total: this.search.on() ? this.some(d, full.portions) : this.portions(d.portions),
         none: this.none(full),
         groups: d.groups.map((g, n) => ({
           id: `${g.kind} ${g.levelId} ${n}`,
@@ -127,11 +127,9 @@ export class LunchPage {
     this.answered() === this.week() ? (this.answer()?.days ?? []).flatMap((d) => this.rowsOf(this.found(d))) : [],
   );
   protected readonly shown = computed(() => new Set(this.here().map((p) => p.id)).size);
-  protected readonly of = computed(() => {
-    const a = this.answer();
-    // Whoever reads no numbers gets none by a search either.
-    return a?.noNumbers ? undefined : new Set((a?.days ?? []).flatMap((d) => this.rowsOf(d)).map((p) => p.id)).size;
-  });
+  protected readonly of = computed(
+    () => new Set((this.answer()?.days ?? []).flatMap((d) => this.rowsOf(d)).map((p) => p.id)).size,
+  );
 
   private readonly picks = signal(0);
   private readonly loads = newestOf();
@@ -186,12 +184,11 @@ export class LunchPage {
   }
 
   private counted(name: string, n: number): string {
-    return this.answer()?.noNumbers ? name : `${name} (${n})`;
+    return `${name} (${n})`;
   }
 
   /** A weekday without lunch says so in the week; a day on which nobody is registered in its own words. */
   private none(d: LunchDay): string {
-    if (this.answer()?.noNumbers && d.served) return '';
     if (d.groups.length > 0 || (d.portions > 0 && this.answer()?.levelId)) return '';
     return this.i18n.t(this.week() && !d.served ? 'meals.lunch.closed' : 'meals.lunch.none');
   }

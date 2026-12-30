@@ -59,7 +59,6 @@ class School {
         ],
         listId: listId || 'g1',
         pupils: [pupil('Leo Keller', 'm', '+41790001122')],
-        byPhone: true,
       }),
     );
   }
@@ -166,7 +165,6 @@ describe('the phone numbers of the parents', () => {
     const p = await render(PhoneListPage, school);
     expect(p.text('phones.title')).toEqual(['Telefonnummern zum Abmachen – Mittelstufe']);
     expect(p.text('phones.group')).toEqual(['Mittelstufe (Leo)', 'ohne Stufe (Nora)']);
-    expect(p.text('phones.byPhone')).toEqual(['Zu dieser Liste gibt dir die Schule telefonisch Auskunft.']);
     await p.click('phones.add');
     expect(p.text('phones.form.text')[0]).toContain('die Eltern der Stufe M, die Lehrpersonen');
     school.per = PhoneListPer.PHONE_LIST_PER_CLASS;

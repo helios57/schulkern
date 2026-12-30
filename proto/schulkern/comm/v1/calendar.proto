@@ -62,8 +62,6 @@ message GetChildCalendarResponse {
   string student_id = 2;
   // The entries that touch the days, by time.
   repeated CalendarEntry entries = 3;
-  // The school's pages say nothing about this child to the caller: she asks the school by phone.
-  bool withheld = 4;
   // The types of the live events after which the entries can be other ones: each enabled feature names its own.
   repeated string live = 5;
 }

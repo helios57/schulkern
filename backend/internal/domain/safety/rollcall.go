@@ -129,10 +129,6 @@ func (s *RollCalls) GetRollCalls(ctx context.Context, req *safetyv1.GetRollCalls
 		if err != nil {
 			return err
 		}
-		closed, err := withoutNumbers(ctx, tx, now, site.ID)
-		if err != nil {
-			return err
-		}
 		// The afternoon can be ticked from the beginning of its Übergang on: a child who was here in the morning is not here again by that.
 		opens := day.Equal(today) && (half == settings.Morning || halfNow(d.Times, at) == half)
 		home, err := onsite.HomeLevels(ctx, tx, d.Day, site.ID, p.UserID)
@@ -149,7 +145,7 @@ func (s *RollCalls) GetRollCalls(ctx context.Context, req *safetyv1.GetRollCalls
 			}
 			w.Own = team && (home[l.level.ID] || !known)
 			w.MayTick = opens && (team || p.Roles&authz.Office != 0)
-			w.MayFinish = w.MayTick && l.done == nil && !closed
+			w.MayFinish = w.MayTick && l.done == nil
 			w.Overdue = day.Equal(today) && l.done == nil && w.Due != "" && at >= w.Due
 			for i, e := range w.Entries {
 				if err := caseOf(ctx, tx, p, l.children[i].open, e); err != nil {
@@ -246,7 +242,7 @@ func (s *RollCalls) MarkRollCall(ctx context.Context, req *safetyv1.MarkRollCall
 	marks := req.GetMarks()
 	out := &safetyv1.MarkRollCallResponse{}
 	now := s.run.Clock.Now()
-	err = pgx.BeginFunc(ctx, s.run.Pool, askingAgain(ctx, func(tx pgx.Tx) error {
+	err = pgx.BeginFunc(ctx, s.run.Pool, func(tx pgx.Tx) error {
 		out.NotTaken = nil
 		left := func(reason string, marks ...*safetyv1.RollCallMark) {
 			for _, m := range marks {
@@ -337,7 +333,7 @@ func (s *RollCalls) MarkRollCall(ctx context.Context, req *safetyv1.MarkRollCall
 			}
 		}
 		return nil
-	}))
+	})
 	if err != nil {
 		return nil, s.run.Done("ticking at the check-in", err)
 	}
@@ -498,12 +494,6 @@ func (s *RollCalls) FinishRollCall(ctx context.Context, req *safetyv1.FinishRoll
 		if err := s.mayTick(ctx, tx, now, d, lists[0], p); err != nil {
 			return err
 		}
-		if no, err := withoutNumbers(ctx, tx, now, site.ID); err != nil || no {
-			if err == nil {
-				err = command.Refused("ask_office")
-			}
-			return err
-		}
 		l := lists[0]
 		if err := l.hold(ctx, tx); err != nil {
 			return err
@@ -513,24 +503,14 @@ func (s *RollCalls) FinishRollCall(ctx context.Context, req *safetyv1.FinishRoll
 		}
 		// Two people contradict each other about a child: whoever finishes says first which holds.
 		if two := l.differing(); len(two) > 0 {
-			if slices.ContainsFunc(two, func(c *rollChild) bool { return slices.Contains(keptFrom(ctx), c.ID) }) {
-				return command.Refused("ask_office")
-			}
 			return command.Stale()
 		}
-		missing := l.missing()
-		is, hers := []string{}, []string{}
-		for _, c := range missing {
-			if is = append(is, c.ID); !slices.Contains(keptFrom(ctx), c.ID) {
-				hers = append(hers, c.ID)
-			}
+		is := []string{}
+		for _, c := range l.missing() {
+			is = append(is, c.ID)
 		}
 		slices.Sort(is)
-		slices.Sort(hers)
 		said := slices.Compact(slices.Sorted(slices.Values(req.GetMissingIds())))
-		if len(hers) < len(is) && slices.Equal(said, hers) {
-			return command.Refused("ask_office") // somebody is missing whom she cannot name
-		}
 		if !slices.Equal(said, is) {
 			return command.Stale()
 		}

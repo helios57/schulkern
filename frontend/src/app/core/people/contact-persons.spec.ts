@@ -103,18 +103,6 @@ describe('the contact persons on the page of a child', () => {
     expect(p.all('clear')).toHaveLength(0);
   });
 
-  it('says whom the child is not handed over to, and lets her role go', async () => {
-    const p = await render({ persons: [{ ...reto, forbidden: true }, verena], roles, notTo: ['Karl Hug'] });
-    expect(p.all('notTo').map((e) => e.textContent!.trim())).toEqual(['Nicht an Karl Hug übergeben']);
-    expect(p.all('forbidden').map((e) => e.textContent!.trim())).toEqual([
-      'Das Kind wird dieser Person nicht übergeben.',
-    ]);
-    p.become({ persons: [{ ...reto, forbidden: true, roleId: '', role: '' }, verena], roles });
-    await p.choose('');
-    expect(p.calls).toEqual(['set mael g1 ']);
-    expect(p.select().value).toBe('');
-  });
-
   it('says that it did not load until it loads again', async () => {
     const p = await render({ persons: [reto], roles });
     await p.reload(true);

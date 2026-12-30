@@ -317,17 +317,10 @@ func (s *site) leaves(student, firstDayAway string) {
 	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), $2::date) WHERE student_id = $1::uuid`, student, firstDayAway)
 }
 
-func (s *site) restrict(name, period string) {
+// notHandedTo notes that the school does not hand the child over to her guardian.
+func (s *site) notHandedTo(name, student string) {
 	s.t.Helper()
-	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'KESB 2026-1', $3::text::daterange, '2026-11-01' FROM guardians WHERE user_id = $2::uuid`, s.mael, s.person(name), period)
-}
-
-// bar is a pickup restriction of a child against somebody who is no guardian of hers.
-func (s *site) bar(name, student, period string) {
-	s.t.Helper()
-	s.exec(`INSERT INTO pickup_restrictions (student_id, user_id, person_name, reference, valid_period, recorded_at)
-		VALUES ($1::uuid, $2::uuid, $3, 'KESB 2026-2', $4::text::daterange, '2026-11-01')`, student, s.person(name), name, period)
+	s.exec(`INSERT INTO no_handovers (student_id, guardian_id, entered_at) SELECT $1::uuid, guardian_id, '2026-11-01' FROM guardians WHERE user_id = $2::uuid`, student, s.person(name))
 }
 
 // may is what the person may do with the logins of Norah, Jonas, Leo and Mael, by the list: "rw r - -".

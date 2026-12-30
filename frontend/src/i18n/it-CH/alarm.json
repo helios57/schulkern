@@ -82,8 +82,6 @@
   "end.back": "Continuare a contare",
   "end.look": "Vado a vedere",
   "end.offline": "Per terminare serve la rete.",
-  "end.ask": "{name} dà la situazione ai pompieri. Questa persona o la direzione termina l'allarme.",
-  "end.ask.nobody": "La direzione dà la situazione ai pompieri. È lei a terminare l'allarme.",
   "home.one": "{n} persona c'era poco fa: è andata a casa?",
   "home.other": "{n} persone c'erano poco fa: sono andate a casa?",
   "home.yes.one": "È andata a casa",
@@ -145,7 +143,6 @@
   "error.notCounting": "Qui non hai ancora spuntato nessuno. Avvia un'emergenza reale.",
   "error.quiet": "Questa spunta non conta: l'elenco non ne accetta più. Terminalo o ricomincia.",
   "error.ended": "L'allarme è già terminato.",
-  "error.askOffice": "Questo allarme lo termina qualcun altro.",
   "error.stale": "Nel frattempo qualcuno ha spuntato. Ricontrolla i nomi.",
   "error.other": "Non ha funzionato. Riprova."
 }

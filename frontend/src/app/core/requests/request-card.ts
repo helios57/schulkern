@@ -14,7 +14,6 @@ import {
   isOpen,
   kindText,
   ownerText,
-  silent,
   warningText,
   whatText,
 } from './request';
@@ -56,7 +55,6 @@ export class RequestCard {
   protected readonly facts = computed(() => factsText(this.i18n, this.request()));
   protected readonly absent = computed(() => absentText(this.i18n, this.request()));
   protected readonly free = computed(() => freeText(this.i18n, this.request()));
-  protected readonly silent = computed(() => silent(this.request()));
   protected readonly warnings = computed(() => this.request().warnings.map((w) => warningText(this.i18n, w)));
   protected readonly owner = computed(() =>
     this.i18n.t('requests.owner.label', {

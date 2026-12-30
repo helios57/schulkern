@@ -136,10 +136,6 @@ func studentFor(ctx context.Context, db interface {
 	if err != nil {
 		return "", false, false, err
 	}
-	// A plan says when and where the student is: whoever a pickup restriction names reads none, in no role (REQ-CUST-SAFE-012).
-	if rel.WhereaboutsWithheld(requested) {
-		return "", false, false, status.Error(codes.PermissionDenied, "student")
-	}
 	// In her view as staff she is no guardian, also of her own child: she acts as the coach or the office, or not at all (UJ-11.S5).
 	guardian := p.Roles.Has(authz.RoleGuardian) && rel.Guardian[requested].SeesTimetable()
 	if guardian {
@@ -229,7 +225,7 @@ func readStudent(ctx context.Context, db interface {
 
 // teacherReads tells whether the caller reads the student's plan as a teacher who is not her coach: every
 // teacher and the school admin, for a student enrolled today (slice 2D.9; REQ-CUST-ACAD-041; ADR-27, *Every
-// teacher reads every student's school data*), never one whom a pickup restriction names for her (REQ-CUST-SAFE-012). It writes nothing:
+// teacher reads every student's school data*). It writes nothing:
 // no audit row, no notice.
 func teacherReads(ctx context.Context, db interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
@@ -238,9 +234,8 @@ func teacherReads(ctx context.Context, db interface {
 		return false, nil
 	}
 	var enrolled bool
-	err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND active_period @> $2::date)
-		AND NOT pickup_restricted($1::uuid, $3::uuid, daterange($2::date, NULL))`,
-		student, catalog.Day(now).Format(time.DateOnly), p.UserID).Scan(&enrolled)
+	err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND active_period @> $2::date)`,
+		student, catalog.Day(now).Format(time.DateOnly)).Scan(&enrolled)
 	return enrolled, err
 }
 
@@ -637,9 +632,6 @@ func (s *Service) once(ctx context.Context, p session.Principal, key, method str
 			return err
 		}
 		if err := do(tx, now); err != nil {
-			return err
-		}
-		if err := people.AskAgain(ctx, tx); err != nil {
 			return err
 		}
 		response, err := proto.Marshal(out)

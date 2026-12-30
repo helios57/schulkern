@@ -52,15 +52,6 @@ type Service struct {
 	clock   clock.Clock
 	log     *slog.Logger
 	sources *Sources
-	// reading gives the context in which a person's calendar is read (WithReading).
-	reading func(ctx context.Context, p session.Principal) (context.Context, error)
-}
-
-// WithReading sets the context in which the calendar link of a person is read: without the children a pickup restriction keeps from her
-// (people.Keeper.Reading, REQ-CUST-SAFE-012), as the calendar file of the RPC is.
-func (s *Service) WithReading(f func(ctx context.Context, p session.Principal) (context.Context, error)) *Service {
-	s.reading = f
-	return s
 }
 
 // NewService returns the service; the sources are those of the enabled features (nil: every calendar is empty).
@@ -134,14 +125,9 @@ func (s *Service) scopeOf(ctx context.Context, today time.Time, userID string, r
 		if err != nil {
 			return scope{}, err
 		}
-		// Whom a pickup restriction names gets nothing about the child from the school's pages, and no link either (REQ-CUST-SAFE-012).
-		held, err := people.RestrictedFor(ctx, s.pool, people.Days{From: today}, userID)
-		if err != nil {
-			return scope{}, err
-		}
 		var ids []string
 		for id := range rel.Guardian {
-			if rel.SeesCalendarOf(id) && !held[id] {
+			if rel.SeesCalendarOf(id) {
 				ids = append(ids, id)
 			}
 		}
@@ -452,9 +438,6 @@ func (s *Service) Fetch(ctx context.Context, file string) (body []byte, found bo
 	kind := kindOf(kindText)
 	now := s.clock.Now()
 	sc := scope{ok: true, student: studentID} // a student without an account, whose address reads as her family
-	if ctx, err = s.readAs(ctx, session.Principal{UserID: userID, Roles: authz.Role(roles)}); err != nil {
-		return nil, false, err
-	}
 	if userID != "" {
 		sc, err = s.scopeOf(ctx, day(now), userID, authz.Role(roles), kind)
 	} else {
@@ -468,14 +451,6 @@ func (s *Service) Fetch(ctx context.Context, file string) (body []byte, found bo
 		return nil, false, err
 	}
 	return data, true, nil
-}
-
-// readAs is the context in which a calendar is read for somebody; an empty p is the family of a student without an account.
-func (s *Service) readAs(ctx context.Context, p session.Principal) (context.Context, error) {
-	if s.reading == nil {
-		return ctx, nil
-	}
-	return s.reading(ctx, p)
 }
 
 // hasLeft reports whether a student has left the school (attending.At), or was never enrolled and is not coming either. Between two school years nobody has

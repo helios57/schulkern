@@ -81,14 +81,14 @@ var childrenSQL = `
 
 // children is the one answer to "whose logins may she open now, and may she change them": every RPC, slip and list asks here, in the transaction
 // that answers. ids narrows it to these children; none asks for all of them. A teacher also gets the other children of the school, not readable, because
-// she may know their names, and so does the office for a child it is kept from; everybody else gets only those she may open.
+// she may know their names; everybody else gets only those she may open.
 //
-//   - Nobody whom a pickup restriction of the child names, whatever she is at the school, also when it begins later (REQ-CUST-SAFE-012).
 //   - Whoever of the staff is linked to the child as a guardian: only what she reads as one (people.OwnChildren).
 //   - The office: every child, until 30 days after she left.
 //   - A teacher: her coachees (also as the deputy of today) to read and change, before the first and between two school years by the coming or the last
 //     class; the children she teaches in the running epoch to read. Nobody who left.
-//   - A student: herself. A guardian: the children she has custody of today, never as an information-only guardian.
+//   - A student: herself. A guardian: the children she has custody of today, never as an information-only guardian, nor a child whom the school
+//     does not hand over to her (REQ-CUST-SAFE-012).
 func (s *Service) children(ctx context.Context, db people.Querier, now time.Time, p session.Principal, ids ...string) ([]child, error) {
 	today := command.Today(now)
 	if ids == nil {
@@ -112,10 +112,6 @@ func (s *Service) children(ctx context.Context, db people.Querier, now time.Time
 	})
 	if err != nil {
 		return nil, fmt.Errorf("logins: reading the children: %w", err)
-	}
-	barred, err := people.RestrictedFor(ctx, db, people.Days{From: today}, p.UserID)
-	if err != nil {
-		return nil, err
 	}
 	office, teacher := p.Roles&authz.Office != 0, p.Roles.Has(authz.RoleTeacher)
 	switch {
@@ -143,9 +139,6 @@ func (s *Service) children(ctx context.Context, db people.Querier, now time.Time
 		}
 		if reason := family[c.id]; reason != "" && !c.read {
 			c.read, c.why = true, why{reason: reason}
-		}
-		if barred[c.id] {
-			c.read, c.write, c.staff, c.why = false, false, false, why{}
 		}
 	}
 	return slices.DeleteFunc(list, func(c child) bool { return !c.read && (!office && !teacher || c.leftOn != nil) }), nil
@@ -242,13 +235,18 @@ func familyChildren(ctx context.Context, db people.Querier, today time.Time, p s
 	return out, nil
 }
 
-// parentsOf are the accounts of the guardians who read a child's logins on the day, and who are told when they change.
+// parentsOf are the accounts of the guardians who read a child's logins on the day, and who are told when they change: never one to whom the child is not
+// handed over (REQ-CUST-SAFE-012).
 func parentsOf(ctx context.Context, db people.Querier, today time.Time, studentID string) ([]string, error) {
-	list, err := people.InformedGuardians(ctx, db, today, people.Days{From: today}, studentID)
+	list, err := people.InformedGuardians(ctx, db, today, studentID)
 	if err != nil {
 		return nil, err
 	}
-	return people.UserIDs(people.WithCustody(list)), nil
+	notTo, err := people.NotHandedTo(ctx, db, []string{studentID})
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(people.UserIDs(people.WithCustody(list)), func(id string) bool { return people.NamesAccount(notTo[studentID], id) }), nil
 }
 
 // familyOf are the accounts of a child's family who read her logins on the day: herself and parentsOf.

@@ -113,7 +113,7 @@ func Of(ctx context.Context, db people.Querier, keys *crypto.Keys, studentID str
 
 // StaffReads is the role in which a member of the staff reads and writes the text of a child, "" for none: the office, and the coach, and her deputy during
 // her days (head of the partner school, 2026-12-25; PROFILES §3). Between two school years the coach of the child's last day counts. Whoever is a guardian of
-// the child, or is kept from her by a restriction, is nothing more than that, whatever she is at the school (people.OwnChildren).
+// the child is nothing more than that, whatever she is at the school (people.OwnChildren).
 func StaffReads(ctx context.Context, db people.Querier, now time.Time, userID string, as authz.Role, studentID string) (authz.Role, error) {
 	all, err := StaffReadsEach(ctx, db, now, userID, as, studentID)
 	return all[studentID], err

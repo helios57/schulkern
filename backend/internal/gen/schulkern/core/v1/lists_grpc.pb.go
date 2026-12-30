@@ -44,7 +44,7 @@ const (
 //
 // Authorization (PROFILES §3, "Telephone list and class list" and "Roles of the contact persons"): the lists for every teacher and the
 // office; the roles for the office; who sees which children for the school admin. Whom a person of the staff reads as a guardian elsewhere,
-// her own child, she reads here as a guardian too: never the address of the other household, never a pickup restriction. Every command
+// her own child, she reads here as a guardian too: never the address of the other household, never whom nobody hands her over to. Every command
 // takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID or that another person or another call used.
 type ContactListServiceClient interface {
 	// Reads the telephone list: every child the caller may see, by last name, in pieces; the first piece also says what the lists are
@@ -307,7 +307,7 @@ func (c *contactListServiceClient) SaveContactListSettings(ctx context.Context, 
 //
 // Authorization (PROFILES §3, "Telephone list and class list" and "Roles of the contact persons"): the lists for every teacher and the
 // office; the roles for the office; who sees which children for the school admin. Whom a person of the staff reads as a guardian elsewhere,
-// her own child, she reads here as a guardian too: never the address of the other household, never a pickup restriction. Every command
+// her own child, she reads here as a guardian too: never the address of the other household, never whom nobody hands her over to. Every command
 // takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID or that another person or another call used.
 type ContactListServiceServer interface {
 	// Reads the telephone list: every child the caller may see, by last name, in pieces; the first piece also says what the lists are

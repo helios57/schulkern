@@ -60,7 +60,7 @@ export const CHECK_MS = 15_000;
  * - A session that the server ended (1008: a changed role, a lock; the short session on a shared tablet) wipes the lists. What waits stays for the
  *   same person, who may sign in again on this page.
  * - After either, no late answer opens or fills a safe until somebody has signed in.
- * - A right that ends while the page is open (the trip runs on another device, a new pickup restriction, no longer on duty) is known to the feature
+ * - A right that ends while the page is open (the trip runs on another device, no longer on duty) is known to the feature
  *   alone: it drops its list (dropList), or stores the one that the server gives now. Nobody else does it for the feature.
  */
 @Injectable({ providedIn: 'root' })

@@ -47,15 +47,7 @@
   </section>
 }
 
-@for (c of byPhone(); track c.studentId) {
-  <div class="sk-row sk-row--info sk-pk-note" role="note" data-e2e="schedule.askSchool">
-    <sk-icon name="phone" /><span class="sk-grow sk-min0">{{
-      i18n.t('family.askSchool', { child: c.firstName })
-    }}</span>
-  </div>
-}
-
-@if (none() && byPhone().length === 0) {
+@if (none()) {
   <div class="sk-card sk-empty" data-e2e="schedule.noChild">{{ i18n.t('schedules.noChild') }}</div>
 }
 

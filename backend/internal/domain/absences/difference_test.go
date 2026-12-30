@@ -55,11 +55,6 @@ func TestRepeated_theAnswerComesFromTheRows(t *testing.T) {
 	if f, again := s.svc.CancelAbsence(s.as(reto), gone); err != nil || again != nil || !proto.Equal(e, f) || len(f.Absences) != 0 || spans(f.Freed) != "17–17" {
 		t.Errorf("a withdrawal repeated: %v and %v, %v, %v", e, f, err, again)
 	}
-	// Whoever is restricted by then reads what she sent.
-	s.restrict(reto)
-	if again, err := s.svc.ReportAbsence(s.as(reto), req); err != nil || again.Request.GetState() != absencesv1.AbsenceState_ABSENCE_STATE_SENT || again.Absence.GetState() != 0 {
-		t.Errorf("repeated under a restriction: %v, %v", again, err)
-	}
 	if n := s.one(`SELECT count(*)::text FROM processed_commands WHERE position(convert_to('Magenweh', 'UTF8') IN response) > 0`); n != "0" {
 		t.Errorf("the note stands in %s stored answers", n)
 	}
@@ -97,77 +92,6 @@ func TestReport_onlyHerOwnHalfDays(t *testing.T) {
 	s.clock.Set(at(2026, 11, 18, 21, 0))
 	if page = s.family(reto); page.Children[0].NextDay.GetDay() != 20 {
 		t.Errorf("the next day on Wednesday evening: %v", page.Children[0].NextDay)
-	}
-}
-
-// REQ-CUST-SAFE-012: while a restriction names Reto he reads what he sent, once, whatever somebody else made of it; afterwards the page is
-// like everyone's.
-func TestRestricted_onlyWhatHeSent(t *testing.T) {
-	s := newSchool(t)
-	week := s.mustReport(reto, s.mael, days(date(2026, 11, 23), date(2026, 11, 27), whole))
-	gone := s.mustReport(reto, s.mael, days(date(2026, 12, 1), date(2026, 12, 1), whole))
-	own := s.mustReport(reto, s.mael, days(date(2026, 12, 3), date(2026, 12, 3), whole))
-	if _, err := s.cancel(reto, own.Id, 1, ""); err != nil {
-		t.Fatal(err)
-	}
-	past, err := s.report(reto, s.mael, days(date(2026, 11, 16), date(2026, 11, 16), whole), "", true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s.restrict(reto)
-	// Sandra cuts his week in two on Wednesday and withdraws the other one; the office declines the day that is over.
-	s.clock.Set(at(2026, 11, 25, 9, 0))
-	if _, err := s.change(sandra, &absencesv1.ChangeAbsenceRequest{AbsenceId: week.Id, Version: 1, BackDay: date(2026, 11, 25), BackAfternoon: true}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := s.cancel(sandra, gone.Id, 1, ""); err != nil {
-		t.Fatal(err)
-	}
-	s.exec(`DELETE FROM notifications`)
-	s.exec(`DELETE FROM domain_events`)
-	s.decide(andrea, false, "War da")
-	user := s.one(`SELECT user_id::text FROM users WHERE email = $1`, reto)
-	if n := s.one(`SELECT ((SELECT count(*) FROM notifications WHERE user_id = $1::uuid) + (SELECT count(*) FROM domain_events WHERE 'user:' || $1 = ANY(scopes)))::text`, user); n != "0" {
-		t.Errorf("%s notices or events of the decision reached Reto", n)
-	}
-	sent := absencesv1.AbsenceState_ABSENCE_STATE_SENT
-	page := s.family(reto)
-	var got []*absencesv1.AbsenceDays
-	for _, a := range page.Absences {
-		got = append(got, &absencesv1.AbsenceDays{FirstDay: a.FirstDay, LastDay: a.LastDay, Half: a.Half})
-		if a.State != sent || a.Changeable || a.DecidedBy+a.DecisionReason+a.ClassName != "" || a.ReportedBy != "Reto Wyss" {
-			t.Errorf("Reto reads %v", a)
-		}
-	}
-	if spans(got) != "1–1,23–27,16–16" {
-		t.Errorf("Reto's page: %s", spans(got))
-	}
-	_, err = s.svc.TakeBackReport(s.as(reto), &absencesv1.TakeBackReportRequest{IdempotencyKey: key(), RequestId: past.Request.RequestId})
-	want(t, "taking back what is decided", err, codes.NotFound, "request")
-	asked, err := s.report(reto, s.mael, days(date(2026, 11, 30), date(2026, 11, 30), whole), "", false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if again, err := s.report(reto, s.mael, days(date(2026, 11, 30), date(2026, 11, 30), whole), "", false); err != nil || again.Request.RequestId != asked.Request.RequestId {
-		t.Errorf("the same report twice: %v, %v", again, err)
-	}
-	_, err = s.svc.TakeBackReport(s.as(reto), &absencesv1.TakeBackReportRequest{IdempotencyKey: key(), RequestId: asked.Request.RequestId})
-	want(t, "taking back a report that the school has", err, codes.FailedPrecondition, "with_school")
-	s.decide(andrea, true, "Gesprochen mit Sandra Wyss")
-	// A restriction that ends before the days of an absence changes nothing about it: once it covers only the 17th he reads the confirmed day, the
-	// declined one with its reason and the week as it counts, and a report about another day needs no call.
-	s.exec(`UPDATE pickup_restrictions SET valid_period = '[2026-11-17,2026-11-18)'`)
-	s.mustReport(reto, s.mael, days(date(2026, 12, 7), date(2026, 12, 7), whole))
-	if pre, err := s.preview(reto, s.mael, days(date(2026, 11, 17), date(2026, 11, 17), whole)); err != nil || !pre.WithSchool || len(pre.PastDays) != 0 {
-		t.Errorf("the day of the restriction: %v, %v", pre, err)
-	}
-	states := map[string]absencesv1.AbsenceState{}
-	for _, a := range s.family(reto).Absences {
-		states[spans([]*absencesv1.AbsenceDays{{FirstDay: a.FirstDay, LastDay: a.LastDay, Half: a.Half}})] = a.State
-	}
-	if len(states) != 5 || states["7–7"] != absencesv1.AbsenceState_ABSENCE_STATE_ACTIVE || states["30–30"] != absencesv1.AbsenceState_ABSENCE_STATE_CONFIRMED || states["16–16"] != absencesv1.AbsenceState_ABSENCE_STATE_DECLINED ||
-		states["23–24"] != absencesv1.AbsenceState_ABSENCE_STATE_ACTIVE || states["25–25am"] != absencesv1.AbsenceState_ABSENCE_STATE_ACTIVE {
-		t.Errorf("after the restriction: %v", states)
 	}
 }
 

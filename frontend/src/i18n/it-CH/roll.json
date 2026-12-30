@@ -42,7 +42,7 @@
   "child.persons": "Chiamare e venire a prendere",
   "child.nobody": "Non è registrato nessuno.",
   "child.fetch": "può venire a prendere",
-  "child.notTo": "Non affidare a: {names}",
+  "child.notTo": "Non consegnare a {names}",
   "child.info": "Informazioni importanti",
   "child.info.open": "Mostra le informazioni importanti",
   "child.info.logged": "Schulkern registra chi le guarda.",

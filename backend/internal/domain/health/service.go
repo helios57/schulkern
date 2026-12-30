@@ -132,7 +132,7 @@ func done(log *slog.Logger, what string, err error) error {
 // student is read in one statement (load), so the transaction needs no lock but the end of the chain, which it takes last: a card opens
 // also while an import holds the student's row.
 func (s *Service) access(ctx context.Context, do func(tx pgx.Tx) error) error {
-	return pgx.BeginFunc(ctx, s.pool, people.Asking(ctx, do))
+	return pgx.BeginFunc(ctx, s.pool, do)
 }
 
 // logTimeout limits the entry of a refusal.
@@ -220,9 +220,6 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 			return err
 		}
 		if err := do(tx, now); err != nil {
-			return err
-		}
-		if err := people.AskAgain(ctx, tx); err != nil {
 			return err
 		}
 		response, err := proto.Marshal(out)

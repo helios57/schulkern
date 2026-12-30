@@ -61,9 +61,7 @@ import { CoachRole } from './coach-role';
 import { officeView } from './office';
 import { StaffRoles } from './staff-roles';
 import { ContactPersons } from './contact-persons';
-import { RestrictionBanner } from '../family/restriction-banner';
-import { PickupApi } from '../family/pickup.api';
-import { PickupRestriction, PickupRestrictionState } from '../../../gen/schulkern/core/v1/pickup';
+import { NoHandovers } from '../family/no-handovers';
 import { StaffApi } from './staff.api';
 import { StaffPlaces } from '../dates/staff-places';
 import { StaffExitPanel } from './staff-exit';
@@ -95,7 +93,7 @@ import { StudentLevelPanel } from './student-level';
     HealthSlot,
     ReportSlot,
     ConferenceSlot,
-    RestrictionBanner,
+    NoHandovers,
     StaffExitPanel,
     StaffPlaces,
     StaffRoles,
@@ -116,9 +114,6 @@ export class PersonPage {
   private readonly session = inject(SessionStore);
   protected readonly staffApi = inject(StaffApi);
   private readonly leave = inject(Leave);
-  private readonly pickup = inject(PickupApi);
-  /** The pickup restrictions of the child that hold or begin later (slice 9B.2): in red on top of her page. */
-  protected readonly restrictions = signal<readonly PickupRestriction[]>([]);
   protected readonly dayText = numericDate;
   /** Guardian links and rights and account locks are the school admin's (PROFILES §3). */
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
@@ -292,7 +287,6 @@ export class PersonPage {
             this.plan.set(answer.plan ?? null);
             this.missing.set(!answer.person);
             this.loadStanding(answer.person);
-            this.loadRestrictions(answer.person, () => call === latest);
           },
           (error: unknown) => {
             console.warn('the person did not load', error);
@@ -301,7 +295,6 @@ export class PersonPage {
             this.missing.set(true);
             this.person.set(null);
             this.plan.set(null);
-            this.restrictions.set([]);
           },
         ),
       );
@@ -312,24 +305,6 @@ export class PersonPage {
   private loadStanding(p: Person | undefined): void {
     if (p?.kind !== PersonKind.PERSON_KIND_STAFF) return this.staffApi.clear();
     this.staffApi.load(p.id).catch((error: unknown) => console.warn('the standing did not load', error));
-  }
-
-  private loadRestrictions(p: Person | undefined, current: () => boolean): void {
-    if (p?.kind !== PersonKind.PERSON_KIND_STUDENT) return this.restrictions.set([]);
-    this.pickup.restrictions(p.id).then(
-      (list) => {
-        if (current())
-          this.restrictions.set(list.filter((r) => r.state !== PickupRestrictionState.PICKUP_RESTRICTION_STATE_OVER));
-      },
-      (error: unknown) => {
-        console.warn('the pickup restrictions did not load', error);
-        if (current()) this.failed.set(true);
-      },
-    );
-  }
-
-  protected restricted(g: GuardianLink): boolean {
-    return this.restrictions().some((r) => r.guardianId === g.guardianId);
   }
 
   /** The days of a guardian's link, and the rights planned for a later day (slice 9B.2). */

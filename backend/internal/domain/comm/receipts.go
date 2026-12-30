@@ -10,7 +10,6 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/childlists"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 )
@@ -50,8 +49,6 @@ type home struct {
 	// to are the guardians with access, each with the first of her own children concerned: whom a reminder to her is about.
 	to   []recipient
 	read *time.Time
-	// seen: the caller of a command sees one of the children; a pickup restriction keeps none of them from her.
-	seen bool
 }
 
 // counted is the counter of the households with someone who has access.
@@ -127,7 +124,6 @@ func households(ctx context.Context, tx pgx.Tx, today time.Time, ids []string) (
 					h.read = &t
 				}
 			}
-			h.seen = h.seen || !slices.Contains(people.KeptBack(ctx), g.student)
 			if n := names[g.student]; !slices.Contains(h.children, n) {
 				h.children = append(h.children, n)
 			}
@@ -171,12 +167,6 @@ func receipts(ctx context.Context, tx pgx.Tx, now time.Time, a record) (*commv1.
 	open, err := unanswered(ctx, tx, now, id)
 	out.Unanswered = childrenOf(open)
 	return out, list, err
-}
-
-// seen are the recipients who are told about a child whom the caller of a command sees (REQ-CUST-SAFE-012).
-func seen(ctx context.Context, list []recipient) []recipient {
-	kept := people.KeptBack(ctx)
-	return slices.DeleteFunc(slices.Clone(list), func(r recipient) bool { return slices.Contains(kept, r.student) })
 }
 
 // childrenOf counts the children the people are told about.
@@ -244,9 +234,7 @@ func (s AnnouncementService) RemindUnread(ctx context.Context, req *commv1.Remin
 			if to, err = unanswered(ctx, tx, now, a.id); err != nil {
 				return err
 			}
-			if out.Reminded = childrenOf(seen(ctx, to)); out.Reminded == 0 {
-				to = nil // a reminder would tell that somebody whom she does not see has not answered
-			}
+			out.Reminded = childrenOf(to)
 		} else if a.kind == request {
 			if a.answerUntil.Before(dayOf(now)) {
 				return refused("over")
@@ -274,14 +262,9 @@ func (s AnnouncementService) RemindUnread(ctx context.Context, req *commv1.Remin
 			}
 			for _, h := range list {
 				if h.read == nil && len(h.to) > 0 {
-					if h.seen {
-						out.Reminded++
-					}
+					out.Reminded++
 					to = append(to, h.to...)
 				}
-			}
-			if out.Reminded == 0 {
-				to = nil
 			}
 		}
 		if len(to) == 0 && (a.kind == consent || a.kind == request) {

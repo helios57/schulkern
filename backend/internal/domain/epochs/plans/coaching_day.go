@@ -8,7 +8,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 )
 
@@ -17,8 +16,7 @@ type HeldCoaching struct {
 	ID, Coach, CoachName, Grid string
 	Starts, Ends               string
 	Colour                     int32
-	// Students are its children by ID and First their first names, in the same order. A child whom a pickup restriction keeps from the reader is not among
-	// them, and a coaching with nobody else is not there, so no empty one tells of her.
+	// Students are its children by ID and First their first names, in the same order.
 	Students, First []string
 }
 
@@ -33,9 +31,7 @@ func CoachingsOn(ctx context.Context, db catalog.DB, day time.Time) ([]HeldCoach
 		return nil, fmt.Errorf("plans: reading the holidays: %w", err)
 	}
 	var out []HeldCoaching
-	kept := people.KeptBack(ctx) // in a command, whose tables hold every child
 	for _, a := range list {
-		a.students = slices.DeleteFunc(slices.Clone(a.students), func(id string) bool { return slices.Contains(kept, id) })
 		if !slices.ContainsFunc(a.days(off), day.Equal) || a.starts == "" || a.ends == "" || len(a.students) == 0 {
 			continue
 		}
