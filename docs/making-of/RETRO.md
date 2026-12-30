@@ -2,6 +2,23 @@
 
 One entry per round ([WORKFLOW §4](../WORKFLOW.md)), newest first: facts, causes, measures. This file is history; the rules that follow from it stand in WORKFLOW and [AGENTS](../../AGENTS.md).
 
+## 2026-12-30, after the forty-third train (pull request #589)
+
+**Facts**
+
+- Every finished CI run was green at the first try, 16 to 17 minutes.
+- Four review rounds in a row found documents that still described what the bundle had removed.
+- The first review found four blockers, all in rules that the bundle had kept and made smaller.
+- The next bundle (#587) was first built as a guard in front of every call, over weeks and with several reviews. Then it turned out that nobody had ordered the function: it came from the first specification. It is a hint now.
+
+**Causes and measures**
+
+| Cause | Measure |
+| :--- | :--- |
+| Affected documents were searched by keywords. | A removal reads the touched sections from start to end before the first review, and compares the tests of what stays (WORKFLOW §3.36). |
+| Nobody asked who had ordered a function before it was built and extended. | The brief names who ordered each part; what nobody ordered is not built, and a finding that would extend it is dropped (§3.31). |
+| Each small bundle costs a full local run, a CI run and its reviews. | Larger bundles (§1.2). |
+
 ## 2026-12-29, after the forty-second train (pull request #588)
 
 **Facts**
