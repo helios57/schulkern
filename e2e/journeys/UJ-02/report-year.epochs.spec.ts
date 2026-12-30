@@ -39,6 +39,24 @@ async function columns(page: Page, title: string): Promise<string[]> {
   return Promise.all(['done', 'upgrade', 'attended', 'not'].map((c) => row.getByTestId(`ry.row.${c}`).innerText()));
 }
 
+/** Where the total stands at a width: the lines of its label, how far right of it the percentage begins on the same line, and whether the long text is below. */
+async function totalAt(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 800 });
+  return page.getByTestId('ry.whole').evaluate((box) => {
+    const at = (id: string) => box.querySelector(`[data-e2e="ry.whole.${id}"]`)!.getBoundingClientRect();
+    const [label, percent, share] = [at('label'), at('percent'), at('share')];
+    const words = document.createRange();
+    words.selectNodeContents(box.querySelector('[data-e2e="ry.whole.label"]')!);
+    return {
+      lines: new Set([...words.getClientRects()].map((r) => Math.round(r.top))).size,
+      beside: percent.top < label.bottom && percent.bottom > label.top && percent.left >= label.right,
+      gap: Math.round(percent.left - label.right),
+      below: share.top >= label.bottom,
+      inside: Math.max(label.right, percent.right, share.right) <= box.getBoundingClientRect().right,
+    };
+  });
+}
+
 test.describe('UJ-02 the year report', () => {
   test('25 of 26,5 WS, the sums of the epochs, the four columns, and the PDF @UJ-02.S12 @phone', async ({
     server,
@@ -102,6 +120,27 @@ test.describe('UJ-02 the year report', () => {
       'Seite 1 von 3',
     ]) {
       expect(lines).toContain(line);
+    }
+
+    // The label of the total stays on one line with its percentage; on a small phone only the long text goes below (#592).
+    for (const [locale, saved] of [
+      ['de-CH', ''],
+      ['fr-CH', 'Enregistré'],
+      ['it-CH', 'Salvato'],
+      ['en', 'Saved'],
+    ] as const) {
+      if (saved) {
+        await nora.goto('/account/appearance');
+        await nora.getByTestId(`account.appearance.lang.${locale}`).click();
+        await expect(nora.getByTestId('account.appearance.status')).toContainText(saved);
+        await nora.goto('/plan/report');
+        await nora.getByTestId('rp.view.year').click();
+      }
+      await expect(nora.locator('html')).toHaveAttribute('lang', locale);
+      await expect(nora.getByTestId('ry.whole.percent')).toContainText('94');
+      const one = { lines: 1, beside: true, gap: 10, inside: true };
+      expect(await totalAt(nora, 320), `${locale} at 320 px`).toEqual({ ...one, below: true });
+      expect(await totalAt(nora, 1280), `${locale} at 1280 px`).toEqual({ ...one, below: false });
     }
   });
 

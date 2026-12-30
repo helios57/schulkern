@@ -163,7 +163,9 @@
     </div>
   }
   <div class="sk-card sk-rp-share sk-rp-whole" data-e2e="ry.whole">
-    <span class="sk-strong sk-grow">{{ i18n.t(report().complete ? 'reports.year.whole' : 'reports.year.sofar') }}</span>
+    <span class="sk-strong sk-nowrap" data-e2e="ry.whole.label">{{
+      i18n.t(report().complete ? 'reports.year.whole' : 'reports.year.sofar')
+    }}</span>
     <strong class="sk-num" data-e2e="ry.whole.percent">{{ percent() }}</strong>
     <span class="sk-sm sk-muted sk-num" data-e2e="ry.whole.share">{{ shareText() }}</span>
   </div>

@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-30: the total of the school year stays on one line (issue 592)
+
+In *Auswertung*, view *Schuljahr*, *Ganzes Schuljahr* and its percentage stand on one line; on a small screen only the text after them goes below.
+
 ## 2026-12-30: the check-in is always ticked, and a begun year report keeps its template (issue 586)
 
 At the check-in every level ticks who is there; the choice *Am Anfang sind alle da* is gone. *Anwesenheitsübersicht* with its counts per child, the mark for frequent late arrivals and the file without names is gone too (`REQ-CUST-SAFE-006`, migration 0736); the week of the absences and the results of the half-days stay.
