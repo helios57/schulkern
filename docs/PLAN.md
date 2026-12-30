@@ -13,7 +13,7 @@ Updated in every push ([AGENTS §9](../AGENTS.md) *Docs first*).
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
 | **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.6, 1D.1, 1D.8, 1D.15–1D.25, 2A.1–2A.12, 2B.1–2B.9, 2C.1–2C.5, 2C.9, 2C.10, 2D.1–2D.13, 2D.15–2D.27, 2E.1–2E.5, 2E.5a, 2E.6–2E.11, 2F.1–2F.9, 2F.9a, 2F.9b, 2F.9c, 2F.9d, 2F.9e, 2F.9f, 2F.9g, 2F.9h, 2F.9i, 2F.10–2F.37, 2G.1–2G.7, 2H.1–2H.3, 3A.1–3A.7, 5A.1–5A.4, 5B.1–5B.3, 5C.1–5C.4, 6A.1–6A.4, 6B.2–6B.9, 6C.0–6C.2, 7A.1–7A.3, 7A.15, 7B.1–7B.10, 8A.1–8A.8, 8A.10, 9B.2, 9B.5–9B.9, 9B.12–9B.22, 9B.24, 9B.25, 9B.30, 9B.40–9B.52, 11A.2a, 11A.2b, 11A.2c |
 | **Steps green** | 664 of 704 in phases 0–2, 18 of phase 3, 52 of phase 5, 72 of phase 6, 50 of phase 7, 36 of phase 8, 237 of phase 9 and 18 of phase 11: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
-| **Last green commit** | `a277092ad` (`main`), full gates green in CI |
+| **Last green commit** | `ce57ae9d4` (`main`), full gates green in CI |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Open feedback** | none |
 

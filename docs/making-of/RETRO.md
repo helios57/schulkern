@@ -2,6 +2,21 @@
 
 One entry per round ([WORKFLOW §4](../WORKFLOW.md)), newest first: facts, causes, measures. This file is history; the rules that follow from it stand in WORKFLOW and [AGENTS](../../AGENTS.md).
 
+## 2026-12-30, after the forty-fifth train (pull request #594)
+
+**Facts**
+
+- Two fresh reviews found no blocker, and the CI run was green at the first try.
+- The full local run had two red tests: a journey still expected the old text of an option, and a start of the program took over ten seconds while the threads of the running containers were halved.
+- The bundle carried old rows over, and the merge waited for a changeover test, although the owner had said two days before that nothing has to be carried over.
+
+**Causes and measures**
+
+| Cause | Measure |
+| :--- | :--- |
+| Older rules that asked for the opposite stayed beside the decision of the owner, and the review briefs repeated them. | One rule in one place (AGENTS §9 *Migrations and old data*); a decision removes the rules it contradicts in the same change (WORKFLOW §3.39). |
+| The limits of a test run were changed while it ran. | They are set before a run starts; a run whose limits changed is repeated. |
+
 ## 2026-12-30, after the forty-fourth train (pull request #590)
 
 **Facts**
