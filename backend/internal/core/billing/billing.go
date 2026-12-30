@@ -49,7 +49,6 @@ type Line struct {
 	From, To    time.Time
 	Quantity    int
 	Unit        int64 // Rappen
-	Discount    int64 // hundredths of a percent
 	Amount      int64 // Rappen
 	Text        string
 	Calculation string
@@ -87,7 +86,7 @@ type Selection struct {
 
 // charge is the line that bills the meals or hours the credit l takes back: the last one over one of its days at its price.
 const charge = `FROM billable_lines t WHERE l.unit_rappen < 0 AND t.student_id = l.student_id AND t.account_key = l.account_key AND t.unit_rappen = -l.unit_rappen
-	AND t.discount_percent = l.discount_percent AND t.service_days && l.service_days AND t.line_id < l.line_id ORDER BY t.line_id DESC LIMIT 1`
+	AND t.service_days && l.service_days AND t.line_id < l.line_id ORDER BY t.line_id DESC LIMIT 1`
 
 // first is the day that decides in which month a line leaves: its first one, for the credit of an open charge the charge's.
 const first = `coalesce((SELECT CASE WHEN t.consumed_at IS NULL THEN t.service_from END ` + charge + `), l.service_from)`
@@ -149,7 +148,7 @@ const (
 const columns = `
 	SELECT l.line_id::text, l.kind, coalesce(st.external_id, u.external_id, ''), coalesce(` + payerEmails + `, ''),
 	       coalesce(l.cost_centre, ''), coalesce(s.name, ''), l.service_from, l.service_to, l.quantity, l.unit_rappen,
-	       (l.discount_percent * 100)::bigint, l.amount_rappen, l.text, l.calculation, coalesce(l.student_id::text, ''), coalesce(l.debtor_user_id::text, ''),
+	       l.amount_rappen, l.text, l.calculation, coalesce(l.student_id::text, ''), coalesce(l.debtor_user_id::text, ''),
 	       coalesce(` + payerIDs + `, '{}')::text[], l.service_days,
 	       coalesce(l.source_id::text, ''), l.period_from, l.period_to, coalesce(l.account_key, '')
 	FROM billable_lines l LEFT JOIN students st USING (student_id) LEFT JOIN users u ON u.user_id = l.debtor_user_id LEFT JOIN sites s ON s.site_id = l.site_id

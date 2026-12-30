@@ -76,7 +76,7 @@ func TestExport_eachLineOnce(t *testing.T) {
 		n     int
 	}{
 		{"Leo's month", []string{",meals.subscription," + leoID + "," + mirjam + ",,", ",75.00,CHF,"}, 1},
-		{"the credit as a plain number", []string{",meals.goodwill," + leoID + "," + mirjam + ",,", ",2026-11-03,2026-11-03,1,-75.00,0.00,-75.00,CHF,"}, 1},
+		{"the credit as a plain number", []string{",meals.goodwill," + leoID + "," + mirjam + ",,", ",2026-11-03,2026-11-03,1,-75.00,-75.00,CHF,"}, 1},
 		{"Lukas pays himself", []string{",meals.staff," + lukasID + "," + lukas + ",,Lernwil,", ",4.75,CHF,"}, 1},
 		{"the guest on the cost centre", []string{",meals.guest,,,Verpflegung,Lernwil,", ",9.50,CHF,"}, 1},
 	} {

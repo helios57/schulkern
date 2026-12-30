@@ -862,7 +862,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.comm.v1.CommSettingsService/GetCommSettings":   schoolAdmin,
 	"/schulkern.comm.v1.CommSettingsService/SaveCommSettings":  schoolAdmin,
 	// The lunch (slice 3A.1): "Meal bookings" ◐ guardian (the service checks the child), ✓ finance, secretary, school admin;
-	// the count R kitchen, ✓ school admin; "Meals: percentage reduction, *Kulanz*" ✓ finance and school admin.
+	// the count R kitchen, ✓ school admin; "Meals: *Kulanz*" ✓ finance and school admin.
 	"/schulkern.meals.v1.MealService/GetFamilyMeals":             mealBookers,
 	"/schulkern.meals.v1.MealService/GetStudentMeals":            mealBookers,
 	"/schulkern.meals.v1.MealService/QuoteMeals":                 mealBookers,

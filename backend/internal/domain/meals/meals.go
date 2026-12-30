@@ -22,7 +22,7 @@ func Feature() feature.Feature {
 		Services: []*grpc.ServiceDesc{&mealsv1.MealService_ServiceDesc, &mealsv1.StaffMealService_ServiceDesc, &mealsv1.LunchListService_ServiceDesc,
 			&mealsv1.MealBillingService_ServiceDesc},
 		YearMoved:  followYear,
-		SchoolYear: feature.SchoolYear{Owed: "11A.2g: subscriptions end with the last school day"},
+		SchoolYear: feature.SchoolYear{Owed: "11A.2g: the lunch of the next year cannot be prepared yet"},
 		Register: func(r *feature.Registrar) error {
 			s := NewService(r.Pool, r.Clock, r.Log).WithPresence(r.Presence)
 			r.Service(&mealsv1.MealService_ServiceDesc, s)

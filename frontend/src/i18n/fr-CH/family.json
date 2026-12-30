@@ -37,7 +37,6 @@
   "holidays": "Vacances",
   "pickup.title": "Venir chercher",
   "pickup.lead": "Qui peut venir chercher quel enfant aujourd'hui.",
-  "pickup.link": "Qui peut venir chercher ?",
   "pickup.count": "{n} enfants sur {of}",
   "pickup.none": "Aucun enfant n'est inscrit aujourd'hui.",
   "pickup.allowed": "Peut venir chercher",

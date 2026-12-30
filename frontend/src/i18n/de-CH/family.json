@@ -37,7 +37,6 @@
   "holidays": "Ferien",
   "pickup.title": "Abholen",
   "pickup.lead": "Wer welches Kind heute abholen darf.",
-  "pickup.link": "Wer darf abholen?",
   "pickup.count": "{n} von {of} Kindern",
   "pickup.none": "Heute ist kein Kind eingeschrieben.",
   "pickup.allowed": "Darf abholen",

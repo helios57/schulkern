@@ -28,7 +28,7 @@ var maxExport = 200 << 10
 
 // exportHeader are the columns of the file, fixed and in English like every CSV of core.
 var exportHeader = []string{"line_id", "kind", adapters.IDColumn, "debtor_email", "cost_centre", "site", "service_from", "service_to",
-	"quantity", "unit_price", "discount_percent", "amount", "currency", "text", "calculation"}
+	"quantity", "unit_price", "amount", "currency", "text", "calculation"}
 
 // MealBillingService implements MealBillingService.
 type MealBillingService struct {
@@ -191,7 +191,7 @@ func (s MealBillingService) ExportMealLines(ctx context.Context, req *mealsv1.Ex
 }
 
 func csvOf(lines []billing.Line) ([]byte, error) {
-	return adapters.WriteCSV(exportHeader, exportRows(lines), "unit_price", "discount_percent", "amount")
+	return adapters.WriteCSV(exportHeader, exportRows(lines), "unit_price", "amount")
 }
 
 // fitting is how many of the lines fit into one file, at least one.
@@ -221,12 +221,12 @@ func exportRows(lines []billing.Line) [][]string {
 	rows := make([][]string, len(lines))
 	for i, l := range lines {
 		rows[i] = []string{l.ID, l.Kind, l.ExternalID, l.DebtorEmail, l.CostCentre, l.Site, l.From.Format(time.DateOnly), l.To.Format(time.DateOnly),
-			strconv.Itoa(l.Quantity), hundredths(l.Unit), hundredths(l.Discount), hundredths(l.Amount), "CHF", l.Text, l.Calculation}
+			strconv.Itoa(l.Quantity), hundredths(l.Unit), hundredths(l.Amount), "CHF", l.Text, l.Calculation}
 	}
 	return rows
 }
 
-// hundredths writes Rappen as francs, and hundredths of a percent as percent: 950 → "9.50".
+// hundredths writes Rappen as francs: 950 → "9.50".
 func hundredths(n int64) string {
 	sign := ""
 	if n < 0 {

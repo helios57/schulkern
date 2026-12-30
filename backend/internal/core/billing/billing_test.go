@@ -25,8 +25,8 @@ var now = time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
 func add(t *testing.T, pool *pgxpool.Pool, kind, column, value string, on time.Time, amount int64) {
 	t.Helper()
 	if _, err := pool.Exec(context.Background(), `
-		INSERT INTO billable_lines (kind, `+column+`, period_from, period_to, service_from, service_to, quantity, unit_rappen, discount_percent, amount_rappen, text, calculation, created_at)
-		VALUES ($1, $2, $3, $3, $3, $3, 1, $4, 12.5, $4, 'Essen', '1 x', $5)`, kind, value, on, amount, now); err != nil {
+		INSERT INTO billable_lines (kind, `+column+`, period_from, period_to, service_from, service_to, quantity, unit_rappen, amount_rappen, text, calculation, created_at)
+		VALUES ($1, $2, $3, $3, $3, $3, 1, $4, $4, 'Essen', '1 x', $5)`, kind, value, on, amount, now); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -81,7 +81,7 @@ func TestTake_theNewLinesOfAMonthOnce(t *testing.T) {
 		staff, guest = guest, staff
 	}
 	if sub.ExternalID != one(`SELECT external_id FROM students WHERE student_id = '`+leo+`'`) || sub.ExternalID == "" || sub.DebtorEmail != "mirjam@example.ch" ||
-		sub.Amount != 950 || sub.Discount != 1250 || sub.Quantity != 1 || sub.Text != "Essen" || !sub.From.Equal(day(11, 3)) {
+		sub.Amount != 950 || sub.Quantity != 1 || sub.Text != "Essen" || !sub.From.Equal(day(11, 3)) {
 		t.Errorf("Leo's line: %+v", sub)
 	}
 	if credit.Amount != -950 || credit.Kind != "meals.goodwill" {
@@ -112,20 +112,20 @@ func TestTake_aCreditGoesWithItsCharge(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`).Scan(&leo); err != nil {
 		t.Fatal(err)
 	}
-	line := func(account string, unit, discount int64, days ...time.Time) {
+	line := func(account string, unit int64, days ...time.Time) {
 		t.Helper()
 		if _, err := pool.Exec(ctx, `
-			INSERT INTO billable_lines (kind, student_id, period_from, period_to, service_from, service_to, quantity, unit_rappen, discount_percent, amount_rappen, text, calculation, created_at, account_key, service_days)
-			VALUES ('meals.x', $1, $2, $3, $2, $3, $4::int, $5, $6, $4::int * $5::bigint, 'Essen', '1 x', $7, $8, $9)`, leo, days[0], days[len(days)-1], len(days), unit, discount, now, account, days); err != nil {
+			INSERT INTO billable_lines (kind, student_id, period_from, period_to, service_from, service_to, quantity, unit_rappen, amount_rappen, text, calculation, created_at, account_key, service_days)
+			VALUES ('meals.x', $1, $2, $3, $2, $3, $4::int, $5, $4::int * $5::bigint, 'Essen', '1 x', $6, $7, $8)`, leo, days[0], days[len(days)-1], len(days), unit, now, account, days); err != nil {
 			t.Fatal(err)
 		}
 	}
 	january := time.Date(2027, 1, 12, 0, 0, 0, 0, time.UTC)
-	line("YEAR:2026:2", 950, 0, day(11, 3), january)
-	line("YEAR:2026:2", -950, 0, january)
+	line("YEAR:2026:2", 950, day(11, 3), january)
+	line("YEAR:2026:2", -950, january)
 	// Another weekday, and another price of the same day: no charge of the credit.
-	line("YEAR:2026:4", 950, 0, day(12, 3))
-	line("YEAR:2026:4", -800, 0, january)
+	line("YEAR:2026:4", 950, day(12, 3))
+	line("YEAR:2026:4", -800, january)
 	months, err := billing.Months(ctx, pool, "meals")
 	if err != nil || len(months) != 3 || months[2].New != 2 || months[1].New != 1 || months[0].New != 1 {
 		t.Fatalf("the months: %v, %v", months, err)
@@ -137,7 +137,7 @@ func TestTake_aCreditGoesWithItsCharge(t *testing.T) {
 		t.Fatalf("December: %+v", got)
 	}
 	// Written while the charge was open, taken after it: without Mirjam's right it is still hers.
-	line("YEAR:2026:4", -950, 0, day(12, 3))
+	line("YEAR:2026:4", -950, day(12, 3))
 	if _, err := pool.Exec(ctx, `UPDATE student_guardians SET billing = false WHERE student_id = $1::uuid`, leo); err != nil {
 		t.Fatal(err)
 	}

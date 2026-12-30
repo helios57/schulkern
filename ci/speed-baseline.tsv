@@ -178,7 +178,6 @@ core.v1.PermissionService/ListAllowed	Lukas	12.4	10
 core.v1.PermissionService/ListPermissions	Karin	6.2	10
 core.v1.PermissionService/ListPermissions	Mirjam	4.7	8
 core.v1.PermissionService/ListPermissions	Nora	3.5	10
-core.v1.PickupService/FindPickupPersons	Karin	11.6	2
 core.v1.PickupService/GetPickupList	Karin	15.1	9
 core.v1.SchoolDatesService/ExportDateLetterPdf	Karin	2.0	15
 core.v1.SchoolDatesService/GetDateLetter	Karin	12.6	16
@@ -440,10 +439,6 @@ meals.v1.MealService/GetStudentMeals	Karin	1.9	18
 meals.v1.MealService/GetStudentMeals	Mirjam	3.5	18
 meals.v1.MealService/ListMealStudents	Karin	3.2	4
 meals.v1.MealService/ListMealSubscriptions	Karin	2.3	9
-meals.v1.MenuService/GetMenuWeek	Karin	1.0	12
-meals.v1.MenuService/GetMenuWeek	Lukas	1.2	12
-meals.v1.MenuService/GetMenuWeek	Mirjam	0.9	12
-meals.v1.MenuService/GetMenuWeek	Nora	0.9	12
 meals.v1.StaffMealService/GetStaffMealOverview	Karin	5.7	13
 safety.v1.AttendanceService/GetAttendance	Karin	31.4	34
 safety.v1.AttendanceService/GetAttendance	Lukas	31.3	34

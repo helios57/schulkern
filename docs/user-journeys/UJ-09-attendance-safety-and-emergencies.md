@@ -97,7 +97,7 @@
 
 ### `UJ-09.S49` — *Ein Kind fehlt* in Care, Alone at `17:10`
 1. **Action:** `UP-07` is alone with six children; Lea Pfister is gone. On the paired tablet she taps *Ein Kind fehlt*, chooses Lea and reports; nobody takes the case (screens: `CareRoster`, `MissingCase`).
-2. **Expected:** The office, every school admin and Lea's mother are told at once, without the guardian window. The tablet shows her mother's number, the duty number and 117 from the first second and not to leave the others alone; each try is stored with *Horttablet*. *Lea ist wieder da* closes the case and tells everyone. Children who were booked and never came to care are on the same list.
+2. **Expected:** The office, every school admin and Lea's mother are told at once, without the guardian window. The tablet shows her mother's number, the duty number and 117 from the first second and not to leave the others alone; each try is stored with *Horttablet*. *Lea ist wieder da* closes the case and tells everyone. A child who should be in care and never came is reported the same way.
 
 ### `UJ-09.S50` — A Child Is Gone After the Check-in
 1. **Action:** `10:20`, after the break Lea is not back; `UP-04` opens the finished list, taps *Ein Kind fehlt seither*, chooses her and writes *10:00, Pausenplatz*. At `11:00` his phone has no network in the wood: he reports Lea again, finds her and taps *Ist da*; then the network is back (screens: `RollCall`, `MissingCase`, `Home`).

@@ -98,7 +98,7 @@ func readContacts(ctx context.Context, tx pgx.Tx, now time.Time, _, student stri
 	return shown(l), nil
 }
 
-// contactsOfEach are the contacts for a list of children: with the numbers of the guardians, as the telephone list has them.
+// contactsOfEach are the contacts for a list of children: with the numbers of the guardians.
 func contactsOfEach(ctx context.Context, tx pgx.Tx, now time.Time, students []string) (map[string]Got, error) {
 	today := command.Today(now)
 	all, err := contacts.OfEach(ctx, tx, today, students)

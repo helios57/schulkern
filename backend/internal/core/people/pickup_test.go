@@ -16,6 +16,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -448,6 +449,55 @@ type week struct{ err error }
 func (w week) Attended(_ context.Context, _ halfdays.Querier, students []string, from, to time.Time) (map[string][]halfdays.Period, error) {
 	return map[string][]halfdays.Period{students[0]: {{From: from, To: to, Attends: halfdays.HalfDay{Weekday: 1}.Mask() | halfdays.HalfDay{Weekday: 1, Afternoon: true}.Mask() |
 		halfdays.HalfDay{Weekday: 2, Afternoon: true}.Mask()}}}, w.err
+}
+
+// noticeOf is what the only notice of an account says.
+func (s *site) noticeOf(user string) notify.Params {
+	s.t.Helper()
+	var payload []byte
+	if err := s.pool.QueryRow(context.Background(), `SELECT payload FROM notifications WHERE user_id = $1::uuid`, user).Scan(&payload); err != nil {
+		s.t.Fatal(err)
+	}
+	p, err := notify.ParseParams(payload)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return p
+}
+
+// PROFILES §3: she is told of every change of what she was told before: also of a last day alone, and that something planned does not come.
+func TestSetGuardianFlags_toldAgain(t *testing.T) {
+	s := newSite(t)
+	mael := s.student("Mael", "Wyss")
+	reto, retoUser := s.guardian("reto@example.ch")
+	now := &corev1.GuardianFlags{Custody: true, AcademicView: true, Billing: true}
+	version := int64(1)
+	for i, c := range []struct {
+		what        string
+		change      func(*corev1.SetGuardianFlagsRequest)
+		before      string
+		after       string
+		from, until string
+	}{
+		{"a last day", func(r *corev1.SetGuardianFlagsRequest) { r.ValidUntil = ymd(2027, 7, 31) }, "custody,academic_view,billing", "custody,academic_view,billing", "", "31.07.2027"},
+		{"the last day goes", func(*corev1.SetGuardianFlagsRequest) {}, "custody,academic_view,billing", "custody,academic_view,billing", "", ""},
+		{"rights from a later day on", func(r *corev1.SetGuardianFlagsRequest) {
+			r.Flags, r.ValidFrom = &corev1.GuardianFlags{InfoOnly: true}, ymd(2027, 3, 1)
+		}, "custody,academic_view,billing", "info_only", "01.03.2027", ""},
+		{"they do not come", func(*corev1.SetGuardianFlagsRequest) {}, "info_only", "custody,academic_view,billing", "", ""},
+	} {
+		s.exec(`DELETE FROM notifications`)
+		req := &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(i + 1), StudentId: mael, GuardianId: reto, RowVersion: version, Flags: now, Reason: "KESB"}
+		c.change(req)
+		if _, err := s.svc.SetGuardianFlags(s.as("UP-09"), req); err != nil {
+			t.Fatalf("%s: %v", c.what, err)
+		}
+		version++
+		payload := s.noticeOf(retoUser)
+		if payload.Before != c.before || payload.After != c.after || payload.From != c.from || payload.Until != c.until {
+			t.Errorf("%s: he reads %+v", c.what, payload)
+		}
+	}
 }
 
 // UJ-10.S2: what somebody reads who only collects a child: today, tomorrow and the holidays, nothing else.

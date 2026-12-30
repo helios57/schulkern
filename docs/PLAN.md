@@ -622,7 +622,6 @@ Milestone issue: [#220](https://github.com/helios57/schulkern/issues/220) (its s
 | **3A.4** Staff and guest meals | Story, acceptance criteria, tests and definition of done: [#322](https://github.com/helios57/schulkern/issues/322) | `UJ-03.S9`, `E17`, `S40`, `E40` (`go`) | — | — | — | 3A.2 |
 | **3A.5** Paired kitchen tablet | Story, acceptance criteria, tests and definition of done: [#323](https://github.com/helios57/schulkern/issues/323) | `UJ-11.S6`, `E6` (`go`), `E26`, `E27`, `E28` | — | — | — | 3A.2 |
 | **3A.6** Billable meals as CSV without `finance` | Story, acceptance criteria, tests and definition of done: [#324](https://github.com/helios57/schulkern/issues/324) | `UJ-03.E11` | — | — | — | 3A.3, 2E.1 |
-| **3A.7** One-time import of the subscriptions: dropped ([#586](https://github.com/helios57/schulkern/issues/586)) | — | — | — | — | — | 3A.3 |
 
 **Exit of 3A:** all steps green, `meals` alone and without `finance`; security review of the paired tablet and of the frames the kitchen gets (no health details, address, reason or amount). **Owner can test:** subscribe a child for two weekdays, cancel a day and watch the kitchen's count fall, pair a tablet and revoke it.
 
@@ -728,11 +727,10 @@ Milestone issue: [#229](https://github.com/helios57/schulkern/issues/229) (its s
 
 ### Milestone 6C: Absences, Pickup, Substitutes
 
-Milestone issue: [#230](https://github.com/helios57/schulkern/issues/230) (its slices as sub-issues in the order of the board). They are built in the order 6C.0 → 6C.1 → 6C.2 → 6C.11 → 6C.5 → 6C.6 → 6C.13 → 6C.7 → 6C.8 → 6C.9.
+Milestone issue: [#230](https://github.com/helios57/schulkern/issues/230) (its slices as sub-issues in the order of the board). They are built in the order 6C.1 → 6C.2 → 6C.11 → 6C.5 → 6C.6 → 6C.13 → 6C.7 → 6C.8 → 6C.9.
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **6C.0** Master data for bus and care: dropped ([#586](https://github.com/helios57/schulkern/issues/586)) | — | — | — | — | — | 1B.1, 1A.9 |
 | **6C.1** Absence reported, lunch follows | Story, acceptance criteria, tests and definition of done: [#265](https://github.com/helios57/schulkern/issues/265) | `UJ-03.S2`, `S73`, `E6`, `E8`, `E73` | — | — | — | 3A.5, 2D.4 |
 | **6C.2** Absences read: teacher, day sheet, kitchen offline | Story, acceptance criteria, tests and definition of done: [#268](https://github.com/helios57/schulkern/issues/268) | `UJ-03.E15`, `UJ-17.E35`, `UJ-03.E4` | — | — | — | 6C.1, 2E.6 |
 | **6C.5** Settings of daily operation, an urgent message to the *Hort* | Story, acceptance criteria, tests and definition of done: [#279](https://github.com/helios57/schulkern/issues/279) | `UJ-03.S32`, `UJ-04.S60` | — | — | — | 6C.1, 7B.8, 8A.3 |

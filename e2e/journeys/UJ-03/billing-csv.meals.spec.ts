@@ -28,7 +28,7 @@ import { codeOf } from '../../fixtures/weekplans';
 // once: Leo's month, which was taken back (S11), Lukas's meal and his guest's (S9). Board Exports.
 
 const COLUMNS =
-  'line_id,kind,external_id,debtor_email,cost_centre,site,service_from,service_to,quantity,unit_price,discount_percent,amount,currency,text,calculation';
+  'line_id,kind,external_id,debtor_email,cost_centre,site,service_from,service_to,quantity,unit_price,amount,currency,text,calculation';
 
 /** Downloads the file and returns its rows without the header, each as an object by column (no cell of it holds a comma). */
 async function download(page: Page): Promise<Record<string, string>[]> {

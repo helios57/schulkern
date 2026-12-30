@@ -149,9 +149,9 @@ func dropLine(ctx context.Context, tx pgx.Tx, now time.Time, id, actor string) e
 func creditLine(ctx context.Context, tx pgx.Tx, now time.Time, id, kind, text, actor string) error {
 	_, err := tx.Exec(ctx, `
 		INSERT INTO billable_lines (kind, student_id, debtor_user_id, cost_centre, site_id, source_id, period_from, period_to, service_from, service_to, service_days, account_key,
-		                            quantity, unit_rappen, discount_percent, amount_rappen, text, calculation, created_by, created_at, payer_user_ids, payer_emails)
+		                            quantity, unit_rappen, amount_rappen, text, calculation, created_by, created_at, payer_user_ids, payer_emails)
 		SELECT $2, student_id, debtor_user_id, cost_centre, site_id, source_id, period_from, period_to, service_from, service_to, service_days, account_key,
-		       quantity, -unit_rappen, discount_percent, -amount_rappen, replace($3, '{line}', text), replace(calculation, '× CHF', '× −CHF'), NULLIF($4, '')::uuid, $5, payer_user_ids, payer_emails
+		       quantity, -unit_rappen, -amount_rappen, replace($3, '{line}', text), replace(calculation, '× CHF', '× −CHF'), NULLIF($4, '')::uuid, $5, payer_user_ids, payer_emails
 		FROM billable_lines WHERE line_id = $1::uuid`, id, kind, text, actor, now)
 	return err
 }

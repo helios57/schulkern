@@ -37,7 +37,6 @@
   "holidays": "Holidays",
   "pickup.title": "Pickup",
   "pickup.lead": "Who may collect which child today.",
-  "pickup.link": "Who may collect?",
   "pickup.count": "{n} of {of} children",
   "pickup.none": "No child is enrolled today.",
   "pickup.allowed": "May collect",
