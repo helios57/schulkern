@@ -1,4 +1,4 @@
-// e2e/steps.tsv and the step gate (AGENTS.md §6.3, PLAN §1 "Gate per milestone").
+// e2e/steps.tsv and the step gate (AGENTS.md §6.3, §10 *Step gate*).
 //
 //   node ci/steps.mjs write   regenerate e2e/steps.tsv and the numbers of PLAN's phase overview from PLAN §7 (orchestrator only)
 //   node ci/steps.mjs check   the gate on the sources:

@@ -10,7 +10,7 @@ import (
 	wsgrpc "github.com/helios57/NgGoRPC/wsgrpc/v2"
 )
 
-// Risk check of PLAN §8 (slice K1): every wsgrpc/v2 option, type and method
+// Slice K1: every wsgrpc/v2 option, type and method
 // that AGENTS.md §5 names exists under that name, with the documented values,
 // before slice K3 builds on it. If NgGoRPC renames one, this file stops
 // compiling.

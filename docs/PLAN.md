@@ -1,123 +1,48 @@
 # Implementation Plan
 
+What the step gate reads (Status, §4 *Needs*, §7), the order of the work and what is open. The scope, acceptance criteria, tests and definition of done of a slice are its story issue, and the [board](https://github.com/users/helios57/projects/2) is the order ([AGENTS §10](../AGENTS.md) *Board*). How agents work is in [AGENTS §6 and §10](../AGENTS.md).
+
 ## Status
 
-Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLAUDE.md](../CLAUDE.md) rule 11). The order of the slices is the [board](https://github.com/users/helios57/projects/2) (the topmost *Bereit* card is next), and the scope, acceptance criteria, tests and definition of done of a slice are its story issue ([AGENTS §10](../AGENTS.md) *Board*); this plan keeps what the step gate reads and the rows of the slices not yet released for building, which have no issue yet.
+Updated in every push ([AGENTS §9](../AGENTS.md) *Docs first*).
 
 | | |
 | :--- | :--- |
-| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; in milestone 1D the slices under *Finished slices* are built, and the other slices of 1D wait until the owner releases them (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; 2026-12-12, question 5: neither is a priority, so Phase 3 follows 2G); milestones 2A to 2F, 5A, 5B, 5C and 6A are built, of 8A all but the volunteer shifts (8A.9), of 6B the slices 6B.2 to 6B.9 (only the learning reports of 6B.1 are left), of 6C the absences (6C.1, 6C.2), 7B is complete, of 7A the check-in and the missing child (7A.1 to 7A.3, 7A.15), and of 9B a new guardian (9B.2), the lists of the children, the roles of the staff, the logins of the children, the official class, the dates of the school year, the overview of the week plans, the emergency list, the diagnoses, the form of the families, the holidays from a calendar file with the letter of the dates, the search on every list with people, the week plan of a child, the rounds of conferences, who of the team is there on a date, the dates, the coaches and the classes of the next school year released early for the team, the notes of the conferences with the short talks, the documents of the children and the team, the own lists with questions to the parents, the letters with the trial children, the confirmations for the communes and the signed end of the year reports (9B.5 to 9B.9, 9B.12 to 9B.22, 9B.24, 9B.25, 9B.40 to 9B.52), and of 11A the next school year in preparation with its children, classes, lists, open points and settings (11A.2a to 11A.2c; until 11A.2d a prepared year cannot be released) (2D: [#3](https://github.com/helios57/schulkern/issues/3), 2E: [#82](https://github.com/helios57/schulkern/issues/82), 2F: [#146](https://github.com/helios57/schulkern/issues/146)) (lanes: [§1a](#1a-lanes-and-merges)); 2H is built too ([#212](https://github.com/helios57/schulkern/issues/212)), without the letters of slice 1D.4: a family without an account is not told of a survey; 2G is complete ([#210](https://github.com/helios57/schulkern/issues/210)). Of Phase 3, milestone 3A is built. Phase 0 is accepted and released as `v0.1.9`. |
+| **Phase** | Phase 0 is accepted and released as `v0.1.9`. Phases 1, 2 and 5 are built, except the open slices of 1D; the rest is under way in the milestones below. The open slices of 1D wait until the owner releases them (owner, 2026-12-09). Of Phase 3, 3A is built. A school year in preparation cannot be released before 11A.2d, and a family without an account is not told of a survey before 1D.4 |
 | **Milestone** | 1D, 6B, 6C, 7A, 7B, 8A, 9B, 11A |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
-| **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1C.5, 1C.6, 1D.1, 1D.8, 1D.15, 1D.16, 1D.17, 1D.18, 1D.19, 1D.20, 1D.21, 1D.22, 1D.23, 1D.24, 1D.25, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.2, 2D.3, 2D.4, 2D.5, 2D.6, 2D.7, 2D.8, 2D.9, 2D.10, 2D.11, 2D.12, 2D.13, 2D.15, 2D.16, 2D.17, 2D.18, 2D.19, 2D.20, 2D.21, 2D.22, 2D.23, 2D.24, 2D.25, 2D.26, 2D.27, 2E.1, 2E.2, 2E.3, 2E.4, 2E.5, 2E.5a, 2E.6, 2E.7, 2E.8, 2E.9, 2E.10, 2E.11, 2F.1, 2F.2, 2F.3, 2F.4, 2F.5, 2F.6, 2F.7, 2F.8, 2F.9, 2F.9a, 2F.9b, 2F.9c, 2F.9d, 2F.9e, 2F.9f, 2F.9g, 2F.9h, 2F.9i, 2F.10, 2F.11, 2F.12, 2F.13, 2F.14, 2F.15, 2F.16, 2F.17, 2F.18, 2F.19, 2F.20, 2F.21, 2F.22, 2F.23, 2F.24, 2F.25, 2F.26, 2F.27, 2F.28, 2F.29, 2F.30, 2F.31, 2F.32, 2F.33, 2F.34, 2F.35, 2F.36, 2F.37, 2G.1, 2G.2, 2G.3, 2G.4, 2G.5, 2G.6, 2G.7, 2H.1, 2H.2, 2H.3, 3A.1, 3A.2, 3A.3, 3A.4, 3A.5, 3A.6, 3A.7, 5A.1, 5A.2, 5A.3, 5A.4, 5B.1, 5B.2, 5B.3, 5C.1, 5C.2, 5C.3, 5C.4, 6A.1, 6A.2, 6A.3, 6A.4, 6B.2, 6B.3, 6B.4, 6B.5, 6B.6, 6B.7, 6B.8, 6B.9, 6C.0, 6C.1, 6C.2, 7A.1, 7A.2, 7A.3, 7A.15, 7B.1, 7B.2, 7B.3, 7B.4, 7B.5, 7B.10, 7B.6, 7B.7, 7B.8, 7B.9, 8A.1, 8A.2, 8A.3, 8A.4, 8A.5, 8A.6, 8A.7, 8A.8, 8A.10, 9B.2, 9B.5, 9B.6, 9B.7, 9B.8, 9B.9, 9B.12, 9B.13, 9B.14, 9B.15, 9B.16, 9B.17, 9B.18, 9B.30, 9B.19, 9B.20, 9B.24, 9B.40, 11A.2a, 11A.2b, 9B.41, 9B.25, 9B.43, 9B.44, 9B.45, 9B.46, 11A.2c, 9B.42, 9B.47, 9B.48, 9B.21, 9B.22, 9B.49, 9B.50, 9B.51, 9B.52 |
+| **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.6, 1D.1, 1D.8, 1D.15–1D.25, 2A.1–2A.12, 2B.1–2B.9, 2C.1–2C.5, 2C.9, 2C.10, 2D.1–2D.13, 2D.15–2D.27, 2E.1–2E.5, 2E.5a, 2E.6–2E.11, 2F.1–2F.9, 2F.9a, 2F.9b, 2F.9c, 2F.9d, 2F.9e, 2F.9f, 2F.9g, 2F.9h, 2F.9i, 2F.10–2F.37, 2G.1–2G.7, 2H.1–2H.3, 3A.1–3A.7, 5A.1–5A.4, 5B.1–5B.3, 5C.1–5C.4, 6A.1–6A.4, 6B.2–6B.9, 6C.0–6C.2, 7A.1–7A.3, 7A.15, 7B.1–7B.10, 8A.1–8A.8, 8A.10, 9B.2, 9B.5–9B.9, 9B.12–9B.22, 9B.24, 9B.25, 9B.30, 9B.40–9B.52, 11A.2a, 11A.2b, 11A.2c |
 | **Steps green** | 664 of 704 in phases 0–2, 18 of phase 3, 52 of phase 5, 72 of phase 6, 50 of phase 7, 36 of phase 8, 237 of phase 9 and 18 of phase 11: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
 | **Last green commit** | `a277092ad` (`main`), full gates green in CI |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
-| **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after milestone 2G, because the partner school wants to drop its old databases and licences soon; there is no Phase 4, its number and the milestones 4A and 4B stay unused, because payroll is not part of Schulkern ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
 | **Open feedback** | none |
 
-**Open owner questions:** the open [`frage` issues](https://github.com/helios57/schulkern/issues?q=is%3Aissue+is%3Aopen+label%3Afrage), the one place for them ([AGENTS §9](../AGENTS.md) *Open questions*); an answer becomes a dated fact in its ADR or requirement, and the pull request that records it closes the issue.
+**Open questions** are the [`frage` issues](https://github.com/helios57/schulkern/issues?q=is%3Aissue+is%3Aopen+label%3Afrage) ([AGENTS §9](../AGENTS.md) *Open questions*). Decisions are dated facts in the [ADRs](DECISIONS.md) and the requirement rows; the questions and answers as they came in are in [CHANGELOG.md](../CHANGELOG.md).
 
-**Answered:** owner decisions are dated facts in the ADRs ([DECISIONS.md](DECISIONS.md)) and in the requirement rows; the questions and answers as they came in are in [CHANGELOG.md](../CHANGELOG.md).
+Phases 0–2 hold 704 steps (34 · 164 · 506) in 168 slices, Phase 3 holds 70 in 25 slices (§6a) and phases 4–11 hold 623 in 128 slices (§6b); 4 steps are in no phase. `node ci/steps.mjs write` counts them from the table of §7, and the step gate compares them.
 
-## Principles
+## 1. How a Slice Is Cut
 
-1. **Traceable:** every table, RPC, screen and test maps to a `REQ-*` and a `UJ-*` step ([matrix](user-journeys/00-TRACEABILITY-MATRIX.md)).
-2. **Vertical slices:** migration → Go → proto → Angular (four locales) → tagged tests, in one commit. Happy path, then edge cases.
-3. **Just in time:** build or port a piece in the slice that first needs it, never earlier.
-4. **Gates from the first commit:** `ci/gates.sh` is the same locally and in CI ([AGENTS §10](../AGENTS.md)); `main` stays green.
-5. **Built by Claude Code, accepted by users** ([ADR-25](DECISIONS.md)): every milestone ends with a roll-out to the test instance and a check by the owner.
-6. **Order by value** ([ADR-24](DECISIONS.md)): epoch modules first (Phase 2 right after milestone 1C and slice 1D.1; the rest of 1D waits until the owner releases it, owner 2026-12-09; Phase 3 follows 2G, owner 2026-12-12), then finance and meals (Phase 3, owner 2026-12-08); phases 3–10 depend only on the core and follow the owner's order (Status).
+- **Vertical and just in time:** migration → Go → proto → Angular (four locales) → tagged tests, in one commit; a piece is built or ported in the slice that first needs it. Happy path first, then edge cases.
+- **Step placement:** the slices that make a use case work come first in their milestone; special rules and rare edge steps sit in its last slices. A step sits in a slice whose *Needs* (with itself) reach every slice that builds a screen, table, RPC or PDF it asserts: preferably the builder of the last of them; otherwise an existing slice of the milestone that already reaches them all; only if none has room, a tests-only slice that needs them all. Slice IDs are never reused, and a moved slice keeps its ID: 1D.9, 1D.10, 2A.13, 2B.10 and 2C.6–2C.8 are retired.
+- **Tests first:** the tagged tests are written from the *Expected* text of the step and fail before the slice is built. No test is skipped, retried or loosened to get green.
+- **Too large for one run:** the agent stops after the happy-path steps and reports, and the orchestrator splits the slice.
+- **Milestone end:** full suite green, security review done, a GitHub release with the journey videos and the making-of, Status and [STAND.md](STAND.md) updated, the owner told what to try.
 
-## Phases
+## 1a. Shared Lists and New Areas
 
-| Phase | Delivers | Journey steps | Requirement focus (`REQ-CUST-…` unless marked `SYS`, `RPC`, `DB`, `SEC`, `QA`, `TECH-OPS`) |
-| :---: | :--- | :--- | :--- |
-| 0 | Walking skeleton, sessions, staff MFA, feature registry, design tokens, container image and manifests, backup, CI, test instance, feedback | UJ-01.S3, S6, S8–S10, E2–E7, E9; UJ-12.S1–S4, E1, E2, E5–E7; UJ-13.S4–S7, S9, S11, S12, E3–E8 | `SYS-001`–`008`, `SYS-010`; `RPC-001`–`007`; `DB-003`, `-004`, `-006`, `-009`; `QA-001`–`005`, `-011`, `-012` (demo mode); `TECH-OPS-001`–`004`, `-005` (backup-age alert), `-010`; `SEC-003` (TOTP) |
-| 1 | Minimal core: people, classes and coaches, roster upload, invitations, notifications, settings (time windows, rooms, subjects), audit trail, password sign-in, then Microsoft and Google, account, personal appearance, further sign-in addresses and linked accounts | UJ-01.S1, S2, S4, S5, S7, S11, S12, E1, E8, E10; UJ-11.S1, S2, S8, S9, S12, S13, S14, S16, S17, S19–S22, E3, E9, E11, E12–E15, E18–E25; UJ-13.S1, S13–S16, S21, E1, E10–E12; UJ-17.S1–S20, S181, S22, S24, S25, S49–S51, S58–S62, S67, S71–S74, S77, S84, S86, S100, E1–E8, E10–E12, E30, E36, E46–E49, E51–E53, E65, E100, E116; UJ-19.S1–S13, S19–S21, E1–E12, E19, E20, E23, E24, E26–E30, E32–E34, E36 | `ACAD-001`; `GOV-001`, `-009`, `-012` (sessions, second factor), `-015`, `-021`, `-023`–`-025`; `COMM-005`, `-010`; `SEC-001`–`005` (`-005`: a student's AHV number), `-008`–`010`; `DB-010`; `QA-008`; `SYS-011`; `RPC-008`, `-012`, `-013` (print view); `OPS-019`, `-020`; `GOV-026`–`-029`; `COMM-018` (milestone 1D) |
-| **2** | **`epochs` feature → first test version** | UJ-01.S13; UJ-02.S2, S3, S5, S7–S12, S15, S16, S100–S115, S118, S119, E3, E4, E6, E7, E9–E13, E15, E100, E101, E104–E107; UJ-11.S10, S11, S70, E10; UJ-13.S2, S8, S10, S17–S20, E2; UJ-14 (all); UJ-15 (all); UJ-16 (all); UJ-17.S23, S26–S32, S34–S36, S40, S41, S45, S47, S48, S52–S57, S63–S66, S68–S70, S75, S76, S78–S83, S85, S88–S90, S94, S96, S182, S101, S108, S109, S150, S151, E13–E18, E23, E25–E29, E31–E34, E37–E39, E41–E45, E50, E54–E64, E66, E68–E70, E72–E74, E94–E97, E101, E102, E106, E107, E117, E118; UJ-19.S14–S18, S41, E13–E15, E17, E31, E35, E40–E43 | `ACAD-006`–`010`, `-012`, `-017`–`-054`, `-057`, `-059`, `-064`, `-065`, `-068`, `-085`–`-089`; `COMM-009`, `-011` (core part); `GOV-028` (a level by hand), `-030` (a coach's deputy); `SYS-009` |
-| 3 | `finance` and `meals`: tuition with split debtors, QR-bills, camt reconciliation, Banana CSV, dunning, credit notes, the childcare cost certificate; meal subscriptions at a flat rate per month, single-day changes, cutoff, credits only as *Kulanz*, staff and guest meals at their own price, kitchen view on a paired tablet; billable meals through core `billable_lines` to `finance` or the `BillingSink` CSV | UJ-05 (all except S10, E9, E13); UJ-03.S9, S11, S12, S15–S17, S40, E11, E12, E16, E17, E19, E40; UJ-11.S6, E6, E26–E28 | `FIN-*`; `OPS-003`–`005`, `-014`; `GOV-020`; `SYS-005`, `-006` |
-| 5 | School theme studio; `schedules`; passkeys, account self-service | UJ-01.E11; UJ-02.S1, S4, S13, S14, S30, S36–S38, E1, E2, E5, E14, E19, E30–E32, E36–E39; UJ-11.S3–S5, S7, S15, S18, S40, S41, S46–S49, E1, E2, E4, E5, E7, E8, E16, E17, E40, E41, E46–E50; UJ-17.S21, S44, E9, E22 | `ACAD-002`–`005`, `-013`; `GOV-012` (recovery), `-013`, `-022`, `-040` |
-| 6 | `health`, `learning`, `absences` (the absence reaches `meals` from Phase 3) | UJ-06.S1, S20, S21, S26, S27, S30, S60, S61, E1, E2, E5, E7, E20, E21, E26, E28, E30, E60–E65; UJ-01.E12; UJ-11.E51, E52; UJ-04.S60, S63; UJ-02.S6, S17, S18, S31, S32, S80–S98, E8, E16–E18, E33, E34, E80–E97; UJ-17.E35; UJ-03 (all except S5, S9, S11–S17, S40, E11–E14, E16–E19, E40, E45, E46, S86–S90, E86–E88); UJ-07.S2, E2; UJ-12.S5, E4 | `GOV-003`, `-004`; `ACAD-014`–`016`; `CUST-OPS-*` (the meal rows from Phase 3); `RPC-018`; `SEC-005`–`007`, `-013`; `TECH-OPS-007` |
-| 7 | `safety`; who is there: the staff plan, the attendance list, visits, the assembly point and the lunch lists | UJ-09 (all except S97); UJ-03.S86–S90, E86–E88; UJ-06.S28, S29, E31; UJ-04.S61 | `SAFE-*`, `RPC-010`; `GOV-054`–`-056`; `OPS-021` |
-| 8 | `comm` | UJ-04 (all except S60, S61, S63, S64, S90–S94, E7, E61, E90–E93) | `COMM-*`, `RPC-009` |
-| 9 | `admissions`, family changes, withdrawal, lists of the children, `logins`, `weekplans` | UJ-08 (all); UJ-10.S1–S4, S30, S50, S52, E1–E3, E5, E7, E8; UJ-05.E13; UJ-19.E22; UJ-17.S120–S149, S180, S170–S172, S152–S156, E120–E148, E150; UJ-09.S97; UJ-16.S81–S84, E81, E82, S100–S109, E100–E105; UJ-15.S90–S92; UJ-06.S80–S84, E80–E82; UJ-04.S64, S90–S94, E61, E90–E93; UJ-19.S50–S57, E50–E55; UJ-07.E37; UJ-11.S60–S65, E60–E65 | `ADM-001`–`010`; `GOV-010`, `-011`, `-049`–`-052`, `-059`–`-061`, `-065`–`-071`; `COMM-019`–`-027`, `-031`–`-039`; `ACAD-091`, `-095`–`-100` |
-| 10 | Privacy rights, retention, `m365` | UJ-06.S2–S5, S40–S42, E4, E6, E8, E9; UJ-10.S5, E4 | `GOV-002`, `-005`–`-008`, `-014`, `-016`–`-019`; `DB-008` |
-| 11 | Full import, the next school year in preparation and its release, pupil lists, incident response, benchmark → **v1.0** | UJ-07.S1, S3–S7, S20–S36, E1, E3, E5–E8, E20–E36; UJ-12.S6, S7, E3, E30 | `ACAD-011`, `-080`–`-084`; `GOV-062`–`-064`; `ADM-008`, `-011`; `TECH-OPS-005` (remaining alerts), `-006`, `-008`, `-009`; `QA-009` |
-
-`COULD` items (`COMM-016` / `UJ-04.E7`, `FIN-017` / `UJ-05.S10`, `FIN-018` / `UJ-05.E9`, `GOV-019` / `UJ-10.E6`) are in no phase and built only when the school asks (the room warning `ACAD-017` / `UJ-02.E7`, also `COULD`, is in Phase 2 because the owner asked for it on 2026-12-08). Every other step is in exactly one phase. Steps listed under *Phone* in a journey header run a second time at 390 px in the same slice.
-
-```mermaid
-flowchart LR
-    P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C · 1D"] --> P2["2 epochs<br/>2A–2H<br/>first test version"] --> P3["3 finance<br/>and meals"] --> P510["5–10 features<br/>in the owner's order"] --> P11["11 v1.0"]
-```
-
-Phases 0–2 hold 704 steps (34 · 164 · 506) in 168 slices, Phase 3 holds 70 in 25 slices (§6a) and phases 4–11 hold 623 in 128 slices (§6b); 4 steps are in no phase. These numbers stand only here; `node ci/steps.mjs write` counts them from the table of §7, and the step gate compares them. Phase 2 is accepted at the exit of milestone 2G (owner, 2026-12-12); the first slice of Phase 3 (finance and meals) follows that roll-out.
-
-## 1. How We Build
-
-Rules live in [AGENTS §6 and §10](../AGENTS.md); this is the short form for a slice.
-
-| | |
-| :--- | :--- |
-| **Slice** | One to six journey steps, built end to end by one agent in one commit whose message names the step IDs. Once released for building, each slice is a story issue (form *Slice*) that holds its scope, acceptance criteria, tests and definition of done; its row here shrinks to the ID, a title, the steps, the issue link and the *Needs* ([AGENTS §10](../AGENTS.md) *Board*). |
-| **Step placement** | Use cases first: the slices that make a use case work come first in their milestone; special rules and rare edge steps sit in the last slices of the milestone. A step sits in a slice whose *Needs* (with itself) reach every slice that builds a screen, table, RPC or PDF it asserts: preferably the builder of the last of them; otherwise an existing slice of the milestone that already reaches them all; only if none has room, a tests-only slice that needs them all, which carries no code of its own. Slice IDs are never reused, and a moved slice keeps its ID: 1D.9, 1D.10, 2A.13, 2B.10 and 2C.6–2C.8 are retired. |
-| **Tests first** | The agent writes the tagged tests of its steps from the step's *Expected* text, sees them fail, then builds. No test is skipped, retried or loosened to get green. |
-| **Done** | Tagged tests green on desktop (and phone for the steps in the journey's Phone line), and the rest of the *Definition of Done* of the slice's story ([AGENTS §10](../AGENTS.md) *Done per slice*); Vitest for new stores and services. |
-| **The orchestrator checks** | Reruns `ci/gates.sh` on the merged tree; compares every assertion with the step text; runs each new tagged test five times; compares the gallery screenshot with the design board; rejects waits, skips, weakened thresholds, edited migrations and new dependencies. |
-| **Race detector** | Every Go test run uses `-race`, and the journey suite runs against a `-race` build of `schulkern-e2e`; a race report fails the gate. Shared state gets a concurrent test (AGENTS §10). |
-| **Profiling** | `ci/profile.sh` after every slice: Go CPU, heap and allocation profiles, the slowest SQL with plans, transfer size and a browser trace per new screen. The slice report names the hot spots and fixes; numbers are compared with `ci/profile-baseline.tsv` (K1: binary 11.5 MB, idle RSS 12.6 MB, initial bundle 67.7 KB gzip, start screen 71.0 KB in 4 requests), and a regression needs a fix or a stated reason. |
-| **Review** | A fresh agent reviews every slice; before every push to `main`, a fresh Opus agent reviews the exact diff until it finds no defect, then another until no blocking finding remains, one after the other, the last one fresh and after the last fix, and every pull request also gets the owner's own Opus review before the merge ([AGENTS §10](../AGENTS.md)); a security review closes every milestone; both run once more on the phase diff. |
-| **Ownership** | A subagent owns the backend package, proto package, frontend area and spec files named in its slice ([§1a](#1a-lanes-and-merges)). Only the orchestrator edits migration numbers, `e2e/steps.tsv`, this plan, the counts and the gate configuration. |
-| **Gate per milestone** | `e2e/steps.tsv` (step, phase, milestone, slice, kind `playwright` or `go`) is generated in K1 from §7. Steps of the slices under *Finished slices* (Status) need exactly one tagged test that `passed` in the Playwright report (in the project of its suite: `core-only`, `alone-<feature>` or `all`, after the *Features* line of its journey, `ci/suites.mjs`) or `go test -json`; every other step may be missing or a tagged `test.fixme`, and those of the milestones under *Milestone* are listed in the CI output; the orchestrator adds a slice to *Finished slices* on its branch before the gates and the reviews (AGENTS §10); a tag without a row fails. |
-| **Milestone end** | Full suite green, security review done, image built by CI (the test and demo instance follow `main` by themselves), a GitHub release with the journey videos and the making-of (V1), Status and [STAND.md](STAND.md) updated, the owner told what to try (the *Owner can test* line). |
-
-**Test architecture** ([ADR-11](DECISIONS.md), AGENTS §6.8), built in K1 and used by every slice:
-
-1. `backend/cmd/schulkern-e2e`: the release wiring plus a settable clock and a loopback control listener (set or advance the clock, `quiesce` = run due jobs and drain the outbox, stats, shutdown). Never in the image.
-2. Per test: a database cloned from a template (keyed by a hash of migrations and seed), its own server process on a free port on `127.0.0.1`, `SCHULKERN_ENV=development`, one Mailpit per working copy; the test build tags every recipient with the database name.
-3. Time moves only through the control listener followed by `quiesce`; no waits. TOTP codes are computed from the test clock.
-4. "Live" = a second browser context shows the change within 2 s without reload.
-5. Sessions come from a real UI login in a setup project and are reused through the template and `storageState`; only the auth slices log in inside the test.
-6. Teardown asserts zero connections, streams and subscribers and the goroutine baseline.
-7. Playwright projects: `core-only`, `alone-<feature>` for every line of `e2e/features.txt` and, from two features on, `all`; `phone`, `phone-<feature>` and `phone-all` rerun the listed steps at 390 × 844.
-8. Every Playwright step calls `shot(step, screen)`: gallery image, 320 px overflow check and `axe-core`.
-
-## 1a. Lanes and Merges
-
-Owner, 2026-12-26: **one agent works at a time** («Reduzieren danach wieder auf 1 paralleler agent (sequentiell)»), reviews and fixes count, one bundle after the other ([AGENTS §10](../AGENTS.md) *Ownership*), in its own worktree `.worktrees/<slice>` on a short branch; finished bundles reach `main` together on one train ([AGENTS §10](../AGENTS.md) *Trains*, *Merge recipe*). The lanes below only group the slices by area.
-
-- **Order:** the [board](https://github.com/users/helios57/projects/2): a slice already started is finished first; otherwise the next slice is the topmost *Bereit* card, whose *Needs* are all on `main`. The orchestrator orders the cards by the lanes below (lane A, then lane B, per milestone) and the owner's priorities (AGENTS §9).
-- **Milestones:** when every slice of a milestone is built, the next milestone starts (1D is the exception, see its row); *Milestone* in Status lists the milestones with slices still open (`1D, 2D`). The milestone exit (security review, *Owner can test*) still closes each milestone.
-- **Shared lists:** the authorization rules and matrix rows, the audit actions, the service wiring (`app.go`), the server texts (`i18n/catalog.go`, and the list `sources` in `i18n/i18n.go` for a new file), `app.css`, the shell navigation, `keys.ts` and the seed are lists every slice appends to; such a conflict is resolved by keeping both lines. Generated code, `e2e/fixtures/seed.json`, `e2e/steps.tsv` and the counts are regenerated, never merged by hand.
-- **New areas get their own files:** a new RPC group gets its own service in its own proto file (1D: `proto/schulkern/core/v1/{chores,passes,checks,letters}.proto`), its own package, frontend folder, dictionary, stylesheet and seed file; existing services are not moved (`buf breaking`).
-
-| Milestone | Lane A | Lane B |
-| :--- | :--- | :--- |
-| 1D | 1D.6 → 1D.4 → 1D.5 → 1D.11 (class list, serial letters) → 1D.13 → 1D.14 (sign-in addresses and linked accounts) | 1D.1 → 1D.2 → 1D.3 → 1D.7 → 1D.8 → 1D.12 (chores, passes, checks); 1D.15 → 1D.16 → 1D.17 → 1D.18 → 1D.19 (read rights on the chore lists, the school's levels and classes, an archived class in the roster import, the next school year) are built among the 2D slices, in the order of the board ([#3](https://github.com/helios57/schulkern/issues/3)); 1D.20 → 1D.21 → 1D.22 → 1D.23 (API and MCP, [#85](https://github.com/helios57/schulkern/issues/85)) are built after 2E.1; 1D.1 is built before 2A, the other 1D slices of both lanes, and with them 2H (it needs 1D.4), wait until the owner releases them (owner, 2026-12-09) |
-| 2A | 2A.1 → 2A.2 → 2A.7 → 2A.3 → 2A.9 → 2A.11 (epochs, modules, catalog) | 2A.4 → 2A.5 → 2A.6 → 2A.8 → 2A.12 → 2A.10 (offerings) |
-| 2B | 2B.1 → 2B.2 → 2B.3 → 2B.4 → 2B.5 → 2B.8 → 2B.9 (planner, search, enrol) | 2B.6 → 2B.7 (office overview, submit, guardians) |
-| 2C | 2C.1 → 2C.4 → 2C.5 → 2C.10 (coach, family week) | 2C.2 → 2C.3 → 2C.9 (decisions, on behalf) |
-| 2D | 2D.1 → 2D.6 → 2D.7 → 2D.8 (self modules, binding plan, follow-ups), then the open slices in the order of the board ([#3](https://github.com/helios57/schulkern/issues/3)) | 2D.2 → 2D.3 (change, cancel, move) |
-| 2E | 2E.1 → 2E.5 → 2E.6 → 2E.7 (lists, printouts, day sheet) | 2E.4 → 2E.2 → 2E.3 (import, calendar, notification choice) |
-| 2F | 2F.1 → 2F.2 → 2F.5 (completions); 2F.8 (trial and removal by the coach); 2F.9c → 2F.9d → 2F.9e (coaching appointments) → 2F.9f (demo data) → 2F.9g → 2F.9h → 2F.9i (enrolment panel, level from a day on, two admins on one card); 2F.9 → 2F.10 (completion states, reminders, one notice per epoch) → 2F.12 → 2F.13 (feedback per level, year summary) | 2F.3 → 2F.4 → 2F.6 → 2F.7 (student side); 2F.11 (weekly and epoch reflection); 2F.14 → 2F.15 → 2F.16 → 2F.17 (*Modulform*, offerings, catalog and timetable of an epoch); 2F.18 → 2F.19 → 2F.20 → 2F.21 (extra windows, other grids, the teacher's week, the start grid); 2F.22 to 2F.32 (feedback of the head of the partner school: who enrols, own text, *Modulform* of an offering, menu and way back, who is free, priority of grades, coaching windows of a grid, a target from an epoch on, whose module it is) |
-| 2G | 2G.1 → 2G.2 → 2G.5 (reports, real-size seed) | 2G.3 → 2G.4 → 2G.6 → 2G.7 (coach and school statistics, the year evaluation) |
-| 2H | 2H.1 → 2H.2 → 2H.3 (surveys) | — |
-| 3A | 3A.1 → 3A.2 → 3A.3 → 3A.6 (subscriptions, billing lines) | 3A.5 (kitchen tablet, after 3A.2); 3A.4 (staff and guest meals) |
-| 3B | 3B.1 → 3B.2 → 3B.3 → 3B.4 → 3B.5 → 3B.6 (billing run, contracts, credit notes) | 3B.7 → 3B.8 → 3B.9 → 3B.10 → 3B.11 → 3B.12 → 3B.13 (payments, dunning, accounting export) |
-| 3C | 3C.1 → 3C.2 (reports) → 3C.5 → 3C.6 (income, childcare certificate) | 3C.3 → 3C.4 (opening items, carry-over) |
-
-**Needs and boards:** the *Needs* column of the slice tables (§4–§6) has no cycle, and a step names a drawn board only when its own slice or a slice it needs builds the page ([design/README §6](../design/README.md)); `ci/steps.mjs` checks both.
+- **Shared lists:** the authorization rules and matrix rows, the audit actions, the service wiring (`app.go`), the server texts (`i18n/catalog.go`, and the list `sources` in `i18n/i18n.go` for a new file), `app.css`, the shell navigation, `keys.ts` and the seed are lists every slice appends to; a conflict there is resolved by keeping both lines. Generated code, `e2e/fixtures/seed.json`, `e2e/steps.tsv` and the counts are regenerated, never merged by hand.
+- **New areas get their own files:** a new RPC group gets its own service in its own proto file, its own package, frontend folder, dictionary, stylesheet and seed file; existing services are not moved (`buf breaking`).
 
 ## 1b. Bundles
 
-Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand in the planned order of each lane, the wishes of the head of the partner school before the other slices; the [board](https://github.com/users/helios57/projects/2) decides where it differs. A bundle leaves the table when it is on `main`.
+Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand in the planned order of each lane (a lane groups by area; one agent works at a time), the wishes of the head of the partner school before the other slices; the [board](https://github.com/users/helios57/projects/2) decides where it differs. A bundle leaves the table when it is on `main`.
 
 **First, one after the other** (owner, 2026-12-28, [AGENTS §9](../AGENTS.md) *Not released yet*), before every bundle below:
 
-1. **Clear away:** a deep review of the whole product for what can go (#582): functions, settings, special cases, tables, calls, pages, texts and tests nobody needs; last the documents, which become one compact specification of the target state, without history but with the reasons of the decisions (AGENTS §9 *Docs first*). The drawn boards of built pages go with the documents (AGENTS §9 *Boards only for new pages*).
-2. **Plan anew:** the bundles below, the blueprints and the order, on what is left; the target of the refactoring with measured numbers. One of them is what a usual change costs (owner, 2026-12-30: «dass danach weitere entwicklungen wieder schnell und effizient sind»): the files, layers and texts a new field, a new setting, a new list and a new notice have to touch today, and how few it is afterwards. The data model is reviewed as a whole, table by table, before it is changed. The target (owner, 2026-12-29: «Maximal optimiert und aufgeräumt nicht am wenigsten Tabellen. Und es muss erweiterbar sein da noch Änderungen kommen») is a clear model, not the fewest tables: each fact in one place, one pattern for the same kind of thing (settings, periods, decisions, who and when), rules as constraints of the database, indexes and statements judged by measured calls, and the next bundles below tried on paper: each must fit with a new row, column or table, without rebuilding what is there. Nothing is built ahead for it (AGENTS §7.7).
-3. **Refactor and optimize:** a limit for the length and the branches of a function with a list that only gets shorter, then the oldest parts (#576), the data model, the migrations and the example data, the calls and the tests. It may break on purpose; the behaviour the journeys assert stays.
+1. **Clear away** (#582): functions, settings, special cases, tables, calls, pages, texts and tests nobody needs; last the documents, which become one compact specification.
+2. **Plan anew:** the bundles below, the blueprints and the order, on what is left; the target of the refactoring with measured numbers. One of them is what a usual change costs: the files, layers and texts a new field, a new setting, a new list and a new notice have to touch, and how few it is afterwards ([AGENTS §9](../AGENTS.md)). The data model is reviewed as a whole, table by table, before it is changed. The target (owner, 2026-12-29: «Maximal optimiert und aufgeräumt nicht am wenigsten Tabellen. Und es muss erweiterbar sein da noch Änderungen kommen») is a clear model, not the fewest tables: each fact in one place, one pattern for the same kind of thing (settings, periods, decisions, who and when), rules as constraints of the database, indexes and statements judged by measured calls, and the next bundles below tried on paper: each must fit with a new row, column or table, without rebuilding what is there. Nothing is built ahead for it (AGENTS §7.7).
+3. **Refactor and optimize:** it begins with merging all migrations into one schema (owner, 2026-12-30). Then a limit for the length and the branches of a function with a list that only gets shorter, the oldest parts (#576), the data model and the example data, the calls and the tests. It may break on purpose; the behaviour the journeys assert stays.
 
 | Lane | Bundle | Issues | What they share |
 | :---: | :--- | :--- | :--- |
@@ -140,610 +65,518 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 | C | Invoices and payments | #326, #329 to #338 | the invoice run and the bank files |
 | C | Financial reports and year end | #339 to #342, #344 | closed periods |
 
-## 2. Prerequisites
+## 2. Phases
 
-| Where | What | State |
+The order is the owner's ([ADR-24](DECISIONS.md)): `epochs` first, then finance and meals (owner, 2026-12-08: the partner school wants to drop its old databases and licences soon), then the others. There is no Phase 4: payroll is not part of Schulkern ([ADR-28](DECISIONS.md)). Phases 3–11 depend only on the core. Their requirements follow from the steps of §7 and the [matrix](user-journeys/00-TRACEABILITY-MATRIX.md).
+
+| Phase | Delivers | Exit, beside all its steps green |
+| :---: | :--- | :--- |
+| 0 | Walking skeleton, sessions, staff second factor, feature registry, design tokens, image and manifests, backup, CI, test instance, feedback, journey videos | accepted (`v0.1.9`) |
+| 1 | Minimal core: people, classes and coaches, roster upload, invitations, notifications, settings, audit trail, sign-in methods, account, appearance; 1D: chores, passes, checks, letters, levels, API | the authorization matrix covers every core RPC; security review of the letters (merge fields, recipients, the info-only choice), of the check entries and of the further sign-in addresses and linked accounts; phase review |
+| **2** | **`epochs` → first test version** | the steps of Phase 1 still green in `core-only`; security review of authoring, decisions and on-behalf actions, completions, statistics and PDFs, and the anonymity of the surveys; code and security review of the phase diff; the owner walks a full epoch cycle on the test instance and approves the build for the school ([ADR-25](DECISIONS.md)), which imports its real roster and its module catalog |
+| 3 | `finance`: split contracts, deposits, variable charges from `billable_lines`, credit notes, QR-bill, camt reconciliation, Banana CSV, dunning, archive, the childcare certificate. `meals`: subscriptions, single-day changes, cutoff, credits only as *Kulanz*, staff and guest meals, kitchen view | `meals` passes alone, also without `finance`, and `finance` alone. 3A: security review of the paired tablet and of the frames the kitchen gets (no health details, address, reason or amount). 3B: the QR-bills validate against the SIX samples, a camt file reconciles idempotently, the `pain.001` file passes the Swiss schema; security review of the invoice PDFs and their URLs, the immutable documents, the refund with step-up and the emails without amounts. 3C: security review of the income declaration, the tax assessment, the certificate and the import that tells nobody; review of the phase diff |
+| 5 | School theme, `schedules`, passkeys, account self-service, exit of staff | a schedule change runs end to end, alone and together with `epochs` |
+| 6 | `health`, `learning`, `absences`, pickup, substitutions, printouts | one absence updates every enabled feature in one transaction, and `absences` passes alone |
+| 7 | `safety`: check-in, missing children, escalation, pickups, emergency broadcasts with acknowledgements; who is there: staff plan, attendance list, visits, assembly point, lunch lists (`core/onsite` holds the one answer) | an unreported absence raises the alert live and escalates |
+| 8 | `comm`: announcements, messages with a quiet time, conferences, the child calendar, consents, volunteer shifts | messages are held and released on time; two parents racing for one conference slot get one booking |
+| 9 | `admissions`, family changes, withdrawal, lists of the children, `logins`, `weekplans`, dates, letters | an inquiry becomes an enrolled student without re-typing |
+| 10 | Privacy rights, retention, `m365` ([ADR-17](DECISIONS.md)) from the grade the school sets (`REQ-CUST-GOV-024`; its journey step in `UJ-06` is written with this phase) | a data export contains every enabled feature's data; expired data is deleted on the simulated date |
+| 11 | Full import, the next school year in preparation and its release, pupil lists, incident response, maintenance notice, remaining operator commands and alerts → **v1.0** | the benchmark on `1 vCPU / 1 GB` meets the budgets of [OVERVIEW](architecture/OVERVIEW.md) |
+
+`COULD` items (`COMM-016` / `UJ-04.E7`, `FIN-017` / `UJ-05.S10`, `FIN-018` / `UJ-05.E9`, `GOV-019` / `UJ-10.E6`) are in no phase and built only when the school asks. Every other step is in exactly one phase.
+
+**Meals without absences:** `meals` never calls `absences`. A family cancels a meal in `meals` itself (`UJ-03.S11`); `absences` emits the core fact `StudentAbsenceChanged`, and `meals` registers a handler that cancels the meals of those days in the same transaction ([ADR-24](DECISIONS.md)).
+
+**Open from phase 0, not yet in a slice:** pruning published events older than 7 days ([REALTIME §2](architecture/REALTIME-AND-TRANSPORT.md)); it is planned with the retention jobs.
+
+## 3. Waits for the Owner
+
+OAuth registrations with real providers: the owner registers Schulkern with Microsoft and Google for the demo instance (2026-12-12); the tests use local `httptest` providers. Mail of the demo goes through the hosting side's SMTP relay.
+
+## 4. Slices and Their Needs
+
+A slice without an issue is built. The *Needs* have no cycle, and a step names a drawn board only when its own slice or one it needs builds the page ([design/README §6](../design/README.md)); its new pages are drawn before a slice starts (done for phases 3–11; open are the new pages of `UJ-19` in 1D, whose steps are Go tests until then). `ci/steps.mjs` checks the graph and the boards.
+
+**Phase 0: walking skeleton**
+
+| Slice | Issue | Needs |
 | :--- | :--- | :--- |
-| This machine | Go: `go 1.27.0` + `toolchain go1.27.5` in `backend/go.mod`; the installed 1.26.0 downloads it | automatic |
-| This machine | Docker Desktop running; `deploy/compose.yaml` starts PostgreSQL 18.7 and Mailpit 1.34.1 (pinned digests, volume at `/var/lib/postgresql`, raised `max_connections`) and the `dev` toolchain service. Each working copy is its own compose project (own PostgreSQL, Mailpit and `node_modules` volumes, owner 2026-12-08); the Go module and build caches are external volumes shared by all | done in K1 |
-| This machine | Only Docker and a POSIX shell (owner rule): Go, Node, buf and Playwright run in pinned toolchain images through `ci/gates.sh`, with `-race` on every Go test run and the journey suite against a `-race` e2e binary; `ci/profile.sh` profiles every slice; `ci/dev.sh <command>` runs one command in the container; `kubectl kustomize`; no `kind` (rehearsal only in CI). Gate run: 3 min 45 s cold, 35 s warm | done in K1 |
-| Pins | Angular 22.3.x, `typescript@~6.0`, Vitest 5.1.x, Playwright 1.65.x, `ts-proto` 2.24.x + `@bufbuild/protobuf`, `nggorpc` 2.0.0; `wsgrpc/v2` v2.0.0, pgx v5.13.x, `google.golang.org/grpc`, `google.golang.org/protobuf`; `@bufbuild/buf` with pinned plugins (no `protoc`); Go tools in `tools/go.mod`; Go 1.27.5 and Node 24.22.3 in `ci/toolchain/Dockerfile` (no `.nvmrc`) | done in K1 |
-| CI (GitHub Actions) | checks out and runs the same `ci/gates.sh`, split into parallel jobs (the journey suite and the Go tests in parts balanced by recorded duration, the self-test with the image, the other gates) whose last job `gates` merges the parts and judges them with the step gate (no `setup-go`/`setup-node`, no service containers: toolchain image, PostgreSQL and Mailpit come from `deploy/compose.yaml`); tests with `-race`, release build with `CGO_ENABLED=0`; a `kind` job on changes under `deploy/` and nightly | K1 (gates), K8 (image, rehearsal) |
-| Needs no owner input | K1–K9 and all of phases 1–2 locally | — |
-| Waits for the owner | OAuth registrations for real providers: the owner registers Schulkern with Microsoft and Google for the demo instance (2026-12-12; slice 1C.4 tests against local `httptest` providers). Mail on the demo goes through the hosting side's Google SMTP relay (2026-12-08). Pushing, registry and build location are decided (2026-12-08) | OAuth: owner |
-
-## 3. Repository Layout
-
-| Path | Purpose |
-| :--- | :--- |
-| `proto/schulkern/{common,events,core,account}/v1/`, `…/epochs/v1/` | Protobuf sources; `buf.yaml`, `buf.gen.yaml` at `proto/` |
-| `backend/go.mod`, `backend/cmd/schulkern/` | Release binary: `serve`, `init`, `bootstrap`, `migrate`, `backup`, `restore`, `copy-self`, `demo-seed`, `recover-admin` |
-| `backend/cmd/schulkern-e2e/` | Test build with the settable clock and the control listener (build tag `e2e`) |
-| `backend/internal/core/{auth,authz,account,people,adapters,settings,notify,audit,override,events,jobs,blob,feature,feedback}/` | Core packages (always on) |
-| `backend/internal/domain/epochs/` | The `epochs` feature; imports only core |
-| `backend/internal/app/` | Wiring and config loading shared by both binaries (`Quiesce`, `Stats` hooks) |
-| `backend/internal/{httpapi,clock,crypto,qr,pdf,testfx,seed,migrate,i18n}/` | Shared libraries; `pdf` arrives in 1D.1 |
-| `backend/tools/{skipguard,sqlprofile}/` | Stdlib-only line check for silent skips; SQL statistics for `ci/profile.sh` |
-| `backend/internal/gen/` | Generated Go code (committed) |
-| `backend/migrations/NNNN_<area>_<name>.sql` | Forward-only migrations; ranges in §4–§6 |
-| `backend/web/` | Embedded frontend build (placeholder directory so `go vet` works without a build) |
-| `frontend/` | Angular 22 app: `src/app/core/` (shell, auth, rpc, i18n, theme, notifications), `src/app/ui/` (components of [design/README §5](../design/README.md)), `src/app/features/{people,settings,account,epochs}/`, `src/styles/tokens.css`, `src/gen/`, `src/i18n/{de-CH,fr-CH,it-CH,en}/` |
-| `e2e/` | Playwright: `fixtures/` (harness client, login, clock, mail, shot, raw RPC client), `journeys/UJ-xx/`, `steps.tsv`, `playwright.config.ts` |
-| `ci/` | `gates.sh` (host entry) and `gates-inner.sh`, `dev.sh`, `profile.sh` + `profile-baseline.tsv`, `speed.sh` + `speed-compare.sh` + `speed-baseline.tsv`, `selftest.sh`, `steps.mjs` (step list and gate), `budgets.json`, `toolchain/Dockerfile`, the single checks (dependency list, import graph, no-`now()`, colour literals, locale parity, log scanner) |
-| `deploy/compose.yaml`, `deploy/compose.production.yaml`, `deploy/Dockerfile`, `deploy/k8s/{base,components,overlays/test,overlays/production}/` | Local services; a school's own server (Docker Compose, the partner school's production); image; kustomize manifests for the test and demo instance on the owner's cluster |
-| `tools/go.mod` | Go tools (`govulncheck`, `buf` plugins) |
-| `.github/workflows/` | `gates.yml`, `image.yml`, `rehearsal.yml`, `nightly.yml` |
-| Root | `.gitattributes` (`* text=auto eol=lf`), `.gitignore`, `.gitleaks.toml`, `.npmrc` (`engine-strict`), `package.json` (workspaces), Prettier config |
-
-## 4. Phase 0: Walking Skeleton (Slices K1–K10)
-
-Common exit of every slice: §1 *Done*. Migration range `0001`–`0019`.
-
-| Slice | Goal | Steps | Backend | Frontend | Seed · extra tests | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **K1** Scaffold, harness, gates, CI | An empty app is built, served, tested and gated end to end | none (smoke: shell at 320 px with `axe-core`; Go clone test; **compile test naming every `wsgrpc/v2` option of AGENTS §5**) | Layout of §3; ports `testfx` (builds the template itself) and `clock` (mutex, `Europe/Zurich`); migration runner with checksums and the no-transaction marker (`0001_infra_base`: `schema_migrations`, `domain_events`, `outbox_cursor`, `background_jobs`, `processed_commands`); `/healthz`, `/readyz`; `schulkern-e2e` with the control listener; config loading with `SCHULKERN_ENV` | Angular shell from the NgGoRPC `demo-app` template, zoneless, `tokens.css` ported from `sk.css`, strict CSP (linked stylesheets only), i18n service with four dictionaries, `ui/` button, field, chip, card; **bundle size measured and written into `REQ-TECH-SYS-004`** | `e2e/` harness, `shot()`, CSP watcher, `steps.tsv` generated from §7, `ci/gates.sh`, `gates.yml`; `.gitattributes`, `.gitignore` | — |
-| **K2** Login chain | A person signs in with an emailed link | `UJ-01.S6`, `E6`, `E7` | `core/auth`: magic link (hashed single-use token, 10 min, 3 per hour), cookies `__Host-session`/`__Host-refresh`, sessions, sharded refresh mutex, in-memory rate limiter; `core/jobs` runner with SMTP mail and the Go mail catalogs; `GET /theme.css` (default theme) and `GET /school.json` (school name for the login page); `0002_auth_sessions` (`school_settings`, `users`, `auth_sessions`, `auth_email_tokens`) | Routes `/login`, `/login/sent`, `/login/confirm`; boards `Login`, `LoginSent` | Seed v1: school *Spiel-Schule*, personas `UP-01`, `UP-03`, `UP-04`, `UP-09` (added in `testfx.fill`, its hash part of `TemplateName`); the mail fixture exists (`e2e/fixtures/mail.ts`, shared Mailpit at `mailpit:1025` / `http://mailpit:8025`): seeded persona addresses must be unique per clone (`mail.address()`); Go tests for token reuse, expiry, anti-enumeration. **From K1:** `0002` creates `btree_gist` and `citext`; the job runner hooks into `App.Quiesce` (which runs due work directly and does not wait), polls with `clock.Wait(ctx, d)` and takes "is it due" from `clock.Clock`; the SMTP sender limits I/O with a context (AGENTS §5, three sources of time); self-hosted Inter subset (≤ 60 KB, no Google Fonts); the login replaces the K1 start card; app classes go into `frontend/src/styles/app.css` (tokens only, no inline styles); specs import `e2e/fixtures`, call `shot(step, board)` and tag `@UJ-xx.Sy` (`@phone` where listed), Go steps carry `// @UJ-xx.Ey` above the test; everything runs through `ci/dev.sh` / `ci/gates.sh` | K1 |
-| **K3** Transport and identity | The browser talks NgGoRPC with a ticket; forged upgrades are refused | `UJ-01.E2`, `E3`, `E4` (all `go`) | `httpapi` with `wsgrpc/v2` (full option list, `Subprotocols`, `TicketAuthenticator`), PostgreSQL `TicketStore` (`DELETE … RETURNING`), `POST /auth/ws-ticket` with `CrossOriginProtection`, `SessionService.WhoAmI` (roles, features, today, appearance), deny-by-default `core/authz` with roles + the matrix test harness (a new RPC without a row fails); `0003_auth_tickets` | `core/rpc`: `provideNgGoRpcMultiTab`, ticket fetch, `WhoAmI` store; signed-in shell with role menu and account menu | Raw RPC client fixture (**proof that `NgGoRpcClient` runs framework-free in Node; else a small frame client**); leak check in teardown | K2 |
-| **K4** Live chain with feedback | A change reaches a second browser live | `UJ-13.S9`, `E6`, `S5` (`go`), `E5` (`go`) | `core/events`: outbox relay (single leader, `published_seq` in commit order), `EventService.Subscribe` with 60 s heartbeat and `SnapshotRequired`; `core/blob` (`os.Root`); `core/feedback`: `FeedbackService` (send with one image, own list stream), `GET /feedback/export`, `POST /feedback/{id}/close?ref=`; `0004_infra_feedback` | Lazy feature store decoding the event envelope; *Feedback* button and sheet, *Mein Feedback* list; board `Feedback` | Go tests: 50 concurrent writers skip no `published_seq`; relay backoff while the database is down; short `IdleTimeout` | K3 |
-| **K5** Staff MFA | Staff must set up and use a second factor | `UJ-01.S3`, `S8`, `S9`, `S10`, `E5` (`go`), `E9` | `internal/crypto` (AES-GCM, AAD, `key_version`, `SCHULKERN_FIELD_KEYS`), `internal/qr` (ported encoder, SVG output), stdlib TOTP with `last_used_totp_step`, recovery codes, `MFA_SETUP_REQUIRED` state, Argon2id for recovery-code hashes with the semaphore; `0005_auth_totp` | Routes `/login/totp`, `/account/second-factor`; board `Totp` (set-up, prompt, recovery code, error) | TOTP code fixture from the test clock | K3 |
-| **K6** Init and boot checks | A new installation is initialised once and refuses unsafe boots | `UJ-12.E1`, `E7` (both `go`) | `schulkern init` (school name, first admin with an invitation link), `schulkern bootstrap` (roles only, idempotent, versioned), boot checks (field keys, `https` base URL in `production`) | — | Go integration tests on the real binary | K5 |
-| **K7** Feature registry | Features switch on and off without touching each other | `UJ-13.E3` (`go`, CI fixture) | `core/feature`: `SCHULKERN_FEATURES`, registration of services, routes, jobs, in-transaction fact handlers, notice renderers and import kinds; `UNIMPLEMENTED` for disabled packages; `ci/import-graph` check with a fixture package | `WhoAmI.features` drives lazy routes | — | K3 |
-| **K8** Image, manifests, backup | The release image installs, backs up and restores in a cluster | `UJ-12.S1`, `S4`, `E2`, `E5`, `E6` (all `go`; S1, S4 in the rehearsal) | the build ID set at build time with `-ldflags -X` (WhoAmI `build` shows "dev" without it, since K4); `deploy/Dockerfile` (`FROM scratch`, `time/tzdata`, CA bundle, non-root, no `schulkern-e2e`), `deploy/k8s/base` (app, PostgreSQL, ingress, network policy with egress DNS/SMTP/443, bootstrap Job, backup and restore-test CronJobs with the `copy-self` init container), `backup`/`restore`, migration lock and relay leader for two instances, backup-age alert job, log scanner gate | — | `image.yml` (tag + digest in the job summary), `rehearsal.yml` (`kind`: bootstrap, K2 and K4 smoke against the real image, backup, restore) | K6, K7 |
-| **K9** Upgrade and rollback | Image `N+1` replaces `N` with connected clients, and back | `UJ-12.S2`, `S3` (both `go`, rehearsal) | Migration compatibility check with the previous binary; `UNAVAILABLE` on shutdown; both `Shutdown` calls | Client resumes with `last_seen_pub_seq` after a restart | `N` = this slice's own previous commit until a rolled-out tag exists | K8 |
-| **K10** Test instance and demo | Testers use a build and their feedback comes back; visitors try the demo without a login | `UJ-13.S4`, `S6` (`go`), `S7` (`go`), `E4`, `S11`, `S12`, `E7` (`go`), `E8` (`go`) | `SCHULKERN_ENV=test`: `SCHULKERN_TESTERS` bound to personas (plus-addressed), reserved-domain mail suppressed, nightly reset keeping feedback and testers, `schulkern demo-seed`, `/gallery/<sha>/` | *Testversion* chip and *Feedback* button only in `test`; route kept with a feedback item | `deploy/k8s/overlays/test`; `nightly.yml` | K8 |
-
-**Exit of Phase 0 (milestone 0):** all steps green; rehearsal green; 50-writer and leak checks pass; first roll-out done.
-**Owner can test:** sign in on the test instance with the own mailbox, set up the second factor, send feedback with a screenshot and see it listed live in a second window.
-
-**After milestone 0, in parallel to 1A: V1 Journey videos.** A Playwright project `video` records the journey tests at a readable pace, with WebVTT subtitles from the step titles; one video per journey and locale, built by CI; every accepted milestone gets a GitHub release (`v0.1.9` for milestone 0) with the videos and the making-of attached, and the README links them (owner, 2026-12-08). No journey step of its own; it reuses the tagged tests.
-
-## 5. Phase 1: Minimal Core
-
-Order: what `epochs` needs comes first (1A people, 1B settings), then the remaining sign-in and account work (1C: password first, Microsoft and Google last, owner 2026-12-08). Migration range `0020`–`0049`. Proto: `core.v1`, `account.v1`. Frontend areas: `features/people`, `features/settings`, `features/account`. Every RPC gets its row in the authorization matrix in the slice that adds it.
-
-### Milestone 1A: People, Roster, Invitations, Coaches, Notifications
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Seed · extra tests | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1A.1** People and dashboard | The office sees and adds people | `UJ-17.S1`, `S2`, `S3`, `S4`, `S7`, `S9` | `core/people`: `households`, `guardians`, `students`, `student_guardians`, `academic_years`, `classes`, `student_enrollments` (grade 0–12: playgroup, HarmoS 1–11, voluntary 10th year; `coach_user_id`), staff as `users` with roles; `MasterDataService` list, search, get, create; `authz` relationship facts (guardian of, coach of, class teacher of); `core/audit` `admin_audit_log` append; `0020_core_people` | `/overview` (`Dashboard`), `/people` (`People`), `/people/:id` (`PersonDetail`), `/people/new` (`PersonEdit`); `ui/` data table with card and compact variants, key/value list, section tabs, empty state | Seed v2: the roster of AUTHORING §6 (classes, coaches, guardians incl. info-only `UP-14`) | K10 |
-| **1A.2** Data, guardians, locks | The office changes data and manages guardian links | `UJ-17.S5`, `S8`, `S49`, `S10`, `E1` | changed data with an audit row; guardian flags and unlink with `guardian_link_history`; account lock/unlock with the neutral email | `PersonDetail`, `PersonEdit` states; effect line component | — | 1A.1 |
-| **1A.3** Rights take effect live | A role change or lock ends open sessions; other roles are denied | `UJ-01.S4`, `S11`, `UJ-17.E6`, `E7` | `CloseConnectionsWhere(…, 1008)`, ticket deletion, `AuthzFactsChanged`; secretary scope | Multi-tab sign-out; denied routes show the no-permission state | Matrix rows for every `MasterDataService` RPC × persona | 1A.2 |
-| **1A.4** Roster import | The roster comes from two CSV files with a dry run | `UJ-17.S11`, `S12`, `S13`, `E2`, `E4` | `core/adapters`: import-kind runner (upload, dry run, apply, `sync_runs`, `sync_issues`), `RosterSource` CSV, match on `external_id`, nothing deleted; `0022_adapters_sync` | `/people/import` (`RosterImport`, three steps); `ui/` steps, file drop | CSV fixtures (valid, header error) | 1A.1 |
-| **1A.5** Import is repeatable and core runs alone | A second import changes nothing | `UJ-17.E5`, `UJ-13.S1`, `UJ-13.E1` | Idempotent apply | `core-only` navigation (*Übersicht*, *Personen*, *Einstellungen*), the office starts on *Übersicht*; board `Dashboard` | Project `core-only` run of all Phase 1 steps starts here | 1A.4 |
-| **1A.6** Invitation accepted | An invited person chooses language and sign-in method | `UJ-01.S1`, `S5`, `E8` | Invitations (hashed token, 7 days, scanner-safe confirm), `preferred_locale` | `/invite/:token` (`Invite`, two steps, expired state) | — | 1A.1 |
-| **1A.7** Invitations | The office invites who has no account yet and sees failures | `UJ-17.S14`, `S15`, `S16`, `E11` | List of who has no account, send as jobs, `email_delivery_status` (rejected address), resend | `/people/invitations` (`Invitations`) | Mailpit reject rule fixture (**verify Mailpit can reject one recipient; else a local SMTP stub in `e2e/fixtures`**) | 1A.6 |
-| **1A.8** Classes and coaches | The office moves coachees; everyone concerned is told | `UJ-17.S17`, `S18`, `E8` | Coach change command with optional message; `core/notify` (one row per person concerned in the change's transaction, neutral email job); `0023_notifications`; the class list filters by site (`ListClasses` carries each class's site since 1B.2) | `/people/classes` (`Classes`) with the effect line and message field, and the filter *Standort* from two sites on (`REQ-CUST-GOV-024`) | Go tests: actor gets no notice; info-only guardian gets none | 1A.1 |
-| **1A.9** Notification list | Everyone sees what changed and who did it | `UJ-11.S17`, `E13`, `E14`, `E15` (`go`), `E18` | `ListNotifications` (server-rendered text through the renderer registry, filtered by `authz` on the subject), `MarkNotificationsRead`, scope `user:<id>` | Bell with count in the shell, `/notifications` (`Notifications`) | Vitest for the notification store | 1A.8 |
-| **1A.10** Contact and statistics data | The office keeps addresses, phone numbers and the statistics data, and exports a class list (the partner school's current practice, database design, 2026-12-08) | `UJ-17.S58`, `S59`, `S60`, `E30`, `S61` | `guardian_phones` (E.164), household address editing (Type S), student statistics fields with `ahv_number_sealed` (EAN-13 check digit, `internal/crypto`), the optional roster columns ([DATA-MODEL](architecture/DATA-MODEL.md), *Roster files*), class list CSV with an audit row; the print block `@media print` in `app.css` (`REQ-TECH-RPC-013`); `0024_people_contact_statistics` | `PersonEdit` sections *Adresse und Telefon*, *Angaben für die Statistik*; `PersonDetail`; *Liste exportieren* on `People` (boards extended in the slice) | Go tests: AHV check digit, a transplanted ciphertext fails, the audit row holds no AHV value | 1A.2, 1A.4 |
-
-**Exit of 1A:** its steps green in `core-only`; security review of people and adapters. **Owner can test:** upload the demo roster, correct a name, invite people, move a child to another coach and see the notice arrive for the coach and the guardian.
-
-### Milestone 1B: Settings and Audit Trail
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Seed · extra tests | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1B.1** School settings | The admin sets name, year, holidays, sign-in methods | `UJ-17.S19`, `S20`, `S22` | `core/settings`: `SettingsService` (school name, short name, privacy notice address, school year and holidays, sign-in methods, login grade; one section per save with `expected_version`, a year that has ended is never edited); `0031_core_settings` (`0030` is taken by 1C.2): `school_settings` columns, `school_holidays` per school year | `/settings` (`SettingsSchool`); text date field `dd.MM.yyyy` | Seed v3: the holidays of the school year (`seed/holidays.go`) | 1A.1 |
-| **1B.2** Time windows, sites, rooms, subjects | The admin defines the week grid and the lists modules use | `UJ-17.S24`, `S50`, `S51`, `S62`, `E10` | `time_windows` (weekday, position, start, end, kind `MODULE`/`FIXED`, label), `sites` (`classes.site_id`, `rooms.site_id`, the *Standort* filter of the people list), `rooms`, `subjects` (name, three-letter prefix); `SaveTimeWindows`; `0032_time_windows_rooms_subjects` | `/settings/time-windows` (`TimeWindows`), lists in `SettingsSchool`; `ui/` week grid (preview variant) | Seed v3: the windows of AUTHORING §6 with the fixed *Coaching* block, rooms, subjects | 1B.1 |
-| **1B.3** Audit trail | The admin and the DPO read what was changed | `UJ-17.S25`, `E12` | Audit trail query (filters, paging); DPO read-only role; app role has `INSERT` only on `admin_audit_log` (Go test) | `/audit` (`AuditTrail`) | — | 1A.2 |
-
-**Exit of 1B:** its steps green. **Owner can test:** set the school year and holidays, build the week grid with a fixed coaching block, add rooms and subjects, read the audit trail.
-
-### Milestone 1C: Sign-In Methods, Account, Appearance
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Seed · extra tests | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1C.1** Password | People sign in with a password next to the sign-in link | `UJ-11.S14`, `E3` (`go`), `E11` | `core/auth/passwords` ported (Argon2id `m=19456 KiB, t=2, p=1`, `MigrateOnLogin`, process-wide semaphore `cap 4`), `SetPassword` (minimum 12), password sign-in with progressive lockout per account (never per IP), email on a new method; *Passwort* on the invitation's method step; `0040_auth_password` | *Mit Passwort anmelden* on `Login`, *Passwort* in `Account` and `Invite` | Go tests: lockout through the clock, the semaphore under 20 concurrent logins | K5, 1A.6 |
-| **1C.2** Languages and appearance | The app follows the person's language and appearance on every device | `UJ-01.S12`, `UJ-11.S8`, `S13`, `E9` | `SetAppearance` (`users.appearance`: scheme, contrast, text size), `preferred_locale`; `0030_auth_appearance` | `/account/appearance` (`Appearance`); `data-scheme`, `data-contrast`, `data-text` on the root; language switch; locale parity gate | Vitest for the appearance service | K3 |
-| **1C.3** Account security | People manage devices and the second factor; a locked-out admin recovers | `UJ-11.S1`, `S9`, `S12`, `S2`, `E12`, `S16` (`go`) | Session list and remote sign-out, sign out everywhere, optional TOTP for guardians, step-up (second factor ≤ 10 min) with retry on the same `idempotency_key`, `schulkern recover-admin` | `/account` (`Account`), step-up prompt (`Totp`) | Go tests for step-up expiry through the clock; extends the `UJ-11.S13` test: dates `dd.MM.yyyy` on the session list in Italian | K5, 1A.3 |
-| **1C.4** Google and Microsoft | Invited people sign in with a school or Google account | `UJ-01.S2`, `S7`, `E1`, `E10` | OAuth with server-side PKCE and state in PostgreSQL, stdlib ID-token verification (JWKS), tenant check, `auth_oauth_links`; `0041_auth_oauth` | Provider buttons on `Login` and `Invite` | Local `httptest` OIDC providers in the harness (two tenants) | 1C.1 |
-| **1C.5** The width of the menu | Wish [#504](https://github.com/helios57/schulkern/issues/504) | `UJ-13.S21` | — | — | — | 1C.2 |
-| **1C.6** A calendar at every date field | Wish [#521](https://github.com/helios57/schulkern/issues/521) | `UJ-17.S181` | — | — | — | 1C.2, 9B.14 |
-
-**Exit of 1C:** its steps green in `core-only`. **Owner can test:** sign in with a password, then with Google or the school account (once registered), switch language and dark mode, sign out another device.
-
-### Milestone 1D: School Life — Chore Lists, Pass Lists, School Checks, Serial Letters, Class List, Levels and Classes
-
-Milestone issue: [#211](https://github.com/helios57/schulkern/issues/211) (its slices as sub-issues in the order of the board).
-
-Owner, 2026-12-08: these functions of the partner school's current system are `MUST` ([AGENTS §9](../AGENTS.md)). All core, the new pages (pass lists, checks, serial letters) are drawn before their slice starts, and until then their steps are Go tests ([design/README §6](../design/README.md)). 1D.13 and 1D.14 (several sign-in addresses and linked accounts per account; owner, 2026-12-09) stand here because their base in milestone 1C is built and 1C is closed. Proto: `core.v1` (`ChoreService`, `PassService`, `CheckService`, `LetterService`); migration numbers are reserved by the orchestrator from the Phase 1 range as they free up; every RPC gets its authorization matrix row. Tables: [DATA-MODEL, School Life](architecture/DATA-MODEL.md).
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Seed · extra tests | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1D.6** Class list printout | Story, acceptance criteria, tests and definition of done: [#196](https://github.com/helios57/schulkern/issues/196) | `UJ-17.S67`, `E36` | — | — | — | 1A.10, 1D.16 |
-| **1D.1** Chore lists | A class teacher keeps chores, assigns and checks them; families see their own | `UJ-19.S1`, `S2`, `S3`, `S20`, `E1` | `chores`, `chore_assignments`, `chore_checks`; `internal/pdf` (first use: A4 table, Helvetica) for the weekly grid PDF; notices to the family | `ChoreList` (new) | Seed: *3./4. Klasse* with Lukas as class teacher; deny rows for other teachers; PDF golden-file test | 1A.8, 1A.9, 1B.1 |
-| **1D.2** Transport pass lists | Story, acceptance criteria, tests and definition of done: [#202](https://github.com/helios57/schulkern/issues/202) | `UJ-19.S4`, `S5`, `S6`, `E3`, `E4` | — | — | — | 1B.2, 1A.9, 1D.1 |
-| **1D.3** School doctor and dentist checks | Story, acceptance criteria, tests and definition of done: [#203](https://github.com/helios57/schulkern/issues/203) | `UJ-19.S7`, `S8`, `S9`, `E5`, `E6`, `E36` | — | — | — | 1A.1, 1A.2, 1A.4, 1A.7, 1A.8, 1A.9, 1D.1, 1B.3 |
-| **1D.4** Serial letters: write, preview, send | Story, acceptance criteria, tests and definition of done: [#197](https://github.com/helios57/schulkern/issues/197) | `UJ-19.S10`, `S11`, `E8`, `E9`, `E10`, `E24` | — | — | — | 1A.7, 1A.9, 1A.10, 1B.2 |
-| **1D.5** Serial letters: print and other audiences | Story, acceptance criteria, tests and definition of done: [#198](https://github.com/helios57/schulkern/issues/198) | `UJ-19.S12`, `S13`, `S19`, `E11`, `E12` | — | — | — | 1D.4, 1D.1 |
-| **1D.7** Rounds: kinds, moving, class changes | Story, acceptance criteria, tests and definition of done: [#204](https://github.com/helios57/schulkern/issues/204) | `UJ-19.E20`, `E30`, `E34`, `E7` | — | — | — | 1D.3 |
-| **1D.8** Chore weeks, overlaps, removal and limits | Story, acceptance criteria, tests and definition of done: [#205](https://github.com/helios57/schulkern/issues/205), with the wish [#520](https://github.com/helios57/schulkern/issues/520) | `UJ-19.E2` (`go`), `E23`, `E28` (`go`), `E29` (`go`), `S60` to `S65`, `E60` to `E66` (`go`) | — | — | — | 1D.1 |
-| **1D.11** Letter filters, bounces, households without an address | Story, acceptance criteria, tests and definition of done: [#199](https://github.com/helios57/schulkern/issues/199) | `UJ-19.E26`, `E27`, `E19` | — | — | — | 1D.4, 1D.5 |
-| **1D.12** Pass kinds: archive and one per kind | Story, acceptance criteria, tests and definition of done: [#206](https://github.com/helios57/schulkern/issues/206) | `UJ-19.E32`, `E33` | — | — | — | 1D.2 |
-| **1D.13** Further sign-in addresses | Story, acceptance criteria, tests and definition of done: [#200](https://github.com/helios57/schulkern/issues/200) | `UJ-11.S19`, `E19`, `E20`, `E21` | — | — | — | 1C.1, 1C.3 |
-| **1D.14** Linked provider accounts | Story, acceptance criteria, tests and definition of done: [#201](https://github.com/helios57/schulkern/issues/201) | `UJ-11.S20`, `S21`, `E22` | — | — | — | 1C.4, 1D.13 |
-| **1D.15** Every teacher reads the chore lists | Story, acceptance criteria, tests and definition of done: [#6](https://github.com/helios57/schulkern/issues/6) | `UJ-19.S21` | — | — | — | 1D.1 |
-| **1D.16** The school's levels and grade labels | Story, acceptance criteria, tests and definition of done: [#7](https://github.com/helios57/schulkern/issues/7) | `UJ-17.S71`, `E46`, `S74`, `E52`, `S77` | — | — | — | 1B.2, 1A.4, 1A.8, 1C.2 |
-| **1D.17** Classes in the settings | Story, acceptance criteria, tests and definition of done: [#8](https://github.com/helios57/schulkern/issues/8) | `UJ-17.S72`, `S73`, `E47`, `E48`, `E49`, `E53` | — | — | — | 1D.16, 1A.5, 1A.9 |
-| **1D.18** Archived class in the roster import | Story, acceptance criteria, tests and definition of done: [#43](https://github.com/helios57/schulkern/issues/43) | `UJ-17.E51` | — | — | — | 1D.17 |
-| **1D.19** Next school year while the current one runs | Story, acceptance criteria, tests and definition of done: [#62](https://github.com/helios57/schulkern/issues/62) | `UJ-17.S84`, `E65` | — | — | — | 1B.1 |
-| **1D.20** API keys and JSON API | Story, acceptance criteria, tests and definition of done: [#98](https://github.com/helios57/schulkern/issues/98) | `UJ-11.S22`, `E23`, `E24`, `E25`, `UJ-17.S86`, `UJ-13.S13` | — | — | — | 1C.3, 1B.1, 1B.3, 1A.1, 1A.9 |
-| **1D.21** API documentation | Story, acceptance criteria, tests and definition of done: [#99](https://github.com/helios57/schulkern/issues/99) | `UJ-13.S14`, `E10` | — | — | — | 1D.20 |
-| **1D.22** MCP server | Story, acceptance criteria, tests and definition of done: [#100](https://github.com/helios57/schulkern/issues/100) | `UJ-13.S15`, `E11` | — | — | — | 1D.21 |
-| **1D.23** Imports and dry run through the API and MCP | Story, acceptance criteria, tests and definition of done: [#101](https://github.com/helios57/schulkern/issues/101) | `UJ-13.S16`, `E12` | — | — | — | 1D.22, 1A.4 |
-| **1D.24** The settings answer at their button, a new *Art* at the bottom, date dots | Story, acceptance criteria, tests and definition of done: [#359](https://github.com/helios57/schulkern/issues/359) | `UJ-17.S100`, `E100` | — | — | — | 1B.1, 1B.2, 1D.16 |
-| **1D.25** Two admins on one settings card: classes, sites | Story, acceptance criteria, tests and definition of done: [#364](https://github.com/helios57/schulkern/issues/364) (the core part) | `UJ-17.E116` | — | — | — | 1D.24 |
-
-**Exit of Phase 1 (milestone 1D):** all steps green in `core-only`; authorization matrix covers every core RPC; security review of the letters (merge fields, recipients, the info-only choice), of the check entries and of the further sign-in addresses and linked accounts; phase review done. **Owner can test:** assign a chore and check it, enter a pass and print the list for an excursion day, plan a dentist round and mark the class, send a letter to the two Primary classes and print it two-sided, add a second sign-in address and a Google account with another address and sign in with each.
-
-## 6. Phase 2: Epoch Modules
-
-Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`–`0199`. Proto: `epochs.v1`. Backend: `internal/domain/epochs/{catalog,plan,enrol,draw,decide,selfmodule,completion,report,ical,export,importer}`; frontend: `features/epochs/{teacher,student,coach,office}`. Seed v4 (added in 2A.1 and extended per slice): epochs 1–5 of 2026/27, the fixture table of `UJ-02` (Nora's plan with WS per offering), modules `WER-001`…, the offerings of the boards.
-
-### Milestone 2A: Epochs, Modules, Offerings
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **2A.1** Epochs and bands | The admin creates the epochs of the year and the workload bands | `UJ-17.S29`, `E14`, `E15`, `E26` | `epochs` (dates, enrolment window, closing week, `draw_seed`), state from the dates, `SaveEpoch`, which refuses an overlap; workload bands setting; `0100_epochs` | `/modules/epochs` (`Epochs`), bands in `SettingsSchool` | — | 1B.2 |
-| **2A.2** Create and list modules | A teacher creates a module in one short form | `UJ-14.S1`, `S14`, `E1`, `E6`, `E21` | `modules` (generated code: subject prefix + number; title, subject, kind, weekly hours, overview), `ListMyModules`, `CreateModule`, `UpdateModule`, all-modules list; `0101_modules` | `/modules` (`Modules`: mine, all), `/modules/new`, `/modules/:id` (`ModuleEdit` create and edit states) | Matrix rows: teacher own, admin all | 1B.2 |
-| **2A.4** Offer and release | A module is offered for an epoch and released live | `UJ-14.S15`, `E5`, `E7` (`go`) | `module_offerings` (`DRAFT → RELEASED`), `CreateOffering`, `UpdateOffering`, `ReleaseOffering`; drafts are `NOT_FOUND` for families; events for released offerings; `0102_offerings` | `/modules/:id/offer` (`OfferingEdit`: week grid pick variant, draft, released card) | — | 2A.1, 2A.2 |
-| **2A.5** Offering variants | Two windows and the minimum of places | `UJ-14.S8`, `E9` | Two consecutive windows, `min_participants` (min ≤ max) | `OfferingEdit`: duration of one or two windows, *Mindestens* | — | 2A.4 |
-| **2A.6** Copy, cancel, texts, ownership | Offerings are copied and cancelled; groups, second teacher, workload, topic and pass mark; the text blocks; others cannot edit | `UJ-14.S10`, `E2`, `E3`, `E10` | Group label, teachers list (a second teacher is notified), `workload_ws` edit, `topic`, `pass_percent`; `CopyOffering` (no topic), `CancelOffering` without enrolments, `TEACHER_BUSY` warning with reason, completion criteria, learning goals (≤ 15), additional information | *Weitere Angaben* in `OfferingEdit`; one block per offering with its summary in `Modules`; *Mehr zum Modul* in `ModuleEdit`; cancel in `OfferingEdit` | — | 2A.4, 2A.5 |
-| **2A.7** Office catalog | The office sees all offerings and authors for teachers | `UJ-17.S30`, `S31`, `E16`, `UJ-14.S17`, `UJ-17.S28`, `UJ-14.S6` | `CopyEpochOfferings`, catalog list, offering detail, admin authoring for a chosen teacher; secretary read-only | `/modules/catalog` (`Catalog`), `/modules/offerings/:id` (`OfferingDetail`), office state of the two forms | — | 2A.6 |
-| **2A.3** Module rules | Rules are saved and explained, never blocking | `UJ-14.S3`, `S4`, `E8`, `UJ-02.E3` | `module_rules` (`GRADE_RANGE`, `PREREQUISITE`, `AGREEMENT`), `SetModuleRules`, cycle check (hard stop), code stays on subject change | Rule editor in `ModuleEdit` with the school's grade labels | Go test for prerequisite cycles | 2A.2 |
-| **2A.8** Things in use, booked rooms | Lists in use cannot vanish; a booked room warns | `UJ-17.E13`, `E28`, `UJ-02.E7`, `UJ-14.S16` | a time window in use is kept (`INVALID_ARGUMENT time_window_in_use`; its start and end stay editable); rooms and subjects in use are kept; room double-booking warning on release (reason, badge, audit row; a draft always saves; never a block) | `TimeWindows` in-use state; room warning in `OfferingEdit` | — | 2A.6, 2A.7 |
-| **2A.11** Subject colours | The school admin gives each subject a colour; the school settings and the module list show it | `UJ-17.S63`, `E31` | `subjects.colour` (1–12 of the palette, `NULL` neutral), `SetSubjectColour`; tokens `--sk-subject-1`…`-12` in `design/project/sk.css` and `tokens.css`; migration number from the orchestrator | Colour pick in *Fächer* of `SettingsSchool`; colour on the subject in `Modules` (both drawn); the colour on the offering cards of `Planner`, `Browse`, `MyWeek` and `OfferingInfo` is built where each screen arrives (2B.1, 2B.2, 2B.3, 2C.4); the later slices that draw offering cards (`Planner` in 2B.1, `Browse` in 2B.2, `MyWeek` in 2C.4, the week plan PDF in 2E.5) use the same tokens | Matrix rows: school admin only; axe-core contrast on the colours the tests render; the `UJ-15` steps set the colours through `SetSubjectColour` in their setup, `UJ-17.S63` starts from none | 2A.8, 1B.2 |
-| **2A.12** Own start and end time | An offering may have its own start and end time instead of windows; the screens that show it later (offering page, week views) take the time from the same data | `UJ-14.S25`, `E17`, `E18` | `starts_at`, `ends_at` (windows or own time, never both; the end after the start; orchestrator, 2026-12-08), real times in the clash, busy-teacher and room checks and in the placement rule | `OfferingEdit`: own time fields (to be drawn first); real times in `Modules` and the mini week grid (drawn in this slice); the own-time marks on the offering cards of `Planner`, `Browse`, `MyWeek` and `OfferingInfo` are drawn in this slice and built where each screen arrives | Go test: windows and own time together are `INVALID_ARGUMENT` | 2A.5, 2A.6, 2A.8 |
-| **2A.9** Delete and archive modules | A never-offered module is deleted; an offered one is archived | `UJ-14.S23`, `E14` | `DeleteModule` (only while no offering was ever released; its drafts and the prerequisite rules naming it go with it; the code is not reused; else `FAILED_PRECONDITION`), `ArchiveModule`, `RestoreModule` (`modules.archived_at`; new and copied offerings refused); migration number from the orchestrator | *Modul löschen*, *Archivieren*, *Wiederherstellen* in `ModuleEdit`; filter *Archiviert* in `Modules` | Matrix rows: teacher own, admin all, other teacher denied | 2A.6 |
-| **2A.10** Week programme | A teacher describes an offering week by week; students read it | `UJ-14.E16`, `E19`, `E20` | `offering_weeks` (one row per school week, five texts ≤ 200), `SaveWeekProgramme` in every state without a notice, copied by position in `CopyOffering` (dropped weeks named); migration number from the orchestrator | *Wochenprogramm* in `OfferingEdit` and on `OfferingInfo` (*Diese Woche*); both boards get the section first | Matrix rows: offering's teachers, admin; other teacher denied | 2A.6 |
-
-**Exit of 2A:** security review of authoring. **Owner can test:** as admin create the epochs; as a teacher create a module, add a rule, offer it for an epoch, release it, copy it into the next epoch; as admin see the catalog.
-
-### Milestone 2B: Plan and Enrol
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **2B.1** Week planner | A student picks one offering per time window | `UJ-15.S1`, `S3`, `S4`, `S24`, `UJ-14.S11`, `E22` | `epoch_plans` (`DRAFT`, band copied), `enrolments`, `GetPlan`, `Enrol` with `replace_enrolment_id`, `Withdraw` inside the window, WS meter rule (waiting enrolments not counted); `0110_plans_enrolments` | `/plan` (`Planner`: radio group per window with *Frei lassen*, day tabs under 900 px, pre-window state, workload band) | Vitest for the plan store | 2A.5, 2A.11 |
-| **2B.2** Search list | A student finds modules by search and filters | `UJ-15.S5`, `S6`, `S7`, `S8`, `E8`, `UJ-14.S7`, `UJ-14.E23` | `SearchOfferings` (plain filtered query, all matches) | `/plan/search` (`Browse`: filter chips, count line, state kept in the address and on return) | — | 2B.1, 2A.8 |
-| **2B.3** Offering page, remove | A student reads a module and enrols or removes | `UJ-15.S11`, `S25`, `UJ-14.S2`, `S21`, `S20`, `S24` | Offering page data (four blocks, topic, rules evaluated for the caller), start pages with `epochs` | `/plan/offerings/:id` (`OfferingInfo`) | — | 2B.1, 2B.2, 2A.10 |
-| **2B.4** Warnings wait for a decision | An enrolment with a warning is saved and waits | `UJ-15.E14`, `UJ-14.S5`, `S9`, `E11`, `S13`, `S18`, `E24`, `E25` | `personal_for_student_id` visibility in `authz` (`NOT_FOUND` for everyone outside the student's circle; every teacher reads it in plans and week grids; the other teacher reads come with 2D.12); warnings `RULE_GRADE`, `RULE_PREREQUISITE`, `RULE_AGREEMENT`, `CLASH` (real times, touching ends are no clash) → `PENDING` with `student_note`; a window with two enrolments; withdraw a pending one | Person picker in `OfferingEdit`; *Trotzdem einschreiben* sheet with warning and note; *Wartet auf Entscheid* chips | Go table test over all warning combinations | 2B.3, 2A.3, 2A.8 |
-| **2B.5** Places and the draw | Limited offerings are requested and drawn at window close | `UJ-15.S10`, `UJ-02.S16`, `E11` (`go`), `UJ-15.S13`, `S9` | `REQUESTED`, draw job at window close per limited offering (`sha256(seed ‖ offering_id ‖ student_id)`), `draw_runs`, `WAITLISTED`, notices; `0112_epochs_draw` | *Platz anfragen* in `OfferingInfo`; result chips | Determinism test on three clones; clock-driven window close | 2B.4, 1A.9 |
-| **2B.6** Overview, waitlist, over the maximum | The office sees the enrolment state and helps where places are short | `UJ-02.S9`, `UJ-17.S68`, `UJ-17.E253` | `EnrolmentAdminService`: overview, enrol over the maximum (`CAPACITY`), promotion when a place frees (`cancel_reason PROMOTED`); `0114_epochs_staff_enrolments` | `/modules/enrolments` (`Enrolments`), actions in `OfferingDetail` | — | 2B.5 |
-| **2B.7** Submit; guardians; privacy | A plan is submitted and changed; guardians act for children without a login | `UJ-15.E5`, `E7` (`go`), `UJ-13.S2`, `UJ-17.S32` | `SubmitPlan`; a change returns a submitted plan to `DRAFT` and tells the coach (a confirmed plan is binding, 2D.6); guardian acting for a child without a login; read-only for others | `Planner` submitted state, child switcher, read-only state | Matrix rows: student, guardian (custody, info-only), stranger | 2B.4, 2B.6 |
-| **2B.8** Trial participation | A student takes part on trial and can turn it into an enrolment | `UJ-15.S29`, `S26`, `S22` | `enrolments.trial`, warning `TRIAL`, no WS, no draw, convert | *Schnuppern* action and marks in `OfferingInfo`, `Planner`, `Browse` | — | 2B.5 |
-| **2B.9** Own-time offerings in the plan | A clash with an own-time offering warns by real times | `UJ-15.E20`, `E22` | Clash check by real times in `Enrol` (touching ends are no clash); the planner places an own time in the windows it overlaps | the warning *Zeitfenster schon belegt* with real times in `Planner` and `OfferingInfo` | Go test on touching ends | 2B.4, 2A.12 |
-
-**Exit of 2B:** **Owner can test (with the student tester):** plan a week on the phone, search and enrol, enrol in spite of a rule, request a limited place, see the draw result after the window closes on the demo clock.
-
-### Milestone 2C: Coach and Teacher Decide
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **2C.1** Coachees' plans | The coach confirms, returns and tunes plans | `UJ-16.S2`, `S3`, `S4`, `E4`, `UJ-17.S23`, `UJ-15.S12` | `CoachService`: list, `ConfirmPlan` (`WORKLOAD_LOW` with reason), `ReturnPlan` (`coach_note`), target band | `/coachees` (`CoachPlans`: list, detail view with pinned *Plan bestätigen*) | — | 2B.7, 2A.3 |
-| **2C.2** Decide pending enrolments | The teacher or coach accepts or rejects, live | `UJ-16.S1`, `S7`, `S8`, `E1` (`go`), `E2`, `E3` | `DecideEnrolment` (comment required on reject; full offering → `WAITLISTED`), `TeacherService` (week, to-do counts, participants); `0117_epochs_decisions` | `/start` for teachers (`TeacherWeek`), decision card in `CoachPlans`, `TeacherModule` | Matrix: only the offering's teacher, the coach, the office | 2B.4, 2B.5, 2C.1 |
-| **2C.4** My week | Families see the confirmed timetable | `UJ-17.S54`, `S27`, `UJ-01.S13`, `UJ-15.S15`, `UJ-17.E38` | Week projection (states, fixed blocks), live rights change for info-only; `TIME_WINDOW_IN_USE` warning on `SaveTimeWindows` when an in-use window's time changes (reason, audit row, notices per PROFILES §3) | `/start` for students and guardians (`MyWeek`: *Als Nächstes*, day list on phones, tabs *Woche · Abschlüsse · Auswertung*) | — | 2C.1, 2C.2, 2A.8 |
-| **2C.3** On behalf | Staff enrol for a student, marked and audited | `UJ-16.S6`, `S25`, `UJ-17.S35`, `S36`, `E27`, `UJ-02.S2` | `Enrol` on behalf (`entered_by`), decider's own entry accepted in the same call, secretary's stays `PENDING` | Acting-for state of `Planner`; office decision in `OfferingDetail` | — | 2C.2, 1B.3 |
-| **2C.5** Who is missing | The office and coaches see who has no confirmed plan | `UJ-02.S5`, `UJ-17.S26`, `S52`, `S53`, `UJ-15.S30`, `S14` | `PlanFacts` (core interface, implemented by `epochs`: the dashboard's enrolment card and figures, a student's band and plan on her person page, the follow-up of a coach move), the default epoch of a plan stays the one being enrolled in until it starts | `Enrolments`, `Dashboard` row *ohne bestätigten Epochenplan* and epoch card, `PersonDetail` with band and plan link | — | 2C.1 |
-| **2C.9** Decisions seen by the teacher | Steps of 2A.6, 2B.1, 2B.4, 2B.5 and 2B.8 that also assert a decision of 2C.2 or the teacher's `TeacherModule` | `UJ-15.S28`, `UJ-02.S15`, `E4`, `UJ-15.E1`, `S2`, `UJ-14.S12` | Mostly tests; plus an audit row per decision (`ENROLMENT_ACCEPTED`/`REJECTED`), a second teacher's modules in *Meine Module* (not editable; offerings that are cancelled do not count), requests, waiting count and *Teilnehmende* on its released offerings; the draw confirms requests that fit the places without a lottery (no `draw_runs` row, the notice of an accepted enrolment), places are *settled* by a draw run or by a closed window with no request left (one rule for late acceptance and promotion, `Offering.lottery`, `Offering.drawn`) | — | — | 2C.2, 2B.8 |
-| **2C.10** Decisions and coach actions seen in the week | Steps of 2A.2, 2B.4, 2B.6, 2C.1 and 2C.3 that also assert a decision of 2C.2 or the family's `MyWeek` | `UJ-14.S19`, `UJ-17.E17`, `UJ-15.E3`, `UJ-16.S5`, `UJ-02.S10`, `UJ-16.E10` | Mostly tests; plus *Einschreibung zurückziehen* for a pending enrolment on the offering page and the `TeacherModule` participant rows at 320 px; the optional note of the coach on `ConfirmPlan` (`coach_note`, shown in the planner and carried in the notice), the *Warteliste · an Coach* mark and the draw status line on the waitlist of the offering page (`Participant.drawn`) | — | — | 2C.3, 2C.4 |
-
-**Exit of 2C:** security review of decisions and on-behalf actions. **Owner can test:** as coach accept and reject pending enrolments with the child, send a plan back with a note, confirm it; as guardian see *Meine Woche* of the child.
-
-### Milestone 2D: Self Modules, Changes, Cancellations, Week Plans for Coaches and Teachers, Time Grids and Kinds, Levels by Hand and Unlocked Grids, Requests, Coach Deputies, Year Planning and Workload Targets
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **2D.1** Self modules | A student proposes a self module; the coach decides | `UJ-02.S3`, `UJ-02.E6`, `UJ-15.S21`, `S23`, `E10`, `UJ-16.E5`, `UJ-15.S16` | `self_modules` (`PROPOSED → REVISION_REQUESTED → APPROVED`, `decision_comment`), counts WS, occupies its window (a pick into it is a `CLASH`); `SelfModuleService`; the proposals waiting for the coach in `GetTeacherWeek`; `GetWeekGrid.now` so that *Als Nächstes* lists only what has not started; `0119_epochs_self_modules` | `/plan/self-module` (`SelfModule`), `/coachees/self-modules/:id` (`SelfModuleReview`); self modules in `Planner`, `MyWeek`, `CoachPlans` and the *Zu erledigen* of `TeacherWeek` | Go tests: notices, window clash, deny rows | 2C.1, 2C.2, 2C.4 |
-| **2D.2** Change a released offering | A teacher or the admin changes an offering with enrolments; all are told | `UJ-14.E12`, `E13`, `UJ-17.S47`, `S55` | `UpdateOffering` in any state with notices (old → new, message), clash warnings in plans, maximum below confirmed (`CAPACITY` with reason), window change of an epoch | Effect line in `OfferingEdit`, `Epochs`; clash state in `Planner`, `CoachPlans` | Go test: three groups notified once each | 2C.2, 1B.3 |
-| **2D.3** Cancel | Offerings are cancelled, with notices; a raised maximum fills from the waitlist | `UJ-17.S40`, `E18`, `E43` | `CancelOffering` with enrolments for the school admin (`OFFERING_CANCELLED`, `EPOCH_STARTED` warning with reason, `preview`; a teacher cancels only without enrolments, and `only_if_empty` holds any cancel of an offering with enrolments back with the count), `UpdateOffering` that raises or removes the maximum promotes the waitlist (`offerings.Places`, implemented by `plans`); offerings with only a minimum in the enrolment overview | Cancel panel in `OfferingDetail`, cancel in `Enrolments`; the school admin's *Lehrperson wechseln* drawn on `OfferingEdit` | Go tests: notices once each, promotion, deny rows | 2B.6, 2C.2, 2C.4 |
-| **2D.4** Removal after the window, a place over the maximum | Story, acceptance criteria, tests and definition of done: [#11](https://github.com/helios57/schulkern/issues/11) | `UJ-15.E2`, `E27`, `UJ-16.S24`, `UJ-17.S45` | — | — | — | 2C.2, 2C.4, 2D.3 |
-| **2D.5** Several students at once | Story, acceptance criteria, tests and definition of done: [#12](https://github.com/helios57/schulkern/issues/12) | `UJ-17.S57`, `E29`, `S66`, `E37`, `S41` (the promotion after a removal), `UJ-14.E4` | — | — | — | 2C.3, 2D.4, 2D.10, 2D.13 |
-| **2D.6** Confirmed plan is binding | A plan the coach confirmed cannot be changed by the student or a guardian (owner, 2026-12-10) | `UJ-15.S37`, `E26` | Every command of the student or a guardian that changes the enrolments or self modules of a confirmed plan (`Enrol`, `Withdraw`, `ConvertTrial`, `ProposeSelfModule`, `ResubmitSelfModule`) answers `FAILED_PRECONDITION` `plan_confirmed` under the plan lock; on behalf and `ReturnPlan` unchanged | Read-only `Planner`, `Browse`, `OfferingInfo` and `SelfModule` with the hint to ask the coach | Go tests: each refused command for the student and the guardian, nothing changed and nobody told; on behalf stays confirmed; after `ReturnPlan` a change works | 2C.1, 2D.1 |
-| **2D.7** Follow-ups of 2C and 2D | A choice without a fixed time is removed in the planner like any other; the follow-ups of milestone 2C and slice 2D.6 | `UJ-15.S36` | `GetOfferingEnrolments.draw_result`: the counts of the draw run (confirmed and waitlisted from `draw_runs`), unchanged by later promotions, removals and new picks; `ProposeSelfModule` and `ResubmitSelfModule` answer `plan_confirmed` before `epoch_over` and the window | *Entfernen* under *Ohne feste Zeit* in `Planner`; no hint to ask the coach once the epoch is over (`Planner`, `Browse`, `OfferingInfo`, `SelfModule`); a pick on behalf that replaces a choice shows no clash with it; the status line of the draw in `OfferingDetail` from `draw_result` | Go tests: the draw result stays after a removal; the guardian's refused `ConvertTrial` and `ResubmitSelfModule`; the self-module refusal order | 2D.6 |
-| **2D.8** Follow-ups of 2D.1, 2D.2 and 2D.7 | The school admin decides a self module like the coach; a self module in a window another choice holds is a warning; a staff proposal names the staff member; the follow-ups of slices 2D.1, 2D.2 and 2D.7 | `UJ-16.E20`, `UJ-17.E41`, `E42` | `GetSelfModule`, `GetPlan` and `GetWeekGrid` find an epoch of any school year by its ID (a self module of an earlier year reads, a decision on it answers `epoch_over`); the capacity override in its own columns (`0122_epochs_capacity_override`), the *Ausnahme* mark while a release override exists or the confirmed students are more than the maximum; a hand-over that swaps the two teachers tells both, a sole new teacher teaches it without "auch", a locked account cannot take an offering (`FAILED_PRECONDITION` `teacher_locked`); a teacher added or removed who coaches or is a guardian of an enrolled student also gets the change | *Vorschlag entscheiden* in `SelfModule`, the school admin's `SelfModuleReview` with the way back to the plan and the clash warning; one idempotency key per attempt on `SelfModule` and `SelfModuleReview`; the reason of a refused hand-over in `OfferingEdit` | Go tests: a self module of an earlier year, the capacity mark after a cancellation, the release override kept, the swap, the locked teacher, the coach-teacher told twice | 2D.7 |
-| **2D.9** Week plans for coaches and teachers | Story, acceptance criteria, tests and definition of done: [#4](https://github.com/helios57/schulkern/issues/4) | `UJ-16.S30`, `E21`, `S31`, `E22` | — | — | — | 2D.8, 2C.1, 2C.2 |
-| **2D.12** Every teacher reads every student's school data | Story, acceptance criteria, tests and definition of done: [#5](https://github.com/helios57/schulkern/issues/5) | `UJ-16.S32`, `E23` | — | — | — | 2D.9, 2B.6, 2C.2, 2D.3 |
-| **2D.10** Time grids per site and level | Story, acceptance criteria, tests and definition of done: [#9](https://github.com/helios57/schulkern/issues/9) | `UJ-17.S69`, `E44`, `E50`, `UJ-14.S26`, `UJ-15.S38`, `E28` | — | — | — | 2D.9, 1B.2, 2A.12, 1D.16 |
-| **2D.15** A child's level by hand | Story, acceptance criteria, tests and definition of done: [#25](https://github.com/helios57/schulkern/issues/25) | `UJ-17.S76`, `E54` | — | — | — | 2D.10, 1D.16 |
-| **2D.13** Another level for one student | Story, acceptance criteria, tests and definition of done: [#24](https://github.com/helios57/schulkern/issues/24) | `UJ-16.S33`, `UJ-17.S75`, `UJ-16.E24`, `UJ-16.E25`, `E26` (`go`) | — | — | — | 2D.10, 2D.9 |
-| **2D.11** Kinds per grid and their colours | Story, acceptance criteria, tests and definition of done: [#10](https://github.com/helios57/schulkern/issues/10) | `UJ-17.S70`, `E45`, `UJ-14.S27`, `UJ-15.S39` | — | — | — | 2D.10, 2A.11 |
-| **2D.16** Every teacher reads a student's person page | Story, acceptance criteria, tests and definition of done: [#28](https://github.com/helios57/schulkern/issues/28) | `UJ-17.S78`, `E55`, `E56` | — | — | — | 2D.9, 2D.12, 1A.10 |
-| **2D.17** Another level's offerings by grade | Story, acceptance criteria, tests and definition of done: [#89](https://github.com/helios57/schulkern/issues/89) | `UJ-17.S79`, `UJ-16.E27`, `UJ-17.E57`, `UJ-17.E58`, `E62` (`go`) | — | — | — | 2D.13 |
-| **2D.18** Another level for several students at once | Story, acceptance criteria, tests and definition of done: [#90](https://github.com/helios57/schulkern/issues/90) | `UJ-16.S34`, `UJ-17.S80`, `UJ-16.E28` | — | — | — | 2D.17, 1A.8 |
-| **2D.19** A deputy for a coach | Story, acceptance criteria, tests and definition of done: [#91](https://github.com/helios57/schulkern/issues/91) | `UJ-17.S81`, `UJ-16.S35`, `UJ-16.E29`, `UJ-17.E59`, `UJ-17.E60`, `UJ-17.E61`, `UJ-17.E106` (`go`) | — | — | — | 2D.9, 1A.8, 2D.13, 2D.15 |
-| **2D.20** Class teacher and offering's teacher enrol several | Story, acceptance criteria, tests and definition of done: [#92](https://github.com/helios57/schulkern/issues/92) | `UJ-16.S36`, `UJ-16.S37`, `UJ-16.E30`, `UJ-16.S42`, `UJ-16.E34` | — | — | — | 2D.5, 2D.12 |
-| **2D.21** Enrol in every epoch of the year | Story, acceptance criteria, tests and definition of done: [#93](https://github.com/helios57/schulkern/issues/93) | `UJ-17.S82`, `UJ-15.S40`, `UJ-15.E29`, `UJ-17.E63` | — | — | — | 2D.6, 2B.5 |
-| **2D.22** Offering series: dropped ([#581](https://github.com/helios57/schulkern/issues/581)) | — | — | — | — | — | 2D.21 |
-| **2D.23** Whole-year series: dropped ([#581](https://github.com/helios57/schulkern/issues/581)) | — | — | — | — | — | 2D.22, 2D.6 |
-| **2D.24** Whole-year series: one draw and a later epoch: dropped ([#581](https://github.com/helios57/schulkern/issues/581)) | — | — | — | — | — | 2D.23, 2B.5 |
-| **2D.25** Workload targets per level and per student | Story, acceptance criteria, tests and definition of done: [#97](https://github.com/helios57/schulkern/issues/97) | `UJ-17.S83`, `UJ-17.E64`, `UJ-16.S40`, `UJ-16.S41`, `UJ-16.E32`, `UJ-16.E33` | — | — | — | 2C.1, 1D.16, 2D.15 |
-| **2D.26** Epochs of the next school year | Story, acceptance criteria, tests and definition of done: [#74](https://github.com/helios57/schulkern/issues/74) | `UJ-17.S85`, `E66` | — | — | — | 2A.1, 1D.19 |
-| **2D.27** A coach enters her own deputy, for all or single coachees | Wish [#519](https://github.com/helios57/schulkern/issues/519) | `UJ-16.S95`, `UJ-16.S96`, `UJ-16.E85` (`go`) | — | — | — | 2D.19 |
-
-**Exit of 2D:** **Owner can test:** move a released module to another time and see who is told; cancel an under-filled offering; ask for a removal after the window as a student whose plan is not confirmed yet and decide it as coach; see that a confirmed plan cannot be changed by the student; as coach look at a coachee's plan of an earlier epoch; as a teacher open the week plan of a student she does not coach; as admin set up a time grid for the middle level of one site and give the kinds of a grid their own labels and colours, then see them in a student's planner; as admin show the upper level's offerings to one grade of a site, and as secretary unlock them for a whole class; appoint a deputy for a coach and act as that deputy on a coachee's confirmed plan; as class teacher enrol the own class in another teacher's offering; as admin open the enrolment for the whole school year, plan a later epoch as a student, and set the workload bands of a level and an individual target for one student.
-
-### Milestone 2E: Lists, Calendar, Notification Choice, Import, Printouts, Day Sheet, Catalog by Level and Site
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **2E.1** Participant lists | Story, acceptance criteria, tests and definition of done: [#75](https://github.com/helios57/schulkern/issues/75) | `UJ-16.S9`, `UJ-17.S34` | — | — | — | 2C.2, 2B.8, 1D.1 |
-| **2E.2** Calendar | Story, acceptance criteria, tests and definition of done: [#76](https://github.com/helios57/schulkern/issues/76) | `UJ-15.S18`, `S19`, `E9` (`go`), `E67`, `UJ-16.S14`, `UJ-11.S11`, `UJ-17.E39` | — | — | — | 2C.4, 2D.1, 1C.3 |
-| **2E.3** Notification choice; feature off | Story, acceptance criteria, tests and definition of done: [#77](https://github.com/helios57/schulkern/issues/77) | `UJ-11.S10`, `E10`, `UJ-13.S10`, `E2` (`go`) | — | — | — | 1A.9, K4, 1C.3, 2B.4, 2B.6, 2C.2 |
-| **2E.4** Catalog import | Story, acceptance criteria, tests and definition of done: [#78](https://github.com/helios57/schulkern/issues/78) | `UJ-17.S48`, `E23`, `E68`, `E69`, `E70` | — | — | — | 2A.7, 2A.12, 1A.4, 2D.10 |
-| **2E.5** Printouts | Story, acceptance criteria, tests and definition of done: [#79](https://github.com/helios57/schulkern/issues/79) | `UJ-16.S26`, `S29`, `UJ-15.S34`, `UJ-16.E13` (`go`), `UJ-15.E23` | — | — | — | 2E.1, 2C.4, 2D.1, 2A.12 |
-| **2E.5a** Phone: weekday, weekday filter and plan bar of the planner | Story, acceptance criteria, tests and definition of done: [#125](https://github.com/helios57/schulkern/issues/125) | `UJ-15.S44` | — | — | — | 2B.1, 2B.2 |
-| **2E.6** Day sheet and *nicht da* marks | Story, acceptance criteria, tests and definition of done: [#80](https://github.com/helios57/schulkern/issues/80) | `UJ-17.S64`, `S65`, `E32`, `E33`, `E34` | — | — | — | 2E.1, 2A.11, 2A.12, 2B.8, 2C.2, 2D.1, 2D.11 |
-| **2E.7** Denials across the epoch screens | Story, acceptance criteria, tests and definition of done: [#81](https://github.com/helios57/schulkern/issues/81) | `UJ-16.E8` (`go`), `UJ-17.E25` | — | — | — | 2E.1, 2C.5, 2D.3 |
-| **2E.8** Modules and offerings of one level at one site | Story, acceptance criteria, tests and definition of done: [#128](https://github.com/helios57/schulkern/issues/128) (head of the partner school, 2026-12-17: top priority, [AGENTS §9](../AGENTS.md)) | `UJ-16.S43`, `S44`, `E35`, `E36` | — | `Modules`, `Catalog` (the choice; the catalog is open to teachers) | — | 2A.7, 2D.10, 2D.12, 2D.20 |
-| **2E.9** Travel time between sites: dropped ([#586](https://github.com/helios57/schulkern/issues/586)) | — | — | — | — | — | 2E.8, 2D.10 |
-| **2E.10** A coach enrols several coachees at once; a school without class teachers | Story, acceptance criteria, tests and definition of done: [#147](https://github.com/helios57/schulkern/issues/147) (head of the partner school, 2026-12-17, question [#134](https://github.com/helios57/schulkern/issues/134); top priority, [AGENTS §9](../AGENTS.md)) | `UJ-16.S45`, `E37`, `UJ-17.S88`, `E72`, `E107` | — | `TeacherModule` (the coach's panel), `Classes`, `PersonDetail`, `PersonEdit` (no class teacher named where a class has none) | — | 2E.9, 2D.20 |
-| **2E.11** The page of a notice, with a button that says where it leads | Wish [#509](https://github.com/helios57/schulkern/issues/509) | `UJ-11.S70` | — | — | — | 1A.9, 2C.4 |
-
-**Exit of 2E:** **Owner can test:** print a control sheet, subscribe to the family calendar on the phone, choose a daily summary, import a sample catalog.
-
-### Milestone 2F: Completions, Self-Reflection, Weekly Reflection, Time Log, Individual Goals, Trial and Removal by the Coach, Completion States and Reminders, Feedback per Level, Coaching Appointments, *Modulform* and Catalog, Extra Windows
-
-Milestone issue: [#146](https://github.com/helios57/schulkern/issues/146) (its slices as sub-issues in the order of the board).
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **2F.1** Record completions | Story, acceptance criteria, tests and definition of done: [#139](https://github.com/helios57/schulkern/issues/139) | `UJ-02.E9`, `UJ-16.E6`, `E7`, `UJ-15.S31` | — | — | — | 2C.2, 2D.1, 2E.5 |
-| **2F.2** Completion sheet | Story, acceptance criteria, tests and definition of done: [#140](https://github.com/helios57/schulkern/issues/140) | `UJ-16.E11`, `S11`, `S12` | — | — | — | 2F.1, 2D.1 |
-| **2F.3** Completions and self-reflection for the student | Story, acceptance criteria, tests and definition of done: [#141](https://github.com/helios57/schulkern/issues/141) | `UJ-15.S20`, `S27`, `E12`, `E15`, `E16` (`go`), `UJ-02.S7` | — | — | — | 2F.1, 2F.2, 2D.1 |
-| **2F.4** Weekly and epoch reflection; time log | Story, acceptance criteria, tests and definition of done: [#142](https://github.com/helios57/schulkern/issues/142) | `UJ-15.S32`, `E17` (`go`), `S33`, `E18`, `S35`, `E19` | — | — | — | 2F.3, 2D.1, 2E.5 |
-| **2F.5** Individual learning goals | Story, acceptance criteria, tests and definition of done: [#143](https://github.com/helios57/schulkern/issues/143) | `UJ-16.S28`, `E15` (`go`), `E16`, `E17`, `E18`, `E19` | — | — | — | 2F.2, 2F.3 |
-| **2F.6** Goal of a child without a plan | Story, acceptance criteria, tests and definition of done: [#144](https://github.com/helios57/schulkern/issues/144) | `UJ-15.E21`, `E24`, `E25`, `UJ-16.E12` | — | — | — | 2F.4 |
-| **2F.7** Completions seen by the student | Story, acceptance criteria, tests and definition of done: [#145](https://github.com/helios57/schulkern/issues/145) | `UJ-16.S13`, `S23`, `S21` | — | — | — | 2F.3 |
-| **2F.8** Trial and removal by the coach | Story, acceptance criteria, tests and definition of done: [#159](https://github.com/helios57/schulkern/issues/159) (head of the partner school, 2026-12-18, wish [#158](https://github.com/helios57/schulkern/issues/158); top priority, [AGENTS §9](../AGENTS.md)) | `UJ-16.S46`, `S47`, `S48`, `S49` (`go`), `E38`, `E39` | — | — | — | 2C.9, 2D.6, 2D.19, 2D.25, 1A.9 |
-| **2F.9** Completion states, upgrade, *Bitte abmelden* | Story, acceptance criteria, tests and definition of done: [#167](https://github.com/helios57/schulkern/issues/167) (head of the partner school, 2026-12-18, wish [#163](https://github.com/helios57/schulkern/issues/163); top priority, [AGENTS §9](../AGENTS.md)) | `UJ-16.S50`, `S51`, `E40` | — | — | — | 2F.2, 2F.7, 2F.8 |
-| **2F.9a** The block *Ohne feste Zeit* above the week grid | Wish [#179](https://github.com/helios57/schulkern/issues/179), `REQ-CUST-ACAD-053` | `UJ-15.S48`, `E35` | — | — | — | 2F.9 |
-| **2F.9b** Demo levels and time grids for both sites | Wish [#166](https://github.com/helios57/schulkern/issues/166), `REQ-TECH-QA-012` | `UJ-13.S17` | — | — | — | 2F.9a |
-| **2F.9c** Coaching settings of a time grid | Story, acceptance criteria, tests and definition of done: [#348](https://github.com/helios57/schulkern/issues/348) (head of the partner school, 2026-12-21, wish [#176](https://github.com/helios57/schulkern/issues/176)) | `UJ-17.S90`, `E74` | — | — | — | 2F.9b |
-| **2F.9d** The coach enters a coaching appointment, the family sees it | Story, acceptance criteria, tests and definition of done: [#349](https://github.com/helios57/schulkern/issues/349) | `UJ-16.S56`, `E46`, `E47`, `UJ-15.S49`, `E36` | — | — | — | 2F.9c |
-| **2F.9e** Group appointments, repetition, changes from a day on, limits, coachees without coaching | Story, acceptance criteria, tests and definition of done: [#350](https://github.com/helios57/schulkern/issues/350) | `UJ-16.S57`, `S58`, `S59`, `E48` | — | — | — | 2F.9d |
-| **2F.9f** Demo data ready to test: grid of the *Oberstufe*, colours, coaching | Wish [#217](https://github.com/helios57/schulkern/issues/217), `REQ-TECH-QA-011`, `-012` | `UJ-13.S18`, `S19`, `S20` | — | — | — | 2F.9e, 2F.9b |
-| **2F.9g** Why nobody can be enrolled | Story, acceptance criteria, tests and definition of done: [#360](https://github.com/helios57/schulkern/issues/360) | `UJ-17.E101` | — | — | — | 2D.5, 2D.13 |
-| **2F.9h** A level by hand from a day on | Story, acceptance criteria, tests and definition of done: [#361](https://github.com/helios57/schulkern/issues/361) | `UJ-17.S101`, `E102` | — | — | — | 2D.15, 2D.25, 2F.9e |
-| **2F.9i** Two admins on one settings card: *Arten*, who also sees a grid, coaching settings, weekly hours | Story, acceptance criteria, tests and definition of done: [#364](https://github.com/helios57/schulkern/issues/364) (the part of `epochs`) | `UJ-17.E117`, `E118` | — | — | — | 1D.25, 2F.9h |
-| **2F.10** Late entries, notices per epoch, *Eltern benachrichtigen* | Story, acceptance criteria, tests and definition of done: [#168](https://github.com/helios57/schulkern/issues/168) (head of the partner school, 2026-12-18, wish [#163](https://github.com/helios57/schulkern/issues/163); top priority, [AGENTS §9](../AGENTS.md)) | `UJ-16.S52`, `UJ-15.S46`, `E32`, `UJ-16.S55`, `E45`, `E61`, `E62` | — | — | — | 2F.9, 1A.9 |
-| **2F.11** Weekly and epoch reflection with the school's questions | Story, acceptance criteria, tests and definition of done: [#169](https://github.com/helios57/schulkern/issues/169) (head of the partner school, 2026-12-18, wish [#164](https://github.com/helios57/schulkern/issues/164); top priority, [AGENTS §9](../AGENTS.md)) | `UJ-15.S47`, `E33`, `E34` (`go`), `UJ-17.S94`, `E94`, `E95` | — | — | — | 2F.4, 2F.6 |
-| **2F.12** Evaluation per level and offering feedback | Story, acceptance criteria, tests and definition of done: [#170](https://github.com/helios57/schulkern/issues/170) (head of the partner school, 2026-12-18, wish [#165](https://github.com/helios57/schulkern/issues/165); top priority, [AGENTS §9](../AGENTS.md)) | `UJ-17.S89`, `E73`, `UJ-16.S53`, `E42`, `E43`, `E60` | — | — | — | 2F.10, 2D.25, 1D.16 |
-| **2F.13** Year summary of an offering | Story, acceptance criteria, tests and definition of done: [#171](https://github.com/helios57/schulkern/issues/171) (head of the partner school, 2026-12-18, wish [#165](https://github.com/helios57/schulkern/issues/165); top priority, [AGENTS §9](../AGENTS.md)) | `UJ-16.S54`, `E44` | — | — | — | 2F.12 |
-| **2F.14** *Modulform*, the *Modulform Angebot*, the *Art* at the module | Wish [#184](https://github.com/helios57/schulkern/issues/184), `REQ-CUST-ACAD-007`, `-039` | `UJ-14.S33`, `S34`, `E33`, `E36`, `E37`, `E38`, `UJ-15.S57`, `UJ-16.S66`, `UJ-17.S96`, `E97` | — | — | — | 2D.11, 2F.9e |
-| **2F.15** Find and edit an offering | Wish [#354](https://github.com/helios57/schulkern/issues/354), `REQ-CUST-ACAD-007` | `UJ-14.S35`, `E34` | — | — | — | 2F.14 |
-| **2F.16** Module catalog by epoch | Wish [#357](https://github.com/helios57/schulkern/issues/357), `REQ-CUST-ACAD-007` | `UJ-14.S36`, `E35` | — | — | — | 2F.15 |
-| **2F.17** Timetable of all offerings of an epoch | Wish [#356](https://github.com/helios57/schulkern/issues/356), `REQ-CUST-ACAD-059` | `UJ-16.S67`, `UJ-15.S58`, `E57`, `UJ-17.S182`, `E96` | — | — | — | 2F.15 |
-| **2F.18** An extra window for what overlaps no window of the grid | Wish [#215](https://github.com/helios57/schulkern/issues/215), `REQ-CUST-ACAD-064` | `UJ-15.S61`, `S63`, `E61`, `E63`, `E64`, `UJ-16.S70` | — | — | — | 2F.9e |
-| **2F.19** Offerings of another time grid are marked | Wish [#214](https://github.com/helios57/schulkern/issues/214), `REQ-CUST-ACAD-065` | `UJ-15.S62`, `E62`, `UJ-16.S71` | — | — | — | 2F.18 |
-| **2F.20** The teacher's timetable opens its offerings and coaching appointments | Issue [#355](https://github.com/helios57/schulkern/issues/355), `REQ-CUST-ACAD-053` | `UJ-16.S72`, `E72` | — | — | — | 2F.18 |
-| **2F.21** A new offering starts on a grid the teacher's students use | Wish [#354](https://github.com/helios57/schulkern/issues/354), `REQ-CUST-ACAD-038` | `UJ-14.S40` | — | — | — | 2F.14 |
-| **2F.22** A module that begins over noon has its window; a changed demo person keeps nothing | Issues [#215](https://github.com/helios57/schulkern/issues/215), [#425](https://github.com/helios57/schulkern/issues/425), `REQ-CUST-ACAD-064`, `REQ-TECH-QA-012` | `UJ-02.S100`, `E100` | — | — | — | 2F.17, 2F.18 |
-| **2F.23** Who of the family enrols is a setting of each level | Issue [#423](https://github.com/helios57/schulkern/issues/423), `REQ-CUST-ACAD-085` | `UJ-02.S101`, `S102`, `S103`, `E101` | — | — | — | 2F.13, 8A.3 |
-| **2F.24** A text of her own in the study time | Issue [#426](https://github.com/helios57/schulkern/issues/426), `REQ-CUST-ACAD-086` | `UJ-02.S104`, `S105`, `S106`, `E104` | — | — | — | 2F.17 |
-| **2F.25** The list of an epoch, the replacement chosen and her own marks in the timetable | Issues [#428](https://github.com/helios57/schulkern/issues/428), [#429](https://github.com/helios57/schulkern/issues/429), [#430](https://github.com/helios57/schulkern/issues/430), `REQ-CUST-ACAD-087` | `UJ-02.S107`, `S108`, `S111` | — | — | — | 2F.17 |
-| **2F.26** The *Modulform* is chosen at the offering | Issue [#427](https://github.com/helios57/schulkern/issues/427), `REQ-CUST-ACAD-088` | `UJ-02.S112`, `S113`, `E106` | — | — | — | 2F.14 |
-| **2F.27** The menu marks one entry; the arrow back leads to the page she came from | Issues [#431](https://github.com/helios57/schulkern/issues/431), [#432](https://github.com/helios57/schulkern/issues/432), `REQ-TECH-RPC-008` | `UJ-02.S109`, `S110`, `E105` | — | — | — | 2F.17 |
-| **2F.28** Who is free in each time window | Story, acceptance criteria, tests and definition of done: [#443](https://github.com/helios57/schulkern/issues/443) | `UJ-02.S114`, `S115`, `E107` | — | — | — | 2F.17, 2F.18 |
-| **2F.29** Priority of grades for limited places: dropped ([#581](https://github.com/helios57/schulkern/issues/581)) | — | — | — | — | — | 2B.5, 2F.23 |
-| **2F.30** Coaching windows and a colour of a grid, an exception only at the child it is about | Story, acceptance criteria, tests and definition of done: [#484](https://github.com/helios57/schulkern/issues/484) | `UJ-17.S150`, `UJ-16.S85`, `S86`, `S87`, `S92` | — | — | — | 2F.9e, 2F.20 |
-| **2F.31** A target from an epoch on | Story, acceptance criteria, tests and definition of done: [#485](https://github.com/helios57/schulkern/issues/485) | `UJ-16.S89`, `S90`, `E83` | — | — | — | 2D.25 |
-| **2F.32** Whose module it is, and where a click leads | Story, acceptance criteria, tests and definition of done: [#488](https://github.com/helios57/schulkern/issues/488) | `UJ-14.S41`, `S42`, `S43`, `UJ-15.S70`, `S71` | — | — | — | 2F.17, 2F.25 |
-| **2F.33** Who is not at the school is not free | Wish [#514](https://github.com/helios57/schulkern/issues/514) | `UJ-02.S119` | — | — | — | 2F.28, 5B.3 |
-| **2F.34** The offerings of a module by epoch, and an epoch copied with its enrolments | Story, acceptance criteria, tests and definition of done: [#559](https://github.com/helios57/schulkern/issues/559) | `UJ-14.S45`, `S46`, `E39` (`go`), `UJ-17.S216`, `S217`, `S218`, `S219`, `E218` (`go`), `E219` (`go`), `E220` (`go`), `E221` (`go`), `E222` (`go`) | — | — | — | 2F.32, 2D.26 |
-| **2F.35** Special days with their own offerings (step 1 of 2) | Story, acceptance criteria, tests and definition of done: [#562](https://github.com/helios57/schulkern/issues/562) | `UJ-17.S230`, `S231`, `S232`, `S233`, `S234`, `S235`, `E230` (`go`), `E231` (`go`), `E232` (`go`), `E233` (`go`), `E234` (`go`), `E235` (`go`), `E236` (`go`), `E237` (`go`), `E238` (`go`) | — | — | — | 2F.34 |
-| **2F.36** A teacher marks *nicht da* for the own site and level | Wish [#561](https://github.com/helios57/schulkern/issues/561), `REQ-CUST-ACAD-035` | `UJ-17.S220`, `E224` | — | — | — | 2E.6, 9B.5 |
-| **2F.37** The view *Team* of the day sheet | Wish [#565](https://github.com/helios57/schulkern/issues/565) | `UJ-17.S245` to `S253`, `E245` to `E252` (`go`, but `E248`) | — | — | — | 2F.35, 2F.36 |
-
-**Exit of 2F** ([#186](https://github.com/helios57/schulkern/issues/186), [#187](https://github.com/helios57/schulkern/issues/187)): security review of completions. **Owner can test:** as teacher fill a completion sheet with *LK oder Produkt fehlt* and then an upgrade, and report a wrong enrolment with *Bitte abmelden*; as student rate the learning goals, fill in a weekly reflection and the epoch reflection, and get the one notice when the epoch's completions are recorded; as the school admin set the evaluation per level and, as teacher, write a feedback and a year summary for a child on a feedback level (the *Mittelstufe* at the partner school).
-
-### Milestone 2G: Reports, School Statistics and Real-Size Seed
-
-Milestone issue: [#210](https://github.com/helios57/schulkern/issues/210) (its slices as sub-issues in the order of the board).
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **2G.1** Epoch report on screen | Story, acceptance criteria, tests and definition of done: [#188](https://github.com/helios57/schulkern/issues/188) | `UJ-02.S8`, `UJ-15.E11`, `E13`, `S17`, `E6`, `UJ-16.S22`, `UJ-15.S68` | — | — | — | 2F.2, 2D.1, 2B.8, 2D.3, 2F.3, 2F.9, 2F.12, 2F.14 (*Angebot*, 0 WS) |
-| **2G.2** Year report and PDFs | Story, acceptance criteria, tests and definition of done: [#189](https://github.com/helios57/schulkern/issues/189) | `UJ-02.S11`, `S12`, `E10` (`go`), `E12`, `E13`, `E15`, `UJ-15.S69` | — | — | — | 2G.1, 2E.1 |
-| **2G.3** Coach statistics | Story, acceptance criteria, tests and definition of done: [#190](https://github.com/helios57/schulkern/issues/190) | `UJ-16.S15`, `S16`, `S19`, `S20`, `E9`, `UJ-16.S76` | — | — | — | 2G.1, 2G.2 |
-| **2G.4** Coach PDFs | Story, acceptance criteria, tests and definition of done: [#191](https://github.com/helios57/schulkern/issues/191) | `UJ-16.S17`, `S18`, `UJ-16.S77` | — | — | — | 2G.2, 2G.3 |
-| **2G.5** Real-size seed | Story, acceptance criteria, tests and definition of done: [#192](https://github.com/helios57/schulkern/issues/192) | `UJ-13.S8` | — | — | — | 2B.2, 2B.6, 2F.2, 2F.9f, 2G.1, 2G.3 |
-| **2G.6** School statistics, a teacher's year list, modules that do not count | Story, acceptance criteria, tests and definition of done: [#193](https://github.com/helios57/schulkern/issues/193) | `UJ-17.S56`, `UJ-16.S27`, `E14` (`go`), `UJ-14.S22`, `E15`, `UJ-17.S108`, `S109` | — | — | — | 2G.3, 2G.4, 2F.12 |
-| **2G.7** Evaluations: filter, details at the child, *Ziel* on paper, the year evaluation | Story, acceptance criteria, tests and definition of done: [#486](https://github.com/helios57/schulkern/issues/486) | `UJ-17.S151`, `UJ-16.S88`, `S91`, `UJ-02.S118` | — | — | — | 2G.2, 2G.3, 2G.4, 2G.6 |
-
-**Exit of 2G, which is the exit of Phase 2 (owner, 2026-12-12; [#194](https://github.com/helios57/schulkern/issues/194)):** the steps of Phase 2 green in `alone-epochs`, the steps of the finished Phase 1 slices still green in `core-only`; security review of the statistics and PDFs (coach, teacher's year list and admin scope); the code review and the security review on the phase diff, recorded in Status; roll-out; Phase 2 is offered to the users as the first test version. **Owner can test:** read the epoch report on screen, open the year report and the coach statistics, print the group overview, and a full epoch cycle on the test instance (teacher creates and releases, student plans and enrols, coach decides and confirms, draw, timetable, completion, self-reflection, epoch report as PDF). The owner accepts the build and approves it for the school's installation, which then sets the new image reference ([ADR-25](DECISIONS.md)); the school imports its real roster and its module catalog.
-
-### Milestone 2H: Surveys
-
-Milestone issue: [#212](https://github.com/helios57/schulkern/issues/212) (its slices as sub-issues in the order of the board).
-
-Owner, 2026-12-08 (`MUST`, [AGENTS §9](../AGENTS.md)). Proto `epochs.v1` (`SurveyService`); no minimum number of answers (owner, 2026-12-08: results are visible whatever the count); boards `SurveyAdmin`, `SurveyAnswer`, `SurveyResults`. Anonymity rules: `REQ-CUST-ACAD-032`; tables: [DATA-MODEL §4](architecture/DATA-MODEL.md).
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Seed · extra tests | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **2H.1** Offering survey | Story, acceptance criteria, tests and definition of done: [#207](https://github.com/helios57/schulkern/issues/207) | `UJ-19.S14`, `S15`, `S16`, `E13`, `E14`, `E15`, `S41`, `E40`, `E41` (`go`), `E42` | — | — | — | 2B.8, 2D.1, 1D.1 |
-| **2H.2** Coach survey | Story, acceptance criteria, tests and definition of done: [#208](https://github.com/helios57/schulkern/issues/208) | `UJ-19.S17`, `S18`, `E17`, `E35`, `E43` | — | — | — | 2H.1 |
-| **2H.3** Survey form limits | Story, acceptance criteria, tests and definition of done: [#209](https://github.com/helios57/schulkern/issues/209) | `UJ-19.E31` | — | — | — | 2H.1 |
-
-**Exit of 2H:** its steps green in `alone-epochs`; security review of the survey anonymity. **Owner can test:** open the survey, answer as a student, read the results as a teacher after closing.
-
-## 6a. Phase 3: Finance and Meals
-
-What the phase delivers and its exit are in [§9](#9-later-phases). Two features, `meals` and `finance`, each alone and both together: Playwright projects `alone-meals`, `alone-finance` and `all` (`UJ-05.S1`, `S19`, `S41` and `E41` need both), each with its phone project. Protos `meals.v1` and `finance.v1`; the core gets `billable_lines` (3A.1) and the pairing of shared devices (3A.5). The boards are drawn ([design/README §6](../design/README.md)). A step without `(screens: …)` is a Go test.
-
-### Milestone 3A: Lunch
-
-Milestone issue: [#220](https://github.com/helios57/schulkern/issues/220) (its slices as sub-issues in the order of the board).
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **3A.1** Lunch subscription, a day cancelled, *Kulanz* | Story, acceptance criteria, tests and definition of done: [#319](https://github.com/helios57/schulkern/issues/319) | `UJ-03.S11`, `E16` | — | — | — | 1A.1, 1A.9, 1B.1 |
-| **3A.2** Meal weekdays per site, billing per month, a single extra meal | Story, acceptance criteria, tests and definition of done: [#320](https://github.com/helios57/schulkern/issues/320) | `UJ-03.S12`, `E12`, `S16` | — | — | — | 3A.1 |
-| **3A.3** The end of a subscription, planned ones | Story, acceptance criteria, tests and definition of done: [#321](https://github.com/helios57/schulkern/issues/321) | `UJ-03.S15`, `S17`, `E19` | — | — | — | 3A.2, 5B.1 |
-| **3A.4** Staff and guest meals | Story, acceptance criteria, tests and definition of done: [#322](https://github.com/helios57/schulkern/issues/322) | `UJ-03.S9`, `E17`, `S40`, `E40` (`go`) | — | — | — | 3A.2 |
-| **3A.5** Paired kitchen tablet | Story, acceptance criteria, tests and definition of done: [#323](https://github.com/helios57/schulkern/issues/323) | `UJ-11.S6`, `E6` (`go`), `E26`, `E27`, `E28` | — | — | — | 3A.2 |
-| **3A.6** Billable meals as CSV without `finance` | Story, acceptance criteria, tests and definition of done: [#324](https://github.com/helios57/schulkern/issues/324) | `UJ-03.E11` | — | — | — | 3A.3, 2E.1 |
-
-**Exit of 3A:** all steps green, `meals` alone and without `finance`; security review of the paired tablet and of the frames the kitchen gets (no health details, address, reason or amount). **Owner can test:** subscribe a child for two weekdays, cancel a day and watch the kitchen's count fall, pair a tablet and revoke it.
-
-### Milestone 3B: Invoices, QR-Bill, Payments and Dunning
-
-Milestone issue: [#221](https://github.com/helios57/schulkern/issues/221) (its slices as sub-issues in the order of the board).
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **3B.1** Billing run with QR-bill, billing details of the school | Story, acceptance criteria, tests and definition of done: [#326](https://github.com/helios57/schulkern/issues/326) | `UJ-05.S1`, `E4` (`go`), `E8` (`go`), `S31`, `E32` | — | — | — | 3A.6, K5 |
-| **3B.2** Split contracts, 5-Rappen remainder in two languages | Story, acceptance criteria, tests and definition of done: [#327](https://github.com/helios57/schulkern/issues/327) | `UJ-05.S4`, `E6` | — | — | — | 3B.1 |
-| **3B.3** Billable months, first and last month, amount by hand | Story, acceptance criteria, tests and definition of done: [#328](https://github.com/helios57/schulkern/issues/328) | `UJ-05.S15`, `E19`, `E12` | — | — | — | 3B.2 |
-| **3B.4** Type S addresses, SIX character set, `EUR` | Story, acceptance criteria, tests and definition of done: [#329](https://github.com/helios57/schulkern/issues/329) | `UJ-05.E11`, `E2` | — | — | — | 3B.1 |
-| **3B.5** Staff meals are invoiced | Story, acceptance criteria, tests and definition of done: [#330](https://github.com/helios57/schulkern/issues/330) | `UJ-05.S19`, `E20` | — | — | — | 3B.1, 3A.4 |
-| **3B.6** Credit note on an issued invoice | Story, acceptance criteria, tests and definition of done: [#331](https://github.com/helios57/schulkern/issues/331) | `UJ-05.S9`, `E3` | — | — | — | 3B.1 |
-| **3B.7** `camt.054`: matching, partial payment, clearing queue | Story, acceptance criteria, tests and definition of done: [#332](https://github.com/helios57/schulkern/issues/332) | `UJ-05.S2`, `E1`, `E5` | — | — | — | 3B.1 |
-| **3B.8** Cash payment at the counter | Story, acceptance criteria, tests and definition of done: [#333](https://github.com/helios57/schulkern/issues/333) | `UJ-05.S17`, `E15` | — | — | — | 3B.7 |
-| **3B.9** Overpayment, credit and refund with `pain.001` | Story, acceptance criteria, tests and definition of done: [#334](https://github.com/helios57/schulkern/issues/334) | `UJ-05.S8`, `E7`, `E43` (`go`) | — | — | — | 3B.6, 3B.7 |
-| **3B.10** Dunning stages and hold per debtor | Story, acceptance criteria, tests and definition of done: [#335](https://github.com/helios57/schulkern/issues/335) | `UJ-05.S11` | — | — | — | 3B.7 |
-| **3B.11** Payment plan pauses dunning | Story, acceptance criteria, tests and definition of done: [#336](https://github.com/helios57/schulkern/issues/336) | `UJ-05.S6` | — | — | — | 3B.10 |
-| **3B.12** Statement, salutation, batch print and email | Story, acceptance criteria, tests and definition of done: [#337](https://github.com/helios57/schulkern/issues/337) | `UJ-05.S14`, `S20`, `E21` (`go`) | — | — | — | 3B.6, 3B.10 |
-| **3B.13** Accounting export (Banana CSV) | Story, acceptance criteria, tests and definition of done: [#338](https://github.com/helios57/schulkern/issues/338) | `UJ-05.S3`, `E10`, `E31` | — | — | — | 3B.6, 3B.7 |
-
-**Exit of 3B:** all steps green, `finance` alone; the QR-bills validate against the SIX samples, a camt file reconciles idempotently and the `pain.001` file passes the schema of the Swiss Payment Standards; security review of the invoice PDFs and their URLs, the immutable documents, the refund with step-up and the emails without amounts. **Owner can test:** bill a month, open a split invoice as PDF, upload a camt file and assign a payment, print a dunning letter and a statement.
-
-### Milestone 3C: Reports, Year End, Opening Items and Certificates
-
-Milestone issue: [#222](https://github.com/helios57/schulkern/issues/222) (its slices as sub-issues in the order of the board).
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **3C.1** Overviews by payment and service month, site and level | Story, acceptance criteria, tests and definition of done: [#339](https://github.com/helios57/schulkern/issues/339) | `UJ-05.S13`, `E17` | — | — | — | 3B.7, 2E.1, 2F.9h, 3A.6 |
-| **3C.2** Year-end report with the deferral view, finance settings | Story, acceptance criteria, tests and definition of done: [#340](https://github.com/helios57/schulkern/issues/340) | `UJ-05.S12`, `E14` | — | — | — | 3C.1, 3A.6 |
-| **3C.3** One-time import of the open items | Story, acceptance criteria, tests and definition of done: [#341](https://github.com/helios57/schulkern/issues/341) | `UJ-05.S18`, `E16`, `E24` (`go`), `E25`, `S41` | — | — | — | 3B.6, 3B.10, 3B.13, 3A.4 |
-| **3C.4** Carry-over of open items at the school-year change | Story, acceptance criteria, tests and definition of done: [#342](https://github.com/helios57/schulkern/issues/342) | `UJ-05.S16`, `E18`, `S40` | — | — | — | 3C.3, 3B.13, 3C.2 |
-| **3C.5** Income-based tuition | Story, acceptance criteria, tests and definition of done: [#343](https://github.com/helios57/schulkern/issues/343) | `UJ-05.S5`, `E22` (`go`) | — | — | — | 3B.2, 3C.2 |
-| **3C.6** Childcare cost certificate | Story, acceptance criteria, tests and definition of done: [#344](https://github.com/helios57/schulkern/issues/344) | `UJ-05.S7`, `E23` (`go`), `S39`, `E41`, `E42`, `E44` (the last two `go`) | — | — | — | 3B.7, 3A.1, 3C.2 |
-
-**Exit of 3C, which is the exit of Phase 3:** all steps green and every step of Phase 3 green in its projects; security review of the income declaration, the tax assessment, the certificate and the import that tells nobody; the code review and the security review on the phase diff. **Owner can test:** import the open items as CSV, open the overview of December and the year-end report, download a childcare certificate.
-
-## 6b. Phases 4–11
-
-The slices of the later phases, in the owner's order. What a phase delivers and its exit are in [§9](#9-later-phases); its features run alone (`alone-<feature>`) and together (`all`). 5A, 5B, 5C, 6A, the slices 6B.2 to 6B.9, all of 8A but 8A.9, and 9B.5 to 9B.9, 9B.12 to 9B.22, 9B.24, 9B.25, 9B.30, 9B.40, 9B.41, 9B.42, 9B.43, 9B.44, 9B.45, 9B.46, 9B.47, 9B.48, 9B.49, 9B.50, 9B.51 and 9B.52 are built; none of the others is being built: the step gate reads their rows and asks for no test until a milestone stands under *Milestone* in Status or a slice under *Finished slices*.
-
-### Milestone 5A: School Theme, Languages, Sign-In Methods, Calendars from the Office
-
-Milestone issue: [#225](https://github.com/helios57/schulkern/issues/225) (its slices as sub-issues in the order of the board). It needs only the core.
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **5A.1** School theme by the school admin | Story, acceptance criteria, tests and definition of done: [#238](https://github.com/helios57/schulkern/issues/238) | `UJ-11.S7`, `E7`, `E17` | — | — | — | K2, 1C.2 |
-| **5A.2** Theme in detail: colour, corners, font, default scheme | Story, acceptance criteria, tests and definition of done: [#239](https://github.com/helios57/schulkern/issues/239) | `UJ-11.S15`, `E8`, `E16` | — | — | — | 5A.1, K5 |
-| **5A.3** Languages and sign-in methods switched off | Story, acceptance criteria, tests and definition of done: [#240](https://github.com/helios57/schulkern/issues/240) | `UJ-17.S21`, `E9`, `E22`, `UJ-01.E11` | — | — | — | K2, K5, 1A.9, 1B.1, 1C.2 |
-| **5A.4** The calendar link of a student who has left | Story, acceptance criteria, tests and definition of done: [#241](https://github.com/helios57/schulkern/issues/241) | `UJ-17.S44` | — | — | — | 1A.3, 1A.9, 2E.1 |
-
-### Milestone 5B: Half-Day Schedules (`schedules`)
-
-Milestone issue: [#226](https://github.com/helios57/schulkern/issues/226) (its slices as sub-issues in the order of the board).
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **5B.1** Half-days changed with a preview, the rules as settings | Story, acceptance criteria, tests and definition of done: [#242](https://github.com/helios57/schulkern/issues/242) | `UJ-02.S1`, `E1`, `E2` (`go`), `S30`, `E30`, `E31`, `S36`, `S37`, `E36` | — | — | — | K10, 1A.1, 1A.9, 1B.1, 1B.3 |
-| **5B.2** Request declined, withdrawn, two decisions at once | Story, acceptance criteria, tests and definition of done: [#243](https://github.com/helios57/schulkern/issues/243) | `UJ-02.S4`, `S14`, `E5` (`go`), `E14`, `E32`, `E38`, `E39` | — | — | — | 5B.1, 2D.4 |
-| **5B.3** Both households see the schedule; the planner warns outside the half-days | Story, acceptance criteria, tests and definition of done: [#244](https://github.com/helios57/schulkern/issues/244) | `UJ-02.S13`, `E19`, `S38`, `E37` | — | — | — | 5B.2, 2C.1 |
-
-### Milestone 5C: Passkeys, Recovery, Exit of Staff, Several Roles
-
-Milestone issue: [#227](https://github.com/helios57/schulkern/issues/227) (its slices as sub-issues in the order of the board).
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **5C.1** Passkey in the account | Story, acceptance criteria, tests and definition of done: [#245](https://github.com/helios57/schulkern/issues/245) | `UJ-11.S18`, `E5`, `S46`–`S48`, `E46` | — | — | — | K2, K5, 1A.3 |
-| **5C.2** Lost phone: four-eyes recovery | Story, acceptance criteria, tests and definition of done: [#246](https://github.com/helios57/schulkern/issues/246) | `UJ-11.S3`, `E2`, `S40`, `E41`, `E47` (`go`), `E48` | — | — | — | 5C.1, 1A.1, 1A.9, 1B.3 |
-| **5C.3** Exit of a staff member with handover | Story, acceptance criteria, tests and definition of done: [#247](https://github.com/helios57/schulkern/issues/247) | `UJ-11.S4`, `E4`, `E1` (`go`), `S41`, `E40`, `S49`, `E49` | — | — | — | K2, 1A.1, 1A.9, 2C.4 |
-| **5C.4** Several roles: switching the view | Story, acceptance criteria, tests and definition of done: [#248](https://github.com/helios57/schulkern/issues/248) | `UJ-11.S5`, `E50` | — | — | — | K10, 2C.1, 2C.4 |
-
-### Milestone 6A: Health: Profile, Audit Schema, Key Rotation
-
-Milestone issue: [#228](https://github.com/helios57/schulkern/issues/228) (its slices as sub-issues in the order of the board).
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **6A.1** Health profile with consent, encryption and access log | Story, acceptance criteria, tests and definition of done: [#250](https://github.com/helios57/schulkern/issues/250) | `UJ-06.S1`, `E1` (`go`), `E5`, `S20`, `S21`, `E20`, `E21`, `S27`, `S60`, `E60`, `S61`, `E61`, `E63`, `E64` | — | — | — | 3A.5, K10, 1A.1, 1A.9, 2C.4 |
-| **6A.2** Audit schema with a hash chain | Story, acceptance criteria, tests and definition of done: [#251](https://github.com/helios57/schulkern/issues/251) | `UJ-06.E2`, `UJ-12.E4` (`go`) | — | — | — | 6A.1 |
-| **6A.3** Key rotation without an interruption | Story, acceptance criteria, tests and definition of done: [#254](https://github.com/helios57/schulkern/issues/254) | `UJ-12.S5` (`go`), `UJ-06.E7`, `E62` | — | — | — | 6A.1 |
-| **6A.4** Pages without a network, the sign-out that waits | Story, acceptance criteria, tests and definition of done: [#399](https://github.com/helios57/schulkern/issues/399) | `UJ-06.E65`, `UJ-01.E12`, `UJ-11.E51`, `E52` | — | — | — | 6A.1, 3A.5 |
-
-### Milestone 6B: Learning Reports, Support Plans, Year Report (`learning`)
-
-Milestone issue: [#229](https://github.com/helios57/schulkern/issues/229) (its slices as sub-issues in the order of the board).
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **6B.2** The school's template and a report by hand | Story, acceptance criteria, tests and definition of done: [#256](https://github.com/helios57/schulkern/issues/256) | `UJ-02.S80`, `S81`, `S82`, `S83`, `E80`, `E95` | — | — | — | 1A.1, 1B.1 |
-| **6B.3** Finish, PDF, family, print | Story, acceptance criteria, tests and definition of done: [#260](https://github.com/helios57/schulkern/issues/260) | `UJ-02.S93`, `S94`, `S95`, `E87`, `E88`, `E97` | — | — | — | 6B.2, 1A.1, 1A.9 |
-| **6B.4** Feedbacks of modules and offerings with an opening sentence | Story, acceptance criteria, tests and definition of done: [#377](https://github.com/helios57/schulkern/issues/377) | `UJ-02.S84`, `S85`, `S86`, `E81`, `E16`, `E18` | — | — | — | 6B.3, 2F.12, 2F.13 |
-| **6B.5** Running text with suggestions, feedbacks beside it | Story, acceptance criteria, tests and definition of done: [#378](https://github.com/helios57/schulkern/issues/378) | `UJ-02.S96`, `S18`, `E94` | — | — | — | 6B.4 |
-| **6B.6** By subject, self modules, own field, module overview | Story, acceptance criteria, tests and definition of done: [#379](https://github.com/helios57/schulkern/issues/379) | `UJ-02.S17`, `S97`, `S98`, `E96` | — | — | — | 6B.4, 2G.2 |
-| **6B.7** What is still open, rights, change of level | Story, acceptance criteria, tests and definition of done: [#380](https://github.com/helios57/schulkern/issues/380) | `UJ-02.S87`, `S88`, `S89`, `E82`, `E83` | — | — | — | 6B.5, 6B.6 |
-| **6B.8** Timeline, second reading, overview by stage | Story, acceptance criteria, tests and definition of done: [#381](https://github.com/helios57/schulkern/issues/381) | `UJ-02.S90`, `S91`, `S92`, `E84`, `E85`, `E86` | — | — | — | 6B.7 |
-| **6B.9** Next school year, template in use, exit, summer, languages | Story, acceptance criteria, tests and definition of done: [#382](https://github.com/helios57/schulkern/issues/382) | `UJ-02.E17`, `E89`, `E90`, `E91`, `E92`, `E93` | — | — | — | 6B.8 |
-| **6B.1** Learning report released, support plan | Story, acceptance criteria, tests and definition of done: [#255](https://github.com/helios57/schulkern/issues/255) | `UJ-02.S6`, `E8`, `S31`, `S32`, `E33`, `E34` | — | — | — | 6A.1, 6B.3, 1B.1, 2E.1 |
-
-### Milestone 6C: Absences, Pickup, Substitutes
-
-Milestone issue: [#230](https://github.com/helios57/schulkern/issues/230) (its slices as sub-issues in the order of the board). They are built in the order 6C.1 → 6C.2 → 6C.11 → 6C.5 → 6C.6 → 6C.13 → 6C.7 → 6C.8 → 6C.9.
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **6C.1** Absence reported, lunch follows | Story, acceptance criteria, tests and definition of done: [#265](https://github.com/helios57/schulkern/issues/265) | `UJ-03.S2`, `S73`, `E6`, `E8`, `E73` | — | — | — | 3A.5, 2D.4 |
-| **6C.2** Absences read: teacher, day sheet, kitchen offline | Story, acceptance criteria, tests and definition of done: [#268](https://github.com/helios57/schulkern/issues/268) | `UJ-03.E15`, `UJ-17.E35`, `UJ-03.E4` | — | — | — | 6C.1, 2E.6 |
-| **6C.5** Settings of daily operation, an urgent message to the *Hort* | Story, acceptance criteria, tests and definition of done: [#279](https://github.com/helios57/schulkern/issues/279) | `UJ-03.S32`, `UJ-04.S60` | — | — | — | 6C.1, 7B.8, 8A.3 |
-| **6C.6** Care: check-out with the pickup list | Story, acceptance criteria, tests and definition of done: [#282](https://github.com/helios57/schulkern/issues/282) | `UJ-03.S4`, `E3`, `S30`, `E38`, `E39`, `S47` | — | — | — | 6C.5, 6C.11 |
-| **6C.7** An absence, live for everybody | Story, acceptance criteria, tests and definition of done: [#286](https://github.com/helios57/schulkern/issues/286) | `UJ-03.S1`, `E2`, `E1`, `UJ-04.S63` | — | — | — | 6C.2, 8A.7 |
-| **6C.8** Printouts for an emergency | Story, acceptance criteria, tests and definition of done: [#289](https://github.com/helios57/schulkern/issues/289) | `UJ-03.S7`, `E10`, `S48` | — | — | — | 6C.7, 6A.1, 6C.13 |
-| **6C.9** Substitute during illness, ends by itself | Story, acceptance criteria, tests and definition of done: [#293](https://github.com/helios57/schulkern/issues/293) | `UJ-07.S2`, `E2` | — | — | — | 6A.1, 3B.1 |
-| **6C.11** Web Push for urgent alerts | Story, acceptance criteria, tests and definition of done: [#367](https://github.com/helios57/schulkern/issues/367) | `UJ-03.S46` | — | — | — | 7A.1, 1A.3, 1A.9, 8A.5 |
-| **6C.13** Allergy and *Notfall* in care, at school and at lunch | Story, acceptance criteria, tests and definition of done: [#369](https://github.com/helios57/schulkern/issues/369) | `UJ-06.S26`, `S30`, `E26`, `E28`, `E30` | — | — | — | 6A.1, 6C.6 |
-
-### Milestone 7A: Safety: Check-in, Missing Children, Pickup, Emergencies
-
-Milestone issue: [#231](https://github.com/helios57/schulkern/issues/231) (its slices as sub-issues in the order of the board). They are built in the order 7A.1 → 7A.2 → 7A.3 → 7A.15 → 7A.11 → 7A.4 → 7A.5 → 7A.6 → 7A.7 → 7A.8 → 7A.9 → 7A.10 → 7A.14 → 7A.13.
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **7A.1** Check-in and missing child with escalation | Story, acceptance criteria, tests and definition of done: [#297](https://github.com/helios57/schulkern/issues/297) | `UJ-09.S1`, `E1`, `E3`, `E7` (`go`), `E30` | — | — | — | 6C.1, 7B.5 |
-| **7A.2** A late arrival closes the case; marks at the same time | Story, acceptance criteria, tests and definition of done: [#299](https://github.com/helios57/schulkern/issues/299) | `UJ-09.S11`, `E5`, `S50` | — | — | — | 7A.1 |
-| **7A.3** Settings of the roll call | Story, acceptance criteria, tests and definition of done: [#304](https://github.com/helios57/schulkern/issues/304) | `S31`, `E42` | — | — | — | 7A.1 |
-| **7A.15** A team ticks together, the window on a name, the check-in of a module, the week of the absences | Issue [#521](https://github.com/helios57/schulkern/issues/521), `REQ-CUST-SAFE-001`, `-002`, `-016`, `-017` | `UJ-09.S98`, `S99`, `S100`, `S101` | — | — | — | 7A.1, 7B.3, 7B.8, 2E.6, 6C.2, 9B.16 |
-| **7A.4** Absence by phone, leave requests | Story, acceptance criteria, tests and definition of done: [#306](https://github.com/helios57/schulkern/issues/306) | `UJ-09.S3`, `S4`, `E2`, `E10`, `E8`, `S30` | — | — | — | 7A.1, 6C.2 |
-| **7A.5** Announced early pickup | Story, acceptance criteria, tests and definition of done: [#309](https://github.com/helios57/schulkern/issues/309) | `UJ-09.S2`, `E9` | — | — | — | 7A.1, 6C.6 |
-| **7A.6** School closure with broadcast and acknowledgement | Story, acceptance criteria, tests and definition of done: [#312](https://github.com/helios57/schulkern/issues/312) | `UJ-09.S5`, `E4` (`go`) | — | — | — | 7A.1 |
-| **7A.7** Evacuation drill, counting offline | Story, acceptance criteria, tests and definition of done: [#313](https://github.com/helios57/schulkern/issues/313) | `UJ-09.S6`, `S42`, `S51`, `E43`, `E49`, `E53` | — | — | — | 7A.1, 6C.5, 6C.6, 7A.11 |
-| **7A.8** Accident report | Story, acceptance criteria, tests and definition of done: [#315](https://github.com/helios57/schulkern/issues/315) | `UJ-09.S7`, `E6` | — | — | — | 7A.1, 6C.9 |
-| **7A.9** Excursion mode with an offline list | Story, acceptance criteria, tests and definition of done: [#317](https://github.com/helios57/schulkern/issues/317) | `UJ-09.S9`, `E46`, `S55`, `UJ-04.S61` | — | — | — | 7A.7, 6A.1, 6C.13, 8A.3 |
-| **7A.10** Medication | Story, acceptance criteria, tests and definition of done: [#318](https://github.com/helios57/schulkern/issues/318) | `UJ-09.S12`, `S33`, `S44`, `UJ-06.S28`, `S29`, `E31` | — | — | — | 7A.1, 3A.5, 6A.1, 6C.13 |
-| **7A.11** Nobody reached, nobody takes the case | Story, acceptance criteria, tests and definition of done: [#370](https://github.com/helios57/schulkern/issues/370) | `UJ-09.S41`, `S47`, `S52`, `S54`, `E41`, `E45` | — | — | — | 7A.1 |
-| **7A.13** The parents call, a child not collected at noon, a stranger | Story, acceptance criteria, tests and definition of done: [#372](https://github.com/helios57/schulkern/issues/372) | `UJ-09.S45`, `S46`, `S49`, `E48`, `E52`, `E54`, `E55` | — | — | — | 6C.6, 6C.13, 7A.1, 7A.2, 7A.7 |
-| **7A.14** The overdue dose | Story, acceptance criteria, tests and definition of done: [#373](https://github.com/helios57/schulkern/issues/373) | `UJ-09.S43`, `S48`, `S53`, `E44`, `E50` | — | — | — | 7A.10 |
-
-### Milestone 7B: Who Is There: Staff Plan, Attendance List, Visits, Assembly Point, Lunch Lists
-
-Milestone issue: [#402](https://github.com/helios57/schulkern/issues/402) (its slices as sub-issues in the order of the board). `core/onsite` holds the one answer to who is where in which part of a day; the assembly point and the lunch lists read it.
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **7B.1** The week of a child has a midday | Story, acceptance criteria, tests and definition of done: [#403](https://github.com/helios57/schulkern/issues/403) | `UJ-03.S86`, `E86` | — | — | — | 1B.2, 5B.1 |
-| **7B.2** The staff plan | Story, acceptance criteria, tests and definition of done: [#404](https://github.com/helios57/schulkern/issues/404) | `UJ-09.S80`, `S81`, `S94`, `E89`, `E80` | — | — | — | 7B.1 |
-| **7B.3** Who is there, and the week for the emergency folder | Story, acceptance criteria, tests and definition of done: [#405](https://github.com/helios57/schulkern/issues/405) | `UJ-09.S82`, `S93`, `S83` | — | — | — | 7B.2, 6C.1, 9B.2, 9B.5 |
-| **7B.8** Announced visits | Story, acceptance criteria, tests and definition of done: [#406](https://github.com/helios57/schulkern/issues/406) | `UJ-09.S87`, `S95`, `S88`, `E85` | — | — | — | 7B.2, 7B.3 |
-| **7B.4** The assembly point | Story, acceptance criteria, tests and definition of done: [#407](https://github.com/helios57/schulkern/issues/407) | `UJ-09.S84`, `S92`, `S85`, `S86`, `E82`, `E83`, `E87`, `E88`, `E84`, `E92` | — | — | — | 7B.3, 7B.8 |
-| **7B.5** A child is missing after an alarm | Story, acceptance criteria, tests and definition of done: [#408](https://github.com/helios57/schulkern/issues/408) | `UJ-09.S89`, `S91`, `E91`, `E86` | — | — | — | 7B.4 |
-| **7B.10** Several children missing after one alarm | Issue [#512](https://github.com/helios57/schulkern/issues/512), `REQ-CUST-SAFE-015` | `UJ-09.S96` | — | — | — | 7B.5 |
-| **7B.9** The assembly point opens again without a network | Story, acceptance criteria, tests and definition of done: [#409](https://github.com/helios57/schulkern/issues/409) | `UJ-09.S90` | — | — | — | 7B.4, 8A.5 |
-| **7B.6** Lunch: the office enters the weekdays, the staff, the flat rate | Story, acceptance criteria, tests and definition of done: [#410](https://github.com/helios57/schulkern/issues/410) | `UJ-03.S87`, `S90`, `E88`, `E87` | — | — | — | 3A.4, 7B.2 |
-| **7B.7** The lunch list | Story, acceptance criteria, tests and definition of done: [#411](https://github.com/helios57/schulkern/issues/411) | `UJ-03.S88`, `S89` | — | — | — | 7B.3, 7B.6, 7B.8 |
-
-### Milestone 8A: Communication: Announcements, Messages, Conferences, Calendar, Consents
-
-Milestone issue: [#232](https://github.com/helios57/schulkern/issues/232) (its slices as sub-issues in the order of the board).
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **8A.1** Announcement to an audience, with registration | Story, acceptance criteria, tests and definition of done: [#258](https://github.com/helios57/schulkern/issues/258) | `UJ-04.S1`, `E8`, `S52`, `S53`, `S54`, `E50`, `E52` | — | — | — | 1A.9, 2D.4 |
-| **8A.2** Read receipts, reminder, an event changed or cancelled | Story, acceptance criteria, tests and definition of done: [#261](https://github.com/helios57/schulkern/issues/261) | `UJ-04.S9`, `S41`, `E51` | — | — | — | 8A.1 |
-| **8A.3** Messages with quiet hours, duty exception, digest, attachments | Story, acceptance criteria, tests and definition of done: [#267](https://github.com/helios57/schulkern/issues/267) | `UJ-04.S2`, `S7`, `E5` (`go`), `E4` (`go`), `S40`, `S62`, `E60` | — | — | — | 8A.1, 1A.3, 1B.1 |
-| **8A.4** Delegate during an absence: dropped ([#586](https://github.com/helios57/schulkern/issues/586)) | — | — | — | — | — | 8A.3 |
-| **8A.5** Web Push on a device | Story, acceptance criteria, tests and definition of done: [#274](https://github.com/helios57/schulkern/issues/274) | `UJ-04.S11`, `E6` (`go`) | — | — | — | 8A.3 |
-| **8A.6** Conferences for siblings and separated parents | Story, acceptance criteria, tests and definition of done: [#278](https://github.com/helios57/schulkern/issues/278) | `UJ-04.S3`, `S10`, `E1`, `E9`, `S42`, `S50`, `S51` | — | — | — | 8A.1 |
-| **8A.7** The child's calendar and an iCal feed without details | Story, acceptance criteria, tests and definition of done: [#283](https://github.com/helios57/schulkern/issues/283) | `UJ-04.S4`, `E2` (`go`) | — | — | — | 8A.6, 8A.1, 1A.3, 3A.1, 5B.1 |
-| **8A.8** Photos on announcements and consent forms | Story, acceptance criteria, tests and definition of done: [#287](https://github.com/helios57/schulkern/issues/287) | `UJ-04.S5`, `E10`, `E3`, `S55`, `E55` | — | — | — | 8A.1, 1A.3 |
-| **8A.9** Volunteer shifts and required hours | Story, acceptance criteria, tests and definition of done: [#291](https://github.com/helios57/schulkern/issues/291) | `UJ-04.S6`, `E40` | — | — | — | 8A.1, 2D.4, 3B.1 |
-| **8A.10** Phone list of a class with consent | Story, acceptance criteria, tests and definition of done: [#295](https://github.com/helios57/schulkern/issues/295) | `UJ-04.S12`, `E11`, `E53` | — | — | — | 1A.3, 1B.1 |
-
-### Milestone 9A: Admission: Inquiry, Trial Day, Offer, Contract
-
-Milestone issue: [#233](https://github.com/helios57/schulkern/issues/233) (its slices as sub-issues in the order of the board).
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **9A.1** Public inquiry without an account | Story, acceptance criteria, tests and definition of done: [#301](https://github.com/helios57/schulkern/issues/301) | `UJ-08.S1`, `E1` (`go`) | — | — | — | 1B.1 |
-| **9A.2** Information evening and trial day through the applicant link | Story, acceptance criteria, tests and definition of done: [#305](https://github.com/helios57/schulkern/issues/305) | `UJ-08.S2`, `E2`, `S30`, `E30`, `E31` | — | — | — | 9A.1, 2D.4 |
-| **9A.3** Trial-day feedback for the admission only | Story, acceptance criteria, tests and definition of done: [#308](https://github.com/helios57/schulkern/issues/308) | `UJ-08.S6`, `E6` | — | — | — | 9A.2 |
-| **9A.4** Waitlist, offer, contract and conversion, admission settings | Story, acceptance criteria, tests and definition of done: [#311](https://github.com/helios57/schulkern/issues/311) | `UJ-08.S3`, `S4`, `E4` (`go`), `E5`, `S32` | — | — | — | 9A.2, 3B.2, 5B.1 |
-| **9A.5** Application for a sibling | Story, acceptance criteria, tests and definition of done: [#314](https://github.com/helios57/schulkern/issues/314) | `UJ-08.S5` | — | — | — | 9A.4, 3B.1 |
-| **9A.6** Declined or withdrawn application, deleted after its period | Story, acceptance criteria, tests and definition of done: [#316](https://github.com/helios57/schulkern/issues/316) | `UJ-08.S7`, `E3` (`go`), `S31` | — | — | — | 9A.4 |
-
-### Milestone 9B: Family Changes and Withdrawal
-
-Milestone issue: [#234](https://github.com/helios57/schulkern/issues/234) (its slices as sub-issues in the order of the board). 9B.3 waits for milestone 1D (its step `UJ-19.E22` needs the check rounds).
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **9B.1** Address change from a date on, new sign-in email | Story, acceptance criteria, tests and definition of done: [#249](https://github.com/helios57/schulkern/issues/249) | `UJ-10.S1`, `E5`, `E2` | — | — | — | K2, 1A.1, 1A.3, 3B.1 |
-| **9B.2** New guardian, change of custody | Story, acceptance criteria, tests and definition of done: [#253](https://github.com/helios57/schulkern/issues/253) | `UJ-10.S2`, `S3`, `S50`, `S52`, `E3` | — | — | — | 1A.9, 5B.1, 8A.1, 8A.10 |
-| **9B.3** Withdrawal during the year with checklist and final invoice | Story, acceptance criteria, tests and definition of done: [#259](https://github.com/helios57/schulkern/issues/259) | `UJ-10.S4`, `E1`, `E8` (`go`), `UJ-05.E13` (`go`), `UJ-19.E22` (`go`), `UJ-10.S30`, `UJ-07.E37` (`go`) | — | — | — | 9B.2, 3B.10, 1D.7, 1A.3 |
-| **9B.4** Start in the middle of a month, billed pro rata | Story, acceptance criteria, tests and definition of done: [#263](https://github.com/helios57/schulkern/issues/263) | `UJ-10.E7` | — | — | — | 9A.4, 9B.3 |
-| **9B.5** Telephone list of the children and their contact persons | Story, acceptance criteria, tests and definition of done: [#392](https://github.com/helios57/schulkern/issues/392) | `UJ-17.S120`, `S121`, `S122`, `S123`, `S124`, `E120` (`go`), `E121`, `E122`, `E123`, `E124`, `E125` (`go`), `E126` | — | — | — | 1A.1, 1B.1, 1B.3, 6A.1 |
-| **9B.6** Class list with the coaches | Story, acceptance criteria, tests and definition of done: [#393](https://github.com/helios57/schulkern/issues/393) | `UJ-17.S125`, `S126`, `S127`, `E127` | — | — | — | 1B.3, 9B.5 |
-| **9B.7** Coach list *Mein Coach ist:* with the change in the row | Story, acceptance criteria, tests and definition of done: [#412](https://github.com/helios57/schulkern/issues/412) | `UJ-17.S128`, `S129`, `E128`, `E129` | — | — | — | 9B.5, 9B.6 |
-| **9B.8** Phone numbers of the parents, so the children can arrange to meet | Wish [#394](https://github.com/helios57/schulkern/issues/394), `REQ-CUST-COMM-017`, `-019` | `UJ-04.S64`, `E61` (rebuilds `UJ-04.S12`, `E11`, `E53` of 8A.10) | — | — | — | 8A.10, 9B.5 |
-| **9B.9** The fixed roles: own names, several of them, from and until a day | Story, acceptance criteria, tests and definition of done: [#437](https://github.com/helios57/schulkern/issues/437) | `UJ-11.S60`, `S61`, `E60`, `E61` (`go`), `E62` | — | — | — | 1A.3, 5C.3 |
-| **9B.10** Own roles, area by area, enforced everywhere | Story, acceptance criteria, tests and definition of done: [#438](https://github.com/helios57/schulkern/issues/438); [ADR-30](DECISIONS.md) | `UJ-11.S62`, `S63`, `E63` (`go`), `E64` (`go`) | — | — | — | 9B.7, 9B.9 |
-| **9B.11** Own roles in use: change, archive, who has which, a class teacher with a narrowed role | Story, acceptance criteria, tests and definition of done: [#439](https://github.com/helios57/schulkern/issues/439) | `UJ-11.S64`, `S65`, `E65` | — | — | — | 9B.7, 9B.10 |
-| **9B.12** Logins of the children for external services (`logins`) | Story, acceptance criteria, tests and definition of done: [#453](https://github.com/helios57/schulkern/issues/453) | `UJ-17.S130`, `S131`, `S132`, `S133`, `S134`, `S135`, `S136`, `S137`, `S138`, `S139`, `E130`, `E131` (`go`), `E132`, `E133`, `E134`, `E135` (`go`), `E136` (`go`), `E137` (`go`), `E138`, `E139` | — | — | — | 6A.1, 6A.3, 9B.5 |
-| **9B.13** The official class of the canton beside the school's own | Story, acceptance criteria, tests and definition of done: [#455](https://github.com/helios57/schulkern/issues/455) | `UJ-17.S140`, `S141`, `S149`, `E140`, `E141` (`go`), `E145` | — | — | — | 1A.1, 1B.1 |
-| **9B.14** The dates of the school year by site and level | Story, acceptance criteria, tests and definition of done: [#456](https://github.com/helios57/schulkern/issues/456) | `UJ-17.S142`, `S143`, `S144`, `S145`, `S146`, `S147`, `S148`, `E142` (`go`), `E143` (`go`), `E144` | — | — | — | 1B.1, 1D.16, 2E.2, 8A.7, 9B.5 |
-| **9B.15** The week plans of all coachees below each other, and all of them in one PDF | Story, acceptance criteria, tests and definition of done: [#459](https://github.com/helios57/schulkern/issues/459) | `UJ-16.S81`, `S82`, `S83`, `S84`, `E81`, `E82` (`go`) | — | — | — | 2C.1, 2E.5, 9B.7 |
-| **9B.16** The emergency list to hang up, and the important information of a child | Story, acceptance criteria, tests and definition of done: [#463](https://github.com/helios57/schulkern/issues/463) | `UJ-06.S80`, `S81`, `S82`, `S83`, `S84`, `E80`, `E81`, `E82` (`go`) | — | — | — | 6A.1, 6A.3, 9B.5 |
-| **9B.17** The diagnoses of the children with a sealed store for their documents | Story, acceptance criteria, tests and definition of done: [#489](https://github.com/helios57/schulkern/issues/489) | `UJ-06.S85`, `S86`, `S87`, `S88`, `E83`, `E84` (`go`), `E85` (`go`) | — | — | — | 9B.16, 9B.2 |
-| **9B.18** The form of the families: put together, filled in, checked | Story, acceptance criteria, tests and definition of done: [#490](https://github.com/helios57/schulkern/issues/490) | `UJ-17.S160`, `S161`, `S162`, `S163`, `S164`, `E160` (`go`), `E161` (`go`), `E162` (`go`), `E163`, `E164` | — | — | — | 9B.16, 9B.17 |
-| **9B.42** The form of the families once a year: deadline, reminders, new families, paper, brothers and sisters | Story, acceptance criteria, tests and definition of done: [#491](https://github.com/helios57/schulkern/issues/491) | `UJ-17.S190`, `S191`, `S192`, `S193`, `E190` (`go`), `E191` (`go`) | — | — | — | 9B.18 |
-| **9B.20** What the families allow: questions of the school, the child's own answer, the withdrawal, the list *Was ist erlaubt* | Story, acceptance criteria, tests and definition of done: [#492](https://github.com/helios57/schulkern/issues/492) | `UJ-17.S194`, `S195`, `S196`, `S197`, `E192` (`go`), `E193` (`go`) | — | — | — | 9B.18, 8A.8 |
-| **9B.30** The slip of a login for guardians, and a log of changes only | Wish [#398](https://github.com/helios57/schulkern/issues/398) | `UJ-17.S180` | — | — | — | 9B.12 |
-| **9B.41** One search on every list with people | Issue [#505](https://github.com/helios57/schulkern/issues/505), `REQ-CUST-GOV-078` | `UJ-17.S170`, `S171`, `S172`, `E150`, `UJ-09.S97` | — | — | — | 9B.7, 9B.16, 7B.7, 7B.4, 2G.3, 2G.4 |
-| **9B.19** Holidays from a calendar file, the letter with the dates, new and moved dates | Wishes [#510](https://github.com/helios57/schulkern/issues/510) and [#513](https://github.com/helios57/schulkern/issues/513), [#511](https://github.com/helios57/schulkern/issues/511), additions to [#447](https://github.com/helios57/schulkern/issues/447) | `UJ-17.S152`, `S153`, `S154`, `S155`, `S156`, `E146` (`go`), `E147`, `E148` (`go`) | — | — | — | 9B.14, 11A.2a |
-| **9B.24** The week plan of a child: template, tasks, release, ticks, look back, overview (`weekplans`) | First part of the wish [#518](https://github.com/helios57/schulkern/issues/518); its second part is 9B.25 | `UJ-16.S100`, `S101`, `S102`, `S103`, `S104`, `S105`, `S106`, `E100` (`go`), `E101` (`go`), `E102`, `E103` (`go`), `UJ-15.S90`, `S91` | — | — | — | 2F.4, 2D.19, 9B.14 |
-| **9B.40** Rounds of conferences: templates, teams, invitation, assignment, list | Story, acceptance criteria, tests and definition of done: [#516](https://github.com/helios57/schulkern/issues/516), first step | `UJ-04.S90`, `S91`, `S92`, `S93`, `S94`, `E90` (`go`), `E91` (`go`), `E92`, `E93` | — | — | — | 8A.6, 9B.14 |
-| **9B.45** Notes of the conferences, short talks | Story, acceptance criteria, tests and definition of done: [#516](https://github.com/helios57/schulkern/issues/516), second step | `UJ-04.S95`, `S96`, `S97`, `E94`, `E95`, `E96`, `E97` | — | — | — | 9B.40 |
-| **9B.25** Week plans on paper, pictures and tables, the file for the family, the deletion (`weekplans`) | Second part of the wish [#518](https://github.com/helios57/schulkern/issues/518) | `UJ-16.S107`, `S108`, `S109`, `E104` (`go`), `E105` (`go`), `UJ-15.S92` | — | — | — | 9B.24 |
-| **9B.43** Who of the team is there on a date | Wish [#526](https://github.com/helios57/schulkern/issues/526), `REQ-CUST-COMM-030` | `UJ-17.S183`, `S184`, `E165`, `E166` (`go`) | — | — | — | 9B.14, 9B.19 |
-| **9B.44** The dates of the next school year, early for the team | Wish [#525](https://github.com/helios57/schulkern/issues/525), first step, `REQ-CUST-GOV-079`, `-080` | `UJ-07.S37`, `S38`, `S39`, `S40`, `E38` (`go`), `E39` | — | — | — | 9B.43, 11A.2b |
-| **9B.46** The coaches and the classes of the next school year, early for the team | Wish [#525](https://github.com/helios57/schulkern/issues/525), second step, `REQ-CUST-GOV-085` | `UJ-07.S41`, `S42`, `S43`, `S44`, `E40` (`go`) | — | — | — | 9B.44, 11A.2c |
-| **9B.47** Documents of the children with kinds of the school | Wish [#523](https://github.com/helios57/schulkern/issues/523), first step, `REQ-CUST-GOV-086` to `-088` | `UJ-17.S200`, `S201`, `S202`, `S203`, `E200` (`go`), `E201` (`go`), `E202` (`go`), `E203` (`go`), `E204` (`go`) | — | — | — | 9B.17 |
-| **9B.48** Documents of the team | Wish [#523](https://github.com/helios57/schulkern/issues/523), second step, `REQ-CUST-GOV-089` | `UJ-17.S204`, `S205`, `S206`, `S207`, `E205` (`go`), `E206` (`go`) | — | — | — | 9B.47 |
-| **9B.21** Lists of children that the team puts together itself, with templates and numbers | Story, acceptance criteria, tests and definition of done: [#493](https://github.com/helios57/schulkern/issues/493) | `UJ-17.S210`, `S211`, `E210`, `E211` (`go`), `E212` (`go`) | — | — | — | 9B.18, 9B.20 |
-| **9B.22** Own fields of a list, questions to the parents, sharing in the team | Story, acceptance criteria, tests and definition of done: [#494](https://github.com/helios57/schulkern/issues/494) | `UJ-17.S212`, `S213`, `S214`, `E213` (`go`), `E214` (`go`), `E215` (`go`), `E216` (`go`) | — | — | — | 9B.21 |
-| **9B.49** Letters and confirmations, trial children | Story, acceptance criteria, tests and definition of done: [#537](https://github.com/helios57/schulkern/issues/537) | `UJ-19.S50`, `S51`, `S52`, `S53`, `E50` (`go`), `E51` (`go`), `E52` (`go`) | — | — | — | 9B.17, 9B.19, 11A.2a |
-| **9B.50** Confirmations for the communes | Story, acceptance criteria, tests and definition of done: [#539](https://github.com/helios57/schulkern/issues/539) | `UJ-19.S54`, `S55`, `S56`, `S57`, `E53` (`go`), `E54` (`go`), `E55` (`go`) | — | — | — | 9B.49, 9B.18 |
-| **9B.51** End of the year reports with a signature, the second reading, improvements | Story, acceptance criteria, tests and definition of done: [#555](https://github.com/helios57/schulkern/issues/555) | `UJ-02.S120`, `S121`, `S122`, `S123`, `S124`, `S125`, `S126`, `E109` (`go`), `E110` (`go`), `E111` (`go`), `E112` (`go`), `UJ-11.S71`, `E66` (`go`) | — | — | — | 9B.49, 6B.9 |
-| **9B.52** The module overview of the year explained, enclosed and withdrawn | Story, acceptance criteria, tests and definition of done: [#557](https://github.com/helios57/schulkern/issues/557) | `UJ-02.S127`, `S128`, `S129`, `E113` (`go`), `E114` (`go`), `UJ-14.S44`, `UJ-17.S215`, `E217` (`go`) | — | — | — | 2G.3, 9B.51 |
-
-### Milestone 10A: Privacy Rights, Retention, Microsoft 365
-
-Milestone issue: [#235](https://github.com/helios57/schulkern/issues/235) (its slices as sub-issues in the order of the board). Two legal questions are asked as `frage` issues before 10A.1 starts: the cantonal retention rule for a private school and a public mandate. Until then the defaults hold: the periods are settings, the federal act applies, and the export says in general that data protecting other persons is missing.
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **10A.1** The student co-decides; Microsoft 365 | Story, acceptance criteria, tests and definition of done: [#266](https://github.com/helios57/schulkern/issues/266) | `UJ-06.S2`, `E9` (`go`), `E4`, `UJ-10.E4` (`go`), `UJ-06.S42` | — | — | — | 6A.1, 9B.3, 8A.8, 2F.1 |
-| **10A.2** Data access and the download log | Story, acceptance criteria, tests and definition of done: [#270](https://github.com/helios57/schulkern/issues/270) | `UJ-06.S3`, `E6`, `E8` | — | — | — | 6B.1, 9B.3, 1A.9, 1A.3 |
-| **10A.3** Correction, deletion and retention after the exit | Story, acceptance criteria, tests and definition of done: [#276](https://github.com/helios57/schulkern/issues/276) | `UJ-06.S4`, `UJ-10.S5` (`go`), `UJ-06.S40`, `S41` | — | — | — | 10A.2, 9B.3 |
-| **10A.4** Processing register and privacy notice | Story, acceptance criteria, tests and definition of done: [#280](https://github.com/helios57/schulkern/issues/280) | `UJ-06.S5` | — | — | — | 10A.2, 1B.1 |
-
-### Milestone 11A: Release v1.0: Full Import, the Next School Year, Operations
-
-Milestone issue: [#236](https://github.com/helios57/schulkern/issues/236) (its slices as sub-issues in the order of the board).
-
-| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **11A.1** Full import with dry run and invitations | Story, acceptance criteria, tests and definition of done: [#284](https://github.com/helios57/schulkern/issues/284) | `UJ-07.S1`, `E1` (`go`) | — | — | — | 1A.4, 1A.7 |
-| **11A.2a** The next school year in preparation, with a proposal | Story, acceptance criteria, tests and definition of done: [#413](https://github.com/helios57/schulkern/issues/413) | `UJ-07.S3`, `E20`, `E21` (`go`), `E22` (`go`), `E23` (`go`), `E29` (`go`) | — | — | — | 1D.19, 2D.26, 5C.3 |
-| **11A.2b** Change the children and the classes of the next year | Story, acceptance criteria, tests and definition of done: [#414](https://github.com/helios57/schulkern/issues/414) | `UJ-07.S6`, `S20`, `S21`, `S22`, `S28`, `E27` | — | — | — | 11A.2a |
-| **11A.2c** Lists of the next year, *Noch offen*, settings | Story, acceptance criteria, tests and definition of done: [#415](https://github.com/helios57/schulkern/issues/415) | `UJ-07.S23`, `S24`, `S33`, `S34`, `E33`, `E36` (`go`) | — | — | — | 11A.2b, 9B.2, 9B.6, 9B.7 |
-| **11A.2f** Half-days of the next year, class by class | Story, acceptance criteria, tests and definition of done: [#416](https://github.com/helios57/schulkern/issues/416) | `UJ-07.S29`, `E30` (`go`) | — | — | — | 11A.2c, 5B.3, 7B.1 |
-| **11A.2g** Lunch in the next year | Story, acceptance criteria, tests and definition of done: [#417](https://github.com/helios57/schulkern/issues/417) | `UJ-07.S30`, `E31` (`go`) | — | — | — | 11A.2f, 3A.3 |
-| **11A.2d** Release with one notice per person | Story, acceptance criteria, tests and definition of done: [#418](https://github.com/helios57/schulkern/issues/418) | `UJ-07.S25`, `S36`, `E5` (`go`), `E7`, `E24`, `E25` | — | — | — | 11A.2c, 11A.2f, 11A.2g, 9B.2 |
-| **11A.2e** After the release: changes, the first day, a late release | Story, acceptance criteria, tests and definition of done: [#419](https://github.com/helios57/schulkern/issues/419) | `UJ-07.S26` (`go`), `S27`, `S35`, `E3`, `E26`, `E28` (`go`) | — | — | — | 11A.2d |
-| **11A.2h** Epochs and enrolment of the next year | Story, acceptance criteria, tests and definition of done: [#420](https://github.com/helios57/schulkern/issues/420) | `UJ-07.S31`, `S32`, `E34`, `E35` (`go`) | — | — | — | 11A.2d |
-| **11A.2i** Import for the next year | Story, acceptance criteria, tests and definition of done: [#421](https://github.com/helios57/schulkern/issues/421) | `UJ-07.E32` | — | — | — | 11A.2e, 1A.4 |
-| **11A.3** Re-enrollment | Story, acceptance criteria, tests and definition of done: [#292](https://github.com/helios57/schulkern/issues/292) | `UJ-07.S4` | — | — | — | 11A.2f, 1A.9 |
-| **11A.4** Pupil lists on request, yearly statistics export | Story, acceptance criteria, tests and definition of done: [#296](https://github.com/helios57/schulkern/issues/296) | `UJ-07.S5`, `S7`, `E6`, `E8` | — | — | — | 11A.1, 2D.4, 2E.1, 3A.6 |
-| **11A.5** Suspected breach: revoke everything | Story, acceptance criteria, tests and definition of done: [#300](https://github.com/helios57/schulkern/issues/300) | `UJ-12.S6` | — | — | — | 6A.1 |
-| **11A.6** Maintenance notice, reload prompt, full disk | Story, acceptance criteria, tests and definition of done: [#303](https://github.com/helios57/schulkern/issues/303) | `UJ-12.S7`, `E3` (`go`), `E30` | — | — | — | 1A.1, 1B.1, 10A.3 |
+| **K1** Scaffold, harness, gates, CI | — | — |
+| **K2** Login chain | — | K1 |
+| **K3** Transport and identity | — | K2 |
+| **K4** Live chain with feedback | — | K3 |
+| **K5** Staff MFA | — | K3 |
+| **K6** Init and boot checks | — | K5 |
+| **K7** Feature registry | — | K3 |
+| **K8** Image, manifests, backup | — | K6, K7 |
+| **K9** Upgrade and rollback | — | K8 |
+| **K10** Test instance and demo | — | K8 |
+
+**Milestone 1A: People, roster, invitations, coaches, notifications**
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **1A.1** People and dashboard | — | K10 |
+| **1A.2** Data, guardians, locks | — | 1A.1 |
+| **1A.3** Rights take effect live | — | 1A.2 |
+| **1A.4** Roster import | — | 1A.1 |
+| **1A.5** Import is repeatable and core runs alone | — | 1A.4 |
+| **1A.6** Invitation accepted | — | 1A.1 |
+| **1A.7** Invitations | — | 1A.6 |
+| **1A.8** Classes and coaches | — | 1A.1 |
+| **1A.9** Notification list | — | 1A.8 |
+| **1A.10** Contact and statistics data | — | 1A.2, 1A.4 |
+
+**Milestone 1B: Settings and Audit Trail**
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **1B.1** School settings | — | 1A.1 |
+| **1B.2** Time windows, sites, rooms, subjects | — | 1B.1 |
+| **1B.3** Audit trail | — | 1A.2 |
+
+**Milestone 1C: Sign-In Methods, Account, Appearance**
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **1C.1** Password | — | K5, 1A.6 |
+| **1C.2** Languages and appearance | — | K3 |
+| **1C.3** Account security | — | K5, 1A.3 |
+| **1C.4** Google and Microsoft | — | 1C.1 |
+| **1C.5** The width of the menu | [#504](https://github.com/helios57/schulkern/issues/504) | 1C.2 |
+| **1C.6** A calendar at every date field | [#521](https://github.com/helios57/schulkern/issues/521) | 1C.2, 9B.14 |
+
+**Milestone 1D: Chores, passes, checks, letters, levels, classes, API** ([#211](https://github.com/helios57/schulkern/issues/211))
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **1D.6** Class list printout | [#196](https://github.com/helios57/schulkern/issues/196) | 1A.10, 1D.16 |
+| **1D.1** Chore lists | — | 1A.8, 1A.9, 1B.1 |
+| **1D.2** Transport pass lists | [#202](https://github.com/helios57/schulkern/issues/202) | 1B.2, 1A.9, 1D.1 |
+| **1D.3** School doctor and dentist checks | [#203](https://github.com/helios57/schulkern/issues/203) | 1A.1, 1A.2, 1A.4, 1A.7, 1A.8, 1A.9, 1D.1, 1B.3 |
+| **1D.4** Serial letters: write, preview, send | [#197](https://github.com/helios57/schulkern/issues/197) | 1A.7, 1A.9, 1A.10, 1B.2 |
+| **1D.5** Serial letters: print and other audiences | [#198](https://github.com/helios57/schulkern/issues/198) | 1D.4, 1D.1 |
+| **1D.7** Rounds: kinds, moving, class changes | [#204](https://github.com/helios57/schulkern/issues/204) | 1D.3 |
+| **1D.8** Chore weeks, overlaps, removal and limits | [#205](https://github.com/helios57/schulkern/issues/205), [#520](https://github.com/helios57/schulkern/issues/520) | 1D.1 |
+| **1D.11** Letter filters, bounces, households without an address | [#199](https://github.com/helios57/schulkern/issues/199) | 1D.4, 1D.5 |
+| **1D.12** Pass kinds: archive and one per kind | [#206](https://github.com/helios57/schulkern/issues/206) | 1D.2 |
+| **1D.13** Further sign-in addresses | [#200](https://github.com/helios57/schulkern/issues/200) | 1C.1, 1C.3 |
+| **1D.14** Linked provider accounts | [#201](https://github.com/helios57/schulkern/issues/201) | 1C.4, 1D.13 |
+| **1D.15** Every teacher reads the chore lists | [#6](https://github.com/helios57/schulkern/issues/6) | 1D.1 |
+| **1D.16** The school's levels and grade labels | [#7](https://github.com/helios57/schulkern/issues/7) | 1B.2, 1A.4, 1A.8, 1C.2 |
+| **1D.17** Classes in the settings | [#8](https://github.com/helios57/schulkern/issues/8) | 1D.16, 1A.5, 1A.9 |
+| **1D.18** Archived class in the roster import | [#43](https://github.com/helios57/schulkern/issues/43) | 1D.17 |
+| **1D.19** Next school year while the current one runs | [#62](https://github.com/helios57/schulkern/issues/62) | 1B.1 |
+| **1D.20** API keys and JSON API | [#98](https://github.com/helios57/schulkern/issues/98) | 1C.3, 1B.1, 1B.3, 1A.1, 1A.9 |
+| **1D.21** API documentation | [#99](https://github.com/helios57/schulkern/issues/99) | 1D.20 |
+| **1D.22** MCP server | [#100](https://github.com/helios57/schulkern/issues/100) | 1D.21 |
+| **1D.23** Imports and dry run through the API and MCP | [#101](https://github.com/helios57/schulkern/issues/101) | 1D.22, 1A.4 |
+| **1D.24** The settings answer at their button, a new *Art* at the bottom, date dots | [#359](https://github.com/helios57/schulkern/issues/359) | 1B.1, 1B.2, 1D.16 |
+| **1D.25** Two admins on one settings card: classes, sites | [#364](https://github.com/helios57/schulkern/issues/364) | 1D.24 |
+
+**Milestone 2A: Epochs, Modules, Offerings**
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **2A.1** Epochs and bands | — | 1B.2 |
+| **2A.2** Create and list modules | — | 1B.2 |
+| **2A.4** Offer and release | — | 2A.1, 2A.2 |
+| **2A.5** Offering variants | — | 2A.4 |
+| **2A.6** Copy, cancel, texts, ownership | — | 2A.4, 2A.5 |
+| **2A.7** Office catalog | — | 2A.6 |
+| **2A.3** Module rules | — | 2A.2 |
+| **2A.8** Things in use, booked rooms | — | 2A.6, 2A.7 |
+| **2A.11** Subject colours | — | 2A.8, 1B.2 |
+| **2A.12** Own start and end time | — | 2A.5, 2A.6, 2A.8 |
+| **2A.9** Delete and archive modules | — | 2A.6 |
+| **2A.10** Week programme | — | 2A.6 |
+
+**Milestone 2B: Plan and Enrol**
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **2B.1** Week planner | — | 2A.5, 2A.11 |
+| **2B.2** Search list | — | 2B.1, 2A.8 |
+| **2B.3** Offering page, remove | — | 2B.1, 2B.2, 2A.10 |
+| **2B.4** Warnings wait for a decision | — | 2B.3, 2A.3, 2A.8 |
+| **2B.5** Places and the draw | — | 2B.4, 1A.9 |
+| **2B.6** Overview, waitlist, over the maximum | — | 2B.5 |
+| **2B.7** Submit; guardians; privacy | — | 2B.4, 2B.6 |
+| **2B.8** Trial participation | — | 2B.5 |
+| **2B.9** Own-time offerings in the plan | — | 2B.4, 2A.12 |
+
+**Milestone 2C: Coach and Teacher Decide**
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **2C.1** Coachees' plans | — | 2B.7, 2A.3 |
+| **2C.2** Decide pending enrolments | — | 2B.4, 2B.5, 2C.1 |
+| **2C.4** My week | — | 2C.1, 2C.2, 2A.8 |
+| **2C.3** On behalf | — | 2C.2, 1B.3 |
+| **2C.5** Who is missing | — | 2C.1 |
+| **2C.9** Decisions seen by the teacher | — | 2C.2, 2B.8 |
+| **2C.10** Decisions and coach actions seen in the week | — | 2C.3, 2C.4 |
+
+**Milestone 2D: Self modules, changes, week plans, time grids, levels, deputies, year planning**
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **2D.1** Self modules | — | 2C.1, 2C.2, 2C.4 |
+| **2D.2** Change a released offering | — | 2C.2, 1B.3 |
+| **2D.3** Cancel | — | 2B.6, 2C.2, 2C.4 |
+| **2D.4** Removal after the window, a place over the maximum | [#11](https://github.com/helios57/schulkern/issues/11) | 2C.2, 2C.4, 2D.3 |
+| **2D.5** Several students at once | [#12](https://github.com/helios57/schulkern/issues/12) | 2C.3, 2D.4, 2D.10, 2D.13 |
+| **2D.6** Confirmed plan is binding | — | 2C.1, 2D.1 |
+| **2D.7** Follow-ups of 2C and 2D | — | 2D.6 |
+| **2D.8** Follow-ups of 2D.1, 2D.2 and 2D.7 | — | 2D.7 |
+| **2D.9** Week plans for coaches and teachers | [#4](https://github.com/helios57/schulkern/issues/4) | 2D.8, 2C.1, 2C.2 |
+| **2D.12** Every teacher reads every student's school data | [#5](https://github.com/helios57/schulkern/issues/5) | 2D.9, 2B.6, 2C.2, 2D.3 |
+| **2D.10** Time grids per site and level | [#9](https://github.com/helios57/schulkern/issues/9) | 2D.9, 1B.2, 2A.12, 1D.16 |
+| **2D.15** A child's level by hand | [#25](https://github.com/helios57/schulkern/issues/25) | 2D.10, 1D.16 |
+| **2D.13** Another level for one student | [#24](https://github.com/helios57/schulkern/issues/24) | 2D.10, 2D.9 |
+| **2D.11** Kinds per grid and their colours | [#10](https://github.com/helios57/schulkern/issues/10) | 2D.10, 2A.11 |
+| **2D.16** Every teacher reads a student's person page | [#28](https://github.com/helios57/schulkern/issues/28) | 2D.9, 2D.12, 1A.10 |
+| **2D.17** Another level's offerings by grade | [#89](https://github.com/helios57/schulkern/issues/89) | 2D.13 |
+| **2D.18** Another level for several students at once | [#90](https://github.com/helios57/schulkern/issues/90) | 2D.17, 1A.8 |
+| **2D.19** A deputy for a coach | [#91](https://github.com/helios57/schulkern/issues/91) | 2D.9, 1A.8, 2D.13, 2D.15 |
+| **2D.20** Class teacher and offering's teacher enrol several | [#92](https://github.com/helios57/schulkern/issues/92) | 2D.5, 2D.12 |
+| **2D.21** Enrol in every epoch of the year | [#93](https://github.com/helios57/schulkern/issues/93) | 2D.6, 2B.5 |
+| **2D.22** Offering series: dropped ([#581](https://github.com/helios57/schulkern/issues/581)) | — | 2D.21 |
+| **2D.23** Whole-year series: dropped ([#581](https://github.com/helios57/schulkern/issues/581)) | — | 2D.22, 2D.6 |
+| **2D.24** Whole-year series: one draw and a later epoch: dropped ([#581](https://github.com/helios57/schulkern/issues/581)) | — | 2D.23, 2B.5 |
+| **2D.25** Workload targets per level and per student | [#97](https://github.com/helios57/schulkern/issues/97) | 2C.1, 1D.16, 2D.15 |
+| **2D.26** Epochs of the next school year | [#74](https://github.com/helios57/schulkern/issues/74) | 2A.1, 1D.19 |
+| **2D.27** A coach enters her own deputy, for all or single coachees | [#519](https://github.com/helios57/schulkern/issues/519) | 2D.19 |
+
+**Milestone 2E: Lists, calendar, import, printouts, day sheet**
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **2E.1** Participant lists | [#75](https://github.com/helios57/schulkern/issues/75) | 2C.2, 2B.8, 1D.1 |
+| **2E.2** Calendar | [#76](https://github.com/helios57/schulkern/issues/76) | 2C.4, 2D.1, 1C.3 |
+| **2E.3** Notification choice; feature off | [#77](https://github.com/helios57/schulkern/issues/77) | 1A.9, K4, 1C.3, 2B.4, 2B.6, 2C.2 |
+| **2E.4** Catalog import | [#78](https://github.com/helios57/schulkern/issues/78) | 2A.7, 2A.12, 1A.4, 2D.10 |
+| **2E.5** Printouts | [#79](https://github.com/helios57/schulkern/issues/79) | 2E.1, 2C.4, 2D.1, 2A.12 |
+| **2E.5a** Phone: weekday, weekday filter and plan bar of the planner | [#125](https://github.com/helios57/schulkern/issues/125) | 2B.1, 2B.2 |
+| **2E.6** Day sheet and *nicht da* marks | [#80](https://github.com/helios57/schulkern/issues/80) | 2E.1, 2A.11, 2A.12, 2B.8, 2C.2, 2D.1, 2D.11 |
+| **2E.7** Denials across the epoch screens | [#81](https://github.com/helios57/schulkern/issues/81) | 2E.1, 2C.5, 2D.3 |
+| **2E.8** Modules and offerings of one level at one site | [#128](https://github.com/helios57/schulkern/issues/128) | 2A.7, 2D.10, 2D.12, 2D.20 |
+| **2E.9** Travel time between sites: dropped ([#586](https://github.com/helios57/schulkern/issues/586)) | — | 2E.8, 2D.10 |
+| **2E.10** A coach enrols several coachees at once; a school without class teachers | [#147](https://github.com/helios57/schulkern/issues/147), [#134](https://github.com/helios57/schulkern/issues/134) | 2E.9, 2D.20 |
+| **2E.11** The page of a notice, with a button that says where it leads | [#509](https://github.com/helios57/schulkern/issues/509) | 1A.9, 2C.4 |
+
+**Milestone 2F: Completions, reflections, feedback, coaching appointments, *Modulform*, extra windows** ([#146](https://github.com/helios57/schulkern/issues/146))
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **2F.1** Record completions | [#139](https://github.com/helios57/schulkern/issues/139) | 2C.2, 2D.1, 2E.5 |
+| **2F.2** Completion sheet | [#140](https://github.com/helios57/schulkern/issues/140) | 2F.1, 2D.1 |
+| **2F.3** Completions and self-reflection for the student | [#141](https://github.com/helios57/schulkern/issues/141) | 2F.1, 2F.2, 2D.1 |
+| **2F.4** Weekly and epoch reflection; time log | [#142](https://github.com/helios57/schulkern/issues/142) | 2F.3, 2D.1, 2E.5 |
+| **2F.5** Individual learning goals | [#143](https://github.com/helios57/schulkern/issues/143) | 2F.2, 2F.3 |
+| **2F.6** Goal of a child without a plan | [#144](https://github.com/helios57/schulkern/issues/144) | 2F.4 |
+| **2F.7** Completions seen by the student | [#145](https://github.com/helios57/schulkern/issues/145) | 2F.3 |
+| **2F.8** Trial and removal by the coach | [#159](https://github.com/helios57/schulkern/issues/159), [#158](https://github.com/helios57/schulkern/issues/158) | 2C.9, 2D.6, 2D.19, 2D.25, 1A.9 |
+| **2F.9** Completion states, upgrade, *Bitte abmelden* | [#167](https://github.com/helios57/schulkern/issues/167), [#163](https://github.com/helios57/schulkern/issues/163) | 2F.2, 2F.7, 2F.8 |
+| **2F.9a** The block *Ohne feste Zeit* above the week grid | [#179](https://github.com/helios57/schulkern/issues/179) | 2F.9 |
+| **2F.9b** Demo levels and time grids for both sites | [#166](https://github.com/helios57/schulkern/issues/166) | 2F.9a |
+| **2F.9c** Coaching settings of a time grid | [#348](https://github.com/helios57/schulkern/issues/348), [#176](https://github.com/helios57/schulkern/issues/176) | 2F.9b |
+| **2F.9d** The coach enters a coaching appointment, the family sees it | [#349](https://github.com/helios57/schulkern/issues/349) | 2F.9c |
+| **2F.9e** Group appointments, repetition, changes from a day on, limits, coachees without coaching | [#350](https://github.com/helios57/schulkern/issues/350) | 2F.9d |
+| **2F.9f** Demo data ready to test: grid of the *Oberstufe*, colours, coaching | [#217](https://github.com/helios57/schulkern/issues/217) | 2F.9e, 2F.9b |
+| **2F.9g** Why nobody can be enrolled | [#360](https://github.com/helios57/schulkern/issues/360) | 2D.5, 2D.13 |
+| **2F.9h** A level by hand from a day on | [#361](https://github.com/helios57/schulkern/issues/361) | 2D.15, 2D.25, 2F.9e |
+| **2F.9i** Two admins on one settings card: *Arten*, who also sees a grid, coaching settings, weekly hours | [#364](https://github.com/helios57/schulkern/issues/364) | 1D.25, 2F.9h |
+| **2F.10** Late entries, notices per epoch, *Eltern benachrichtigen* | [#168](https://github.com/helios57/schulkern/issues/168), [#163](https://github.com/helios57/schulkern/issues/163) | 2F.9, 1A.9 |
+| **2F.11** Weekly and epoch reflection with the school's questions | [#169](https://github.com/helios57/schulkern/issues/169), [#164](https://github.com/helios57/schulkern/issues/164) | 2F.4, 2F.6 |
+| **2F.12** Evaluation per level and offering feedback | [#170](https://github.com/helios57/schulkern/issues/170), [#165](https://github.com/helios57/schulkern/issues/165) | 2F.10, 2D.25, 1D.16 |
+| **2F.13** Year summary of an offering | [#171](https://github.com/helios57/schulkern/issues/171), [#165](https://github.com/helios57/schulkern/issues/165) | 2F.12 |
+| **2F.14** *Modulform*, the *Modulform Angebot*, the *Art* at the module | [#184](https://github.com/helios57/schulkern/issues/184) | 2D.11, 2F.9e |
+| **2F.15** Find and edit an offering | [#354](https://github.com/helios57/schulkern/issues/354) | 2F.14 |
+| **2F.16** Module catalog by epoch | [#357](https://github.com/helios57/schulkern/issues/357) | 2F.15 |
+| **2F.17** Timetable of all offerings of an epoch | [#356](https://github.com/helios57/schulkern/issues/356) | 2F.15 |
+| **2F.18** An extra window for what overlaps no window of the grid | [#215](https://github.com/helios57/schulkern/issues/215) | 2F.9e |
+| **2F.19** Offerings of another time grid are marked | [#214](https://github.com/helios57/schulkern/issues/214) | 2F.18 |
+| **2F.20** The teacher's timetable opens its offerings and coaching appointments | [#355](https://github.com/helios57/schulkern/issues/355) | 2F.18 |
+| **2F.21** A new offering starts on a grid the teacher's students use | [#354](https://github.com/helios57/schulkern/issues/354) | 2F.14 |
+| **2F.22** A module that begins over noon has its window; a changed demo person keeps nothing | [#215](https://github.com/helios57/schulkern/issues/215), [#425](https://github.com/helios57/schulkern/issues/425) | 2F.17, 2F.18 |
+| **2F.23** Who of the family enrols is a setting of each level | [#423](https://github.com/helios57/schulkern/issues/423) | 2F.13, 8A.3 |
+| **2F.24** A text of her own in the study time | [#426](https://github.com/helios57/schulkern/issues/426) | 2F.17 |
+| **2F.25** The list of an epoch, the replacement chosen and her own marks in the timetable | [#428](https://github.com/helios57/schulkern/issues/428), [#429](https://github.com/helios57/schulkern/issues/429), [#430](https://github.com/helios57/schulkern/issues/430) | 2F.17 |
+| **2F.26** The *Modulform* is chosen at the offering | [#427](https://github.com/helios57/schulkern/issues/427) | 2F.14 |
+| **2F.27** The menu marks one entry; the arrow back leads to the page she came from | [#431](https://github.com/helios57/schulkern/issues/431), [#432](https://github.com/helios57/schulkern/issues/432) | 2F.17 |
+| **2F.28** Who is free in each time window | [#443](https://github.com/helios57/schulkern/issues/443) | 2F.17, 2F.18 |
+| **2F.29** Priority of grades for limited places: dropped ([#581](https://github.com/helios57/schulkern/issues/581)) | — | 2B.5, 2F.23 |
+| **2F.30** Coaching windows and a colour of a grid, an exception only at the child it is about | [#484](https://github.com/helios57/schulkern/issues/484) | 2F.9e, 2F.20 |
+| **2F.31** A target from an epoch on | [#485](https://github.com/helios57/schulkern/issues/485) | 2D.25 |
+| **2F.32** Whose module it is, and where a click leads | [#488](https://github.com/helios57/schulkern/issues/488) | 2F.17, 2F.25 |
+| **2F.33** Who is not at the school is not free | [#514](https://github.com/helios57/schulkern/issues/514) | 2F.28, 5B.3 |
+| **2F.34** The offerings of a module by epoch, and an epoch copied with its enrolments | [#559](https://github.com/helios57/schulkern/issues/559) | 2F.32, 2D.26 |
+| **2F.35** Special days with their own offerings (step 1 of 2) | [#562](https://github.com/helios57/schulkern/issues/562) | 2F.34 |
+| **2F.36** A teacher marks *nicht da* for the own site and level | [#561](https://github.com/helios57/schulkern/issues/561) | 2E.6, 9B.5 |
+| **2F.37** The view *Team* of the day sheet | [#565](https://github.com/helios57/schulkern/issues/565) | 2F.35, 2F.36 |
+
+**Milestone 2G: Reports, School Statistics and Real-Size Seed** ([#210](https://github.com/helios57/schulkern/issues/210))
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **2G.1** Epoch report on screen | [#188](https://github.com/helios57/schulkern/issues/188) | 2F.2, 2D.1, 2B.8, 2D.3, 2F.3, 2F.9, 2F.12, 2F.14 (*Angebot*, 0 WS) |
+| **2G.2** Year report and PDFs | [#189](https://github.com/helios57/schulkern/issues/189) | 2G.1, 2E.1 |
+| **2G.3** Coach statistics | [#190](https://github.com/helios57/schulkern/issues/190) | 2G.1, 2G.2 |
+| **2G.4** Coach PDFs | [#191](https://github.com/helios57/schulkern/issues/191) | 2G.2, 2G.3 |
+| **2G.5** Real-size seed | [#192](https://github.com/helios57/schulkern/issues/192) | 2B.2, 2B.6, 2F.2, 2F.9f, 2G.1, 2G.3 |
+| **2G.6** School statistics, a teacher's year list, modules that do not count | [#193](https://github.com/helios57/schulkern/issues/193) | 2G.3, 2G.4, 2F.12 |
+| **2G.7** Evaluations: filter, details at the child, *Ziel* on paper, the year evaluation | [#486](https://github.com/helios57/schulkern/issues/486) | 2G.2, 2G.3, 2G.4, 2G.6 |
+
+**Milestone 2H: Surveys** ([#212](https://github.com/helios57/schulkern/issues/212))
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **2H.1** Offering survey | [#207](https://github.com/helios57/schulkern/issues/207) | 2B.8, 2D.1, 1D.1 |
+| **2H.2** Coach survey | [#208](https://github.com/helios57/schulkern/issues/208) | 2H.1 |
+| **2H.3** Survey form limits | [#209](https://github.com/helios57/schulkern/issues/209) | 2H.1 |
+
+**Milestone 3A: Lunch** ([#220](https://github.com/helios57/schulkern/issues/220))
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **3A.1** Lunch subscription, a day cancelled, *Kulanz* | [#319](https://github.com/helios57/schulkern/issues/319) | 1A.1, 1A.9, 1B.1 |
+| **3A.2** Meal weekdays per site, billing per month, a single extra meal | [#320](https://github.com/helios57/schulkern/issues/320) | 3A.1 |
+| **3A.3** The end of a subscription, planned ones | [#321](https://github.com/helios57/schulkern/issues/321) | 3A.2, 5B.1 |
+| **3A.4** Staff and guest meals | [#322](https://github.com/helios57/schulkern/issues/322) | 3A.2 |
+| **3A.5** Paired kitchen tablet | [#323](https://github.com/helios57/schulkern/issues/323) | 3A.2 |
+| **3A.6** Billable meals as CSV without `finance` | [#324](https://github.com/helios57/schulkern/issues/324) | 3A.3, 2E.1 |
+
+**Milestone 3B: Invoices, QR-Bill, Payments and Dunning** ([#221](https://github.com/helios57/schulkern/issues/221))
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **3B.1** Billing run with QR-bill, billing details of the school | [#326](https://github.com/helios57/schulkern/issues/326) | 3A.6, K5 |
+| **3B.2** Split contracts, 5-Rappen remainder in two languages | [#327](https://github.com/helios57/schulkern/issues/327) | 3B.1 |
+| **3B.3** Billable months, first and last month, amount by hand | [#328](https://github.com/helios57/schulkern/issues/328) | 3B.2 |
+| **3B.4** Type S addresses, SIX character set, `EUR` | [#329](https://github.com/helios57/schulkern/issues/329) | 3B.1 |
+| **3B.5** Staff meals are invoiced | [#330](https://github.com/helios57/schulkern/issues/330) | 3B.1, 3A.4 |
+| **3B.6** Credit note on an issued invoice | [#331](https://github.com/helios57/schulkern/issues/331) | 3B.1 |
+| **3B.7** `camt.054`: matching, partial payment, clearing queue | [#332](https://github.com/helios57/schulkern/issues/332) | 3B.1 |
+| **3B.8** Cash payment at the counter | [#333](https://github.com/helios57/schulkern/issues/333) | 3B.7 |
+| **3B.9** Overpayment, credit and refund with `pain.001` | [#334](https://github.com/helios57/schulkern/issues/334) | 3B.6, 3B.7 |
+| **3B.10** Dunning stages and hold per debtor | [#335](https://github.com/helios57/schulkern/issues/335) | 3B.7 |
+| **3B.11** Payment plan pauses dunning | [#336](https://github.com/helios57/schulkern/issues/336) | 3B.10 |
+| **3B.12** Statement, salutation, batch print and email | [#337](https://github.com/helios57/schulkern/issues/337) | 3B.6, 3B.10 |
+| **3B.13** Accounting export (Banana CSV) | [#338](https://github.com/helios57/schulkern/issues/338) | 3B.6, 3B.7 |
+
+**Milestone 3C: Reports, Year End, Opening Items and Certificates** ([#222](https://github.com/helios57/schulkern/issues/222))
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **3C.1** Overviews by payment and service month, site and level | [#339](https://github.com/helios57/schulkern/issues/339) | 3B.7, 2E.1, 2F.9h, 3A.6 |
+| **3C.2** Year-end report with the deferral view, finance settings | [#340](https://github.com/helios57/schulkern/issues/340) | 3C.1, 3A.6 |
+| **3C.3** One-time import of the open items | [#341](https://github.com/helios57/schulkern/issues/341) | 3B.6, 3B.10, 3B.13, 3A.4 |
+| **3C.4** Carry-over of open items at the school-year change | [#342](https://github.com/helios57/schulkern/issues/342) | 3C.3, 3B.13, 3C.2 |
+| **3C.5** Income-based tuition | [#343](https://github.com/helios57/schulkern/issues/343) | 3B.2, 3C.2 |
+| **3C.6** Childcare cost certificate | [#344](https://github.com/helios57/schulkern/issues/344) | 3B.7, 3A.1, 3C.2 |
+
+**Milestone 5A: School Theme, Languages, Sign-In Methods, Calendars from the Office** ([#225](https://github.com/helios57/schulkern/issues/225))
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **5A.1** School theme by the school admin | [#238](https://github.com/helios57/schulkern/issues/238) | K2, 1C.2 |
+| **5A.2** Theme in detail: colour, corners, font, default scheme | [#239](https://github.com/helios57/schulkern/issues/239) | 5A.1, K5 |
+| **5A.3** Languages and sign-in methods switched off | [#240](https://github.com/helios57/schulkern/issues/240) | K2, K5, 1A.9, 1B.1, 1C.2 |
+| **5A.4** The calendar link of a student who has left | [#241](https://github.com/helios57/schulkern/issues/241) | 1A.3, 1A.9, 2E.1 |
+
+**Milestone 5B: Half-Day Schedules (`schedules`)** ([#226](https://github.com/helios57/schulkern/issues/226))
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **5B.1** Half-days changed with a preview, the rules as settings | [#242](https://github.com/helios57/schulkern/issues/242) | K10, 1A.1, 1A.9, 1B.1, 1B.3 |
+| **5B.2** Request declined, withdrawn, two decisions at once | [#243](https://github.com/helios57/schulkern/issues/243) | 5B.1, 2D.4 |
+| **5B.3** Both households see the schedule; the planner warns outside the half-days | [#244](https://github.com/helios57/schulkern/issues/244) | 5B.2, 2C.1 |
+
+**Milestone 5C: Passkeys, Recovery, Exit of Staff, Several Roles** ([#227](https://github.com/helios57/schulkern/issues/227))
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **5C.1** Passkey in the account | [#245](https://github.com/helios57/schulkern/issues/245) | K2, K5, 1A.3 |
+| **5C.2** Lost phone: four-eyes recovery | [#246](https://github.com/helios57/schulkern/issues/246) | 5C.1, 1A.1, 1A.9, 1B.3 |
+| **5C.3** Exit of a staff member with handover | [#247](https://github.com/helios57/schulkern/issues/247) | K2, 1A.1, 1A.9, 2C.4 |
+| **5C.4** Several roles: switching the view | [#248](https://github.com/helios57/schulkern/issues/248) | K10, 2C.1, 2C.4 |
+
+**Milestone 6A: Health: Profile, Audit Schema, Key Rotation** ([#228](https://github.com/helios57/schulkern/issues/228))
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **6A.1** Health profile with consent, encryption and access log | [#250](https://github.com/helios57/schulkern/issues/250) | 3A.5, K10, 1A.1, 1A.9, 2C.4 |
+| **6A.2** Audit schema with a hash chain | [#251](https://github.com/helios57/schulkern/issues/251) | 6A.1 |
+| **6A.3** Key rotation without an interruption | [#254](https://github.com/helios57/schulkern/issues/254) | 6A.1 |
+| **6A.4** Pages without a network, the sign-out that waits | [#399](https://github.com/helios57/schulkern/issues/399) | 6A.1, 3A.5 |
+
+**Milestone 6B: Learning Reports, Support Plans, Year Report (`learning`)** ([#229](https://github.com/helios57/schulkern/issues/229))
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **6B.2** The school's template and a report by hand | [#256](https://github.com/helios57/schulkern/issues/256) | 1A.1, 1B.1 |
+| **6B.3** Finish, PDF, family, print | [#260](https://github.com/helios57/schulkern/issues/260) | 6B.2, 1A.1, 1A.9 |
+| **6B.4** Feedbacks of modules and offerings with an opening sentence | [#377](https://github.com/helios57/schulkern/issues/377) | 6B.3, 2F.12, 2F.13 |
+| **6B.5** Running text with suggestions, feedbacks beside it | [#378](https://github.com/helios57/schulkern/issues/378) | 6B.4 |
+| **6B.6** By subject, self modules, own field, module overview | [#379](https://github.com/helios57/schulkern/issues/379) | 6B.4, 2G.2 |
+| **6B.7** What is still open, rights, change of level | [#380](https://github.com/helios57/schulkern/issues/380) | 6B.5, 6B.6 |
+| **6B.8** Timeline, second reading, overview by stage | [#381](https://github.com/helios57/schulkern/issues/381) | 6B.7 |
+| **6B.9** Next school year, template in use, exit, summer, languages | [#382](https://github.com/helios57/schulkern/issues/382) | 6B.8 |
+| **6B.1** Learning report released, support plan | [#255](https://github.com/helios57/schulkern/issues/255) | 6A.1, 6B.3, 1B.1, 2E.1 |
+
+**Milestone 6C: Absences, Pickup, Substitutes** ([#230](https://github.com/helios57/schulkern/issues/230))
+
+Order: 6C.11 → 6C.5 → 6C.6 → 6C.13 → 6C.7 → 6C.8 → 6C.9.
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **6C.1** Absence reported, lunch follows | [#265](https://github.com/helios57/schulkern/issues/265) | 3A.5, 2D.4 |
+| **6C.2** Absences read: teacher, day sheet, kitchen offline | [#268](https://github.com/helios57/schulkern/issues/268) | 6C.1, 2E.6 |
+| **6C.5** Settings of daily operation, an urgent message to the *Hort* | [#279](https://github.com/helios57/schulkern/issues/279) | 6C.1, 7B.8, 8A.3 |
+| **6C.6** Care: check-out with the pickup list | [#282](https://github.com/helios57/schulkern/issues/282) | 6C.5, 6C.11 |
+| **6C.7** An absence, live for everybody | [#286](https://github.com/helios57/schulkern/issues/286) | 6C.2, 8A.7 |
+| **6C.8** Printouts for an emergency | [#289](https://github.com/helios57/schulkern/issues/289) | 6C.7, 6A.1, 6C.13 |
+| **6C.9** Substitute during illness, ends by itself | [#293](https://github.com/helios57/schulkern/issues/293) | 6A.1, 3B.1 |
+| **6C.11** Web Push for urgent alerts | [#367](https://github.com/helios57/schulkern/issues/367) | 7A.1, 1A.3, 1A.9, 8A.5 |
+| **6C.13** Allergy and *Notfall* in care, at school and at lunch | [#369](https://github.com/helios57/schulkern/issues/369) | 6A.1, 6C.6 |
+
+**Milestone 7A: Safety: Check-in, Missing Children, Pickup, Emergencies** ([#231](https://github.com/helios57/schulkern/issues/231))
+
+Order: 7A.11 → 7A.4 → 7A.5 → 7A.6 → 7A.7 → 7A.8 → 7A.9 → 7A.10 → 7A.14 → 7A.13.
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **7A.1** Check-in and missing child with escalation | [#297](https://github.com/helios57/schulkern/issues/297) | 6C.1, 7B.5 |
+| **7A.2** A late arrival closes the case; marks at the same time | [#299](https://github.com/helios57/schulkern/issues/299) | 7A.1 |
+| **7A.3** Settings of the roll call | [#304](https://github.com/helios57/schulkern/issues/304) | 7A.1 |
+| **7A.15** A team ticks together, the window on a name, the check-in of a module, the week of the absences | [#521](https://github.com/helios57/schulkern/issues/521) | 7A.1, 7B.3, 7B.8, 2E.6, 6C.2, 9B.16 |
+| **7A.4** Absence by phone, leave requests | [#306](https://github.com/helios57/schulkern/issues/306) | 7A.1, 6C.2 |
+| **7A.5** Announced early pickup | [#309](https://github.com/helios57/schulkern/issues/309) | 7A.1, 6C.6 |
+| **7A.6** School closure with broadcast and acknowledgement | [#312](https://github.com/helios57/schulkern/issues/312) | 7A.1 |
+| **7A.7** Evacuation drill, counting offline | [#313](https://github.com/helios57/schulkern/issues/313) | 7A.1, 6C.5, 6C.6, 7A.11 |
+| **7A.8** Accident report | [#315](https://github.com/helios57/schulkern/issues/315) | 7A.1, 6C.9 |
+| **7A.9** Excursion mode with an offline list | [#317](https://github.com/helios57/schulkern/issues/317) | 7A.7, 6A.1, 6C.13, 8A.3 |
+| **7A.10** Medication | [#318](https://github.com/helios57/schulkern/issues/318) | 7A.1, 3A.5, 6A.1, 6C.13 |
+| **7A.11** Nobody reached, nobody takes the case | [#370](https://github.com/helios57/schulkern/issues/370) | 7A.1 |
+| **7A.13** The parents call, a child not collected at noon, a stranger | [#372](https://github.com/helios57/schulkern/issues/372) | 6C.6, 6C.13, 7A.1, 7A.2, 7A.7 |
+| **7A.14** The overdue dose | [#373](https://github.com/helios57/schulkern/issues/373) | 7A.10 |
+
+**Milestone 7B: Who Is There: Staff Plan, Attendance List, Visits, Assembly Point, Lunch Lists** ([#402](https://github.com/helios57/schulkern/issues/402))
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **7B.1** The week of a child has a midday | [#403](https://github.com/helios57/schulkern/issues/403) | 1B.2, 5B.1 |
+| **7B.2** The staff plan | [#404](https://github.com/helios57/schulkern/issues/404) | 7B.1 |
+| **7B.3** Who is there, and the week for the emergency folder | [#405](https://github.com/helios57/schulkern/issues/405) | 7B.2, 6C.1, 9B.2, 9B.5 |
+| **7B.8** Announced visits | [#406](https://github.com/helios57/schulkern/issues/406) | 7B.2, 7B.3 |
+| **7B.4** The assembly point | [#407](https://github.com/helios57/schulkern/issues/407) | 7B.3, 7B.8 |
+| **7B.5** A child is missing after an alarm | [#408](https://github.com/helios57/schulkern/issues/408) | 7B.4 |
+| **7B.10** Several children missing after one alarm | [#512](https://github.com/helios57/schulkern/issues/512) | 7B.5 |
+| **7B.9** The assembly point opens again without a network | [#409](https://github.com/helios57/schulkern/issues/409) | 7B.4, 8A.5 |
+| **7B.6** Lunch: the office enters the weekdays, the staff, the flat rate | [#410](https://github.com/helios57/schulkern/issues/410) | 3A.4, 7B.2 |
+| **7B.7** The lunch list | [#411](https://github.com/helios57/schulkern/issues/411) | 7B.3, 7B.6, 7B.8 |
+
+**Milestone 8A: Communication: Announcements, Messages, Conferences, Calendar, Consents** ([#232](https://github.com/helios57/schulkern/issues/232))
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **8A.1** Announcement to an audience, with registration | [#258](https://github.com/helios57/schulkern/issues/258) | 1A.9, 2D.4 |
+| **8A.2** Read receipts, reminder, an event changed or cancelled | [#261](https://github.com/helios57/schulkern/issues/261) | 8A.1 |
+| **8A.3** Messages with quiet hours, duty exception, digest, attachments | [#267](https://github.com/helios57/schulkern/issues/267) | 8A.1, 1A.3, 1B.1 |
+| **8A.4** Delegate during an absence: dropped ([#586](https://github.com/helios57/schulkern/issues/586)) | — | 8A.3 |
+| **8A.5** Web Push on a device | [#274](https://github.com/helios57/schulkern/issues/274) | 8A.3 |
+| **8A.6** Conferences for siblings and separated parents | [#278](https://github.com/helios57/schulkern/issues/278) | 8A.1 |
+| **8A.7** The child's calendar and an iCal feed without details | [#283](https://github.com/helios57/schulkern/issues/283) | 8A.6, 8A.1, 1A.3, 3A.1, 5B.1 |
+| **8A.8** Photos on announcements and consent forms | [#287](https://github.com/helios57/schulkern/issues/287) | 8A.1, 1A.3 |
+| **8A.9** Volunteer shifts and required hours | [#291](https://github.com/helios57/schulkern/issues/291) | 8A.1, 2D.4, 3B.1 |
+| **8A.10** Phone list of a class with consent | [#295](https://github.com/helios57/schulkern/issues/295) | 1A.3, 1B.1 |
+
+**Milestone 9A: Admission: Inquiry, Trial Day, Offer, Contract** ([#233](https://github.com/helios57/schulkern/issues/233))
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **9A.1** Public inquiry without an account | [#301](https://github.com/helios57/schulkern/issues/301) | 1B.1 |
+| **9A.2** Information evening and trial day through the applicant link | [#305](https://github.com/helios57/schulkern/issues/305) | 9A.1, 2D.4 |
+| **9A.3** Trial-day feedback for the admission only | [#308](https://github.com/helios57/schulkern/issues/308) | 9A.2 |
+| **9A.4** Waitlist, offer, contract and conversion, admission settings | [#311](https://github.com/helios57/schulkern/issues/311) | 9A.2, 3B.2, 5B.1 |
+| **9A.5** Application for a sibling | [#314](https://github.com/helios57/schulkern/issues/314) | 9A.4, 3B.1 |
+| **9A.6** Declined or withdrawn application, deleted after its period | [#316](https://github.com/helios57/schulkern/issues/316) | 9A.4 |
+
+**Milestone 9B: Family Changes and Withdrawal** ([#234](https://github.com/helios57/schulkern/issues/234))
+
+9B.3 waits for milestone 1D (its step `UJ-19.E22` needs the check rounds).
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **9B.1** Address change from a date on, new sign-in email | [#249](https://github.com/helios57/schulkern/issues/249) | K2, 1A.1, 1A.3, 3B.1 |
+| **9B.2** New guardian, change of custody | [#253](https://github.com/helios57/schulkern/issues/253) | 1A.9, 5B.1, 8A.1, 8A.10 |
+| **9B.3** Withdrawal during the year with checklist and final invoice | [#259](https://github.com/helios57/schulkern/issues/259) | 9B.2, 3B.10, 1D.7, 1A.3 |
+| **9B.4** Start in the middle of a month, billed pro rata | [#263](https://github.com/helios57/schulkern/issues/263) | 9A.4, 9B.3 |
+| **9B.5** Telephone list of the children and their contact persons | [#392](https://github.com/helios57/schulkern/issues/392) | 1A.1, 1B.1, 1B.3, 6A.1 |
+| **9B.6** Class list with the coaches | [#393](https://github.com/helios57/schulkern/issues/393) | 1B.3, 9B.5 |
+| **9B.7** Coach list *Mein Coach ist:* with the change in the row | [#412](https://github.com/helios57/schulkern/issues/412) | 9B.5, 9B.6 |
+| **9B.8** Phone numbers of the parents, so the children can arrange to meet | [#394](https://github.com/helios57/schulkern/issues/394) | 8A.10, 9B.5 |
+| **9B.9** The fixed roles: own names, several of them, from and until a day | [#437](https://github.com/helios57/schulkern/issues/437) | 1A.3, 5C.3 |
+| **9B.10** Own roles, area by area, enforced everywhere | [#438](https://github.com/helios57/schulkern/issues/438) | 9B.7, 9B.9 |
+| **9B.11** Own roles in use: change, archive, who has which, a class teacher with a narrowed role | [#439](https://github.com/helios57/schulkern/issues/439) | 9B.7, 9B.10 |
+| **9B.12** Logins of the children for external services (`logins`) | [#453](https://github.com/helios57/schulkern/issues/453) | 6A.1, 6A.3, 9B.5 |
+| **9B.13** The official class of the canton beside the school's own | [#455](https://github.com/helios57/schulkern/issues/455) | 1A.1, 1B.1 |
+| **9B.14** The dates of the school year by site and level | [#456](https://github.com/helios57/schulkern/issues/456) | 1B.1, 1D.16, 2E.2, 8A.7, 9B.5 |
+| **9B.15** The week plans of all coachees below each other, and all of them in one PDF | [#459](https://github.com/helios57/schulkern/issues/459) | 2C.1, 2E.5, 9B.7 |
+| **9B.16** The emergency list to hang up, and the important information of a child | [#463](https://github.com/helios57/schulkern/issues/463) | 6A.1, 6A.3, 9B.5 |
+| **9B.17** The diagnoses of the children with a sealed store for their documents | [#489](https://github.com/helios57/schulkern/issues/489) | 9B.16, 9B.2 |
+| **9B.18** The form of the families: put together, filled in, checked | [#490](https://github.com/helios57/schulkern/issues/490) | 9B.16, 9B.17 |
+| **9B.42** The form of the families once a year: deadline, reminders, new families, paper, brothers and sisters | [#491](https://github.com/helios57/schulkern/issues/491) | 9B.18 |
+| **9B.20** What the families allow: questions of the school, the child's own answer, the withdrawal, the list *Was ist erlaubt* | [#492](https://github.com/helios57/schulkern/issues/492) | 9B.18, 8A.8 |
+| **9B.30** The slip of a login for guardians, and a log of changes only | [#398](https://github.com/helios57/schulkern/issues/398) | 9B.12 |
+| **9B.41** One search on every list with people | [#505](https://github.com/helios57/schulkern/issues/505) | 9B.7, 9B.16, 7B.7, 7B.4, 2G.3, 2G.4 |
+| **9B.19** Holidays from a calendar file, the letter with the dates, new and moved dates | [#510](https://github.com/helios57/schulkern/issues/510), [#513](https://github.com/helios57/schulkern/issues/513), [#511](https://github.com/helios57/schulkern/issues/511), [#447](https://github.com/helios57/schulkern/issues/447) | 9B.14, 11A.2a |
+| **9B.24** The week plan of a child: template, tasks, release, ticks, look back, overview (`weekplans`) | [#518](https://github.com/helios57/schulkern/issues/518) | 2F.4, 2D.19, 9B.14 |
+| **9B.40** Rounds of conferences: templates, teams, invitation, assignment, list | [#516](https://github.com/helios57/schulkern/issues/516) | 8A.6, 9B.14 |
+| **9B.45** Notes of the conferences, short talks | [#516](https://github.com/helios57/schulkern/issues/516) | 9B.40 |
+| **9B.25** Week plans on paper, pictures and tables, the file for the family, the deletion (`weekplans`) | [#518](https://github.com/helios57/schulkern/issues/518) | 9B.24 |
+| **9B.43** Who of the team is there on a date | [#526](https://github.com/helios57/schulkern/issues/526) | 9B.14, 9B.19 |
+| **9B.44** The dates of the next school year, early for the team | [#525](https://github.com/helios57/schulkern/issues/525) | 9B.43, 11A.2b |
+| **9B.46** The coaches and the classes of the next school year, early for the team | [#525](https://github.com/helios57/schulkern/issues/525) | 9B.44, 11A.2c |
+| **9B.47** Documents of the children with kinds of the school | [#523](https://github.com/helios57/schulkern/issues/523) | 9B.17 |
+| **9B.48** Documents of the team | [#523](https://github.com/helios57/schulkern/issues/523) | 9B.47 |
+| **9B.21** Lists of children that the team puts together itself, with templates and numbers | [#493](https://github.com/helios57/schulkern/issues/493) | 9B.18, 9B.20 |
+| **9B.22** Own fields of a list, questions to the parents, sharing in the team | [#494](https://github.com/helios57/schulkern/issues/494) | 9B.21 |
+| **9B.49** Letters and confirmations, trial children | [#537](https://github.com/helios57/schulkern/issues/537) | 9B.17, 9B.19, 11A.2a |
+| **9B.50** Confirmations for the communes | [#539](https://github.com/helios57/schulkern/issues/539) | 9B.49, 9B.18 |
+| **9B.51** End of the year reports with a signature, the second reading, improvements | [#555](https://github.com/helios57/schulkern/issues/555) | 9B.49, 6B.9 |
+| **9B.52** The module overview of the year explained, enclosed and withdrawn | [#557](https://github.com/helios57/schulkern/issues/557) | 2G.3, 9B.51 |
+
+**Milestone 10A: Privacy Rights, Retention, Microsoft 365** ([#235](https://github.com/helios57/schulkern/issues/235))
+
+Two legal questions are asked as `frage` issues before 10A.1 starts: the cantonal retention rule for a private school and a public mandate. Until then the defaults hold: the periods are settings, the federal act applies, and the export says in general that data protecting other persons is missing.
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **10A.1** The student co-decides; Microsoft 365 | [#266](https://github.com/helios57/schulkern/issues/266) | 6A.1, 9B.3, 8A.8, 2F.1 |
+| **10A.2** Data access and the download log | [#270](https://github.com/helios57/schulkern/issues/270) | 6B.1, 9B.3, 1A.9, 1A.3 |
+| **10A.3** Correction, deletion and retention after the exit | [#276](https://github.com/helios57/schulkern/issues/276) | 10A.2, 9B.3 |
+| **10A.4** Processing register and privacy notice | [#280](https://github.com/helios57/schulkern/issues/280) | 10A.2, 1B.1 |
+
+**Milestone 11A: Release v1.0: Full Import, the Next School Year, Operations** ([#236](https://github.com/helios57/schulkern/issues/236))
+
+| Slice | Issue | Needs |
+| :--- | :--- | :--- |
+| **11A.1** Full import with dry run and invitations | [#284](https://github.com/helios57/schulkern/issues/284) | 1A.4, 1A.7 |
+| **11A.2a** The next school year in preparation, with a proposal | [#413](https://github.com/helios57/schulkern/issues/413) | 1D.19, 2D.26, 5C.3 |
+| **11A.2b** Change the children and the classes of the next year | [#414](https://github.com/helios57/schulkern/issues/414) | 11A.2a |
+| **11A.2c** Lists of the next year, *Noch offen*, settings | [#415](https://github.com/helios57/schulkern/issues/415) | 11A.2b, 9B.2, 9B.6, 9B.7 |
+| **11A.2f** Half-days of the next year, class by class | [#416](https://github.com/helios57/schulkern/issues/416) | 11A.2c, 5B.3, 7B.1 |
+| **11A.2g** Lunch in the next year | [#417](https://github.com/helios57/schulkern/issues/417) | 11A.2f, 3A.3 |
+| **11A.2d** Release with one notice per person | [#418](https://github.com/helios57/schulkern/issues/418) | 11A.2c, 11A.2f, 11A.2g, 9B.2 |
+| **11A.2e** After the release: changes, the first day, a late release | [#419](https://github.com/helios57/schulkern/issues/419) | 11A.2d |
+| **11A.2h** Epochs and enrolment of the next year | [#420](https://github.com/helios57/schulkern/issues/420) | 11A.2d |
+| **11A.2i** Import for the next year | [#421](https://github.com/helios57/schulkern/issues/421) | 11A.2e, 1A.4 |
+| **11A.3** Re-enrollment | [#292](https://github.com/helios57/schulkern/issues/292) | 11A.2f, 1A.9 |
+| **11A.4** Pupil lists on request, yearly statistics export | [#296](https://github.com/helios57/schulkern/issues/296) | 11A.1, 2D.4, 2E.1, 3A.6 |
+| **11A.5** Suspected breach: revoke everything | [#300](https://github.com/helios57/schulkern/issues/300) | 6A.1 |
+| **11A.6** Maintenance notice, reload prompt, full disk | [#303](https://github.com/helios57/schulkern/issues/303) | 1A.1, 1B.1, 10A.3 |
 
 ## 7. Step → Slice Table (Source of `e2e/steps.tsv`)
 
@@ -1082,45 +915,13 @@ Kind is `playwright` unless listed here as `go`: `UJ-17.E230`–`E238`, `UJ-17.E
 | 11A.5 | UJ-12.S6 |
 | 11A.6 | UJ-12.S7, UJ-12.E3, UJ-12.E30 |
 
-Self-check (run after every change to this table or to the phase rows; must print nothing): the step IDs of this table equal the steps of all phases in the *Phases* table, each exactly once.
+## 8. Risks
 
-## 8. Risks and Their Slice-Level Mitigation
-
-| Risk | Mitigation | Where |
-| :--- | :--- | :--- |
-| NgGoRPC v2 (released 2026-12-06) differs from the option names in AGENTS §5 | A compile test references every named option and method before anything is built on it | K1 |
-| The raw RPC client for denial steps does not run outside Angular | `NgGoRpcClient` runs in the Node test process with a ticket fetched through the context's cookies (`e2e/fixtures/rpc.ts`) | K3 |
-| The bundle budget is unrealistic | The empty shell stays under the enforced 102 400 bytes gzip and 92 160 bytes with Brotli (`REQ-TECH-SYS-004`); watch the number in every slice profile | K1, then every slice |
-| Flaky "live" tests with zero retries | Clock + `quiesce` instead of waits; every new test runs five times before a slice is accepted; the full suite runs on every push with zero retries | every slice |
-| Agents weaken gates to get green | Gate configuration, thresholds and `steps.tsv` are orchestrator-only; the diff of a slice may not touch them | every slice |
-| Fixture drift over 250 tests | One seed package with exported constants; tests never hold literals of names, dates or WS | K2 onward |
-| Mailpit cannot reject a single recipient | Check in 1A.7; else a local SMTP stub in the harness | 1A.7 |
-| The OAuth registrations arrive late | Phases 1–2 run locally without them; 1C.4 tests against local providers | 1C.4 |
-| The old databases of the partner school (delivered with their field lists, 2026-12-08) do not match the import files | The imports take fixed CSV files (roster, catalog); the old databases are turned into them by hand, once or several times, on a copy at the school outside the repository, with an agent writing the transformation scripts if needed (owner, 2026-12-12); no real field name, record or script of that conversion enters the repository | 1A.4, 2E.4 |
-| On a Linux host the toolchain container runs as uid 0, so files it writes into the bind-mounted checkout (`ci/.out`, `e2e/.bin`, `backend/web/dist`, `frontend/dist`) belong to root | Fix when a Linux developer machine or self-hosted runner is used | K8 |
-| A slice turns out larger than one run | The agent stops after the happy-path steps, reports, and the orchestrator splits the slice here in the plan | every slice |
-| One PDF writer for lists and reports | Built once in 2E.1 with a golden-file test; 2G.2 and 2G.4 only add layouts | 2E.1 |
-
-## 9. Later Phases
-
-The slices of Phase 3 are in [§6a](#6a-phase-3-finance-and-meals) (planning issue [#195](https://github.com/helios57/schulkern/issues/195)), those of phases 4–11 in [§6b](#6b-phases-411).
-
-**Before a slice starts:** its new pages are drawn, and the steps that show them name their boards ([design/README §6](../design/README.md)). That is done for phases 3–11; open are the new pages of `UJ-19` in milestone 1D.
-
-**Open from phase 0, not yet in a slice:** pruning published events older than 7 days ([REALTIME §2](architecture/REALTIME-AND-TRANSPORT.md)); it belongs with the retention jobs and is planned with them.
-
-**3: Finance & meals** (owner, 2026-12-08: directly after Phase 2, that is after milestone 2G, owner 2026-12-12; so the partner school can drop its old databases and licences). `finance`: split contracts with Rappen splits, deposits, variable charges from `billable_lines`, credit notes; QR-bill v2.4; camt `.001.08` reconciliation; Banana CSV; dunning; GeBüV archive; the childcare cost certificate (`UJ-05.S7`, `S39`: the care share of the tuition, per debtor, without meals). `meals`: subscriptions per weekday at a flat rate per month, single-day changes by the guardian, cutoff, a credit only as *Kulanz* for a whole month, staff and guest meals at their own price, kitchen view on a paired tablet (device pairing, `REQ-CUST-GOV-020`; the pairing slice extends the `UJ-11.S8` test: the paired tablet keeps its own appearance). Every billable meal is a core `billable_lines` row: `finance` invoices it, and without `finance` it leaves through the `BillingSink` CSV (`UJ-03.E11`). **Meals without absences:** `meals` never calls `absences`. A family cancels a meal in `meals` itself (`UJ-03.S11`); when `absences` arrives in Phase 6 it emits the core fact `StudentAbsenceChanged` and `meals` registers a handler that cancels the meals of those days in the same transaction ([ADR-24](DECISIONS.md)). With `absences` off the fact never occurs, so the handler is simply never called; no interface default is needed. Exit: generated QR-bills validate against the SIX samples; a camt file reconciles idempotently; `meals` passes its steps alone (`alone-meals`, also without `finance`) and `finance` alone (`alone-finance`).
-
-**5: Theme studio, schedules & accounts.** School theme by the admin ([ADR-26](DECISIONS.md): five values, PNG logo, live restyle), switching languages and sign-in providers off; half-day schedules (`bit(10)`, `WITHOUT OVERLAPS`, `PERIOD` FK) and change requests; passkeys, four-eyes recovery, offboarding (password sign-in is Phase 1, slice 1C.1). Exit: a schedule change runs end to end, alone and together with `epochs` (the planner then warns about windows outside the attended half-days, through `Presence`).
-
-**6: Health, learning & daily operations.** `health` (`audit` schema DDL, health profiles, key rotation); learning reports and support plans (`SHOULD`); absences that reach `meals` (built in Phase 3) through an in-transaction handler; pickup with verification and the *darf allein gehen* setting; substitutions; A4 fallback prints. Exit: one absence updates every enabled feature in one transaction, and `absences` passes its steps alone.
-
-**7: Safety.** Roll call, missing-child cases and escalation, late/early pickups, proxy absences, emergency broadcasts with acknowledgements. Exit: an unreported absence raises the alert live and escalates.
-
-**8: Communication.** Announcements with RSVP, read receipts and nudges; photo consent; Web Push (`SHOULD`); threads with quiet hours; conferences; the child calendar fed by every enabled feature through `CalendarSource`. Exit: quiet hours hold and release messages on time; two parents racing for one conference slot get one booking.
-
-**9: Admissions & lifecycle.** Inquiry form, pipeline, trial days, offer, atomic acceptance through `Lifecycle`; address and guardian changes with live rights invalidation; withdrawal with exit checklist. Exit: an inquiry becomes an enrolled student without re-typing.
-
-**10: Privacy & M365.** Co-consent, DPO viewer, DSAR export, retention job, deletion requests, privacy notices; M365 via Graph ([ADR-17](DECISIONS.md)) with the school setting of the grade it starts from (`REQ-CUST-GOV-024`; its journey step in `UJ-06` is written with this phase). Exit: a data export contains every enabled feature's data; expired data is deleted on the simulated date.
-
-**11: Release.** Full day-1 import with all features, pupil lists on request, remaining operator commands and watchdog alerts, maintenance notice and reload prompt, incident response, benchmark on `1 vCPU / 1 GB`. The own-VM install path is built only if a school asks for it. Exit: the benchmark meets the budgets of [OVERVIEW](architecture/OVERVIEW.md).
+| Risk | Mitigation |
+| :--- | :--- |
+| Agents weaken gates to get green | Gate configuration, thresholds and `steps.tsv` are the orchestrator's; the diff of a slice may not touch them |
+| "Live" tests with zero retries | Clock and `quiesce` instead of waits; every new test runs five times before a slice is accepted |
+| Fixture drift | One seed package with exported constants; tests never hold literals of names, dates or WS |
+| The bundle budget | The empty shell stays under 102 400 bytes gzip and 92 160 bytes with Brotli (`REQ-TECH-SYS-004`); every slice profile shows the number |
+| The old databases of the partner school do not match the import files | The imports take fixed CSV files (roster, catalog); the old databases are turned into them by hand, once or several times, on a copy at the school outside the repository, with an agent writing the transformation scripts if needed (owner, 2026-12-12); no real field name, record or script of that conversion enters the repository |
+| On a Linux host the toolchain container runs as uid 0, so files it writes into the checkout (`ci/.out`, `e2e/.bin`, `backend/web/dist`, `frontend/dist`) belong to root | Fixed when a Linux developer machine or a self-hosted runner is used |
