@@ -56,7 +56,9 @@ test.describe('UJ-19 standing in', () => {
     // Another child instead.
     await garderobe.nth(1).getByTestId('chores.remove').click();
     await expect(garderobe.nth(1)).toContainText('Vorschlag');
-    await duty(page, 'Garderobe').getByTestId('chores.give').selectOption({ label: 'Rafael Oberli' });
+    await duty(page, 'Garderobe')
+      .getByTestId('chores.give')
+      .selectOption({ label: 'Rafael Oberli noch nicht abgehakt' });
     await expect(garderobe.nth(1)).toContainText('Rafael O.');
     await expect(garderobe.nth(1)).toContainText('springt ein');
     await expect(garderobe).toHaveCount(2);
