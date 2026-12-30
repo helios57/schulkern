@@ -65,8 +65,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 ### Epochen: Plan zusammenstellen (Schüler:innen, Eltern)
 
 - Epochenplan und Suchliste, gut auch auf dem Handy.
-- Einschreiben und Schnuppern. Bei begrenzten Plätzen entscheidet das Los, und wer keinen Platz bekommt, steht auf der Warteliste.
-- Auslosung nach dem Ende der Einschreibung, nachvollziehbar und fair; wer nachrückt, wird informiert.
+- Einschreiben und Schnuppern. Bei begrenzten Plätzen entscheidet nach dem Ende der Einschreibung das Los, nachvollziehbar und fair. Wer keinen Platz bekommt, steht auf der Warteliste und erfährt es, wenn sie oder er nachrückt.
 - Entfernen, solange die Einschreibung offen ist; wer es zurück will, schreibt sich neu ein.
 - Eigene Module vorschlagen.
 - **Nach dem Ende der Einschreibung** schreiben nur noch der Coach und die Schulleitung ein, und die Lehrperson in ihr eigenes Angebot; der Coach bekommt dann eine Mitteilung. Kind und Eltern lesen, an wen sie sich wenden.
@@ -81,7 +80,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Sie entscheiden über Vorschläge für eigene Module.
 - Sie schicken einen Plan mit Notiz zurück oder bestätigen ihn.
 - **Ein bestätigter Plan ist verbindlich:** Die Schüler:in kann ihn nicht mehr selbst ändern. Wer etwas ändern möchte, spricht mit dem Coach. Der Coach kann den Plan zurückschicken oder für die Schüler:in ändern.
-- Nach dem Ende der Einschreibung entfernt der Coach oder die Schuladministration ein Modul, mit Begründung; Schülerinnen, Schüler und Eltern lesen, mit wem sie sprechen. Ebenso schreibt nur die Lehrperson des Angebots oder die Schuladministration über das Maximum ein, und ein Angebot mit Eingeschriebenen sagt nur die Schuladministration ab.
+- Nach dem Ende der Einschreibung entfernt der Coach oder die Schuladministration ein Modul, mit Begründung. Ebenso schreibt nur die Lehrperson des Angebots oder die Schuladministration über das Maximum ein, und ein Angebot mit Eingeschriebenen sagt nur die Schuladministration ab.
 - **Coaching-Termine:** Coaches tragen sie für ein Kind oder für mehrere ein. Die Schulleitung legt pro Zeitraster fest, in welchen Zeitfenstern sie liegen dürfen, auch mit eigenen Fenstern über Mittag, und wählt eine Farbe für den Epochenplan. Eine *Ausnahme* steht nur bei dem Kind, das sie betrifft, mit dem Grund.
 - **Ziel in Wochenstunden:** Es gilt ab der gewählten Epoche für den Rest des Schuljahres. Hatte ein Kind im letzten Schuljahr eine eigene Vorgabe, erinnert Schulkern den Coach daran.
 
@@ -157,7 +156,7 @@ Auf der Demo ist dieser Teil eingeschaltet.
 
 - **Vorlage der Schule:** Die Schulleitung stellt pro Stufe und Standort eine Vorlage zusammen, mit Abschnitten, Sätzen zur Auswahl und freien Texten.
 - **Bericht schreiben:** Coach und Team schreiben gemeinsam am Bericht eines Kindes.
-- **Module und Angebote im Bericht:** Die Lehrpersonen eines Fachs schreiben im gleichen Feld, und der erste Satz steht schon da. Ein Angebot wird einmal für alle Kinder beschrieben; die Rückmeldungen aus den Epochen sind der Entwurf für die persönlichen Sätze. Unter *Berichte*, *Noch offen* findet jede Lehrperson, was sie noch schreiben muss.
+- **Module und Angebote im Bericht:** Die Lehrpersonen eines Fachs schreiben im gleichen Feld, und der erste Satz steht schon da. Ein Angebot wird einmal für alle Kinder beschrieben; die Rückmeldungen aus den Epochen sind der Entwurf für die persönlichen Sätze.
 - **Bericht als Fliesstext:** Eine Stufe kann ihre Berichte auch als einen einzigen Text schreiben. Daneben stehen die Textvorschläge der Schule, die sich mit einem Klick einfügen lassen, und die Rückmeldungen der Angebote; was der Coach einfügt, gilt als eingebaut, und von Hand abhaken kann er sie auch.
 - **Bericht nach Fächern:** Für jedes Fach, in dem ein Kind Module besucht hat, entsteht von selbst ein Feld. Dazu kommen die Selbstmodule, eigene Felder für ein einzelnes Kind und als Beilage die Modulübersicht oder die ganze Jahresauswertung, wie es die Schule wählt.
 - **Fertigstellen und lesen:** Der Coach prüft die Vorschau und stellt den Bericht fertig; danach ändert ihn nichts mehr, eine Korrektur ist eine neue Version. Auf Wunsch zieht sie die frühere zurück: Dann liest die Familie nur noch die neue. Die Eltern lesen ihn ab dem Tag, den die Schule festlegt, unter *Dokumente*, auch als PDF. Das Büro druckt alle fertigen Berichte eines Standorts auf einmal.
@@ -167,13 +166,13 @@ Auf der Demo ist dieser Teil eingeschaltet.
 - **Übersicht:** Die Schulleitung sieht, wie viele Berichte in welcher Etappe sind, was fehlt und welches Kind keinen Coach hat.
 - **Nächstes Schuljahr:** Die Vorlage lässt sich vom letzten Jahr übernehmen, mit den Fristen auf demselben Wochentag. Ihre Standardtexte stehen erst in den Berichten, wenn die Schulleitung sie geprüft hat.
 
-## Notfallliste
+### Notfallliste
 
 - **Wichtige Infos:** Auf der Seite des Kindes steht einmal, worauf das Team im Notfall achten muss. Sekretariat, Schulleitung und Coach ändern den Text. Eltern melden eine Änderung unter *Gesundheit und Notfall*; sie gilt, sobald das Sekretariat sie bestätigt hat.
 - **Liste zum Aufhängen:** Unter *Personen* › *Notfallliste* stehen die Bezugspersonen aus der Telefonliste und die wichtigen Infos, gefiltert nach Standort, Stufe und Klasse. *PDF zum Aufhängen* hat das Druckdatum und unten die Notrufnummern. Der Text steht nur mit Zustimmung der Eltern auf der Liste, sonst «im Sekretariat nachfragen».
 - **Nicht mehr aktuell:** Ändert sich nach dem Druck etwas auf der Liste, steht es auf der Übersicht des Sekretariats, bis neu gedruckt ist.
 
-## Zugangsdaten der Kinder
+### Zugangsdaten der Kinder
 
 - **Passwörter Übersicht:** Unter *Zugangsdaten* stehen Benutzernamen und Passwörter der Kinder für die Dienste der Schule. Ein Passwort erscheint erst beim Aufdecken und ist nach einer Minute wieder verdeckt. Lehrpersonen sehen die Kinder, die sie in der laufenden Epoche unterrichten, und ihre Coachees.
 - **Eintragen und Zettel:** Coach und Sekretariat tragen eine ganze Klasse in einem Zug ein. Das Sekretariat druckt Zettel für ein Kind oder eine Klasse.
@@ -182,7 +181,7 @@ Auf der Demo ist dieser Teil eingeschaltet.
 
 Bitte auf der Demo nur erfundene Passwörter eintragen, sie ist öffentlich.
 
-## Termine des Schuljahres und offizielle Klasse
+### Termine des Schuljahres und offizielle Klasse
 
 Unter *Termine* stehen alle Termine des Schuljahres, mit Ferien und schulfreien Tagen. Die Schulleitung erfasst jeden Termin nur einmal und wählt, für welche Standorte und Stufen er gilt und ob er für Team und Eltern ist oder nur für das Team. Die Terminarten legt die Schule selber fest. Familien sehen die Termine ihrer Kinder, das Team die der Standorte und Stufen, an denen es arbeitet (bei der Person unter *Arbeitet an*; ist dort nichts eingetragen, sieht sie alle). Den Kalender kann man im Handy abonnieren.
 
@@ -192,7 +191,7 @@ Unter *Brief mit den Terminen* zeigt *Brief ansehen* den Brief für eine Familie
 
 Beim Kind sieht die Schulleitung neben der Klasse der Schule die offizielle Klasse laut Kanton, zum Beispiel «5H (offiziell 6H)». Niemand sonst sieht sie. Die tatsächliche Klasse ändern Schulleitung und Sekretariat mit *Klasse ändern*; Familie, Coach und Klassenlehrpersonen erhalten eine Mitteilung. Stichtag und Alter stehen in den Einstellungen unter *Einschulung laut Kanton*.
 
-## Wochenplan
+### Wochenplan
 
 Der Wochenplan zeigt die persönlichen Aufgaben eines Kindes, meistens von einem Coaching zum nächsten. Er ist nicht der Epochenplan mit den gewählten Modulen. Die Schulleitung schaltet ihn unter *Wochenplan*, *Einstellungen* für jede Stufe ein und legt fest, mit welchen Bereichen ein neuer Plan beginnt.
 
@@ -204,29 +203,19 @@ Eine Aufgabe kann ein Bild haben, aus der Sammlung der Schule oder vom Coach, un
 
 ## Was als Nächstes kommt
 
-Die erste Testversion mit den Epochen ist damit vollständig, und die Demo hat die Grösse einer echten Schule: Vergangene Epochen haben bestätigte Pläne, Abschlüsse und Rückmeldungen. Als Nächstes kommen die Lernberichte und Förderangaben, danach die Rechnungen.
+Zuerst wird aufgeräumt: Was niemand braucht, kommt weg. Danach wird neu geplant und das Programm im Innern überarbeitet, damit spätere Änderungen schnell gehen. Neue Funktionen folgen danach, Wünsche der Schule immer zuerst. Die Reihenfolge steht auf dem [Board](https://github.com/users/helios57/projects/2); sie kann sich auf Wunsch der Schule ändern.
 
-### Weitere Funktionen der Grundlagen
-
-Diese kleineren Funktionen werden nach Absprache eingeschoben:
-
-- **Abo- und Fahrausweise:** Sekretariat und Familien erfassen Ausweise, die Klassenlehrperson druckt die Liste für einen Ausflugstag.
-- **Schularzt und Schulzahnarzt:** Das Sekretariat plant die Kontrollen pro Klasse und hakt ab; gespeichert werden nur Stand und Datum. Die Familien werden neutral informiert.
-- **Serienbriefe:** Briefe an eine gefilterte Gruppe von Haushalten oder an Mitarbeitende, Vorschau, Versand per Mail oder als zweiseitiges Druck-PDF.
-- **Klassenliste drucken:** nach Klassen gruppiert, mit Coach und Zwischensummen pro Stufe.
-- **Weitere Anmeldeadressen** und verknüpfte Google- oder Microsoft-Konten.
-
-### Die Phasen danach
-
-1. **Phase 3, Rechnungen und Verpflegung:** Schulgeld mit Aufteilung auf mehrere Zahlende, QR-Rechnungen, Abgleich mit dem Bankkonto, Mahnungen, Gutschriften, Bescheinigung der Betreuungskosten. Der Mittagstisch ist gebaut.
-2. **Phase 5, weitere Anmeldung:** Klassenliste jede Nacht automatisch von einer Adresse der Schule abholen statt hochladen.
-3. **Phase 6, Absenzen, Betreuung und Berichte:** Lernberichte, Förderangaben, Abholen im Hort mit der Abholliste; Stellvertretungen bei Krankheit.
-4. **Phase 7, Sicherheit:** Anwesenheitskontrolle, Alarm wenn ein Kind fehlt, spätes Kommen und frühes Abholen, Urlaubsgesuche, Notfallmeldung, Evakuation mit Zählung, Ausflugsmodus, Abholberechtigungen.
-5. **Phase 8, Kommunikation:** es fehlen noch die Helferdienste.
-6. **Phase 9, Aufnahme und Austritt:** Anfragen, Schnuppertage, Warteliste und digitale Anmeldung neuer Kinder; Adress- und Sorgerechtsänderungen; Austritt während des Jahres.
-7. **Phase 10, Datenschutz:** Auskunft und Löschung, Aufbewahrungsfristen, Microsoft 365 für die Oberstufe (nur mit Einwilligung).
-8. **Phase 11, Version 1.0:** vollständiger Datenimport zum Start, Wechsel ins neue Schuljahr, Schülerlisten auf Anfrage, Ablauf bei Störungen.
-
-Die Phasen 5 bis 10 folgen in dieser Reihenfolge; auf Wunsch der Schule kann sie sich noch ändern. Eine Phase 4 gibt es nicht.
+- **Nächstes Schuljahr:** die Freigabe mit einer Mitteilung an jede Familie; bis dahin lässt sich ein vorbereitetes Jahr nicht freigeben.
+- **Rollen:** eigene Rollen der Schule mit weniger Rechten und die Leitung einer Stufe.
+- **Abholen und Betreuung am Nachmittag:** wer ein Kind abholen darf, die Abholliste, spätes Kommen und frühes Abholen.
+- **Sicherheit:** Notfallmeldungen an alle, Unfälle, Medikamente, Ausflüge.
+- **Förderangaben** und Lernberichte.
+- **Familien:** Adress- und Sorgerechtsänderungen, Austritt während des Jahres.
+- **Aufnahme:** Anfragen, Schnuppertage, Warteliste und digitale Anmeldung neuer Kinder.
+- **Schulgeld und Rechnungen:** Aufteilung auf mehrere Zahlende, QR-Rechnungen, Abgleich mit dem Bankkonto, Mahnungen, Gutschriften, Bescheinigung der Betreuungskosten.
+- **Listen und Briefe des Büros:** Abo- und Fahrausweise mit der Liste für einen Ausflugstag, Kontrollen beim Schularzt und Schulzahnarzt (gespeichert werden nur Stand und Datum), Serienbriefe per Mail oder als Druck-PDF, die Klassenliste mit Zwischensummen pro Stufe.
+- **Weitere Anmeldeadressen** und verknüpfte Google- oder Microsoft-Konten, Helferdienste.
+- **Datenschutz und Microsoft 365:** Auskunft und Löschung, Aufbewahrungsfristen, Microsoft 365 für die Oberstufe (nur mit Einwilligung).
+- **Version 1.0:** vollständiger Datenimport zum Start, Schülerlisten auf Anfrage, Ablauf bei Störungen.
 
 **Löhne** sind bis auf Weiteres nicht Teil von Schulkern (Entscheid vom 28.12.2026). Zuerst wird geprüft, ob es schon ein Lohnprogramm gibt, das passt; bis dahin bleiben die Löhne im heutigen Programm. Schulkern speichert vom Team keine Löhne, keine Bankkonten und keine AHV-Nummern. Geplant sind eine Personalnummer, die sich nie ändert, und die Datei «Adressen des Teams» für das Lohnprogramm.

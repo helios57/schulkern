@@ -11,7 +11,7 @@ QR-bills and privacy — one installation per school, a single Go binary on a 1 
 
 <br>
 
-![Status](https://img.shields.io/badge/status-phase%201%20·%20core-8A2BE2?style=flat-square)
+![Status](https://img.shields.io/badge/status-demo%20·%20not%20released%20yet-8A2BE2?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-2EA44F?style=flat-square)
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?style=flat-square&logo=go&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?style=flat-square&logo=postgresql&logoColor=white)
@@ -59,7 +59,7 @@ And if a child is expected but **doesn't arrive and nobody reported it**, Schulk
 - Epoch plan: search the released modules or pick them per time window in the week planner, see the workload in weekly hours, propose self modules
 - Completion overview per epoch: which modules are done, how many weekly hours count
 - Epoch and year reports per child, exportable as PDF
-- Lunch subscriptions with a fair cutoff
+- Lunch subscriptions with a cutoff for single days
 - One calendar per child + private `.ics` feed
 - Transparent invoices with Swiss QR-bills, split between separated parents
 - Magic link, passkey, password, Google or Microsoft login
@@ -145,7 +145,7 @@ flowchart LR
 - **Write 100 lines instead of importing 50,000.** Auth (ported from `lernja`), QR-bill PDFs, ISO 20022, iCal, Web Push and the Graph client are small standard-library Go.
 - **Zero mocks.** Tests run against real PostgreSQL, real browsers and real SMTP (Mailpit).
 - **Built by Claude Code, steered by users.** Every green build lands on a test instance with demo data and a screenshot gallery; users leave feedback with one button ([ADR-25](docs/DECISIONS.md)).
-- **Decided on facts.** 29 architecture decisions in [`DECISIONS.md`](docs/DECISIONS.md), each citing its sources.
+- **Decided on facts.** The architecture decisions in [`DECISIONS.md`](docs/DECISIONS.md) cite their sources.
 
 ---
 
@@ -263,7 +263,7 @@ When it refuses, it changed nothing and says why ([OPERATIONS §5.5](docs/archit
 
 **7. Updates**
 
-Back up first, then put the new image reference into the env file and start again; bootstrap runs before the app, and the app migrates the database on start. Every migration stays compatible with the previous release, so a rollback is the previous image reference. An older image does not start with a feature it does not know: before going back, take the names it does not know (`learning`, `health`, `logins`, `weekplans`) out of `SCHULKERN_FEATURES`, and add a new name only together with the new image.
+Back up first, then put the new image reference into the env file and start again; bootstrap runs before the app, and the app migrates the database on start. From the first school in production on, every migration stays compatible with the previous release, so a rollback is the previous image reference. An older image does not start with a feature it does not know: before going back, take the names it does not know (`learning`, `health`, `logins`, `weekplans`) out of `SCHULKERN_FEATURES`, and add a new name only together with the new image.
 
 ```sh
 $compose exec backup /work/schulkern backup --tag pre-upgrade
