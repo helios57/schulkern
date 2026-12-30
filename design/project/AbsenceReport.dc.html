@@ -76,7 +76,7 @@ a{color:inherit}
 </sc-for></div></div>
  <div class="sk-field"><label class="sk-label" for="ab-note">Notiz für die Lehrpersonen (freiwillig)</label><textarea class="sk-input" id="ab-note" style="min-height: 64px">{{note}}</textarea><div class="sk-help">Grund und Notiz lesen nur die Lehrpersonen, das Sekretariat und die Schulleitung.{{noteMore}}</div></div>
  <sc-if value="{{onNachAnnahmeschluss}}" hint-placeholder-val="{{ true }}">
-<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Der Annahmeschluss des Mittagstischs (08:00) ist vorbei.</span> Leo isst heute nicht mit, die Mahlzeit bleibt aber verrechnet. Die Finanzstelle kann sie aus Kulanz gutschreiben.</div></div></div>
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Der Annahmeschluss des Mittagstischs (08:00) ist vorbei.</span> Leo isst heute nicht mit. Am Preis ändert das nichts.</div></div></div>
 </sc-if>
  <sc-if value="{{onMehrereTage}}" hint-placeholder-val="{{ true }}">
 <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Sandra Wyss wird informiert, ohne Grund und ohne Notiz.</span></div>
@@ -147,8 +147,8 @@ class Component extends DCLogic {
     const all = { am: 'Vormittag', pm: 'Nachmittag', day: 'Ganzer Tag' };
     const am = st.dur === 'am', pm = st.dur === 'pm';
     const report = range
-      ? fx([['Mittagstisch', 'abgemeldet am Fr, 14.05. und Di, 18.05., bleibt verrechnet'], ['Präsenzkontrolle', 'Mael steht an beiden Tagen als abgemeldet']])
-      : fx([['Mittagstisch', am || pm || st.dur === 'day' ? (V === 'Nach Annahmeschluss' ? 'isst nicht mit, bleibt verrechnet' : 'isst nicht mit; die Mahlzeit ist mit dem Abo bezahlt') : ''], ['Präsenzkontrolle', 'Leo steht als abgemeldet, ohne Anruf der Schule']]);
+      ? fx([['Mittagstisch', 'abgemeldet am Fr, 14.05. und Di, 18.05.'], ['Präsenzkontrolle', 'Mael steht an beiden Tagen als abgemeldet']])
+      : fx([['Mittagstisch', am || pm || st.dur === 'day' ? 'isst nicht mit, am Preis ändert sich nichts' : ''], ['Präsenzkontrolle', 'Leo steht als abgemeldet, ohne Anruf der Schule']]);
     const back = fx([['Unterricht am Nachmittag', 'Leo wird wieder erwartet'], ['Mittagstisch', 'bleibt abgemeldet, Annahmeschluss war 08:00']]);
     return {
       hue: this.props.hue ?? 220,

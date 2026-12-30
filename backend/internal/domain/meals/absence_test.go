@@ -103,7 +103,7 @@ var (
 // cancelled by hand stays cancelled.
 func TestAbsence_theLunchFollows(t *testing.T) {
 	s := newSchool(t)
-	s.subscribe(s.as(mirjam), s.leo, tueThu(christmas, day(2026, 11, 3)))
+	s.subscribe(s.as(mirjam), s.leo, tueThu(day(2026, 11, 3)))
 	s.clock.Set(at(2026, 11, 9, 7, 0))
 	tue, wed, thu := day(2026, 11, 10), day(2026, 11, 11), day(2026, 11, 12)
 	rows := func() string { return s.one(`SELECT count(*)::text FROM meal_day_overrides`) }
@@ -112,7 +112,7 @@ func TestAbsence_theLunchFollows(t *testing.T) {
 		if a, b, n := s.meal(mirjam, tue).State, s.meal(mirjam, thu).State, s.count(tue); a != tuesday || b != thursday || n != eat {
 			t.Errorf("%s: Tuesday %v, Thursday %v, %d eat on Tuesday", what, a, b, n)
 		}
-		if bill := s.get(mirjam, s.leo).TotalRappen; bill != 13300 {
+		if bill := s.get(mirjam, s.leo).TotalRappen; bill != 7500 {
 			t.Errorf("%s: the bill is %d", what, bill)
 		}
 	}
@@ -153,18 +153,13 @@ func TestAbsence_theLunchFollows(t *testing.T) {
 		t.Error("the lunch of an absence is a message of its own")
 	}
 
-	// After the cutoff: late, billed, and waived like any other; the waiver stays when she comes after all.
+	// After the cutoff: late.
 	s.clock.Set(at(2026, 11, 17, 8, 30))
 	tue = day(2026, 11, 17)
 	s.report(s.leo, wholeDay, tue)
 	expect("after the cutoff", late, off, 0)
-	if err := s.waive(s.as(thomas), tue, "x"); err != nil {
-		t.Fatal(err)
-	}
 	s.report(s.leo, nothing, tue)
-	if m := s.meal(mirjam, tue); m.State != late || !m.Waived {
-		t.Errorf("waived, then expected again: %v", m)
-	}
+	expect("expected again", on, off, 1)
 }
 
 // A single meal that an absence takes away before the cutoff is not billed, after it is; it comes back with the child.
@@ -192,8 +187,7 @@ func TestAbsence_aSingleMeal(t *testing.T) {
 	expect("the day after", late, 950, 0)
 }
 
-// Absent in time, she is not billed for a single meal: it leaves the bill once, when the day is over, also when the line was exported, and no
-// waiver credits it a second time. A cancellation by hand on top keeps the instant of the absence.
+// Absent in time, she is not billed for a single meal: it leaves the bill once, when the day is over, also when the line was exported. A cancellation by hand on top keeps the instant of the absence.
 func TestAbsence_aSingleMealInTime(t *testing.T) {
 	for _, exported := range []bool{false, true} {
 		s := newSchool(t)
@@ -213,10 +207,6 @@ func TestAbsence_aSingleMealInTime(t *testing.T) {
 		if m.State != off || m.CancelledAt.AsTime().Equal(s.clock.Now()) {
 			t.Errorf("exported %v: cancelled by hand after the cutoff: %v", exported, m)
 		}
-		if x := s.meal(thomas, fri); x.CanWaive {
-			t.Errorf("exported %v: finance is offered a waiver of a meal that is not billed", exported)
-		}
-		want(t, "a waiver", s.waive(s.as(thomas), fri, "x"), codes.FailedPrecondition, "not_billed")
 		if bill := s.get(mirjam, s.leo).TotalRappen; bill != 950 {
 			t.Errorf("exported %v: on the day the bill is %d", exported, bill)
 		}
@@ -227,7 +217,6 @@ func TestAbsence_aSingleMealInTime(t *testing.T) {
 		if bill := s.get(mirjam, s.leo).TotalRappen; bill != 0 {
 			t.Errorf("exported %v: when the day is over the bill is %d", exported, bill)
 		}
-		want(t, "a waiver afterwards", s.waive(s.as(thomas), fri, "x"), codes.FailedPrecondition, "not_billed")
 	}
 }
 
@@ -236,7 +225,7 @@ func TestAbsence_bookedAfterTheReport(t *testing.T) {
 	s := newSchool(t)
 	tue := day(2026, 11, 10)
 	s.report(s.leo, wholeDay, tue)
-	s.subscribe(s.as(mirjam), s.leo, tueThu(christmas, day(2026, 11, 3)))
+	s.subscribe(s.as(mirjam), s.leo, tueThu(day(2026, 11, 3)))
 	if n := s.count(tue); n != 0 {
 		t.Errorf("%d eat on the day of the absence", n)
 	}
@@ -263,7 +252,7 @@ func TestAbsence_preview(t *testing.T) {
 	if got := s.preview(wholeDay, 10); got != nil {
 		t.Errorf("without lunch: %v", got)
 	}
-	s.subscribe(s.as(mirjam), s.leo, tueThu(christmas, day(2026, 11, 3)))
+	s.subscribe(s.as(mirjam), s.leo, tueThu(day(2026, 11, 3)))
 	s.clock.Set(at(2026, 11, 10, 8, 30))
 	for _, c := range []struct {
 		halves presence.Halves

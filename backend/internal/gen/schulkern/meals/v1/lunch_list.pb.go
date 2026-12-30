@@ -211,12 +211,14 @@ type LunchPerson struct {
 	Until string `protobuf:"bytes,5,opt,name=until,proto3" json:"until,omitempty"`
 	// The menu, on the list of a day for the kitchen and the care staff; unset for everybody else.
 	Menu MealMenu `protobuf:"varint,6,opt,name=menu,proto3,enum=schulkern.meals.v1.MealMenu" json:"menu,omitempty"`
-	// The tags a consent covers, for the kitchen and the care staff, as on the kitchen list.
-	Tags []*KitchenTag `protobuf:"bytes,7,rep,name=tags,proto3" json:"tags,omitempty"`
+	// The allergen groups of the tags a consent covers, for the kitchen and the care staff, as on the kitchen list.
+	Allergens []Allergen `protobuf:"varint,7,rep,packed,name=allergens,proto3,enum=schulkern.meals.v1.Allergen" json:"allergens,omitempty"`
+	// The consent for a life-threatening allergy was withdrawn, as on the kitchen list.
+	AskParents bool `protobuf:"varint,8,opt,name=ask_parents,json=askParents,proto3" json:"ask_parents,omitempty"`
 	// For the office: she is registered on a weekday on which her week has no midday.
-	NoMidday bool `protobuf:"varint,8,opt,name=no_midday,json=noMidday,proto3" json:"no_midday,omitempty"`
+	NoMidday bool `protobuf:"varint,9,opt,name=no_midday,json=noMidday,proto3" json:"no_midday,omitempty"`
 	// What names this row in the search of a file (ListSearch), and nothing else.
-	Id            string `protobuf:"bytes,9,opt,name=id,proto3" json:"id,omitempty"`
+	Id            string `protobuf:"bytes,10,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -293,11 +295,18 @@ func (x *LunchPerson) GetMenu() MealMenu {
 	return MealMenu_MEAL_MENU_UNSPECIFIED
 }
 
-func (x *LunchPerson) GetTags() []*KitchenTag {
+func (x *LunchPerson) GetAllergens() []Allergen {
 	if x != nil {
-		return x.Tags
+		return x.Allergens
 	}
 	return nil
+}
+
+func (x *LunchPerson) GetAskParents() bool {
+	if x != nil {
+		return x.AskParents
+	}
+	return false
 }
 
 func (x *LunchPerson) GetNoMidday() bool {
@@ -911,17 +920,20 @@ var File_schulkern_meals_v1_lunch_list_proto protoreflect.FileDescriptor
 
 const file_schulkern_meals_v1_lunch_list_proto_rawDesc = "" +
 	"\n" +
-	"#schulkern/meals/v1/lunch_list.proto\x12\x12schulkern.meals.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1eschulkern/meals/v1/meals.proto\"\xaa\x02\n" +
+	"#schulkern/meals/v1/lunch_list.proto\x12\x12schulkern.meals.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1eschulkern/meals/v1/meals.proto\"\xd3\x02\n" +
 	"\vLunchPerson\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x17\n" +
 	"\asite_id\x18\x02 \x01(\tR\x06siteId\x121\n" +
 	"\x04note\x18\x03 \x01(\x0e2\x1d.schulkern.meals.v1.LunchNoteR\x04note\x12\x12\n" +
 	"\x04from\x18\x04 \x01(\tR\x04from\x12\x14\n" +
 	"\x05until\x18\x05 \x01(\tR\x05until\x120\n" +
-	"\x04menu\x18\x06 \x01(\x0e2\x1c.schulkern.meals.v1.MealMenuR\x04menu\x122\n" +
-	"\x04tags\x18\a \x03(\v2\x1e.schulkern.meals.v1.KitchenTagR\x04tags\x12\x1b\n" +
-	"\tno_midday\x18\b \x01(\bR\bnoMidday\x12\x0e\n" +
-	"\x02id\x18\t \x01(\tR\x02id\"\xac\x01\n" +
+	"\x04menu\x18\x06 \x01(\x0e2\x1c.schulkern.meals.v1.MealMenuR\x04menu\x12:\n" +
+	"\tallergens\x18\a \x03(\x0e2\x1c.schulkern.meals.v1.AllergenR\tallergens\x12\x1f\n" +
+	"\vask_parents\x18\b \x01(\bR\n" +
+	"askParents\x12\x1b\n" +
+	"\tno_midday\x18\t \x01(\bR\bnoMidday\x12\x0e\n" +
+	"\x02id\x18\n" +
+	" \x01(\tR\x02id\"\xac\x01\n" +
 	"\n" +
 	"LunchGroup\x126\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\".schulkern.meals.v1.LunchGroupKindR\x04kind\x12\x19\n" +
@@ -1012,14 +1024,14 @@ var file_schulkern_meals_v1_lunch_list_proto_goTypes = []any{
 	(*ExportLunchWeekRequest)(nil),  // 10: schulkern.meals.v1.ExportLunchWeekRequest
 	(*ExportLunchWeekResponse)(nil), // 11: schulkern.meals.v1.ExportLunchWeekResponse
 	(MealMenu)(0),                   // 12: schulkern.meals.v1.MealMenu
-	(*KitchenTag)(nil),              // 13: schulkern.meals.v1.KitchenTag
+	(Allergen)(0),                   // 13: schulkern.meals.v1.Allergen
 	(*v1.LocalDate)(nil),            // 14: schulkern.common.v1.LocalDate
 	(*v1.ListSearch)(nil),           // 15: schulkern.common.v1.ListSearch
 }
 var file_schulkern_meals_v1_lunch_list_proto_depIdxs = []int32{
 	2,  // 0: schulkern.meals.v1.LunchPerson.note:type_name -> schulkern.meals.v1.LunchNote
 	12, // 1: schulkern.meals.v1.LunchPerson.menu:type_name -> schulkern.meals.v1.MealMenu
-	13, // 2: schulkern.meals.v1.LunchPerson.tags:type_name -> schulkern.meals.v1.KitchenTag
+	13, // 2: schulkern.meals.v1.LunchPerson.allergens:type_name -> schulkern.meals.v1.Allergen
 	1,  // 3: schulkern.meals.v1.LunchGroup.kind:type_name -> schulkern.meals.v1.LunchGroupKind
 	3,  // 4: schulkern.meals.v1.LunchGroup.people:type_name -> schulkern.meals.v1.LunchPerson
 	14, // 5: schulkern.meals.v1.LunchDay.day:type_name -> schulkern.common.v1.LocalDate

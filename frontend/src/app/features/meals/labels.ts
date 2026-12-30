@@ -1,12 +1,12 @@
 import { GrpcError } from 'nggorpc';
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import {
+  Allergen,
   MealDay,
   MealDayState,
   MealLine,
   MealLineKind,
   MealMenu,
-  MealPeriod,
   MealRules,
   MealSite,
   MealSubscription,
@@ -27,14 +27,6 @@ const MENU_KEYS: Readonly<Partial<Record<MealMenu, I18nKey>>> = {
   [MealMenu.MEAL_MENU_STANDARD]: 'meals.menu.standard',
   [MealMenu.MEAL_MENU_VEGETARIAN]: 'meals.menu.vegetarian',
   [MealMenu.MEAL_MENU_VEGAN]: 'meals.menu.vegan',
-};
-
-const PERIOD_KEYS: Readonly<Partial<Record<MealPeriod, I18nKey>>> = {
-  [MealPeriod.MEAL_PERIOD_YEAR]: 'meals.period.year',
-  [MealPeriod.MEAL_PERIOD_UNTIL_CHRISTMAS]: 'meals.period.christmas',
-  [MealPeriod.MEAL_PERIOD_UNTIL_EASTER]: 'meals.period.easter',
-  [MealPeriod.MEAL_PERIOD_MONTH]: 'meals.period.month',
-  [MealPeriod.MEAL_PERIOD_QUARTER]: 'meals.period.quarter',
 };
 
 /** Monday to Friday, as the server counts them. */
@@ -65,9 +57,28 @@ export function menuName(i18n: I18n, menu: MealMenu): string {
   return key ? i18n.t(key) : '';
 }
 
-export function periodName(i18n: I18n, period: MealPeriod): string {
-  const key = PERIOD_KEYS[period];
-  return key ? i18n.t(key) : '';
+/** The names of the allergen groups of the LIV by their number, from the dictionaries. */
+const ALLERGEN_KEYS: Readonly<Partial<Record<number, I18nKey>>> = {
+  1: 'meals.allergen.1',
+  2: 'meals.allergen.2',
+  3: 'meals.allergen.3',
+  4: 'meals.allergen.4',
+  5: 'meals.allergen.5',
+  6: 'meals.allergen.6',
+  7: 'meals.allergen.7',
+  8: 'meals.allergen.8',
+  9: 'meals.allergen.9',
+  10: 'meals.allergen.10',
+  11: 'meals.allergen.11',
+  12: 'meals.allergen.12',
+  13: 'meals.allergen.13',
+  14: 'meals.allergen.14',
+};
+
+/** The name of a group; one without a name reads as its number, so an allergy never disappears. */
+export function allergenName(i18n: I18n, a: Allergen): string {
+  const key = ALLERGEN_KEYS[a];
+  return key ? i18n.t(key) : String(a);
 }
 
 /** 1 Monday … 7 Sunday of a day. */
@@ -130,20 +141,6 @@ export function chf(rappen: bigint | number): string {
   return `${n < 0 ? '−' : ''}CHF ${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
 }
 
-/** Hundredths of a percent as the pages write them: "12 %", "7.5 %". */
-export function percent(hundredths: number): string {
-  return `${hundredths / 100} %`;
-}
-
-/** "12" or "7,5" as hundredths of a percent; empty is no reduction, undefined for anything outside 0 to 100. */
-export function parsePercent(text: string): number | undefined {
-  if (text.trim() === '') return 0;
-  const m = /^\s*(\d{1,3})(?:[.,](\d{1,2}))?\s*%?\s*$/.exec(text);
-  if (!m) return undefined;
-  const value = Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'));
-  return value <= 10_000 ? value : undefined;
-}
-
 /** The day after or before a day. */
 export function addDays(day: LocalDate, n: number): LocalDate {
   const d = new Date(Date.UTC(day.year, day.month - 1, day.day + n));
@@ -155,68 +152,29 @@ export function monthYear(i18n: I18n, day: LocalDate): string {
   return monthOf(i18n.locale(), day);
 }
 
-/** What a line is for: "Mittagstisch Dienstag bis Weihnachten", "Kulanz". */
+/** What a line is for: "Pauschale November 2026", "Kulanz". */
 export function lineTitle(i18n: I18n, line: MealLine): string {
-  if (line.kind === MealLineKind.MEAL_LINE_KIND_GOODWILL) return i18n.t('meals.line.goodwill');
-  if (line.kind === MealLineKind.MEAL_LINE_KIND_SINGLE) return i18n.t('meals.line.single');
-  if (line.endsOn) return i18n.t('meals.line.ends', { day: numericDate(line.endsOn) });
-  if (line.kind === MealLineKind.MEAL_LINE_KIND_ADJUSTMENT)
-    return i18n.t(line.amountRappen < 0n ? 'meals.line.fewer' : 'meals.line.more');
-  // The subscription was replaced on its first day: the text of the invoice says what the line was for.
-  if (line.text) return line.text;
-  const first = line.firstDay!;
-  if (line.flatWeekdays > 0) return i18n.t('meals.line.flat', { month: monthYear(i18n, first) });
-  const day = weekdayNames(i18n, line.weekdays);
-  switch (line.period) {
-    case MealPeriod.MEAL_PERIOD_MONTH:
-      return i18n.t('meals.line.month', { month: monthYear(i18n, first) });
-    case MealPeriod.MEAL_PERIOD_QUARTER:
-      return i18n.t('meals.line.quarter', { n: Math.ceil(first.month / 3), year: first.year });
-    case MealPeriod.MEAL_PERIOD_UNTIL_CHRISTMAS:
-      return i18n.t('meals.line.christmas', { day });
-    case MealPeriod.MEAL_PERIOD_UNTIL_EASTER:
-      return i18n.t('meals.line.easter', { day });
+  switch (line.kind) {
+    case MealLineKind.MEAL_LINE_KIND_GOODWILL:
+      return i18n.t('meals.line.goodwill');
+    case MealLineKind.MEAL_LINE_KIND_ADJUSTMENT:
+      return i18n.t('meals.line.fewer');
+    case MealLineKind.MEAL_LINE_KIND_SINGLE:
+      return i18n.t('meals.line.single');
     default:
-      return i18n.t('meals.line.year', { day });
+      return i18n.t('meals.line.flat', { month: monthYear(i18n, line.day!) });
   }
 }
 
-/** Whether a line bills all weekdays of the subscription together (month and quarter). */
-function together(line: MealLine): boolean {
-  return line.period === MealPeriod.MEAL_PERIOD_MONTH || line.period === MealPeriod.MEAL_PERIOD_QUARTER;
+/** What a line is about: "2 Wochentage", the month that was taken back, or the day of a single meal. */
+export function lineDetail(i18n: I18n, line: MealLine): string {
+  const n = line.flatWeekdays;
+  if (n === 0) return dayText(i18n, line.day);
+  if (line.kind !== MealLineKind.MEAL_LINE_KIND_SUBSCRIPTION) return monthYear(i18n, line.day!);
+  return i18n.t(n === 1 ? 'meals.flatDays.one' : 'meals.flatDays.many', { n });
 }
 
-/** How a line came about: "03.11.2026–15.12.2026 · 7 × CHF 9.50". */
-export function lineCalculation(i18n: I18n, line: MealLine): string {
-  if (line.flatWeekdays > 0) {
-    const n = line.flatWeekdays;
-    if (line.kind !== MealLineKind.MEAL_LINE_KIND_SUBSCRIPTION) return monthYear(i18n, line.firstDay!);
-    return `${i18n.t(n === 1 ? 'meals.flatDays.one' : 'meals.flatDays.many', { n })} · ${chf(line.unitRappen)}`;
-  }
-  const single = numericDate(line.firstDay) === numericDate(line.lastDay);
-  const when = single
-    ? dayText(i18n, line.firstDay)
-    : together(line)
-      ? weekdayNames(i18n, line.weekdays)
-      : `${numericDate(line.firstDay)}–${numericDate(line.lastDay)}`;
-  // A credit for meals that fall away shows the negative price; *Kulanz* is one meal, its amount says the rest.
-  const goodwill = line.kind === MealLineKind.MEAL_LINE_KIND_GOODWILL && line.unitRappen < 0n;
-  const count = `${line.quantity} × ${chf(goodwill ? -line.unitRappen : line.unitRappen)}`;
-  if (line.quantityFull === 0) return `${when} · ${count}`;
-  const n = line.unitRappen < 0n ? line.quantityFull - line.quantity : line.quantity;
-  const part = i18n.t('meals.line.part', { n, m: line.quantityFull });
-  if (line.unitRappen < 0n) return `${part} · ${count}`;
-  return `${part} · ${count} = ${chf(BigInt(line.quantity) * line.unitRappen)}`;
-}
-
-/** What a reduction takes off: "12 % Ermässigung (−CHF 4.55)"; empty without one. */
-export function lineReduction(i18n: I18n, line: MealLine): string {
-  if (line.discountHundredths === 0) return '';
-  const name = i18n.t('meals.reduction', { percent: percent(line.discountHundredths) });
-  return `${name} (${chf(line.discountRappen)})`;
-}
-
-/** The days of a subscription: "ab 03.11.2026 bis 18.12.2026, endet mit der Periode". */
+/** The days of a subscription: "ab 03.11.2026 bis 18.12.2026". */
 export function duration(i18n: I18n, s: MealSubscription): string {
   const from = numericDate(s.firstDay);
   return s.lastDay
@@ -246,24 +204,17 @@ const ERRORS: Readonly<Record<string, I18nKey>> = {
   first_day: 'meals.error.first_day',
   first_day_past: 'meals.error.first_day_past',
   outside_year: 'meals.error.outside_year',
-  period_over: 'meals.error.period_over',
-  period_not_offered: 'meals.error.period_not_offered',
   no_meals: 'meals.error.no_meals',
   already_subscribed: 'meals.error.already_subscribed',
   day_past: 'meals.error.day_past',
   no_meal: 'meals.error.no_meal',
-  already_waived: 'meals.error.already_waived',
   after_cutoff: 'meals.error.after_cutoff',
   absent: 'meals.error.absent',
-  discount: 'meals.error.discount',
-  discount_reason_required: 'meals.reason.missing',
   no_subscription: 'meals.error.no_subscription',
   already_booked: 'meals.error.already_booked',
   guest: 'meals.error.guest',
-  not_period_end: 'meals.error.not_period_end',
+  not_month_end: 'meals.error.not_month_end',
   no_lunch_day: 'meals.error.no_lunch_day',
-  mid_period: 'meals.error.mid_period',
-  ask_office: 'meals.error.ask_office',
   subscription_begun: 'meals.error.subscription_begun',
   subscription_over: 'meals.error.subscription_over',
   subscription: 'meals.error.replaced',
@@ -273,13 +224,6 @@ const ERRORS: Readonly<Record<string, I18nKey>> = {
   stale: 'meals.error.replaced',
   first_month_past: 'meals.error.first_month_past',
   not_billed: 'meals.error.not_billed',
-};
-
-/** The refusals that name a day after a colon: "mid_period:2026-12-01". */
-const DATED: Readonly<Record<string, I18nKey>> = {
-  mid_period: 'meals.error.mid_period.from',
-  short_week: 'meals.error.short_week',
-  coming_billed: 'meals.error.coming_billed',
 };
 
 /** A day as a number that grows with it. */
@@ -295,9 +239,6 @@ export function notServed(error: unknown): boolean {
 
 /** What a refusal of the server means, in words. */
 export function errorText(i18n: I18n, error: unknown): string {
-  const [code, day] = error instanceof GrpcError ? error.message.split(':') : [''];
-  const dated = day ? DATED[code] : undefined;
-  if (dated) return i18n.t(dated, { day: day!.split('-').reverse().join('.') });
-  const key = ERRORS[code];
+  const key = error instanceof GrpcError ? ERRORS[error.message] : undefined;
   return i18n.t(key ?? 'meals.error.failed');
 }

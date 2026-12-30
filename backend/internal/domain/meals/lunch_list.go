@@ -420,10 +420,9 @@ type listWriter struct {
 	office  bool
 	levelID string
 	// tags are nil for a reader without hints; own are her own children, of whom she reads what she reads as a guardian.
-	tags   map[string][]diet.Tag
-	flag   map[string]bool
-	served map[string]dish
-	own    map[string]bool
+	tags map[string][]diet.Tag
+	flag map[string]bool
+	own  map[string]bool
 }
 
 // hints reads the tags of all children with a consent.
@@ -436,14 +435,7 @@ func (w *listWriter) hints(ctx context.Context, tx pgx.Tx, p session.Principal, 
 	if w.flag, err = diet.Flagged(ctx, tx, ids); err != nil {
 		return err
 	}
-	if w.own, err = people.OwnChildren(ctx, tx, today, p.UserID); err != nil {
-		return err
-	}
-	dishes, err := readDishes(ctx, tx, day, day, true)
-	w.served = map[string]dish{}
-	for _, d := range dishes {
-		w.served[d.Menu] = d
-	}
+	w.own, err = people.OwnChildren(ctx, tx, today, p.UserID)
 	return err
 }
 
@@ -457,14 +449,11 @@ func (w *listWriter) person(x listed, names map[string]string) *mealsv1.LunchPer
 	case onsite.Between:
 		out.Note = mealsv1.LunchNote_LUNCH_NOTE_GONE
 	}
-	if w.served == nil || w.own[x.StudentID] {
+	if w.tags == nil || w.own[x.StudentID] {
 		return out
 	}
 	out.Menu = wireMenu(x.Menu)
-	out.Tags = tags(w.tags[x.StudentID], w.served[x.Menu])
-	if w.flag[x.StudentID] {
-		out.Tags = append(out.Tags, &mealsv1.KitchenTag{State: mealsv1.KitchenTagState_KITCHEN_TAG_STATE_ASK_PARENTS})
-	}
+	out.Allergens, out.AskParents = allergens(w.tags[x.StudentID]), w.flag[x.StudentID]
 	return out
 }
 

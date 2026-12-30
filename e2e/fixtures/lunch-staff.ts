@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { SettingsServiceDefinition } from '../../frontend/src/gen/schulkern/core/v1/settings';
 import { DayPart, StaffPlanServiceDefinition } from '../../frontend/src/gen/schulkern/core/v1/staff_plan';
 import type { LocalDate } from '../../frontend/src/gen/schulkern/common/v1/types';
-import { StaffMealServiceDefinition } from '../../frontend/src/gen/schulkern/meals/v1/menu';
+import { StaffMealServiceDefinition } from '../../frontend/src/gen/schulkern/meals/v1/staff';
 import type { Server } from './harness';
 import { key } from './meals';
 import { rawRpc } from './rpc';

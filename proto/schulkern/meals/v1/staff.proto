@@ -1,28 +1,13 @@
-// The messages of MenuService and StaffMealService (PROTO-CONTRACTS §3, meals.v1): the weekly menu with its declared allergens, and the
-// meals of the staff and their guests (slice 3A.4; REQ-CUST-OPS-013, REQ-CUST-OPS-014; UJ-03.S5, UJ-03.S9, UJ-03.E17; boards MenuPlan and
-// StaffMeals).
+// The messages of StaffMealService (PROTO-CONTRACTS §3, meals.v1): the meals of the staff and their guests (slice 3A.4; REQ-CUST-OPS-014;
+// UJ-03.S9, UJ-03.E17; board StaffMeals).
 syntax = "proto3";
 
 package schulkern.meals.v1;
 
 import "schulkern/common/v1/types.proto";
-import "schulkern/core/v1/session.proto";
 import "schulkern/meals/v1/meals.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1;mealsv1";
-
-// The weekly menu. Authorization rows (PROFILES §3): "Meals: weekly menu" ✓ the kitchen and the school admin write it; every signed-in
-// role reads a published week. A draft is read by the kitchen and the school admin only.
-service MenuService {
-  // The menu of a week: per day on which a site serves lunch the dish of each menu line with its allergens. A week that is not published
-  // answers without its dishes, except to the kitchen and the school admin. INVALID_ARGUMENT "day".
-  rpc GetMenuWeek(GetMenuWeekRequest) returns (GetMenuWeekResponse);
-  // Saves the dishes of a week as a draft, or publishes them; a published week stays published and every change shows at once. Nobody
-  // gets a notice. INVALID_ARGUMENT "day", "dish" (a dish over 200 characters, on another week's day, twice, or without a menu line) or
-  // "allergen"; ABORTED "stale" when someone else saved since the form was opened. The kitchen and the school admin; others get
-  // PERMISSION_DENIED.
-  rpc SaveMenuWeek(SaveMenuWeekRequest) returns (SaveMenuWeekResponse);
-}
 
 // The meals of the staff and their guests. Authorization rows (PROFILES §3): "Own staff meal and the meal of a guest: sign up, cancel" ◐ own
 // for every staff role but the DPO, each for herself and her guests; "Meals: staff and guest overview" ✓ secretary, finance and
@@ -34,12 +19,12 @@ service StaffMealService {
   // PERMISSION_DENIED "person" for anyone else.
   rpc GetMyStaffMeals(GetMyStaffMealsRequest) returns (GetMyStaffMealsResponse);
   // Books a meal for the caller, for a guest, or both, on one day. The caller's meal is billed to her at the staff price, the guest's to
-  // the school's cost centre at the meal price. INVALID_ARGUMENT "day", "site_id", "menu", "guest" (over 80 characters) or "nobody" when
+  // the school's cost centre at the price of a single meal. INVALID_ARGUMENT "day", "site_id", "menu", "guest" (over 80 characters) or "nobody" when
   // neither is asked for; FAILED_PRECONDITION "day_past", "after_cutoff", "no_lunch_day", "weekday_not_served", "away" while she is
   // away in the staff plan, and "already_booked" for a second own meal on the day. A cancelled day of the weekly lunch is hers again. The secretary and the school admin
   // book for another person, never a guest: PERMISSION_DENIED "person" for anyone else.
   rpc BookStaffMeals(BookStaffMealsRequest) returns (BookStaffMealsResponse);
-  // Cancels one of the caller's bookings, or a day of her weekly lunch: before the cutoff its line goes, after it the line stays. The secretary and
+  // Cancels one of the caller's bookings, or a day of her weekly lunch: a single meal is billed only when it is cancelled after the cutoff. The secretary and
   // the school admin cancel those of another person. INVALID_ARGUMENT "staff_meal_id" or "day"; FAILED_PRECONDITION "no_meal" for a day without her lunch;
   // NOT_FOUND "staff_meal" for a booking that is not hers or is cancelled; FAILED_PRECONDITION "day_past".
   rpc CancelStaffMeal(CancelStaffMealRequest) returns (CancelStaffMealResponse);
@@ -51,74 +36,6 @@ service StaffMealService {
   // The staff and guest meals of a month that are billed, by date, limited to a site or not. Secretary, finance and school admin; others
   // get PERMISSION_DENIED. INVALID_ARGUMENT "month" or "site_id".
   rpc GetStaffMealOverview(GetStaffMealOverviewRequest) returns (GetStaffMealOverviewResponse);
-}
-
-// A dish of a menu line on a day.
-message MenuDish {
-  // The day.
-  schulkern.common.v1.LocalDate day = 1;
-  // The menu line.
-  MealMenu menu = 2;
-  // The dish; empty when none is entered.
-  string dish = 3;
-  // The allergens were declared: ticked, or none of the 14 groups. Undeclared reads as not given, never as none.
-  bool declared = 4;
-  // The declared allergens in the order of the groups; empty with declared for none of the 14 groups.
-  repeated Allergen allergens = 5;
-}
-
-// Asks for the menu of a week.
-message GetMenuWeekRequest {
-  // Any day of the week; unset for the current week, from Saturday on for the next one.
-  schulkern.common.v1.LocalDate day = 1;
-  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
-  optional schulkern.core.v1.Role view = 2;
-}
-
-// The menu of a week.
-message MenuWeek {
-  // The Monday of the week.
-  schulkern.common.v1.LocalDate monday = 1;
-  // The week is published.
-  bool published = 2;
-  // The days with lunch at one of the sites.
-  repeated schulkern.common.v1.LocalDate days = 3;
-  // The dishes entered, by day and menu line; none for a reader of an unpublished week.
-  repeated MenuDish dishes = 4;
-  // The version of the week, 0 before the first save: saving sends the one the form was opened with.
-  int64 version = 5;
-}
-
-// The menu of a week.
-message GetMenuWeekResponse {
-  // The week.
-  MenuWeek week = 1;
-}
-
-// Saves the menu of a week.
-message SaveMenuWeekRequest {
-  // A UUID made by the client: repeating the request with it changes nothing.
-  string idempotency_key = 1;
-  // The Monday of the week.
-  schulkern.common.v1.LocalDate monday = 2;
-  // Every dish of the week; a dish left out or empty is removed.
-  repeated MenuDish dishes = 3;
-  // Publishes the week.
-  bool publish = 4;
-  // The version the form was opened with.
-  int64 version = 5;
-}
-
-// The week as it is now.
-message SaveMenuWeekResponse {
-  // The week.
-  MenuWeek week = 1;
-}
-
-// The live event of a saved menu: to every signed-in person once the week is published, before that to the kitchen only.
-message MenuChanged {
-  // The Monday of the week.
-  schulkern.common.v1.LocalDate monday = 1;
 }
 
 // A booking of the caller, or a row of the overview.
@@ -135,7 +52,7 @@ message StaffMeal {
   MealMenu menu = 5;
   // The site; empty in a school without sites.
   string site_id = 6;
-  // The amount in Rappen.
+  // The amount in Rappen; 0 for a day of the weekly lunch.
   int64 amount_rappen = 7;
   // Who pays, on the overview: the staff member; empty for a guest meal, which the cost centre pays.
   string payer = 8;
@@ -177,7 +94,7 @@ message GetMyStaffMealsRequest {
 message GetMyStaffMealsResponse {
   // The rules of the school.
   MealRules rules = 1;
-  // What a single meal of hers costs on the first open day, in Rappen; 0 when it is free, included or not billed here.
+  // What a single meal of hers costs on the first open day, in Rappen; 0 when it is free or included.
   int64 staff_price_rappen = 2;
   // The coming bookings by date.
   repeated StaffMeal meals = 3;
@@ -299,8 +216,6 @@ message GetStaffMealOverviewResponse {
   repeated StaffMealPerson people = 5;
   // The caller may enter the weekly lunch of everybody.
   bool may_enter = 6;
-  // How the lunch is billed in the month.
-  MealBillingMode billing = 7;
 }
 
 // The live event of a change of the staff and guest meals, to the person who booked, the office and finance: the client reads again.

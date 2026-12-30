@@ -43,7 +43,6 @@ a{color:inherit}
   <sc-if value="{{is_kitchen}}" hint-placeholder-val="{{ false }}">
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="Kitchen.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2 2 0 0 1-4 0V3M5 12v9M5 3v5M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z"/></svg>Küche</a>
-    <a href="MenuPlan.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Menüplan</a>
     <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
   </nav>
   </sc-if>
@@ -131,7 +130,7 @@ a{color:inherit}
         <section class="sk-card" aria-labelledby="sm-t-own" style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
           <h2 class="sk-h3" id="sm-t-own">Meine Anmeldungen</h2>
           <sc-if value="{{hasAbo}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.5v.5"/></svg><span style="flex: 1; min-width: 0"><strong>Jede Woche: Dienstag und Donnerstag</strong>, Lernwil, vegetarisch. Die Wochentage trägt das Sekretariat ein. Bist du weg, ist das Essen von selbst abgemeldet.</span></div></sc-if>
-          <p class="sk-help" style="margin: 0">Bis 08:00 am selben Tag abgemeldet, wird ein Essen nicht verrechnet.</p>
+          <p class="sk-help" style="margin: 0">Abmelden geht bis 08:00 am selben Tag, damit die Küche richtig zählt.</p>
           <ul style="list-style: none; margin: 0; padding: 0">
             <sc-for list="{{own}}" as="o" hint-placeholder-count="2">
               <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 56px; padding: 6px 0; border-top: 1px solid var(--sk-border)">

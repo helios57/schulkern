@@ -74,7 +74,7 @@ func newBoard(t *testing.T) *board {
 func (b *board) signUp(name string, menu mealsv1.MealMenu, weekdays ...int32) string {
 	b.t.Helper()
 	id := b.one(`SELECT student_id::text FROM students WHERE first_name || ' ' || last_name = $1`, name)
-	b.subscribe(b.as(andrea), id, &mealsv1.MealPlan{Weekdays: weekdays, Menu: menu, Period: mealsv1.MealPeriod_MEAL_PERIOD_YEAR, FirstDay: day(2027, 1, 12)})
+	b.subscribe(b.as(andrea), id, &mealsv1.MealPlan{Weekdays: weekdays, Menu: menu, FirstDay: day(2027, 1, 12)})
 	return id
 }
 
@@ -170,15 +170,15 @@ func TestLunchList_dayAndWeek(t *testing.T) {
 	for who, reads := range map[string]bool{elena: true, claudia: true, lukas: false, karin: false, andrea: false} {
 		a := b.list(b.as(who), &mealsv1.GetLunchListRequest{View: onDay, SiteId: b.lernwil})
 		text := a.String()
-		if a.Hints != reads || strings.Contains(text, "tags:") != reads || strings.Contains(text, "menu:") != reads {
+		if a.Hints != reads || strings.Contains(text, "allergens:") != reads || strings.Contains(text, "menu:") != reads {
 			t.Errorf("%s reads %s", who, text)
 		}
-		if w := b.list(b.as(who), &mealsv1.GetLunchListRequest{View: inWeek}); w.Hints || strings.Contains(w.String(), "tags:") {
+		if w := b.list(b.as(who), &mealsv1.GetLunchListRequest{View: inWeek}); w.Hints || strings.Contains(w.String(), "allergens:") {
 			t.Errorf("%s reads hints in the week", who)
 		}
 	}
 	b.exec(`UPDATE student_diet_tags SET revoked_at = '2026-11-02T09:00:00Z', life_threatening = false`)
-	if a := b.list(b.as(elena), &mealsv1.GetLunchListRequest{View: onDay}); strings.Contains(a.String(), "tags:") {
+	if a := b.list(b.as(elena), &mealsv1.GetLunchListRequest{View: onDay}); strings.Contains(a.String(), "allergens:") {
 		t.Error("a tag without a consent")
 	}
 
@@ -443,13 +443,11 @@ func TestLunchList_live(t *testing.T) {
 	})
 }
 
-// REQ-CUST-GOV-062: a lunch that goes on by the month meets a school year in preparation. On its first days nobody eats, the week names no child and no month is
+// REQ-CUST-GOV-062: a lunch that goes on meets a school year in preparation. On its first days nobody eats, the week names no child and no month is
 // billed; once the year is released and she is enrolled, the list has her and the month its flat rate.
 func TestLunchList_overAYearInPreparation(t *testing.T) {
 	b := newBoard(t)
-	b.exec(`UPDATE meal_settings SET periods = ARRAY['YEAR', 'MONTH']`)
-	b.must(b.bills(flat(950), 2027, 2))
-	b.subscribe(b.as(andrea), b.leo, tueThu(month, day(2027, 1, 14)))
+	b.subscribe(b.as(andrea), b.leo, tueThu(day(2027, 1, 14)))
 	b.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
 	b.exec(`WITH y AS (SELECT academic_year_id FROM academic_years WHERE name = '2027/28') SELECT prepare_year(academic_year_id) FROM y`)
 	b.goTo(2027, 8, 31)

@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
-import { MealBillingMode } from '../../../gen/schulkern/meals/v1/meals';
-import { GetStaffMealOverviewResponse, StaffMeal, StaffMealPerson } from '../../../gen/schulkern/meals/v1/menu';
+import { GetStaffMealOverviewResponse, StaffMeal, StaffMealPerson } from '../../../gen/schulkern/meals/v1/staff';
 import { PeopleSearch } from '../../core/lists/people-search';
 import { ListSearch } from '../../core/lists/search';
 import { I18n } from '../../core/i18n/i18n';
@@ -12,7 +11,7 @@ import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { chf, dayText, menuName, monthYear, shortNames, siteName } from './labels';
 import { MealsTabs } from './meals-tabs';
-import { MenuApi } from './menu.api';
+import { StaffApi } from './staff.api';
 import { StaffForm } from './staff-form';
 import { StaffWeekly } from './staff-weekly';
 
@@ -29,7 +28,7 @@ import { StaffWeekly } from './staff-weekly';
 })
 export class StaffMealsPage {
   protected readonly i18n = inject(I18n);
-  private readonly api = inject(MenuApi);
+  private readonly api = inject(StaffApi);
   private readonly session = inject(SessionStore);
   protected readonly value = value;
   protected readonly chf = chf;
@@ -54,7 +53,6 @@ export class StaffMealsPage {
   protected readonly search = new ListSearch();
   protected readonly found = computed(() => this.search.find(this.eaters(), (p) => [p.name]));
   protected readonly others = computed(() => this.people().filter((p) => p.subscriptions.length === 0));
-  protected readonly priced = computed(() => this.data()?.billing !== MealBillingMode.MEAL_BILLING_MODE_NONE);
 
   /** "Di, Do · Lernwil · Vegetarisch". */
   protected weekly(p: StaffMealPerson): string {

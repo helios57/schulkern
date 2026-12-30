@@ -2,112 +2,21 @@
 // versions:
 //   protoc-gen-ts_proto  v2.24.2
 //   protoc               unknown
-// source: schulkern/meals/v1/menu.proto
+// source: schulkern/meals/v1/staff.proto
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
-import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
-import {
-  Allergen,
-  allergenFromJSON,
-  allergenToJSON,
-  MealBillingMode,
-  mealBillingModeFromJSON,
-  mealBillingModeToJSON,
-  MealMenu,
-  mealMenuFromJSON,
-  mealMenuToJSON,
-  MealRules,
-  MealSingle,
-  MealSite,
-} from "./meals";
+import { MealMenu, mealMenuFromJSON, mealMenuToJSON, MealRules, MealSingle, MealSite } from "./meals";
 
 export const protobufPackage = "schulkern.meals.v1";
 
-export const protobufFileName = "schulkern/meals/v1/menu.proto";
+export const protobufFileName = "schulkern/meals/v1/staff.proto";
 
 /**
- * The messages of MenuService and StaffMealService (PROTO-CONTRACTS §3, meals.v1): the weekly menu with its declared allergens, and the
- * meals of the staff and their guests (slice 3A.4; REQ-CUST-OPS-013, REQ-CUST-OPS-014; UJ-03.S5, UJ-03.S9, UJ-03.E17; boards MenuPlan and
- * StaffMeals).
+ * The messages of StaffMealService (PROTO-CONTRACTS §3, meals.v1): the meals of the staff and their guests (slice 3A.4; REQ-CUST-OPS-014;
+ * UJ-03.S9, UJ-03.E17; board StaffMeals).
  */
-
-/** A dish of a menu line on a day. */
-export interface MenuDish {
-  /** The day. */
-  day:
-    | LocalDate
-    | undefined;
-  /** The menu line. */
-  menu: MealMenu;
-  /** The dish; empty when none is entered. */
-  dish: string;
-  /** The allergens were declared: ticked, or none of the 14 groups. Undeclared reads as not given, never as none. */
-  declared: boolean;
-  /** The declared allergens in the order of the groups; empty with declared for none of the 14 groups. */
-  allergens: Allergen[];
-}
-
-/** Asks for the menu of a week. */
-export interface GetMenuWeekRequest {
-  /** Any day of the week; unset for the current week, from Saturday on for the next one. */
-  day:
-    | LocalDate
-    | undefined;
-  /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
-  view?: Role | undefined;
-}
-
-/** The menu of a week. */
-export interface MenuWeek {
-  /** The Monday of the week. */
-  monday:
-    | LocalDate
-    | undefined;
-  /** The week is published. */
-  published: boolean;
-  /** The days with lunch at one of the sites. */
-  days: LocalDate[];
-  /** The dishes entered, by day and menu line; none for a reader of an unpublished week. */
-  dishes: MenuDish[];
-  /** The version of the week, 0 before the first save: saving sends the one the form was opened with. */
-  version: bigint;
-}
-
-/** The menu of a week. */
-export interface GetMenuWeekResponse {
-  /** The week. */
-  week: MenuWeek | undefined;
-}
-
-/** Saves the menu of a week. */
-export interface SaveMenuWeekRequest {
-  /** A UUID made by the client: repeating the request with it changes nothing. */
-  idempotencyKey: string;
-  /** The Monday of the week. */
-  monday:
-    | LocalDate
-    | undefined;
-  /** Every dish of the week; a dish left out or empty is removed. */
-  dishes: MenuDish[];
-  /** Publishes the week. */
-  publish: boolean;
-  /** The version the form was opened with. */
-  version: bigint;
-}
-
-/** The week as it is now. */
-export interface SaveMenuWeekResponse {
-  /** The week. */
-  week: MenuWeek | undefined;
-}
-
-/** The live event of a saved menu: to every signed-in person once the week is published, before that to the kitchen only. */
-export interface MenuChanged {
-  /** The Monday of the week. */
-  monday: LocalDate | undefined;
-}
 
 /** A booking of the caller, or a row of the overview. */
 export interface StaffMeal {
@@ -125,7 +34,7 @@ export interface StaffMeal {
   menu: MealMenu;
   /** The site; empty in a school without sites. */
   siteId: string;
-  /** The amount in Rappen. */
+  /** The amount in Rappen; 0 for a day of the weekly lunch. */
   amountRappen: bigint;
   /** Who pays, on the overview: the staff member; empty for a guest meal, which the cost centre pays. */
   payer: string;
@@ -171,7 +80,7 @@ export interface GetMyStaffMealsResponse {
   rules:
     | MealRules
     | undefined;
-  /** What a single meal of hers costs on the first open day, in Rappen; 0 when it is free, included or not billed here. */
+  /** What a single meal of hers costs on the first open day, in Rappen; 0 when it is free or included. */
   staffPriceRappen: bigint;
   /** The coming bookings by date. */
   meals: StaffMeal[];
@@ -303,730 +212,11 @@ export interface GetStaffMealOverviewResponse {
   people: StaffMealPerson[];
   /** The caller may enter the weekly lunch of everybody. */
   mayEnter: boolean;
-  /** How the lunch is billed in the month. */
-  billing: MealBillingMode;
 }
 
 /** The live event of a change of the staff and guest meals, to the person who booked, the office and finance: the client reads again. */
 export interface StaffMealsChanged {
 }
-
-function createBaseMenuDish(): MenuDish {
-  return { day: undefined, menu: 0, dish: "", declared: false, allergens: [] };
-}
-
-export const MenuDish: MessageFns<MenuDish> = {
-  encode(message: MenuDish, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.day !== undefined) {
-      LocalDate.encode(message.day, writer.uint32(10).fork()).join();
-    }
-    if (message.menu !== 0) {
-      writer.uint32(16).int32(message.menu);
-    }
-    if (message.dish !== "") {
-      writer.uint32(26).string(message.dish);
-    }
-    if (message.declared !== false) {
-      writer.uint32(32).bool(message.declared);
-    }
-    if (message.allergens.length !== 0) {
-      writer.uint32(42).fork();
-      for (const v of message.allergens) {
-        writer.int32(v);
-      }
-      writer.join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): MenuDish {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseMenuDish();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.day = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-          case 2: {
-            if (tag !== 16) {
-              break;
-            }
-
-            message.menu = reader.int32() as any;
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.dish = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.declared = reader.bool();
-            continue;
-          }
-          case 5: {
-            if (tag === 40) {
-              message.allergens.push(reader.int32() as any);
-
-              continue;
-            }
-
-            if (tag === 42) {
-              const end2 = reader.uint32() + reader.pos;
-              while (reader.pos < end2) {
-                message.allergens.push(reader.int32() as any);
-              }
-
-              continue;
-            }
-
-            break;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): MenuDish {
-    return {
-      day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
-      menu: isSet(object.menu) ? mealMenuFromJSON(object.menu) : 0,
-      dish: isSet(object.dish) ? globalThis.String(object.dish) : "",
-      declared: isSet(object.declared) ? globalThis.Boolean(object.declared) : false,
-      allergens: globalThis.Array.isArray(object?.allergens)
-        ? object.allergens.map((e: any) => allergenFromJSON(e))
-        : [],
-    };
-  },
-
-  toJSON(message: MenuDish): unknown {
-    const obj: any = {};
-    if (message.day !== undefined) {
-      obj.day = LocalDate.toJSON(message.day);
-    }
-    if (message.menu !== 0) {
-      obj.menu = mealMenuToJSON(message.menu);
-    }
-    if (message.dish !== "") {
-      obj.dish = message.dish;
-    }
-    if (message.declared !== false) {
-      obj.declared = message.declared;
-    }
-    if (message.allergens?.length) {
-      obj.allergens = message.allergens.map((e) => allergenToJSON(e));
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<MenuDish>): MenuDish {
-    return MenuDish.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<MenuDish>): MenuDish {
-    const message = createBaseMenuDish();
-    message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
-    message.menu = object.menu ?? 0;
-    message.dish = object.dish ?? "";
-    message.declared = object.declared ?? false;
-    message.allergens = object.allergens?.map((e) => e) || [];
-    return message;
-  },
-};
-
-function createBaseGetMenuWeekRequest(): GetMenuWeekRequest {
-  return { day: undefined, view: undefined };
-}
-
-export const GetMenuWeekRequest: MessageFns<GetMenuWeekRequest> = {
-  encode(message: GetMenuWeekRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.day !== undefined) {
-      LocalDate.encode(message.day, writer.uint32(10).fork()).join();
-    }
-    if (message.view !== undefined) {
-      writer.uint32(16).int32(message.view);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): GetMenuWeekRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseGetMenuWeekRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.day = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-          case 2: {
-            if (tag !== 16) {
-              break;
-            }
-
-            message.view = reader.int32() as any;
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): GetMenuWeekRequest {
-    return {
-      day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
-      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
-    };
-  },
-
-  toJSON(message: GetMenuWeekRequest): unknown {
-    const obj: any = {};
-    if (message.day !== undefined) {
-      obj.day = LocalDate.toJSON(message.day);
-    }
-    if (message.view !== undefined) {
-      obj.view = roleToJSON(message.view);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<GetMenuWeekRequest>): GetMenuWeekRequest {
-    return GetMenuWeekRequest.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<GetMenuWeekRequest>): GetMenuWeekRequest {
-    const message = createBaseGetMenuWeekRequest();
-    message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
-    message.view = object.view ?? undefined;
-    return message;
-  },
-};
-
-function createBaseMenuWeek(): MenuWeek {
-  return { monday: undefined, published: false, days: [], dishes: [], version: 0n };
-}
-
-export const MenuWeek: MessageFns<MenuWeek> = {
-  encode(message: MenuWeek, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.monday !== undefined) {
-      LocalDate.encode(message.monday, writer.uint32(10).fork()).join();
-    }
-    if (message.published !== false) {
-      writer.uint32(16).bool(message.published);
-    }
-    for (const v of message.days) {
-      LocalDate.encode(v!, writer.uint32(26).fork()).join();
-    }
-    for (const v of message.dishes) {
-      MenuDish.encode(v!, writer.uint32(34).fork()).join();
-    }
-    if (message.version !== 0n) {
-      if (BigInt.asIntN(64, message.version) !== message.version) {
-        throw new globalThis.Error("value provided for field message.version of type int64 too large");
-      }
-      writer.uint32(40).int64(message.version);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): MenuWeek {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseMenuWeek();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.monday = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-          case 2: {
-            if (tag !== 16) {
-              break;
-            }
-
-            message.published = reader.bool();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.days.push(LocalDate.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.dishes.push(MenuDish.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.version = reader.int64() as bigint;
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): MenuWeek {
-    return {
-      monday: isSet(object.monday) ? LocalDate.fromJSON(object.monday) : undefined,
-      published: isSet(object.published) ? globalThis.Boolean(object.published) : false,
-      days: globalThis.Array.isArray(object?.days) ? object.days.map((e: any) => LocalDate.fromJSON(e)) : [],
-      dishes: globalThis.Array.isArray(object?.dishes) ? object.dishes.map((e: any) => MenuDish.fromJSON(e)) : [],
-      version: isSet(object.version) ? BigInt(object.version) : 0n,
-    };
-  },
-
-  toJSON(message: MenuWeek): unknown {
-    const obj: any = {};
-    if (message.monday !== undefined) {
-      obj.monday = LocalDate.toJSON(message.monday);
-    }
-    if (message.published !== false) {
-      obj.published = message.published;
-    }
-    if (message.days?.length) {
-      obj.days = message.days.map((e) => LocalDate.toJSON(e));
-    }
-    if (message.dishes?.length) {
-      obj.dishes = message.dishes.map((e) => MenuDish.toJSON(e));
-    }
-    if (message.version !== 0n) {
-      obj.version = message.version.toString();
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<MenuWeek>): MenuWeek {
-    return MenuWeek.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<MenuWeek>): MenuWeek {
-    const message = createBaseMenuWeek();
-    message.monday = (object.monday !== undefined && object.monday !== null)
-      ? LocalDate.fromPartial(object.monday)
-      : undefined;
-    message.published = object.published ?? false;
-    message.days = object.days?.map((e) => LocalDate.fromPartial(e)) || [];
-    message.dishes = object.dishes?.map((e) => MenuDish.fromPartial(e)) || [];
-    message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
-    return message;
-  },
-};
-
-function createBaseGetMenuWeekResponse(): GetMenuWeekResponse {
-  return { week: undefined };
-}
-
-export const GetMenuWeekResponse: MessageFns<GetMenuWeekResponse> = {
-  encode(message: GetMenuWeekResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.week !== undefined) {
-      MenuWeek.encode(message.week, writer.uint32(10).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): GetMenuWeekResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseGetMenuWeekResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.week = MenuWeek.decode(reader, reader.uint32());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): GetMenuWeekResponse {
-    return { week: isSet(object.week) ? MenuWeek.fromJSON(object.week) : undefined };
-  },
-
-  toJSON(message: GetMenuWeekResponse): unknown {
-    const obj: any = {};
-    if (message.week !== undefined) {
-      obj.week = MenuWeek.toJSON(message.week);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<GetMenuWeekResponse>): GetMenuWeekResponse {
-    return GetMenuWeekResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<GetMenuWeekResponse>): GetMenuWeekResponse {
-    const message = createBaseGetMenuWeekResponse();
-    message.week = (object.week !== undefined && object.week !== null) ? MenuWeek.fromPartial(object.week) : undefined;
-    return message;
-  },
-};
-
-function createBaseSaveMenuWeekRequest(): SaveMenuWeekRequest {
-  return { idempotencyKey: "", monday: undefined, dishes: [], publish: false, version: 0n };
-}
-
-export const SaveMenuWeekRequest: MessageFns<SaveMenuWeekRequest> = {
-  encode(message: SaveMenuWeekRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.idempotencyKey !== "") {
-      writer.uint32(10).string(message.idempotencyKey);
-    }
-    if (message.monday !== undefined) {
-      LocalDate.encode(message.monday, writer.uint32(18).fork()).join();
-    }
-    for (const v of message.dishes) {
-      MenuDish.encode(v!, writer.uint32(26).fork()).join();
-    }
-    if (message.publish !== false) {
-      writer.uint32(32).bool(message.publish);
-    }
-    if (message.version !== 0n) {
-      if (BigInt.asIntN(64, message.version) !== message.version) {
-        throw new globalThis.Error("value provided for field message.version of type int64 too large");
-      }
-      writer.uint32(40).int64(message.version);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SaveMenuWeekRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSaveMenuWeekRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.idempotencyKey = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.monday = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.dishes.push(MenuDish.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.publish = reader.bool();
-            continue;
-          }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.version = reader.int64() as bigint;
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): SaveMenuWeekRequest {
-    return {
-      idempotencyKey: isSet(object.idempotencyKey)
-        ? globalThis.String(object.idempotencyKey)
-        : isSet(object.idempotency_key)
-        ? globalThis.String(object.idempotency_key)
-        : "",
-      monday: isSet(object.monday) ? LocalDate.fromJSON(object.monday) : undefined,
-      dishes: globalThis.Array.isArray(object?.dishes) ? object.dishes.map((e: any) => MenuDish.fromJSON(e)) : [],
-      publish: isSet(object.publish) ? globalThis.Boolean(object.publish) : false,
-      version: isSet(object.version) ? BigInt(object.version) : 0n,
-    };
-  },
-
-  toJSON(message: SaveMenuWeekRequest): unknown {
-    const obj: any = {};
-    if (message.idempotencyKey !== "") {
-      obj.idempotencyKey = message.idempotencyKey;
-    }
-    if (message.monday !== undefined) {
-      obj.monday = LocalDate.toJSON(message.monday);
-    }
-    if (message.dishes?.length) {
-      obj.dishes = message.dishes.map((e) => MenuDish.toJSON(e));
-    }
-    if (message.publish !== false) {
-      obj.publish = message.publish;
-    }
-    if (message.version !== 0n) {
-      obj.version = message.version.toString();
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<SaveMenuWeekRequest>): SaveMenuWeekRequest {
-    return SaveMenuWeekRequest.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<SaveMenuWeekRequest>): SaveMenuWeekRequest {
-    const message = createBaseSaveMenuWeekRequest();
-    message.idempotencyKey = object.idempotencyKey ?? "";
-    message.monday = (object.monday !== undefined && object.monday !== null)
-      ? LocalDate.fromPartial(object.monday)
-      : undefined;
-    message.dishes = object.dishes?.map((e) => MenuDish.fromPartial(e)) || [];
-    message.publish = object.publish ?? false;
-    message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
-    return message;
-  },
-};
-
-function createBaseSaveMenuWeekResponse(): SaveMenuWeekResponse {
-  return { week: undefined };
-}
-
-export const SaveMenuWeekResponse: MessageFns<SaveMenuWeekResponse> = {
-  encode(message: SaveMenuWeekResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.week !== undefined) {
-      MenuWeek.encode(message.week, writer.uint32(10).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SaveMenuWeekResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSaveMenuWeekResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.week = MenuWeek.decode(reader, reader.uint32());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): SaveMenuWeekResponse {
-    return { week: isSet(object.week) ? MenuWeek.fromJSON(object.week) : undefined };
-  },
-
-  toJSON(message: SaveMenuWeekResponse): unknown {
-    const obj: any = {};
-    if (message.week !== undefined) {
-      obj.week = MenuWeek.toJSON(message.week);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<SaveMenuWeekResponse>): SaveMenuWeekResponse {
-    return SaveMenuWeekResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<SaveMenuWeekResponse>): SaveMenuWeekResponse {
-    const message = createBaseSaveMenuWeekResponse();
-    message.week = (object.week !== undefined && object.week !== null) ? MenuWeek.fromPartial(object.week) : undefined;
-    return message;
-  },
-};
-
-function createBaseMenuChanged(): MenuChanged {
-  return { monday: undefined };
-}
-
-export const MenuChanged: MessageFns<MenuChanged> = {
-  encode(message: MenuChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.monday !== undefined) {
-      LocalDate.encode(message.monday, writer.uint32(10).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): MenuChanged {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseMenuChanged();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.monday = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): MenuChanged {
-    return { monday: isSet(object.monday) ? LocalDate.fromJSON(object.monday) : undefined };
-  },
-
-  toJSON(message: MenuChanged): unknown {
-    const obj: any = {};
-    if (message.monday !== undefined) {
-      obj.monday = LocalDate.toJSON(message.monday);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<MenuChanged>): MenuChanged {
-    return MenuChanged.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<MenuChanged>): MenuChanged {
-    const message = createBaseMenuChanged();
-    message.monday = (object.monday !== undefined && object.monday !== null)
-      ? LocalDate.fromPartial(object.monday)
-      : undefined;
-    return message;
-  },
-};
 
 function createBaseStaffMeal(): StaffMeal {
   return {
@@ -2814,7 +2004,7 @@ export const GetStaffMealOverviewRequest: MessageFns<GetStaffMealOverviewRequest
 };
 
 function createBaseGetStaffMealOverviewResponse(): GetStaffMealOverviewResponse {
-  return { month: undefined, meals: [], sites: [], months: [], people: [], mayEnter: false, billing: 0 };
+  return { month: undefined, meals: [], sites: [], months: [], people: [], mayEnter: false };
 }
 
 export const GetStaffMealOverviewResponse: MessageFns<GetStaffMealOverviewResponse> = {
@@ -2836,9 +2026,6 @@ export const GetStaffMealOverviewResponse: MessageFns<GetStaffMealOverviewRespon
     }
     if (message.mayEnter !== false) {
       writer.uint32(48).bool(message.mayEnter);
-    }
-    if (message.billing !== 0) {
-      writer.uint32(56).int32(message.billing);
     }
     return writer;
   },
@@ -2904,14 +2091,6 @@ export const GetStaffMealOverviewResponse: MessageFns<GetStaffMealOverviewRespon
             message.mayEnter = reader.bool();
             continue;
           }
-          case 7: {
-            if (tag !== 56) {
-              break;
-            }
-
-            message.billing = reader.int32() as any;
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2938,7 +2117,6 @@ export const GetStaffMealOverviewResponse: MessageFns<GetStaffMealOverviewRespon
         : isSet(object.may_enter)
         ? globalThis.Boolean(object.may_enter)
         : false,
-      billing: isSet(object.billing) ? mealBillingModeFromJSON(object.billing) : 0,
     };
   },
 
@@ -2962,9 +2140,6 @@ export const GetStaffMealOverviewResponse: MessageFns<GetStaffMealOverviewRespon
     if (message.mayEnter !== false) {
       obj.mayEnter = message.mayEnter;
     }
-    if (message.billing !== 0) {
-      obj.billing = mealBillingModeToJSON(message.billing);
-    }
     return obj;
   },
 
@@ -2981,7 +2156,6 @@ export const GetStaffMealOverviewResponse: MessageFns<GetStaffMealOverviewRespon
     message.months = object.months?.map((e) => LocalDate.fromPartial(e)) || [];
     message.people = object.people?.map((e) => StaffMealPerson.fromPartial(e)) || [];
     message.mayEnter = object.mayEnter ?? false;
-    message.billing = object.billing ?? 0;
     return message;
   },
 };
@@ -3039,44 +2213,6 @@ export const StaffMealsChanged: MessageFns<StaffMealsChanged> = {
 };
 
 /**
- * The weekly menu. Authorization rows (PROFILES §3): "Meals: weekly menu" ✓ the kitchen and the school admin write it; every signed-in
- * role reads a published week. A draft is read by the kitchen and the school admin only.
- */
-export type MenuServiceDefinition = typeof MenuServiceDefinition;
-export const MenuServiceDefinition = {
-  name: "MenuService",
-  fullName: "schulkern.meals.v1.MenuService",
-  methods: {
-    /**
-     * The menu of a week: per day on which a site serves lunch the dish of each menu line with its allergens. A week that is not published
-     * answers without its dishes, except to the kitchen and the school admin. INVALID_ARGUMENT "day".
-     */
-    getMenuWeek: {
-      name: "GetMenuWeek",
-      requestType: GetMenuWeekRequest as typeof GetMenuWeekRequest,
-      requestStream: false,
-      responseType: GetMenuWeekResponse as typeof GetMenuWeekResponse,
-      responseStream: false,
-      options: {},
-    },
-    /**
-     * Saves the dishes of a week as a draft, or publishes them; a published week stays published and every change shows at once. Nobody
-     * gets a notice. INVALID_ARGUMENT "day", "dish" (a dish over 200 characters, on another week's day, twice, or without a menu line) or
-     * "allergen"; ABORTED "stale" when someone else saved since the form was opened. The kitchen and the school admin; others get
-     * PERMISSION_DENIED.
-     */
-    saveMenuWeek: {
-      name: "SaveMenuWeek",
-      requestType: SaveMenuWeekRequest as typeof SaveMenuWeekRequest,
-      requestStream: false,
-      responseType: SaveMenuWeekResponse as typeof SaveMenuWeekResponse,
-      responseStream: false,
-      options: {},
-    },
-  },
-} as const;
-
-/**
  * The meals of the staff and their guests. Authorization rows (PROFILES §3): "Own staff meal and the meal of a guest: sign up, cancel" ◐ own
  * for every staff role but the DPO, each for herself and her guests; "Meals: staff and guest overview" ✓ secretary, finance and
  * school admin; "Lunch subscription of the staff" ✓ secretary and school admin for everybody, ◐ each her own single days, and her own
@@ -3102,7 +2238,7 @@ export const StaffMealServiceDefinition = {
     },
     /**
      * Books a meal for the caller, for a guest, or both, on one day. The caller's meal is billed to her at the staff price, the guest's to
-     * the school's cost centre at the meal price. INVALID_ARGUMENT "day", "site_id", "menu", "guest" (over 80 characters) or "nobody" when
+     * the school's cost centre at the price of a single meal. INVALID_ARGUMENT "day", "site_id", "menu", "guest" (over 80 characters) or "nobody" when
      * neither is asked for; FAILED_PRECONDITION "day_past", "after_cutoff", "no_lunch_day", "weekday_not_served", "away" while she is
      * away in the staff plan, and "already_booked" for a second own meal on the day. A cancelled day of the weekly lunch is hers again. The secretary and the school admin
      * book for another person, never a guest: PERMISSION_DENIED "person" for anyone else.
@@ -3116,7 +2252,7 @@ export const StaffMealServiceDefinition = {
       options: {},
     },
     /**
-     * Cancels one of the caller's bookings, or a day of her weekly lunch: before the cutoff its line goes, after it the line stays. The secretary and
+     * Cancels one of the caller's bookings, or a day of her weekly lunch: a single meal is billed only when it is cancelled after the cutoff. The secretary and
      * the school admin cancel those of another person. INVALID_ARGUMENT "staff_meal_id" or "day"; FAILED_PRECONDITION "no_meal" for a day without her lunch;
      * NOT_FOUND "staff_meal" for a booking that is not hers or is cancelled; FAILED_PRECONDITION "day_past".
      */

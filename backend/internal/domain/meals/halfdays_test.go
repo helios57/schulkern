@@ -56,8 +56,8 @@ func TestHalfDays(t *testing.T) {
 	if got := line(change(date(11, 9), summer, thursdayPM)); got != "" {
 		t.Errorf("without lunch: %q", got)
 	}
-	l.subscribe(l.as(mirjam), l.leo, tueThu(christmas, day(2026, 11, 3)))
-	before := l.one(`SELECT string_agg(subscription_id || ' ' || weekdays || ' ' || last_day, ',') FROM meal_subscriptions`)
+	l.subscribe(l.as(mirjam), l.leo, tueThu(day(2026, 11, 3)))
+	before := l.one(`SELECT string_agg(subscription_id || ' ' || weekdays || ' ' || coalesce(last_day::text, 'open'), ',') FROM meal_subscriptions`)
 	if got := line(change(date(11, 9), summer, wednesdayAM)); got != "meals: Mittagstisch: Das Abo bleibt, wie es ist: Dienstag, Donnerstag." {
 		t.Errorf("Wednesday, a day without lunch: %q", got)
 	}
@@ -72,6 +72,10 @@ func TestHalfDays(t *testing.T) {
 		t.Errorf("the midday of Thursday: %q", got)
 	}
 	// After the last meal, and for days that have passed, there is nothing to decide.
+	if _, err := l.end(thomas, l.leo, 2026, 12, 18); err != nil {
+		t.Fatal(err)
+	}
+	before = l.one(`SELECT string_agg(subscription_id || ' ' || weekdays || ' ' || last_day, ',') FROM meal_subscriptions`)
 	if got := line(change(date(12, 21), summer, thursdayPM)); got != "" {
 		t.Errorf("after the subscription: %q", got)
 	}
@@ -83,7 +87,7 @@ func TestHalfDays(t *testing.T) {
 	if got := l.told(meals.KindHalfDays); !strings.Contains(got, "Mirjam") || !strings.Contains(got, "Andrea") || strings.Contains(got, "Karin") {
 		t.Errorf("told: %q, want the family and the office without who decided", got)
 	}
-	if after := l.one(`SELECT string_agg(subscription_id || ' ' || weekdays || ' ' || last_day, ',') FROM meal_subscriptions`); after != before {
+	if after := l.one(`SELECT string_agg(subscription_id || ' ' || weekdays || ' ' || coalesce(last_day::text, 'open'), ',') FROM meal_subscriptions`); after != before {
 		t.Errorf("the subscription changed: %s", after)
 	}
 	text := meals.Renderers()[meals.KindHalfDays].Render(i18n.DeCH, notify.View{Kind: meals.KindHalfDays, Student: &notify.Student{FirstName: "Leo", Keeps: true},

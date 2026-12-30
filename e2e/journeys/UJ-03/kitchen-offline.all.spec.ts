@@ -2,7 +2,6 @@ import { firstValueFrom, takeWhile, toArray } from 'rxjs';
 import { EventServiceDefinition } from '../../../frontend/src/gen/schulkern/events/v1/events';
 import {
   MealMenu,
-  MealPeriod,
   MealServiceDefinition,
   SubscribeMealsRequest,
 } from '../../../frontend/src/gen/schulkern/meals/v1/meals';
@@ -41,7 +40,6 @@ test.describe('UJ-03 the kitchen is offline', () => {
         const plan = {
           weekdays: [2],
           menu: MealMenu.MEAL_MENU_VEGETARIAN,
-          period: MealPeriod.MEAL_PERIOD_YEAR,
           firstDay: TODAY,
         };
         const request = SubscribeMealsRequest.fromPartial({ idempotencyKey: key(), studentId, plan });

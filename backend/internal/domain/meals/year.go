@@ -12,10 +12,10 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/people"
 )
 
-// followYear lets the lunch follow the first and the last day of a school year (REQ-CUST-OPS-003): a subscription that began with the year begins with it,
-// one for the whole year ends with it. A day of a child's own stays where it is, also outside of the new days, where there is no meal: so a day that was
-// mistyped and corrected leaves nothing behind. What is billed follows for every child with a lunch on the days that came or went, and the guardians who
-// keep it are told its new first or last day. While the feature is off only the subscriptions follow, and the night after it is on again bills the rest.
+// followYear lets the lunch follow the first day of a school year (REQ-CUST-OPS-003): a subscription that began with the year begins with it. A day of a
+// child's own stays where it is, also outside of the new days, where there is no meal: so a day that was mistyped and corrected leaves nothing behind. What
+// is billed follows for every child with a lunch on the days that came or went, and the guardians who keep it are told its new first day. While the feature
+// is off only the subscriptions follow, and the night after it is on again bills the rest.
 func followYear(ctx context.Context, tx pgx.Tx, m people.YearMove, on bool) error {
 	if err := moveLunch(ctx, tx, m, on); err != nil {
 		return fmt.Errorf("meals: following the school year: %w", err)
@@ -39,9 +39,6 @@ func moveLunch(ctx context.Context, tx pgx.Tx, m people.YearMove, on bool) error
 	y := yearMove{Was: Span{m.Was.From, m.Was.To.AddDate(0, 0, -1)}, Is: Span{m.Is.From, m.Is.To.AddDate(0, 0, -1)}}
 	// Every command on a lunch holds the settings, so none runs until this one is done, and those that ran before are seen.
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM meal_settings FOR UPDATE`); err != nil {
-		return err
-	}
-	if err := tx.QueryRow(ctx, `SELECT coalesce(min(lower(period)), '9999-12-31'::date) FROM academic_years WHERE lower(period) > $1`, y.Is.From).Scan(&y.Next); err != nil {
 		return err
 	}
 	first, last := y.changed()
@@ -69,26 +66,13 @@ func moveLunch(ctx context.Context, tx pgx.Tx, m people.YearMove, on bool) error
 		lunches[s.StudentID] = append(lunches[s.StudentID], s)
 	}
 	moved := map[string][]subscription{}
-	var held []string
 	for _, id := range students {
 		moved[id] = y.follow(lunches[id])
-		if y.stands(lunches[id]) {
-			held = append(held, id)
-		}
-	}
-	if on && len(held) > 0 {
-		names, err := texts(ctx, tx, `SELECT first_name || ' ' || last_name FROM students WHERE student_id = ANY($1::uuid[]) ORDER BY last_name, first_name LIMIT $2`, held, people.MaxYearNames)
-		if err != nil {
-			return err
-		}
-		return &people.YearHeldError{Names: names}
-	}
-	for _, id := range students {
 		for i, s := range moved[id] {
-			if old := lunches[id][i]; s.First.Equal(old.First) && (s.Last == nil || s.Last.Equal(*old.Last)) {
+			if s.First.Equal(lunches[id][i].First) {
 				continue
 			}
-			if _, err := tx.Exec(ctx, `UPDATE meal_subscriptions SET first_day = $2, last_day = $3 WHERE subscription_id = $1::uuid`, s.ID, s.First, s.Last); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE meal_subscriptions SET first_day = $2 WHERE subscription_id = $1::uuid`, s.ID, s.First); err != nil {
 				return err
 			}
 		}
@@ -135,55 +119,31 @@ func moveLunch(ctx context.Context, tx pgx.Tx, m people.YearMove, on bool) error
 	return nil
 }
 
-// yearMove is a school year whose days changed; Next is the first day of the school year after it, the end of time without one.
-type yearMove struct {
-	Was, Is Span
-	Next    time.Time
-}
+// yearMove is a school year whose days changed.
+type yearMove struct{ Was, Is Span }
 
 // changed are the days between the two first days and between the two last ones, a single day where nothing changed.
 func (y yearMove) changed() (first, last Span) {
 	return Span{earlier(y.Was.From, y.Is.From), later(y.Was.From, y.Is.From)}, Span{earlier(y.Was.To, y.Is.To), later(y.Was.To, y.Is.To)}
 }
 
-// follow are the subscriptions of a child, by their first day, with the new days of the year. The end that somebody set and the subscription after it
-// bound the last day. One that a shorter year left wholly outside keeps its days, and is right again as soon as the year is.
+// follow are the subscriptions of a child, by their first day, with the new first day of the year: one that began with the year begins with it, but never
+// before the one in front of it has ended. One that the year left wholly outside keeps its days, and is right again as soon as the year is.
 func (y yearMove) follow(list []subscription) []subscription {
 	out := slices.Clone(list)
 	for i, s := range list {
-		first, last := s.First, s.Last
-		if first.Equal(y.Was.From) {
-			first = y.Is.From
-			if i > 0 && list[i-1].Last != nil {
-				first = later(first, list[i-1].Last.AddDate(0, 0, 1))
-			}
+		if !s.First.Equal(y.Was.From) {
+			continue
 		}
-		if s.Kind == PeriodYear && !last.Before(y.Was.To) && s.First.Before(y.Next) && (s.End == nil || !s.End.Before(y.Was.To)) {
-			to := y.Is.To
-			if s.End != nil {
-				to = earlier(to, *s.End)
-			}
-			if i+1 < len(list) {
-				to = earlier(to, list[i+1].First.AddDate(0, 0, -1))
-			}
-			last = &to
+		first := y.Is.From
+		if i > 0 && list[i-1].Last != nil {
+			first = later(first, list[i-1].Last.AddDate(0, 0, 1))
 		}
-		if last == nil || !last.Before(first) {
-			out[i].First, out[i].Last = first, last
+		if s.Last == nil || !s.Last.Before(first) {
+			out[i].First = first
 		}
 	}
 	return out
-}
-
-// stands reports whether a child's lunch stands against the new days: one that is booked begins only after the new last day, or the year would begin in
-// another calendar year, which is the name its lines are billed under.
-func (y yearMove) stands(list []subscription) bool {
-	return slices.ContainsFunc(list, func(s subscription) bool {
-		if Rolling(s.Kind) || s.First.After(y.Was.To) || s.Last.Before(y.Was.From) {
-			return false
-		}
-		return s.First.After(y.Is.To) || y.Was.From.Year() != y.Is.From.Year()
-	})
 }
 
 // news is a day of which a family is told.
@@ -192,20 +152,17 @@ type news struct {
 	day  time.Time
 }
 
-// tells is what changed for a family: the first and the last day of the child's lunch in the year, or that nothing is left of it.
+// tells is what changed for a family: the first day of the child's lunch in the year, or that nothing is left of it.
 func (y yearMove) tells(old, now []subscription) (out []news) {
-	was, had := y.within(old, old, y.Was)
-	is, has := y.within(old, now, y.Is)
-	if had && !has {
-		return []news{{KindWithdrawn, was.From}}
+	was, had := y.begins(old, old, y.Was)
+	is, has := y.begins(old, now, y.Is)
+	switch {
+	case had && !has:
+		return []news{{KindWithdrawn, was}}
+	case has && (!had || !is.Equal(was)):
+		return []news{{KindYearFirst, is}}
 	}
-	if has && (!had || !is.From.Equal(was.From)) {
-		out = append(out, news{KindYearFirst, is.From})
-	}
-	if has && !is.To.IsZero() && (!had || !is.To.Equal(was.To)) {
-		out = append(out, news{KindYear, is.To})
-	}
-	return out
+	return nil
 }
 
 // singles are the coming single meals of a child that a new day of the year takes away, and those it gives back. list are her subscriptions, before and
@@ -230,22 +187,15 @@ func (y yearMove) singles(ctx context.Context, db querier, studentID string, r r
 	return out, nil
 }
 
-// within are the first and the last day of the lunch now within the days of the year; ok is false when there is none. A monthly or quarterly one goes on
-// whatever the year does: it has no last day here (zero), and a first one only when it did not run before the year (old).
-func (y yearMove) within(old, now []subscription, days Span) (out Span, ok bool) {
+// begins is the first day of the lunch now within the days of the year; ok is false when there is none. One that ran before the year (old) goes on whatever
+// the year does.
+func (y yearMove) begins(old, now []subscription, days Span) (first time.Time, ok bool) {
 	for i, s := range now {
-		if s.First.After(days.To) || s.Last != nil && s.Last.Before(days.From) || Rolling(s.Kind) && old[i].First.Before(y.Was.From) {
-			continue
-		}
-		if !ok {
-			out.From, ok = later(s.First, days.From), true
-		}
-		out.To = time.Time{}
-		if !Rolling(s.Kind) {
-			out.To = earlier(*s.Last, days.To)
+		if !s.First.After(days.To) && (s.Last == nil || !s.Last.Before(days.From)) && !old[i].First.Before(earlier(y.Was.From, y.Is.From)) {
+			return later(s.First, days.From), true
 		}
 	}
-	return out, ok
+	return first, false
 }
 
 func texts(ctx context.Context, db querier, sql string, args ...any) ([]string, error) {

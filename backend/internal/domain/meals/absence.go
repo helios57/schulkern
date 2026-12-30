@@ -15,8 +15,8 @@ import (
 )
 
 // The lunch of a child who is reported absent (REQ-CUST-OPS-002, -003, ADR-24; UJ-03.S2, E4, E6). When she is away for every half-day of a day at
-// which she is at the school, her lunch is cancelled as if somebody had done it by hand: she leaves the kitchen's count at once, a meal of a
-// subscription stays billed until finance waives it, and a single one is taken off the bill when the day is over, if the cutoff was kept. When
+// which she is at the school, her lunch is cancelled as if somebody had done it by hand: she leaves the kitchen's count at once, a month
+// stays billed, and a single meal is taken off the bill when the day is over, if the cutoff was kept. When
 // she is expected again the lunch is back. On a day that she misses in part nobody but the family knows whether she eats, so it stays, and the
 // report says so. Nobody gets a message of it: whoever has to know reads the absence.
 
@@ -60,7 +60,7 @@ func (s *Service) AbsenceChanged(ctx context.Context, tx pgx.Tx, fact feature.Fa
 		// No lunch of hers changes, but who sits at the table does: she may bring her own food.
 		return announceList(ctx, tx, f.At)
 	}
-	if _, err := s.settle(ctx, tx, f.At, st.id, r, f.ActorUserID, time.Time{}); err != nil {
+	if _, err := s.settle(ctx, tx, f.At, st.id, r, f.ActorUserID); err != nil {
 		return err
 	}
 	return announce(ctx, tx, f.At, st.id, changed[0], changed[len(changed)-1])
@@ -100,8 +100,8 @@ func (a Absences) follow(ctx context.Context, tx pgx.Tx, now time.Time, studentI
 	return len(changed) > 0, err
 }
 
-// absent writes on which of the days she is away, and nothing else: what somebody decided by hand stays as it is. A waiver that rests on the absence
-// keeps it: the meal was credited, so it does not come back before the office signs her in again. It returns the days on which the lunch changed, in the order given.
+// absent writes on which of the days she is away, and nothing else: what somebody decided by hand stays as it is. It returns the days on
+// which the lunch changed, in the order given.
 func (st *state) absent(ctx context.Context, tx pgx.Tx, now time.Time, actor string, days []time.Time, away map[time.Time]bool) (changed []time.Time, err error) {
 	for _, day := range days {
 		o := st.overrides[iso(day)]
@@ -112,15 +112,10 @@ func (st *state) absent(ctx context.Context, tx pgx.Tx, now time.Time, actor str
 				INSERT INTO meal_day_overrides (student_id, meal_date, absent_at, absent_late, changed_by) VALUES ($1::uuid, $2, $3, $4, NULLIF($5, '')::uuid)
 				ON CONFLICT (student_id, meal_date) DO UPDATE SET absent_at = EXCLUDED.absent_at, absent_late = EXCLUDED.absent_late, row_version = meal_day_overrides.row_version + 1`,
 				st.id, day, now, st.rules.closed(day, now), actor)
-		case o.AbsentAt != nil && o.Waived && o.HandAt == nil:
-			if o.AbsenceOver == !away[day] {
-				continue
-			}
-			_, err = tx.Exec(ctx, `UPDATE meal_day_overrides SET absence_over = $2, row_version = row_version + 1 WHERE override_id = $1::uuid`, o.ID, !away[day])
 		case away[day] || o.AbsentAt == nil:
 			continue
 		case o.Extra || o.HandAt != nil:
-			_, err = tx.Exec(ctx, `UPDATE meal_day_overrides SET absent_at = NULL, absent_late = false, absence_over = false, row_version = row_version + 1 WHERE override_id = $1::uuid`, o.ID)
+			_, err = tx.Exec(ctx, `UPDATE meal_day_overrides SET absent_at = NULL, absent_late = false, row_version = row_version + 1 WHERE override_id = $1::uuid`, o.ID)
 		default:
 			err = forget(ctx, tx, o)
 		}
@@ -141,18 +136,16 @@ type lunchDay struct {
 	Has         bool // there is a meal, cancelled or not
 	CancelledAt *time.Time
 	Late        bool
-	Waived      bool
-	// Absent: the child is reported absent; the way back is the absence. Over: she was, and the meal was credited meanwhile.
-	Absent, Over bool
+	// Absent: the child is reported absent; the way back is the absence.
+	Absent bool
 }
 
 // dayFor is the day as the reader of the state reads it, the one place that says so: the pages, the buttons and the commands ask it. What was decided
 // by hand and the absence are two facts: the day is cancelled since the first of them.
 func (st *state) dayFor(day time.Time) lunchDay {
 	o := st.overrides[iso(day)]
-	v := lunchDay{Day: day, CancelledAt: o.HandAt, Late: o.HandLate, Waived: o.Waived}
+	v := lunchDay{Day: day, CancelledAt: o.HandAt, Late: o.HandLate, Absent: o.AbsentAt != nil}
 	v.meal, v.Has = st.meal(day)
-	v.Absent, v.Over = o.AbsentAt != nil && !o.AbsenceOver, o.AbsenceOver
 	if o.AbsentAt != nil && (o.HandAt == nil || o.AbsentAt.Before(*o.HandAt)) {
 		v.CancelledAt, v.Late = o.AbsentAt, o.AbsentLate
 	}
@@ -177,20 +170,11 @@ func (v lunchDay) maySignIn(c caller, r rules, now time.Time) error {
 		return refused("day_past")
 	case !c.staff && r.closed(v.Day, now):
 		return refused("after_cutoff")
-	case v.Over && c.staff:
-		return nil // the credit is taken back with it (ADR-23)
-	case v.Waived && !c.billing:
-		return errAskOffice
-	case v.Waived:
-		return refused("already_waived")
 	case v.Absent:
 		return refused("absent")
 	}
 	return nil
 }
-
-// errAskOffice answers who does not pay: she learns nothing of the waiver.
-var errAskOffice = refused("ask_office")
 
 // slots are the half-days of the days at which she is at the school, whether they are school days or not.
 func (a Absences) slots(ctx context.Context, db querier, studentID string, days []presence.DayChange) (map[time.Time]presence.Slot, error) {

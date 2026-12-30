@@ -150,6 +150,9 @@ func Fill(ctx context.Context, conn *pgx.Conn, now time.Time) error {
 	if err := writeModules(ctx, tx, now); err != nil {
 		return fmt.Errorf("seed: %w", err)
 	}
+	if err := writeFlatRates(ctx, tx); err != nil {
+		return fmt.Errorf("seed: %w", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("seed: %w", err)
 	}
@@ -448,10 +451,11 @@ func Export() []byte {
 
 // Hash identifies the seed's data; it is part of the fixture template's name
 // (internal/testfx), so a changed seed builds a new template. Roles and the
-// guardians' right billing and the allergen tags are not in the export, so they are hashed on top.
+// guardians' right billing, the allergen tags and the amounts of the lunch are not in the export, so they are hashed on top.
 func Hash() string {
 	h := sha256.New()
 	h.Write(Export())
+	fmt.Fprintf(h, "%v;", flatRates)
 	for _, p := range People() {
 		fmt.Fprintf(h, "%s=%d;", p.Persona, p.Roles)
 	}

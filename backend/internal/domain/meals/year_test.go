@@ -19,8 +19,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
-const wholeYear = mealsv1.MealPeriod_MEAL_PERIOD_YEAR
-
 // schoolYear is the running school year whose days a test changes, as the settings do it.
 type schoolYear struct {
 	*lunch
@@ -104,21 +102,20 @@ func (y *schoolYear) days() string {
 		FROM meal_subscriptions JOIN students s USING (student_id)`)
 }
 
-// notices are the days the families were told since the last call: "Leo until 2027-07-09".
+// notices are the first days the families were told since the last call: "Leo from 2026-08-24".
 func (y *schoolYear) notices() string {
 	y.t.Helper()
-	rows, err := y.pool.Query(context.Background(), `SELECT DISTINCT s.first_name, n.kind = $1 AS first, n.payload FROM notifications n JOIN students s ON s.student_id = n.subject_id
-		WHERE n.kind IN ($1, $2) ORDER BY 1, 2 DESC`, meals.KindYearFirst, meals.KindYear)
+	rows, err := y.pool.Query(context.Background(), `SELECT DISTINCT s.first_name, n.payload FROM notifications n JOIN students s ON s.student_id = n.subject_id
+		WHERE n.kind = $1 ORDER BY 1`, meals.KindYearFirst)
 	if err != nil {
 		y.t.Fatal(err)
 	}
 	var list []string
 	var name string
-	var first bool
 	var payload []byte
-	if _, err := pgx.ForEachRow(rows, []any{&name, &first, &payload}, func() error {
+	if _, err := pgx.ForEachRow(rows, []any{&name, &payload}, func() error {
 		p, err := notify.ParseParams(payload)
-		list = append(list, name+map[bool]string{true: " from ", false: " until "}[first]+p.After)
+		list = append(list, name+" from "+p.After)
 		return err
 	}); err != nil {
 		y.t.Fatal(err)
@@ -127,41 +124,33 @@ func (y *schoolYear) notices() string {
 	return strings.Join(list, ", ")
 }
 
-// The lunch follows the first and the last day of its school year (UJ-17.S127), as often as they change, also by mistake: Leo has it for the year, Lea too
-// from a day of her own, Mael until somebody ended it, Lara until Christmas, Anna by the month. Whatever was billed or exported before, what every child owes is what it would be
-// had it been computed from the beginning, and as before once the days are.
+// The lunch follows the first day of its school year (UJ-17.S127), as often as it changes, also by mistake: Leo has it from the first day, Lea from a day of
+// her own, Mael until somebody ended it. A new last day moves nobody. What every child owes is what it would be had it been computed from the beginning, and
+// as before once the days are.
 func TestFeature_followsTheSchoolYear(t *testing.T) {
-	const asBefore = "Anna 08-17/open, Lara 08-17/12-18, Lea 08-20/07-02, Leo 08-17/07-02, Mael 08-17/05-28 (05-28)"
+	const asBefore = "Lea 08-20/open, Leo 08-17/open, Mael 08-17/05-28 (05-28)"
 	type step struct{ first, last, days, told string }
-	back := step{first: "2026-08-17", last: "2027-07-02", days: asBefore}
 	cases := []struct {
 		what  string
 		steps []step
 	}{
 		{"the first day later", []step{
-			{"2026-08-24", "2027-07-02", "Anna 08-24/open, Lara 08-24/12-18, Lea 08-20/07-02, Leo 08-24/07-02, Mael 08-24/05-28 (05-28)", "Anna from 2026-08-24, Lara from 2026-08-24, Lea from 2026-08-24, Leo from 2026-08-24, Mael from 2026-08-24"},
-			{back.first, back.last, asBefore, "Anna from 2026-08-17, Lara from 2026-08-17, Lea from 2026-08-20, Leo from 2026-08-17, Mael from 2026-08-17"},
+			{"2026-08-24", "2027-07-02", "Lea 08-20/open, Leo 08-24/open, Mael 08-24/05-28 (05-28)", "Lea from 2026-08-24, Leo from 2026-08-24, Mael from 2026-08-24"},
+			{"2026-08-17", "2027-07-02", asBefore, "Lea from 2026-08-20, Leo from 2026-08-17, Mael from 2026-08-17"},
 		}},
 		{"the first day earlier", []step{
-			{"2026-08-10", "2027-07-02", "Anna 08-10/open, Lara 08-10/12-18, Lea 08-20/07-02, Leo 08-10/07-02, Mael 08-10/05-28 (05-28)", "Anna from 2026-08-10, Lara from 2026-08-10, Leo from 2026-08-10, Mael from 2026-08-10"},
-			{back.first, back.last, asBefore, "Anna from 2026-08-17, Lara from 2026-08-17, Leo from 2026-08-17, Mael from 2026-08-17"},
+			{"2026-08-10", "2027-07-02", "Lea 08-20/open, Leo 08-10/open, Mael 08-10/05-28 (05-28)", "Leo from 2026-08-10, Mael from 2026-08-10"},
+			{"2026-08-17", "2027-07-02", asBefore, "Leo from 2026-08-17, Mael from 2026-08-17"},
 		}},
-		{"the last day later", []step{
-			{"2026-08-17", "2027-07-09", "Anna 08-17/open, Lara 08-17/12-18, Lea 08-20/07-09, Leo 08-17/07-09, Mael 08-17/05-28 (05-28)", "Lea until 2027-07-09, Leo until 2027-07-09"},
-			{back.first, back.last, asBefore, "Lea until 2027-07-02, Leo until 2027-07-02"},
-		}},
-		{"the last day before the end that somebody set, by mistake", []step{
-			{"2026-08-17", "2027-05-21", "Anna 08-17/open, Lara 08-17/12-18, Lea 08-20/05-21, Leo 08-17/05-21, Mael 08-17/05-28 (05-28)", "Lea until 2027-05-21, Leo until 2027-05-21, Mael until 2027-05-21"},
-			{back.first, back.last, asBefore, "Lea until 2027-07-02, Leo until 2027-07-02, Mael until 2027-05-28"},
-		}},
-		{"the last day before Christmas, by mistake", []step{
-			{"2026-08-17", "2026-12-11", "Anna 08-17/open, Lara 08-17/12-18, Lea 08-20/12-11, Leo 08-17/12-11, Mael 08-17/05-28 (05-28)", "Lara until 2026-12-11, Lea until 2026-12-11, Leo until 2026-12-11, Mael until 2026-12-11"},
-			{back.first, back.last, asBefore, "Lara until 2026-12-18, Lea until 2027-07-02, Leo until 2027-07-02, Mael until 2027-05-28"},
+		{"the last day", []step{
+			{"2026-08-17", "2027-07-09", asBefore, ""},
+			{"2026-08-17", "2027-05-21", asBefore, ""},
+			{"2026-08-17", "2027-07-02", asBefore, ""},
 		}},
 		{"both days", []step{
-			{"2026-08-24", "2027-07-09", "Anna 08-24/open, Lara 08-24/12-18, Lea 08-20/07-09, Leo 08-24/07-09, Mael 08-24/05-28 (05-28)", "Anna from 2026-08-24, Lara from 2026-08-24, Lea from 2026-08-24, Lea until 2027-07-09, Leo from 2026-08-24, Leo until 2027-07-09, Mael from 2026-08-24"},
-			{"2026-08-10", "2027-06-25", "Anna 08-10/open, Lara 08-10/12-18, Lea 08-20/06-25, Leo 08-10/06-25, Mael 08-10/05-28 (05-28)", "Anna from 2026-08-10, Lara from 2026-08-10, Lea from 2026-08-20, Lea until 2027-06-25, Leo from 2026-08-10, Leo until 2027-06-25, Mael from 2026-08-10"},
-			{back.first, back.last, asBefore, "Anna from 2026-08-17, Lara from 2026-08-17, Lea until 2027-07-02, Leo from 2026-08-17, Leo until 2027-07-02, Mael from 2026-08-17"},
+			{"2026-08-24", "2027-07-09", "Lea 08-20/open, Leo 08-24/open, Mael 08-24/05-28 (05-28)", "Lea from 2026-08-24, Leo from 2026-08-24, Mael from 2026-08-24"},
+			{"2026-08-10", "2027-06-25", "Lea 08-20/open, Leo 08-10/open, Mael 08-10/05-28 (05-28)", "Lea from 2026-08-20, Leo from 2026-08-10, Mael from 2026-08-10"},
+			{"2026-08-17", "2027-07-02", asBefore, "Leo from 2026-08-17, Mael from 2026-08-17"},
 		}},
 	}
 	for _, c := range cases {
@@ -171,12 +160,9 @@ func TestFeature_followsTheSchoolYear(t *testing.T) {
 				y := newSchoolYear(t)
 				staff := y.as(thomas)
 				mael := y.student("Mael", "Wyss")
-				y.exec(`UPDATE meal_settings SET periods = ARRAY['YEAR', 'UNTIL_CHRISTMAS', 'MONTH']`)
-				y.subscribe(staff, y.student("Anna", "Nussbaum"), tueThu(month, day(2026, 8, 17)))
-				y.subscribe(staff, y.leo, tueThu(wholeYear, day(2026, 8, 17)))
-				y.subscribe(staff, y.student("Lea", "Pfister"), tueThu(wholeYear, day(2026, 8, 20)))
-				y.subscribe(staff, mael, tueThu(wholeYear, day(2026, 8, 17)))
-				y.subscribe(staff, y.student("Lara", "Wenger"), tueThu(christmas, day(2026, 8, 17)))
+				y.subscribe(staff, y.leo, tueThu(day(2026, 8, 17)))
+				y.subscribe(staff, y.student("Lea", "Pfister"), tueThu(day(2026, 8, 20)))
+				y.subscribe(staff, mael, tueThu(day(2026, 8, 17)))
 				if _, err := y.end(thomas, mael, 2027, 5, 28); err != nil {
 					t.Fatal(err)
 				}
@@ -226,98 +212,6 @@ func TestFeature_followsTheSchoolYear(t *testing.T) {
 	}
 }
 
-// Switched off, the lunch refuses nothing, and switched on again it is billed for the days as they are then, although the year ended meanwhile before one of
-// the subscriptions begins.
-func TestFeature_followsTheSchoolYearSwitchedOff(t *testing.T) {
-	y := newSchoolYear(t)
-	staff := y.as(thomas)
-	st := y.subscribe(staff, y.leo, tueThu(wholeYear, day(2026, 11, 10)))
-	plan := tueThu(wholeYear, day(2027, 5, 4))
-	plan.Weekdays = []int32{1, 2}
-	if _, err := y.change(thomas, y.leo, abo(st, 0).SubscriptionId, plan); err != nil {
-		t.Fatal(err)
-	}
-	const both = "Leo 11-10/05-03, Leo 05-04/07-02"
-	before := y.billed()
-	if y.days() != both {
-		t.Fatal(y.days())
-	}
-	for _, s := range []struct{ last, days string }{
-		{"2027-04-23", both},
-		{"2027-05-28", "Leo 11-10/05-03, Leo 05-04/05-28"},
-		{"2027-04-23", both[:len(both)-5] + "05-28"},
-		{"2027-07-09", "Leo 11-10/05-03, Leo 05-04/07-09"},
-		{"2027-07-02", both},
-	} {
-		if err := y.move("2026-08-17", s.last, false); err != nil {
-			t.Fatalf("to %s: %v", s.last, err)
-		}
-		if got := y.days(); got != s.days {
-			t.Errorf("to %s: %s, want %s", s.last, got, s.days)
-		}
-		if y.billed() != before {
-			t.Errorf("to %s: billed %s", s.last, y.billed())
-		}
-	}
-	if err := y.move("2026-08-17", "2027-04-23", false); err != nil {
-		t.Fatal(err)
-	}
-	y.settle()
-	if got, want := y.billed(), y.scratch(); got != want || got == before {
-		t.Errorf("on again: %s, want %s", got, want)
-	}
-	// Outside already, it does not hold up the next change.
-	for _, last := range []string{"2027-04-16", "2027-07-02"} {
-		if err := y.move("2026-08-17", last, true); err != nil || y.billed() != y.scratch() {
-			t.Errorf("to %s: %v, billed %s, want %s", last, err, y.billed(), y.scratch())
-		}
-	}
-	if y.billed() != before || y.days() != both {
-		t.Errorf("as before: %s, billed %s, want %s", y.days(), y.billed(), before)
-	}
-}
-
-// A lunch that is booked and would begin only after the new last day refuses the day by name, and so does a year that would begin in another calendar
-// year; nothing is changed then. An end that was set for the lunch of the next year stands on the row of this one too, which still follows.
-func TestFeature_followsTheSchoolYearOrRefuses(t *testing.T) {
-	y := newSchoolYear(t)
-	staff := y.as(thomas)
-	y.subscribe(staff, y.leo, tueThu(wholeYear, day(2027, 5, 4)))
-	mael := y.student("Mael", "Wyss")
-	y.exec(`UPDATE meal_settings SET periods = ARRAY['YEAR', 'MONTH']`)
-	y.subscribe(staff, mael, tueThu(month, day(2027, 6, 1)))
-	before, days := y.billed(), y.one(`SELECT string_agg(first_day::text, ' ' ORDER BY first_day) FROM meal_subscriptions`)
-	for _, c := range [][2]string{{"2026-08-17", "2027-04-30"}, {"2027-01-11", "2027-07-02"}} {
-		var held *people.YearHeldError
-		if err := y.move(c[0], c[1], true); !errors.As(err, &held) || !slices.Equal(held.Names, []string{"Leo Keller"}) {
-			t.Errorf("%s to %s: %v", c[0], c[1], err)
-		}
-	}
-	if y.billed() != before || y.one(`SELECT string_agg(first_day::text, ' ' ORDER BY first_day) FROM meal_subscriptions`) != days {
-		t.Error("a refused day changed the lunch")
-	}
-	y.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-01)', '2026-08-17')`)
-	y.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), NULL) WHERE student_id = $1::uuid`, y.leo)
-	y.subscribe(staff, y.leo, tueThu(wholeYear, day(2027, 8, 17)))
-	if _, err := y.end(thomas, y.leo, 2027, 10, 29); err != nil {
-		t.Fatal(err)
-	}
-	if err := y.move("2026-08-17", "2027-07-09", true); err != nil {
-		t.Fatal(err)
-	}
-	if got := y.one(`SELECT string_agg(first_day || '/' || last_day || '/' || ended_on, ' ' ORDER BY first_day) FROM meal_subscriptions WHERE student_id = $1::uuid`, y.leo); got !=
-		"2027-05-04/2027-07-09/2027-10-29 2027-08-17/2027-10-29/2027-10-29" {
-		t.Error(got)
-	}
-	if got, want := y.billed(), y.scratch(); got != want {
-		t.Errorf("billed %s, want %s", got, want)
-	}
-	y.exec(`ALTER TABLE meal_subscriptions RENAME TO gone`)
-	if err := y.move("2026-08-17", "2027-07-02", true); err == nil {
-		t.Error("followed without its table")
-	}
-}
-
 // A single meal on a day that a mistyped last day cuts off costs nothing meanwhile, and is a meal again once the day is corrected, whether a night passed
 // between or its line was exported.
 func TestFeature_theSchoolYearKeepsASingleMeal(t *testing.T) {
@@ -361,25 +255,24 @@ func TestFeature_theSchoolYearKeepsASingleMeal(t *testing.T) {
 	}
 }
 
-// The first day moved by a month, or past the month in which the lunch began, and back: a monthly lunch and a single meal are billed for the days as they are,
-// also in a month that ends before the year begins now, whether a night passed, the lines were exported or the lunch was switched off.
+// The first day moved by a month, or past the month in which the lunch began, and back: a lunch and a single meal are billed for the days as they are, also
+// in a month that ends before the year begins now, whether a night passed or the lunch was switched off; a month that was exported stays.
 func TestFeature_theFirstDayMovesPastAMonth(t *testing.T) {
-	const before = "Anna MONTH:2026-08 4 3800, Anna MONTH:2026-09 9 8550, Anna MONTH:2026-10 5 4750, Lara DAY:2026-08-18 1 950, Leo MONTH:2026-09 8 7600"
+	const before = "Anna FLAT:2026-08 1 7500, Anna FLAT:2026-09 1 7500, Anna FLAT:2026-10 1 7500, Lara DAY:2026-08-18 1 950, Leo FLAT:2026-09 1 7500"
 	for _, how := range []string{"billed", "exported", "off"} {
 		for _, c := range []struct{ first, billed, finished string }{
-			{"2026-07-17", strings.Replace(before, "Anna MONTH:2026-08 4 3800", "Anna MONTH:2026-07 4 3800, Anna MONTH:2026-08 8 7600", 1), "2026-06-30"},
-			{"2026-09-01", "Anna MONTH:2026-09 9 8550, Anna MONTH:2026-10 5 4750, Leo MONTH:2026-09 8 7600", "2026-07-02"},
+			{"2026-07-17", "Anna FLAT:2026-07 1 7500, " + before, "2026-06-30"},
+			{"2026-09-01", "Anna FLAT:2026-09 1 7500, Anna FLAT:2026-10 1 7500, Leo FLAT:2026-09 1 7500", "2026-07-02"},
 		} {
 			t.Run(c.first+", "+how, func(t *testing.T) {
 				t.Parallel()
 				y := newSchoolYear(t)
 				y.exec(`INSERT INTO academic_years (name, period) VALUES ('2025/26', '[2025-08-18,2026-07-04)')`)
-				y.exec(`UPDATE meal_settings SET periods = ARRAY['YEAR', 'MONTH']`)
 				y.clock.Set(at(2026, 8, 10, 10, 0))
 				staff := y.as(thomas)
 				anna := y.student("Anna", "Nussbaum")
-				y.subscribe(staff, anna, tueThu(month, day(2026, 8, 17)))
-				y.subscribe(staff, y.leo, tueThu(month, day(2026, 9, 2)))
+				y.subscribe(staff, anna, tueThu(day(2026, 8, 17)))
+				y.subscribe(staff, y.leo, tueThu(day(2026, 9, 2)))
 				if _, err := y.end(thomas, y.leo, 2026, 9, 30); err != nil {
 					t.Fatal(err)
 				}
@@ -390,13 +283,13 @@ func TestFeature_theFirstDayMovesPastAMonth(t *testing.T) {
 				y.settle()
 				// A bill of the finished year, which nothing changes any more.
 				y.exec(`INSERT INTO billable_lines (kind, student_id, period_from, period_to, service_from, service_to, quantity, unit_rappen, amount_rappen, text, calculation, created_at, account_key, service_days)
-					VALUES ('meals.subscription', $1::uuid, $2::date, $2::date, $2::date, $2::date, 1, 950, 950, 'x', '1', '2026-07-01', 'MONTH:' || left($2::text, 7), ARRAY[$2::date])`, y.leo, c.finished)
+					VALUES ('meals.subscription', $1::uuid, $2::date, $2::date, $2::date, $2::date, 1, 950, 950, 'x', '1', '2026-07-01', 'FLAT:' || left($2::text, 7), ARRAY[$2::date])`, y.leo, c.finished)
 				if how == "exported" {
 					y.exec(`UPDATE billable_lines SET consumed_at = '2026-10-30 09:00+01'`)
 				}
 				taken := y.taken()
 				with := func(billed string) string {
-					return strings.Replace(billed, "Leo ", "Leo MONTH:"+c.finished[:7]+" 1 950, Leo ", 1)
+					return strings.Replace(billed, "Leo ", "Leo FLAT:"+c.finished[:7]+" 1 950, Leo ", 1)
 				}
 				if got := y.billed(); got != with(before) {
 					t.Fatalf("billed %s", got)
@@ -411,8 +304,12 @@ func TestFeature_theFirstDayMovesPastAMonth(t *testing.T) {
 						} else if how == "off" {
 							continue
 						}
-						if got := y.billed(); got != with(s.billed) {
-							t.Errorf("from %s, night %t: billed\n     %s\nwant %s", s.first, night, got, with(s.billed))
+						owed := s.billed
+						if how == "exported" && !strings.Contains(owed, "Anna FLAT:2026-08") {
+							owed = "Anna FLAT:2026-08 1 7500, " + owed // a month that has left stays
+						}
+						if got := y.billed(); got != with(owed) {
+							t.Errorf("from %s, night %t: billed\n     %s\nwant %s", s.first, night, got, with(owed))
 						}
 						if got := y.scratch(); got != s.billed {
 							t.Errorf("from %s: from the beginning\n     %s\nwant %s", s.first, got, s.billed)
@@ -432,8 +329,8 @@ func TestFeature_theSchoolYearTellsWhomItConcerns(t *testing.T) {
 	y := newSchoolYear(t)
 	staff := y.as(thomas)
 	mael := y.student("Mael", "Wyss")
-	y.subscribe(staff, y.leo, tueThu(wholeYear, day(2026, 8, 17)))
-	y.subscribe(staff, mael, tueThu(wholeYear, day(2026, 8, 17)))
+	y.subscribe(staff, y.leo, tueThu(day(2026, 8, 17)))
+	y.subscribe(staff, mael, tueThu(day(2026, 8, 17)))
 	if _, err := y.end(thomas, y.leo, 2026, 8, 20); err != nil {
 		t.Fatal(err)
 	}
@@ -452,7 +349,7 @@ func TestFeature_theSchoolYearTellsWhomItConcerns(t *testing.T) {
 	if err := y.move("2026-08-17", "2027-07-02", true); err != nil {
 		t.Fatal(err)
 	}
-	if got := y.notices(); got != "Leo from 2026-08-17, Leo until 2026-08-20" || y.billed() != y.scratch() {
+	if got := y.notices(); got != "Leo from 2026-08-17" || y.billed() != y.scratch() {
 		t.Errorf("told %q, billed %s, want %s", got, y.billed(), y.scratch())
 	}
 }
@@ -469,7 +366,7 @@ func (y *schoolYear) blocked(n int) {
 	})
 }
 
-// A booking that is on its way when the last day changes ends with the new one: the change waits for it.
+// A booking that is on its way when the first day changes begins with the new one: the change waits for it.
 func TestFeature_theSchoolYearMovesDuringABooking(t *testing.T) {
 	y := newSchoolYear(t)
 	ctx := context.Background()
@@ -485,11 +382,11 @@ func TestFeature_theSchoolYearMovesDuringABooking(t *testing.T) {
 	}
 	booked, moved := make(chan error, 1), make(chan error, 1)
 	go func() {
-		_, err := y.svc.SubscribeMeals(staff, &mealsv1.SubscribeMealsRequest{IdempotencyKey: key(), StudentId: y.leo, Plan: tueThu(wholeYear, day(2026, 11, 10))})
+		_, err := y.svc.SubscribeMeals(staff, &mealsv1.SubscribeMealsRequest{IdempotencyKey: key(), StudentId: y.leo, Plan: tueThu(day(2026, 8, 17))})
 		booked <- err
 	}()
 	y.blocked(1)
-	go func() { moved <- y.move("2026-08-17", "2027-07-09", true) }()
+	go func() { moved <- y.move("2026-08-24", "2027-07-02", true) }()
 	y.blocked(2)
 	if err := stop.Commit(ctx); err != nil {
 		t.Fatal(err)
@@ -497,7 +394,7 @@ func TestFeature_theSchoolYearMovesDuringABooking(t *testing.T) {
 	if err := errors.Join(<-booked, <-moved); err != nil {
 		t.Fatal(err)
 	}
-	if y.days() != "Leo 11-10/07-09" || y.billed() != y.scratch() {
+	if y.days() != "Leo 08-24/open" || y.billed() != y.scratch() {
 		t.Errorf("%s, billed %s, want %s", y.days(), y.billed(), y.scratch())
 	}
 }
@@ -511,7 +408,7 @@ func TestAbsencesFollow_duringAnExport(t *testing.T) {
 	students := []string{y.leo, y.student("Mael", "Wyss"), y.student("Lea", "Pfister")}
 	slices.SortFunc(students, func(a, b string) int { return strings.Compare(b, a) })
 	for _, id := range students {
-		y.subscribe(staff, id, tueThu(wholeYear, day(2026, 11, 10)))
+		y.subscribe(staff, id, tueThu(day(2026, 11, 10)))
 	}
 	hold, err := y.pool.Begin(ctx)
 	if err != nil {
@@ -553,7 +450,7 @@ func TestAbsencesFollow_duringAnExport(t *testing.T) {
 	}
 }
 
-// An export that takes the lines while the last day changes holds them in the same order: both come through, and what was exported is corrected by lines of its own.
+// An export that takes the lines while the first day changes holds them in the same order: both come through.
 func TestFeature_theSchoolYearMovesDuringAnExport(t *testing.T) {
 	y := newSchoolYear(t)
 	ctx := context.Background()
@@ -562,7 +459,7 @@ func TestFeature_theSchoolYearMovesDuringAnExport(t *testing.T) {
 	slices.SortFunc(students, func(a, b string) int { return strings.Compare(b, a) })
 	// The lines lie the other way round than the children.
 	for _, id := range students {
-		y.subscribe(staff, id, tueThu(wholeYear, day(2026, 11, 10)))
+		y.subscribe(staff, id, tueThu(day(2026, 8, 17)))
 	}
 	hold, err := y.pool.Begin(ctx)
 	if err != nil {
@@ -580,7 +477,7 @@ func TestFeature_theSchoolYearMovesDuringAnExport(t *testing.T) {
 		})
 	}()
 	y.blocked(1)
-	go func() { moved <- y.move("2026-08-17", "2027-07-09", true) }()
+	go func() { moved <- y.move("2026-08-24", "2027-07-02", true) }()
 	y.blocked(2)
 	if err := hold.Commit(ctx); err != nil {
 		t.Fatal(err)
@@ -601,8 +498,8 @@ func TestFeature_beforeTheNewClassesAreEntered(t *testing.T) {
 	y.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-03-01') WHERE student_id = $1::uuid`, mael)
 	y.id = y.one(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17') RETURNING academic_year_id::text`)
 	y.was = people.Days{From: date("2027-08-16"), To: date("2028-07-08")}
-	y.exec(`INSERT INTO meal_subscriptions (student_id, weekdays, menu, period_kind, first_day, last_day, created_at)
-		VALUES ($1::uuid, 10, 'STANDARD', 'YEAR', '2027-08-16', '2028-07-07', '2027-06-01')`, y.leo)
+	y.exec(`INSERT INTO meal_subscriptions (student_id, weekdays, menu, first_day, last_day, created_at)
+		VALUES ($1::uuid, 10, 'STANDARD', '2027-08-16', '2028-07-07', '2027-06-01')`, y.leo)
 	y.clock.Set(at(2027, 8, 9, 8, 0))
 	list, err := y.svc.ListMealStudents(y.as(thomas), nil)
 	if err != nil {
@@ -621,5 +518,14 @@ func TestFeature_beforeTheNewClassesAreEntered(t *testing.T) {
 	}
 	if got := y.notices(); got != "Leo from 2027-08-23" {
 		t.Errorf("told %q", got)
+	}
+}
+
+// Without its table the lunch cannot follow, and the change of the year fails as a whole.
+func TestFeature_followsTheSchoolYearOrFails(t *testing.T) {
+	y := newSchoolYear(t)
+	y.exec(`ALTER TABLE meal_subscriptions RENAME TO gone`)
+	if err := y.move("2026-08-24", "2027-07-02", true); err == nil {
+		t.Error("followed without its table")
 	}
 }

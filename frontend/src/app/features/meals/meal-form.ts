@@ -11,15 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { DateDots } from '../../ui/date-input';
-import {
-  MealBillingMode,
-  MealMenu,
-  MealPeriod,
-  MealPlan,
-  MealRules,
-  MealSubscription,
-  StudentMeals,
-} from '../../../gen/schulkern/meals/v1/meals';
+import { MealMenu, MealPlan, MealRules, MealSubscription, StudentMeals } from '../../../gen/schulkern/meals/v1/meals';
 import { I18n } from '../../core/i18n/i18n';
 import { numericDate, parseDate, value } from '../../core/people/labels';
 import { SaveNote } from '../../core/settings/save-note';
@@ -37,23 +29,19 @@ import {
   monthYear,
   notServed,
   ordinal,
-  parsePercent,
-  percent,
   perWeek,
-  periodName,
   siteOf,
   toldText,
   weekdayName,
   weekdayNames,
 } from './labels';
-import { modeOf } from './billing';
 import { MealsApi } from './meals.api';
 import { NotServed } from './not-served';
 
 /**
  * Subscribing a child to lunch, or changing her subscription from a day on (board MealSubscription, state *anmelden*; UJ-03.S11,
- * S12, E12): weekdays, menu, first day and billing period, by staff also the site.
- * The server says what the subscription would cost before it is saved.
+ * S12, E12): weekdays, menu and first day, by staff also the site. The server
+ * says what a month would cost before it is saved.
  */
 @Component({
   selector: 'sk-meal-form',
@@ -69,8 +57,6 @@ export class MealForm {
   readonly rules = input.required<MealRules>();
   /** Finance or the office fills it in: the guardians are told. */
   readonly staff = input(false);
-  /** Finance or the school admin: she may set a reduction. */
-  readonly reduces = input(false);
   /** The subscription to change; none to subscribe. */
   readonly subscription = input<MealSubscription | undefined>(undefined);
   readonly saved = output<StudentMeals>();
@@ -95,9 +81,6 @@ export class MealForm {
           own,
           siteId: own?.siteId ?? this.student().siteId,
           first: numericDate(laterDay(this.rules().firstOpenDay!, own?.firstDay)),
-          // A guardian's change of a subscription that runs keeps the meals of its billing period.
-          runs: !!own?.firstDay && ordinal(own.firstDay) < ordinal(this.rules().firstOpenDay!),
-          period: own?.period ?? this.rules().periods[0] ?? MealPeriod.MEAL_PERIOD_UNSPECIFIED,
         };
       }),
   });
@@ -105,34 +88,15 @@ export class MealForm {
   protected readonly menu = linkedSignal(() => this.opened().own?.menu ?? MealMenu.MEAL_MENU_STANDARD);
   protected readonly siteId = linkedSignal(() => this.opened().siteId);
   protected readonly first = linkedSignal(() => this.opened().first);
-  protected readonly period = linkedSignal(() => this.opened().period);
   protected readonly message = signal('');
-  /** The reduction in percent as typed, and its reason. */
-  protected readonly discount = linkedSignal(() => {
-    const n = this.opened().own?.discountHundredths ?? 0;
-    return n > 0 ? percent(n).replace(' %', '') : '';
-  });
-  protected readonly discountReason = linkedSignal(() => this.opened().own?.discountReason ?? '');
-  protected readonly discountError = signal('');
-  protected readonly reasonError = signal('');
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly cost = signal('');
   /** The server refused a weekday the site does not serve. */
   protected readonly refused = signal(false);
-  /** The periods to choose from: those the school offers, and the one the subscription has. */
-  protected readonly periods = computed(() => {
-    const own = this.opened().own?.period;
-    const offered = this.rules().periods;
-    return own === undefined || offered.includes(own) ? offered : [...offered, own];
-  });
   protected readonly sites = computed(() => (this.staff() && this.rules().sites.length > 1 ? this.rules().sites : []));
-  protected readonly keepsMeals = computed(
-    () => !this.staff() && this.opened().runs && this.mayWeekdays() && this.perMeal(),
-  );
   /** Where the office alone enters the weekdays, a guardian chooses the menu. */
   protected readonly mayWeekdays = computed(() => this.student().mayWeekdays);
-  protected readonly perMeal = computed(() => modeOf(this.rules()) === MealBillingMode.MEAL_BILLING_MODE_PER_MEAL);
   /** The day before the subscription that is planned after this change: it holds until then. */
   protected readonly until = computed(() => {
     const first = parseDate(this.first());
@@ -151,19 +115,9 @@ export class MealForm {
     return {
       weekdays: [...this.weekdays()],
       menu: this.menu(),
-      period: this.period(),
       firstDay,
       siteId: this.siteId(),
-      ...this.reduction(),
     };
-  });
-  /** The reduction of the plan; one that cannot be read or has no reason yet counts as none until it is saved. */
-  private readonly reduction = computed(() => {
-    const discountHundredths = (this.reduces() ? parsePercent(this.discount()) : 0) ?? 0;
-    const discountReason = this.discountReason().trim();
-    return discountHundredths > 0 && discountReason
-      ? { discountHundredths, discountReason }
-      : { discountHundredths: 0, discountReason: '' };
   });
   private asked = 0;
 
@@ -192,33 +146,9 @@ export class MealForm {
         return;
       }
       const flat = q.flatFrom
-        ? [
-            this.i18n.t('meals.form.flat', {
-              price: chf(q.flatRappen),
-              month: monthYear(this.i18n, q.flatFrom),
-            }),
-          ]
+        ? [this.i18n.t('meals.form.flat', { price: chf(q.flatRappen), month: monthYear(this.i18n, q.flatFrom) })]
         : [];
-      if (q.lines.length === 0) {
-        this.cost.set([week, ...flat].join(' · '));
-        return;
-      }
-      const total = this.i18n.t('meals.form.cost', {
-        period: periodName(this.i18n, plan.period),
-        n: q.meals,
-        price: chf(this.rules().priceRappen),
-        total: chf(q.lines.reduce((sum, l) => sum + BigInt(l.quantity) * l.unitRappen, 0n)),
-      });
-      const parts = [week, total];
-      const full = q.lines.reduce((sum, l) => sum + l.quantityFull, 0);
-      if (full > 0) parts.splice(1, 0, this.i18n.t('meals.line.part', { n: q.meals, m: full }));
-      // Also the reduction the subscription has already, which the guardian does not type.
-      const discount = Math.max(0, ...q.lines.map((l) => l.discountHundredths));
-      if (discount > 0) {
-        const reduced = percent(discount);
-        parts.push(this.i18n.t('meals.form.reduced', { percent: reduced, total: chf(q.totalRappen) }));
-      }
-      this.cost.set([...parts, ...flat].join(' · '));
+      this.cost.set([week, ...flat].join(' · '));
     } catch (error) {
       if (n === this.asked) this.fail(error);
     }
@@ -255,26 +185,9 @@ export class MealForm {
     return menuName(this.i18n, menu);
   }
 
-  protected periodLabel(period: MealPeriod): string {
-    return periodName(this.i18n, period);
-  }
-
-  protected pickPeriod(event: Event): void {
-    this.period.set(Number(value(event)));
-  }
-
-  /** The reduction is a percentage from 0 to 100, and one above 0 has a reason (UJ-03.E14). */
-  private checkReduction(): boolean {
-    const n = this.reduces() ? parsePercent(this.discount()) : 0;
-    this.discountError.set(n === undefined ? this.i18n.t('meals.error.discount') : '');
-    this.reasonError.set(n && !this.discountReason().trim() ? this.i18n.t('meals.reason.missing') : '');
-    return !this.discountError() && !this.reasonError();
-  }
-
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
     if (this.busy()) return;
-    if (!this.checkReduction()) return;
     const plan = this.plan();
     if (!plan) {
       this.error.set(this.i18n.t(this.weekdays().length === 0 ? 'meals.error.weekdays' : 'meals.error.first_day'));

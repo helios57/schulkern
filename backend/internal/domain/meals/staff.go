@@ -21,8 +21,8 @@ import (
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
-// The meals of the staff and their guests (slice 3A.4; REQ-CUST-OPS-014; UJ-03.S9, E17). A staff meal is billed to the staff member at the staff price, by
-// the ledger that bills her weekly lunch too (weekly.go); a guest meal is a line on the school's cost centre at the price of a single meal, which nobody pays.
+// The meals of the staff and their guests (slice 3A.4; REQ-CUST-OPS-014; UJ-03.S9, E17). A staff meal is billed to the staff member at the staff price, like
+// her weekly lunch (weekly.go); a guest meal is a line on the school's cost centre at the price of a single meal, which nobody pays.
 
 // EventStaff is the type of the live event of a change of the staff and guest meals.
 var EventStaff = string((&mealsv1.StaffMealsChanged{}).ProtoReflect().Descriptor().FullName())
@@ -103,8 +103,7 @@ func (s StaffMealService) GetMyStaffMeals(ctx context.Context, req *mealsv1.GetM
 			return err
 		}
 		out.Rules, out.Name, out.WithoutLogin = r.wire(now), who.First+" "+who.Last, !who.Login()
-		out.StaffPriceRappen, _ = st.single(r.openDay(now))
-		out.GuestPriceRappen, _ = (&state{rules: r}).single(r.openDay(now))
+		out.StaffPriceRappen, out.GuestPriceRappen = st.single(r.openDay(now)), r.rates(r.openDay(now)).Amounts[0].Pupil
 		out.Subscriptions, out.Days, out.MayWeekdays = wireWeekly(st.subscriptions, st.today), st.weeklyDays(now), keeps(p) || !r.ByOffice
 		out.SingleMeals = st.singles(st.today)
 		out.Meals, err = mine(ctx, tx, r, who.ID, now)
@@ -291,25 +290,26 @@ func (s StaffMealService) bookGuest(ctx context.Context, tx pgx.Tx, now time.Tim
 // settleGuest brings the line of a guest meal to what a single meal costs on its day, and reports whether it changed. A line that was exported or invoiced
 // stays and gets its credit.
 func settleGuest(ctx context.Context, tx pgx.Tx, now time.Time, r rules, id string, b staffBooking, actor string) (bool, error) {
-	unit, billed := (&state{rules: r}).single(b.day)
+	price := r.rates(b.day).Amounts[0].Pupil
 	open, had, err := guestLine(ctx, tx, id)
-	if err != nil || billed == (open != "") && unit == had {
+	if err != nil || price == had {
 		return false, err
 	}
-	if err := dropLine(ctx, tx, now, open, actor); err != nil {
-		return false, err
+	if open != "" {
+		if err := dropLine(ctx, tx, now, open, actor); err != nil {
+			return false, err
+		}
 	}
-	if !billed {
+	if price == 0 {
 		return true, nil
 	}
-	l := line{Kind: LineGuest, SourceID: id, Period: Span{b.day, b.day}, Service: Span{b.day, b.day}, Quantity: 1, Unit: unit, Amount: unit, Site: b.site}
-	_, err = insertLine(ctx, tx, now, newLine{line: l, costCentre: r.CostCentre, actor: actor, text: i18n.T(i18n.DeCH, i18n.MealBillGuest, nil), calc: calculation(l)})
-	return true, err
+	return true, insertLine(ctx, tx, now, newLine{line: line{Kind: LineGuest, SourceID: id, Period: Span{b.day, b.day}, Day: b.day, Amount: price, Site: b.site},
+		costCentre: r.CostCentre, text: i18n.T(i18n.DeCH, i18n.MealBillGuest, nil)}, actor)
 }
 
 // guestLine is the line that bills a guest meal and what it bills; "" when there is none, or when a credit took it back.
-func guestLine(ctx context.Context, tx pgx.Tx, id string) (lineID string, unit int64, err error) {
-	rows, err := tx.Query(ctx, `SELECT line_id::text, kind, unit_rappen FROM billable_lines WHERE source_id = $1::uuid ORDER BY line_id FOR UPDATE`, id)
+func guestLine(ctx context.Context, tx pgx.Tx, id string) (lineID string, price int64, err error) {
+	rows, err := tx.Query(ctx, `SELECT line_id::text, kind, amount_rappen FROM billable_lines WHERE source_id = $1::uuid ORDER BY line_id FOR UPDATE`, id)
 	if err != nil {
 		return "", 0, err
 	}
@@ -317,12 +317,12 @@ func guestLine(ctx context.Context, tx pgx.Tx, id string) (lineID string, unit i
 	var amount int64
 	_, err = pgx.ForEachRow(rows, []any{&line, &kind, &amount}, func() error {
 		// One bills it at a time: a credit always takes back the one before.
-		if lineID, unit = "", 0; kind == LineGuest {
-			lineID, unit = line, amount
+		if lineID, price = "", 0; kind == LineGuest {
+			lineID, price = line, amount
 		}
 		return nil
 	})
-	return lineID, unit, err
+	return lineID, price, err
 }
 
 // dropStaffMeal removes a booking, and of a guest its line; a line that was exported or invoiced stays and gets its credit. The lines of the staff follow
@@ -332,8 +332,10 @@ func dropStaffMeal(ctx context.Context, tx pgx.Tx, now time.Time, id, actor stri
 	if err != nil {
 		return err
 	}
-	if err := dropLine(ctx, tx, now, lineID, actor); err != nil {
-		return err
+	if lineID != "" {
+		if err := dropLine(ctx, tx, now, lineID, actor); err != nil {
+			return err
+		}
 	}
 	_, err = tx.Exec(ctx, `DELETE FROM staff_meals WHERE staff_meal_id = $1::uuid`, id)
 	return err
@@ -463,7 +465,7 @@ func (s StaffMealService) GetStaffMealOverview(ctx context.Context, req *mealsv1
 			month = today
 		}
 		month = date(month.Year(), month.Month(), 1)
-		out.Month, out.Billing = wireDay(month), wireMode(r.mode(month).Name)
+		out.Month = wireDay(month)
 		if out.People, err = adults(ctx, tx, r, now, month); err != nil {
 			return err
 		}

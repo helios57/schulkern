@@ -38,9 +38,6 @@
           }
         </div>
       }
-      @if (keepsMeals()) {
-        <p class="sk-help" data-e2e="meals.form.rule">{{ i18n.t('meals.form.rule') }}</p>
-      }
       @if (refused()) {
         <sk-not-served [rules]="rules()" [siteId]="siteId()" />
       }
@@ -60,59 +57,21 @@
         }
       </div>
     </div>
-    <div class="sk-fieldrow">
-      <sk-field [label]="i18n.t(subscription() ? 'meals.form.from' : 'meals.form.first')">
-        <input
-          skDate
-          skInput
-          class="sk-num"
-          type="text"
-          inputmode="numeric"
-          autocomplete="off"
-          [value]="first()"
-          (input)="first.set(value($event))"
-          data-e2e="meals.form.first"
-        />
-      </sk-field>
-      @if (mayWeekdays()) {
-        <sk-field [label]="i18n.t(perMeal() ? 'meals.form.period' : 'meals.kv.duration')">
-          <select skInput (change)="pickPeriod($event)" data-e2e="meals.form.period">
-            @for (p of periods(); track p) {
-              <option [value]="p" [selected]="p === period()">{{ periodLabel(p) }}</option>
-            }
-          </select>
-        </sk-field>
-      }
-    </div>
+    <sk-field [label]="i18n.t(subscription() ? 'meals.form.from' : 'meals.form.first')">
+      <input
+        skDate
+        skInput
+        class="sk-num"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        [value]="first()"
+        (input)="first.set(value($event))"
+        data-e2e="meals.form.first"
+      />
+    </sk-field>
     @if (until(); as day) {
       <p class="sk-help sk-num" data-e2e="meals.form.until">{{ i18n.t('meals.form.until', { day }) }}</p>
-    }
-    @if (reduces()) {
-      <div class="sk-fieldrow">
-        <sk-field [label]="i18n.t('meals.form.discount')" [error]="discountError()">
-          <input
-            skInput
-            class="sk-num"
-            type="text"
-            inputmode="decimal"
-            autocomplete="off"
-            [value]="discount()"
-            (input)="discount.set(value($event)); discountError.set('')"
-            data-e2e="meals.form.discount"
-          />
-        </sk-field>
-        <sk-field [label]="i18n.t('meals.form.discount.reason')" [error]="reasonError()">
-          <input
-            skInput
-            type="text"
-            autocomplete="off"
-            maxlength="500"
-            [value]="discountReason()"
-            (input)="discountReason.set(value($event)); reasonError.set('')"
-            data-e2e="meals.form.discount.reason"
-          />
-        </sk-field>
-      </div>
     }
     @if (cost(); as text) {
       <div class="sk-row sk-row--info" role="status">

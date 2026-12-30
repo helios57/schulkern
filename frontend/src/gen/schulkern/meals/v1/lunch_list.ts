@@ -7,7 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { ListSearch, LocalDate } from "../../common/v1/types";
-import { KitchenTag, MealMenu, mealMenuFromJSON, mealMenuToJSON } from "./meals";
+import { Allergen, allergenFromJSON, allergenToJSON, MealMenu, mealMenuFromJSON, mealMenuToJSON } from "./meals";
 
 export const protobufPackage = "schulkern.meals.v1";
 
@@ -182,8 +182,10 @@ export interface LunchPerson {
   until: string;
   /** The menu, on the list of a day for the kitchen and the care staff; unset for everybody else. */
   menu: MealMenu;
-  /** The tags a consent covers, for the kitchen and the care staff, as on the kitchen list. */
-  tags: KitchenTag[];
+  /** The allergen groups of the tags a consent covers, for the kitchen and the care staff, as on the kitchen list. */
+  allergens: Allergen[];
+  /** The consent for a life-threatening allergy was withdrawn, as on the kitchen list. */
+  askParents: boolean;
   /** For the office: she is registered on a weekday on which her week has no midday. */
   noMidday: boolean;
   /** What names this row in the search of a file (ListSearch), and nothing else. */
@@ -299,7 +301,18 @@ export interface ExportLunchWeekResponse {
 }
 
 function createBaseLunchPerson(): LunchPerson {
-  return { name: "", siteId: "", note: 0, from: "", until: "", menu: 0, tags: [], noMidday: false, id: "" };
+  return {
+    name: "",
+    siteId: "",
+    note: 0,
+    from: "",
+    until: "",
+    menu: 0,
+    allergens: [],
+    askParents: false,
+    noMidday: false,
+    id: "",
+  };
 }
 
 export const LunchPerson: MessageFns<LunchPerson> = {
@@ -322,14 +335,21 @@ export const LunchPerson: MessageFns<LunchPerson> = {
     if (message.menu !== 0) {
       writer.uint32(48).int32(message.menu);
     }
-    for (const v of message.tags) {
-      KitchenTag.encode(v!, writer.uint32(58).fork()).join();
+    if (message.allergens.length !== 0) {
+      writer.uint32(58).fork();
+      for (const v of message.allergens) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    if (message.askParents !== false) {
+      writer.uint32(64).bool(message.askParents);
     }
     if (message.noMidday !== false) {
-      writer.uint32(64).bool(message.noMidday);
+      writer.uint32(72).bool(message.noMidday);
     }
     if (message.id !== "") {
-      writer.uint32(74).string(message.id);
+      writer.uint32(82).string(message.id);
     }
     return writer;
   },
@@ -396,23 +416,41 @@ export const LunchPerson: MessageFns<LunchPerson> = {
             continue;
           }
           case 7: {
-            if (tag !== 58) {
-              break;
+            if (tag === 56) {
+              message.allergens.push(reader.int32() as any);
+
+              continue;
             }
 
-            message.tags.push(KitchenTag.decode(reader, reader.uint32()));
-            continue;
+            if (tag === 58) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.allergens.push(reader.int32() as any);
+              }
+
+              continue;
+            }
+
+            break;
           }
           case 8: {
             if (tag !== 64) {
               break;
             }
 
-            message.noMidday = reader.bool();
+            message.askParents = reader.bool();
             continue;
           }
           case 9: {
-            if (tag !== 74) {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.noMidday = reader.bool();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
               break;
             }
 
@@ -443,7 +481,14 @@ export const LunchPerson: MessageFns<LunchPerson> = {
       from: isSet(object.from) ? globalThis.String(object.from) : "",
       until: isSet(object.until) ? globalThis.String(object.until) : "",
       menu: isSet(object.menu) ? mealMenuFromJSON(object.menu) : 0,
-      tags: globalThis.Array.isArray(object?.tags) ? object.tags.map((e: any) => KitchenTag.fromJSON(e)) : [],
+      allergens: globalThis.Array.isArray(object?.allergens)
+        ? object.allergens.map((e: any) => allergenFromJSON(e))
+        : [],
+      askParents: isSet(object.askParents)
+        ? globalThis.Boolean(object.askParents)
+        : isSet(object.ask_parents)
+        ? globalThis.Boolean(object.ask_parents)
+        : false,
       noMidday: isSet(object.noMidday)
         ? globalThis.Boolean(object.noMidday)
         : isSet(object.no_midday)
@@ -473,8 +518,11 @@ export const LunchPerson: MessageFns<LunchPerson> = {
     if (message.menu !== 0) {
       obj.menu = mealMenuToJSON(message.menu);
     }
-    if (message.tags?.length) {
-      obj.tags = message.tags.map((e) => KitchenTag.toJSON(e));
+    if (message.allergens?.length) {
+      obj.allergens = message.allergens.map((e) => allergenToJSON(e));
+    }
+    if (message.askParents !== false) {
+      obj.askParents = message.askParents;
     }
     if (message.noMidday !== false) {
       obj.noMidday = message.noMidday;
@@ -496,7 +544,8 @@ export const LunchPerson: MessageFns<LunchPerson> = {
     message.from = object.from ?? "";
     message.until = object.until ?? "";
     message.menu = object.menu ?? 0;
-    message.tags = object.tags?.map((e) => KitchenTag.fromPartial(e)) || [];
+    message.allergens = object.allergens?.map((e) => e) || [];
+    message.askParents = object.askParents ?? false;
     message.noMidday = object.noMidday ?? false;
     message.id = object.id ?? "";
     return message;

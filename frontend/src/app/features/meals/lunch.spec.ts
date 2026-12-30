@@ -9,7 +9,7 @@ import {
   LunchListView,
   LunchNote,
 } from '../../../gen/schulkern/meals/v1/lunch_list';
-import { KitchenTagState, MealMenu } from '../../../gen/schulkern/meals/v1/meals';
+import { MealMenu } from '../../../gen/schulkern/meals/v1/meals';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { I18n } from '../../core/i18n/i18n';
 import { listsDictionary } from '../../core/lists/lists.i18n';
@@ -56,10 +56,8 @@ const tuesday = LunchDay.fromPartial({
           note: LunchNote.LUNCH_NOTE_GONE,
           from: '09:00',
           until: '10:00',
-          tags: [
-            { allergen: 5, state: KitchenTagState.KITCHEN_TAG_STATE_IN_MENU },
-            { state: KitchenTagState.KITCHEN_TAG_STATE_ASK_PARENTS },
-          ],
+          allergens: [5],
+          askParents: true,
         },
       ],
     },
@@ -152,7 +150,7 @@ describe('LunchPage', () => {
     const people = x.text('lunch.person');
     expect(people[0]).toMatch(/^Emma V\. ?ab 10:00 ?Vegetarisch$/);
     expect(people[1]).toContain('nicht da 09:00–10:00');
-    expect(people[1]).toContain('Erdnüsse im Menü');
+    expect(people[1]).toContain('Erdnüsse');
     expect(people[1]).toContain('Lebensbedrohliche Allergie: Eltern fragen');
     expect(people[1]).toContain('Mittag nicht in der Belegung');
     expect(people[2]).toContain('unterwegs mit der Schule');

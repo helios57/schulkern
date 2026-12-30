@@ -28,7 +28,6 @@ a{color:inherit}
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="#kitchen" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2 2 0 0 1-4 0V3M5 12v9M5 3v5M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z"/></svg>Küche</a>
-    <a href="MenuPlan.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Menüplan</a>
     <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
   </nav>
   <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{initials}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
@@ -83,17 +82,12 @@ a{color:inherit}
         <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
           <section class="sk-card" aria-label="{{g.name}}" style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
             <div style="display: flex; align-items: baseline; gap: 8px"><h2 class="sk-h2" style="flex: 1; margin: 0">{{g.name}}</h2><span class="sk-h2 sk-num">{{g.n}}</span></div>
-            <sc-if value="{{g.hasDish}}" hint-placeholder-val="{{ true }}">
-              <p class="sk-sm" style="margin: 0">{{g.dish}}</p>
-              <p class="sk-xs sk-muted" style="margin: 0">Enthält: {{g.allergens}}</p>
-            </sc-if>
             <ul style="list-style: none; margin: 0; padding: 0">
               <sc-for list="{{g.people}}" as="p" hint-placeholder-count="5">
                 <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--sk-border)">
                   <span class="sk-strong" style="flex: 1 1 130px; min-width: 0">{{p.name}}</span>
                   <sc-if value="{{p.hasKind}}" hint-placeholder-val="{{ false }}"><span class="sk-chip">{{p.kind}}</span></sc-if>
                   <sc-if value="{{p.hasTag}}" hint-placeholder-val="{{ false }}"><span class="sk-chip">{{p.tag}}</span></sc-if>
-                  <sc-if value="{{p.alarm}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger" style="font-size: var(--sk-fs-sm)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Anaphylaxie: Erdnüsse im Menü</span></sc-if>
                   <sc-if value="{{p.flag}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger" style="font-size: var(--sk-fs-sm); white-space: normal"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Sicherheitskritische Allergie: Eltern kontaktieren</span></sc-if>
                   <sc-if value="{{p.ask}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger" style="font-size: var(--sk-fs-sm)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Lebensbedrohliche Allergie: Eltern fragen</span></sc-if>
                 </li>
@@ -120,12 +114,11 @@ class Component extends DCLogic {
     const DAY = ['Dienstag, 17.11.2026', 'Mittwoch, 18.11.2026'];
     const P = (name, menu, site, o) => ({ name: name, menu: menu, site: site, ...(o || {}) });
     const all = [
-      P('Emma Vogel', 'Vegetarisch', 'Spielhausen'), P('Leo Keller', 'Vegetarisch', 'Spielhausen', view === 'Einwilligung zurückgezogen' ? { flag: true } : { tag: 'Erdnüsse', alarm: true }), P('Nora Keller', 'Vegetarisch', 'Spielhausen'),
+      P('Emma Vogel', 'Vegetarisch', 'Spielhausen'), P('Leo Keller', 'Vegetarisch', 'Spielhausen', view === 'Einwilligung zurückgezogen' ? { flag: true } : { tag: 'Erdnüsse' }), P('Nora Keller', 'Vegetarisch', 'Spielhausen'),
       P('Lukas Meier', 'Vegetarisch', 'Lernwil', { kind: 'Personal' }), P('Gast von Lukas Meier', 'Vegetarisch', 'Lernwil', { kind: 'Gast' }),
       P('Ben Kaufmann', 'Standard', 'Spielhausen', { tag: 'Milch' }), P('Finn Gerber', 'Standard', 'Spielhausen'), P('Jonas Flury', 'Standard', 'Spielhausen'), P('Levin Kaufmann', 'Standard', 'Spielhausen'), P('Lina Graf', 'Standard', 'Lernwil'), P('Selina Liechti', 'Standard', 'Spielhausen'),
       P('Sofia Berisha', 'Vegan', 'Spielhausen'), P('Yara Sommer', 'Vegan', 'Spielhausen')
     ].filter((p) => !st.site || p.site === st.site);
-    const DISH = { Standard: ['Pouletgeschnetzeltes mit Reis', 'keine der aufgeführten Gruppen'], Vegetarisch: ['Gemüse-Erdnuss-Curry mit Reis', 'Erdnüsse, Sellerie'], Vegan: ['Linseneintopf mit Brot', 'glutenhaltiges Getreide, Sellerie'] };
     const of = (m) => all.filter((p) => p.menu === m);
     return {
       hue: this.props.hue ?? 220,
@@ -140,8 +133,8 @@ class Component extends DCLogic {
       noMeals: st.day === 1 && !st.em, hasMeals: st.day === 0 && !st.em, emergency: !!st.em, noEmergency: !st.em, goEmergency: () => this.setState({ em: true }), backKitchen: () => this.setState({ em: false }),
       totals: [{ name: 'Total', n: String(all.length) }].concat(['Standard', 'Vegetarisch', 'Vegan'].map((m) => ({ name: m, n: String(of(m).length) }))),
       groups: ['Vegetarisch', 'Standard', 'Vegan'].map((m) => ({
-        name: m, n: String(of(m).length), hasDish: true, dish: DISH[m][0], allergens: DISH[m][1],
-        people: of(m).map((p) => ({ name: p.name, hasKind: !!p.kind, kind: p.kind || '', hasTag: !!p.tag && !p.alarm, tag: p.tag || '', alarm: !!p.alarm, flag: !!p.flag }))
+        name: m, n: String(of(m).length),
+        people: of(m).map((p) => ({ name: p.name, hasKind: !!p.kind, kind: p.kind || '', hasTag: !!p.tag, tag: p.tag || '', flag: !!p.flag }))
       })).filter((g) => g.n !== '0')
     };
   }

@@ -5,7 +5,6 @@ import {
   MealLine,
   MealLineKind,
   MealMenu,
-  MealPeriod,
   MealRules,
   MealSubscription,
 } from '../../../gen/schulkern/meals/v1/meals';
@@ -17,11 +16,8 @@ import {
   dayText,
   duration,
   errorText,
-  lineCalculation,
-  lineReduction,
+  lineDetail,
   lineTitle,
-  parsePercent,
-  percent,
   perWeek,
   servedText,
   siteName,
@@ -34,18 +30,8 @@ const i18n = {
 } as unknown as I18n;
 
 const day = (d: number, month = 11) => ({ year: 2026, month, day: d });
-const line = (o: Partial<MealLine>) =>
-  MealLine.fromPartial({
-    kind: MealLineKind.MEAL_LINE_KIND_SUBSCRIPTION,
-    period: MealPeriod.MEAL_PERIOD_UNTIL_CHRISTMAS,
-    weekdays: [2],
-    firstDay: day(3),
-    lastDay: day(15, 12),
-    quantity: 7,
-    unitRappen: 950n,
-    amountRappen: 6650n,
-    ...o,
-  });
+const line = (kind: MealLineKind, o: Partial<MealLine> = {}) =>
+  MealLine.fromPartial({ kind, day: day(3), amountRappen: 7500n, ...o });
 
 describe('the texts of the lunch', () => {
   it('writes amounts in francs, a credit with a minus', () => {
@@ -58,71 +44,22 @@ describe('the texts of the lunch', () => {
     expect([perWeek(i18n, 1), perWeek(i18n, 2)]).toEqual(['perWeek.one{"n":1}', 'perWeek.many{"n":2}']);
   });
 
-  it('names a line by its period and shows the calculation', () => {
-    const month = line({ period: MealPeriod.MEAL_PERIOD_MONTH, weekdays: [2, 4] });
-    expect(lineTitle(i18n, line({}))).toBe('line.christmas{"day":"day.2"}');
-    expect(lineTitle(i18n, line({ period: MealPeriod.MEAL_PERIOD_UNTIL_EASTER }))).toBe('line.easter{"day":"day.2"}');
-    expect(lineTitle(i18n, line({ period: MealPeriod.MEAL_PERIOD_YEAR }))).toBe('line.year{"day":"day.2"}');
-    expect(lineTitle(i18n, month)).toBe('line.month{"month":"November 2026"}');
-    expect(lineTitle(i18n, line({ period: MealPeriod.MEAL_PERIOD_QUARTER }))).toBe('line.quarter{"n":4,"year":2026}');
-    expect(lineCalculation(i18n, line({}))).toBe('03.11.2026–15.12.2026 · 7 × CHF 9.50');
-    expect(lineCalculation(i18n, month)).toBe('day.2, day.4 · 7 × CHF 9.50');
-    const credit = line({
-      kind: MealLineKind.MEAL_LINE_KIND_GOODWILL,
-      firstDay: day(12),
-      lastDay: day(12),
-      quantity: 1,
-      unitRappen: -950n,
-      amountRappen: -950n,
-    });
-    expect([lineTitle(i18n, credit), lineCalculation(i18n, credit)]).toEqual([
-      'line.goodwill',
-      'short.4 12.11.2026 · 1 × CHF 9.50',
+  it('names a line by what is billed, and says what it is about', () => {
+    const K = MealLineKind;
+    const lines = [
+      line(K.MEAL_LINE_KIND_SUBSCRIPTION, { flatWeekdays: 2 }),
+      line(K.MEAL_LINE_KIND_SUBSCRIPTION, { flatWeekdays: 1 }),
+      line(K.MEAL_LINE_KIND_GOODWILL, { flatWeekdays: 2, amountRappen: -7500n }),
+      line(K.MEAL_LINE_KIND_SINGLE, { day: day(12) }),
+      line(K.MEAL_LINE_KIND_ADJUSTMENT, { day: day(12), amountRappen: -950n }),
+    ];
+    expect(lines.map((l) => [lineTitle(i18n, l), lineDetail(i18n, l)])).toEqual([
+      ['line.flat{"month":"November 2026"}', 'flatDays.many{"n":2}'],
+      ['line.flat{"month":"November 2026"}', 'flatDays.one{"n":1}'],
+      ['line.goodwill', 'November 2026'],
+      ['line.single', 'short.4 12.11.2026'],
+      ['line.fewer', 'short.4 12.11.2026'],
     ]);
-    const adjusted = (amountRappen: bigint) =>
-      lineTitle(i18n, line({ kind: MealLineKind.MEAL_LINE_KIND_ADJUSTMENT, amountRappen }));
-    expect([adjusted(-950n), adjusted(950n)]).toEqual(['line.fewer', 'line.more']);
-    expect(lineTitle(i18n, line({ kind: MealLineKind.MEAL_LINE_KIND_SINGLE }))).toBe('line.single');
-    expect(lineTitle(i18n, line({ text: 'Mittagstisch November 2026' }))).toBe('Mittagstisch November 2026');
-  });
-
-  it('shows a part of the month, its reduction and the credit of an end', () => {
-    const part = line({
-      period: MealPeriod.MEAL_PERIOD_MONTH,
-      quantity: 4,
-      quantityFull: 8,
-      amountRappen: 3345n,
-      discountHundredths: 1200,
-      discountRappen: -455n,
-    });
-    expect(lineCalculation(i18n, part)).toBe('line.part{"n":4,"m":8} · 4 × CHF 9.50 = CHF 38.00');
-    expect(lineReduction(i18n, part)).toBe('reduction{"percent":"12 %"} (−CHF 4.55)');
-    expect(lineReduction(i18n, line({}))).toBe('');
-    const end = line({
-      kind: MealLineKind.MEAL_LINE_KIND_ADJUSTMENT,
-      quantity: 2,
-      quantityFull: 8,
-      unitRappen: -950n,
-      amountRappen: -1900n,
-      endsOn: day(19),
-    });
-    expect([lineTitle(i18n, end), lineCalculation(i18n, end)]).toEqual([
-      'line.ends{"day":"19.11.2026"}',
-      'line.part{"n":6,"m":8} · 2 × −CHF 9.50',
-    ]);
-  });
-
-  it('reads a percentage from 0 to 100', () => {
-    expect(['12', '7,5', '100 %', '', '120', '-1', 'x'].map(parsePercent)).toEqual([
-      1200,
-      750,
-      10000,
-      0,
-      undefined,
-      undefined,
-      undefined,
-    ]);
-    expect([percent(1200), percent(750)]).toEqual(['12 %', '7.5 %']);
   });
 
   it('says when a meal was cancelled, with the date when it was another day', () => {

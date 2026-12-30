@@ -1,14 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import {
-  MealBilling,
-  MealBillingMode,
-  MealPeriod,
-  MealSettings,
-  MealSite,
-  MealWeekdaysBy,
-} from '../../../gen/schulkern/meals/v1/meals';
+import { MealBilling, MealSettings, MealSite, MealWeekdaysBy } from '../../../gen/schulkern/meals/v1/meals';
 import { I18n } from '../../core/i18n/i18n';
 import { cardTexts } from '../../core/lazy-card';
 import { zurichTime } from '../../core/format/zurich-time';
@@ -18,40 +10,26 @@ import { DateDots } from '../../ui/date-input';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
-import { WEEKDAYS, chf, errorText, monthYear, periodName, shortNames, weekdayName, weekdayNames } from './labels';
+import { WEEKDAYS, chf, errorText, monthYear, shortNames, weekdayName, weekdayNames } from './labels';
 import { MealsApi } from './meals.api';
 import { mealsDictionary } from './meals.i18n';
 import { RateDraft, SettingsDraft, checkDraft, draftOf, toggled } from './settings-form';
-
-const PERIODS: readonly MealPeriod[] = [
-  MealPeriod.MEAL_PERIOD_YEAR,
-  MealPeriod.MEAL_PERIOD_UNTIL_CHRISTMAS,
-  MealPeriod.MEAL_PERIOD_UNTIL_EASTER,
-  MealPeriod.MEAL_PERIOD_MONTH,
-  MealPeriod.MEAL_PERIOD_QUARTER,
-];
-
-const MODES = [
-  { id: MealBillingMode.MEAL_BILLING_MODE_PER_MEAL, key: 'meals.set.mode.meal' },
-  { id: MealBillingMode.MEAL_BILLING_MODE_FLAT, key: 'meals.set.mode.flat' },
-  { id: MealBillingMode.MEAL_BILLING_MODE_NONE, key: 'meals.set.mode.none' },
-] as const;
 
 const ENTERED_BY = [
   { id: MealWeekdaysBy.MEAL_WEEKDAYS_BY_FAMILY, key: 'meals.set.by.family' },
   { id: MealWeekdaysBy.MEAL_WEEKDAYS_BY_OFFICE, key: 'meals.set.by.office' },
 ] as const;
 
-/** How many months ahead the billing can change. */
+/** How many months ahead the amounts can change. */
 const MONTHS = 12;
 
 /**
- * *Mittagstisch* in the school settings (board SettingsSchool; slice 3A.2, UJ-03.S12, E12): the prices, the cutoff, the billing
- * periods, the cost centre and the meal weekdays per site. The settings page loads this card only while the feature is on.
+ * *Mittagstisch* in the school settings (board SettingsSchool; slice 3A.2, UJ-03.S12, E12): the cutoff, the amounts
+ * of the flat rate, the cost centre and the meal weekdays per site. The settings page loads this card only while the feature is on.
  */
 @Component({
   selector: 'sk-meal-settings-card',
-  imports: [DateDots, RouterLink, Button, Field, Icon, Input, SaveNote],
+  imports: [DateDots, Button, Field, Icon, Input, SaveNote],
   providers: [MealsApi],
   templateUrl: './settings-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,12 +38,9 @@ export class MealSettingsCard {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(MealsApi);
   protected readonly value = value;
-  protected readonly allPeriods = PERIODS;
   protected readonly allWeekdays = WEEKDAYS;
-  protected readonly modes = MODES;
   protected readonly enteredBy = ENTERED_BY;
-  protected readonly Mode = MealBillingMode;
-  /** The months from which the billing can change: the coming ones, and the planned one. */
+  /** The months from which the amounts can change: the coming ones, and the planned one. */
   protected readonly months = computed(() => {
     const next = this.settings()?.nextMonth;
     if (!next) return [];
@@ -102,8 +77,6 @@ export class MealSettingsCard {
     if (!s) return [];
     const t = this.i18n;
     return [
-      { key: t.t('meals.set.price'), value: chf(s.priceRappen) },
-      { key: t.t('meals.set.staffPrice'), value: chf(s.staffPriceRappen) },
       { key: t.t('meals.set.cutoff'), value: s.cutoff },
       {
         key: t.t('meals.set.by'),
@@ -111,8 +84,7 @@ export class MealSettingsCard {
           s.weekdaysBy === MealWeekdaysBy.MEAL_WEEKDAYS_BY_OFFICE ? 'meals.set.by.office' : 'meals.set.by.family',
         ),
       },
-      { key: t.t('meals.set.mode'), value: this.billingText(s.billing) },
-      { key: t.t('meals.set.periods'), value: s.periods.map((p) => periodName(t, p)).join(', ') },
+      { key: t.t('meals.set.rates'), value: this.billingText(s.billing) },
       { key: t.t('meals.set.costCentre'), value: s.costCentre },
       ...s.sites.map((x) => ({
         key: this.siteTitle(x),
@@ -144,14 +116,13 @@ export class MealSettingsCard {
     }
   }
 
-  /** "Pauschale pro Monat ab Februar 2027: CHF 40.00, CHF 75.00, …". */
+  /** "CHF 40.00, CHF 75.00, … ab Februar 2027". */
   private billingText(b: MealBilling | undefined): string {
-    const mode = this.i18n.t(MODES.find((m) => m.id === b?.mode)?.key ?? 'meals.set.mode.meal');
     const from = b?.validFrom
-      ? ` ${this.i18n.t('meals.set.mode.from', { month: monthYear(this.i18n, b.validFrom) })}`
+      ? ` ${this.i18n.t('meals.set.rates.from', { month: monthYear(this.i18n, b.validFrom) })}`
       : '';
     const rates = (b?.rates ?? []).filter((r) => r.weekdays > 0).map((r) => chf(r.priceRappen));
-    return `${mode}${from}${rates.length > 0 ? `: ${rates.join(', ')}` : ''}`;
+    return `${rates.join(', ')}${from}`;
   }
 
   protected rateLabel(weekdays: number): string {
@@ -173,10 +144,6 @@ export class MealSettingsCard {
     return (this.settings()?.sites.length ?? 0) > 1
       ? this.i18n.t('meals.set.days.site', { site: site.name })
       : this.i18n.t('meals.set.days');
-  }
-
-  protected periodLabel(period: MealPeriod): string {
-    return periodName(this.i18n, period);
   }
 
   protected dayName(weekday: number): string {
@@ -211,10 +178,6 @@ export class MealSettingsCard {
 
   protected set(change: Partial<SettingsDraft>): void {
     this.draft.update((d) => d && { ...d, ...change });
-  }
-
-  protected togglePeriod(period: MealPeriod): void {
-    this.set({ periods: toggled(this.draft()!.periods, period) });
   }
 
   protected toggleDay(site: MealSite, weekday: number): void {

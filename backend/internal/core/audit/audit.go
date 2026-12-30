@@ -360,11 +360,11 @@ const (
 	// field "meal_lines", after "month=2026-11; rows=5; missing=0"; reason and override when lines had no external ID).
 	MealLinesExported Action = "MEAL_LINES_EXPORTED"
 
-	// MealWaived: finance or the school admin waived a cancelled meal, *Kulanz* (slice 3A.1; subject the student, field "meal", before
-	// the day "2026-11-12", after the credit in Rappen "-950", reason the required reason; override).
+	// MealWaived: finance or the school admin took back a month, *Kulanz* (slice 3A.1; subject the student, field "meal", before
+	// the month "2026-11", after the credit in Rappen "-7500", reason the required reason; override).
 	MealWaived Action = "MEAL_WAIVED"
 	// MealSubscribed: staff subscribed a student to lunch (slice 3A.1; subject the student, field "meals", after
-	// "days=2,4; menu=VEGETARIAN; period=MONTH; from=2026-11-17").
+	// "days=2,4; menu=VEGETARIAN; from=2026-11-17").
 	MealSubscribed Action = "MEAL_SUBSCRIBED"
 	// MealSubscriptionChanged: staff changed a subscription (slice 3A.2; subject the student, field "meals", before and after as in
 	// MealSubscribed, from the first day of the change).
@@ -378,9 +378,6 @@ const (
 	// StaffLunchSaved: the office entered the weekly lunch of an adult (slice 7B.6; subject the account or the member of the staff plan, field "meals", before
 	// the weekdays "2,4", after "days=2,4; from=2027-02-01", without weekdays for an end).
 	StaffLunchSaved Action = "STAFF_LUNCH_SAVED"
-	// MealReductionSet: finance or the school admin set, changed or removed the reduction of a subscription (slice 3A.3; subject the
-	// student, field "meals", before and after the percentage, "0" for none; reason the required reason; override).
-	MealReductionSet Action = "MEAL_REDUCTION_SET"
 
 	// YearReportFinished: the year report of a student was finished as a version that nothing changes any more (slice 6B.3, REQ-CUST-ACAD-075;
 	// subject the student, related the school year, field "year_report", after the year and the number "2026/27=1"; reason and override when

@@ -92,10 +92,9 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Surveys: open, remind, read who has not answered (names, only while the survey is open, `REQ-CUST-ACAD-032`) | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Survey results after closing, whatever the number of answers (never who answered); the coach survey result only the coach and the school admin, for now; the *Umgebung* comments go only to the school admin, in random order, also in the CSV and PDF | – | – | – | ◐ own offerings and own coach result | – | – | – | – | – | ✓ | – | – | – |
 | Own staff meal and the meal of a guest: sign up, cancel (`REQ-CUST-OPS-014`; signed in personally, never on a paired device) | – | – | – | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – | – |
-| Meal bookings | ◐ | – | – | – | – | ✓ | R count; ✓ menu | ◐ care | ✓ | ✓ | – | – | – |
-| Meals: percentage reduction, *Kulanz* | – | – | – | – | – | – | – | – | ✓ | ✓ | – | – | – |
-| Meals: settings (prices, cutoff, periods, meal weekdays, who enters the weekdays, how the lunch is billed), one-time import | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
-| Meals: weekly menu: write, publish / read (a draft only who writes it) | R | R | R | R | R | R | ✓ | R | R | ✓ | R | – | – |
+| Meal bookings | ◐ | – | – | – | – | ✓ | R count | ◐ care | ✓ | ✓ | – | – | – |
+| Meals: *Kulanz* for a month | – | – | – | – | – | – | – | – | ✓ | ✓ | – | – | – |
+| Meals: settings (amounts, cutoff, meal weekdays, who enters the weekdays) | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Meals: staff and guest overview | – | – | – | – | – | ✓ | – | – | ✓ | ✓ | – | – | – |
 | Shared devices: pair, list, revoke (step-up to pair) | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Diet/allergen tags (minimised), after a revoked consent the safety flag | ◐ | – | ◐ own | ◐ | ◐ window | ◐ emergency card | ✓ tags only | ✓ | – | ✓ | – | – | – |
@@ -307,7 +306,7 @@ Every change, decision, cancellation or override that affects other people write
 | Entries of a released part changed, added or dropped while the year is in preparation | Live at once; then the audience in one collected notice, each with the entries she reads, when the school admin sends it |
 | A part not confirmed by its day; a feedback about a part (`REQ-CUST-GOV-080`) | Whoever has not confirmed, once; the school admins (who wrote and about what, not the text). *Erledigt*: live only |
 | A new date and the release of a draft before the dates of the year are released, the common release itself, a holiday from a calendar file, a draft, a copy into the next school year until its release, anything in a school year in preparation (`REQ-CUST-COMM-021`, `-023`), a kind of dates, where a member of the staff works, the tick that a family has the letter | Live only, with an audit row (the letter without one) |
-| The first or the last day of the school year changed, and with it the first or the last day of a child's lunch (`REQ-CUST-GOV-052`, `REQ-CUST-OPS-003`) | The guardians who keep her lunch: the new day, or that nothing is left of it; for a coming single meal that the new days take away or give back, the day of the meal; the rest of the calendar is live only (row above) |
+| The first day of the school year changed, and with it the first day of a child's lunch (`REQ-CUST-GOV-052`, `REQ-CUST-OPS-003`) | The guardians who keep her lunch: the new first day, or that nothing is left of it; for a coming single meal that the new days take away or give back, the day of the meal; the rest of the calendar is live only (row above) |
 | A student assigned to or removed from a chore | She herself with a login (a chore of one day she only reads, live, without a notice); the guardians where the level says that they are told (the default); the class teacher of a class list when the school admin did it. A check, a chore *geschwänzt* or *gemacht*, standing in for a day and a proposal are live only, and only the team hears that something was skipped |
 | How a level keeps its chores (`REQ-CUST-OPS-040`) | Live only: the open pages follow |
 | A transport pass entered or changed by the office | Family (a pass the family entered itself: live only) |
@@ -377,8 +376,8 @@ Every change, decision, cancellation or override that affects other people write
 | Absence reported, changed or cancelled by one guardian or by the office; leave decided | The other guardians with `custody`, never the reason or the note; not for a correction of the reason or the note, and only for the half-days on which the child is away now and was not, or is expected again (one report of two withdrawn, or days reported already: nobody); nobody when a holiday moves inside the absence; the lunch that follows is no message of its own; staff views and the kitchen live |
 | Decision about such a report (`UJ-03.E8`) | Whoever made it, with the reason; confirmed: the other guardians as in the row above, never the reason; nobody else when the days count already by another report |
 | Report about days that are over taken back by the guardian who sent it (`UJ-03.E8`) | Nobody; the request leaves the to-do lists of the office live; what another guardian reported about the same days stays |
-| Meal booking changed by staff; meal reduction; *Kulanz*, also for a month at the flat rate | The guardians of that booking (the reduction and the waiver: guardians with `billing`; never the reason) |
-| A guardian's own meal subscription or single-day meal change; a staff or guest meal; the weekly menu published or changed; the lunch settings changed | Live only (the kitchen count and the other guardians' views follow) |
+| Meal booking changed by staff; *Kulanz* for a month | The guardians of that booking (the waiver: guardians with `billing`; never the reason) |
+| A guardian's own meal subscription or single-day meal change; a staff or guest meal; the lunch settings changed | Live only (the kitchen count and the other guardians' views follow) |
 | Shared device paired or revoked | Nobody (audit trail; the device shows it) |
 | A child's stored login for an external service changed or emptied (`REQ-CUST-GOV-060`) | The student (with an own login) and the guardians with `custody`: that it changed and for which service, never a value |
 | A child's login entered for the first time; a service added, changed or removed with its logins (`REQ-CUST-GOV-059`) | Live only (the school hands out the slip; the account at the service itself does not change) |
@@ -463,7 +462,7 @@ Every change, decision, cancellation or override that affects other people write
 | Manual payment entered or reversed; bank file imported; dunning hold set or lifted; carry-over at the year change | Live only (the family's finance view follows; the next invoice or statement shows it) |
 | A child eats lunch at another site because her class is there now | The office (from which day, and on which of her weekdays there is no lunch there); live for her guardians |
 | An approved change of the half-days takes a half-day away on a weekday with lunch | The guardians who keep her lunch, and the office (from which day, which weekdays; the subscription stays until they change it) |
-| Opening balances or meal subscriptions imported | Nobody (the office reads the import report, like a roster sync) |
+| Opening balances imported | Nobody (the office reads the import report, like a roster sync) |
 | A contract's monthly amount, its shares or its first or last billed month set by finance; a tariff's amount or billable months changed | The debtors of the contracts it changes (as in the row *Invoice …*), each about the own share only (old → new), without an amount in the email |
 | Income declaration submitted (`REQ-CUST-FIN-014`) | Finance: to-do list live and a notice; nobody else |
 | Level set from an income declaration (`REQ-CUST-FIN-014`) | The declaring guardian only, without the income; the other debtor is not told and sees nothing of it |

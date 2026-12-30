@@ -581,9 +581,7 @@ var rpcRules = map[string]Action{
 	"/schulkern.meals.v1.MealService/GetMealSettings":            ActionMealsSettings,
 	"/schulkern.meals.v1.MealService/SaveMealSettings":           ActionMealsSettings,
 	"/schulkern.meals.v1.MealService/CancelMeal":                 ActionMealsBook,
-	"/schulkern.meals.v1.MealService/WaiveMeal":                  ActionMealsWaive,
-	"/schulkern.meals.v1.MenuService/GetMenuWeek":                ActionMenuRead,
-	"/schulkern.meals.v1.MenuService/SaveMenuWeek":               ActionMenuWrite,
+	"/schulkern.meals.v1.MealService/WaiveMealMonth":             ActionMealsWaive,
 	"/schulkern.meals.v1.LunchListService/GetLunchList":          ActionLunchList,
 	"/schulkern.meals.v1.LunchListService/ExportLunchWeek":       ActionLunchList,
 	"/schulkern.meals.v1.StaffMealService/GetMyStaffMeals":       ActionStaffMeals,
@@ -593,9 +591,6 @@ var rpcRules = map[string]Action{
 	"/schulkern.meals.v1.StaffMealService/GetStaffMealOverview":  ActionStaffMealsOverview,
 	"/schulkern.meals.v1.MealBillingService/GetMealExport":       ActionBillingExport,
 	"/schulkern.meals.v1.MealBillingService/ExportMealLines":     ActionBillingExport,
-	"/schulkern.meals.v1.MealService/ConfirmWeekdays":            ActionMealsBook,
-	"/schulkern.meals.v1.MealImportService/DryRunMealImport":     ActionMealsSettings,
-	"/schulkern.meals.v1.MealImportService/ApplyMealImport":      ActionMealsSettings,
 	"/schulkern.meals.v1.MealService/GetKitchenDay":              ActionKitchen,
 	// Whom the school calls (slice 6A.1): the guardians with custody keep the list; the service decides about the student.
 	// The telephone list and the class list (slices 9B.5, 9B.6): every teacher and the office; the roles of the contact persons: the office;

@@ -6,11 +6,8 @@ import { Subject } from 'rxjs';
 import {
   GetFamilyMealsResponse,
   GetKitchenDayResponse,
-  KitchenTagState,
-  MealBillingMode,
   MealDayState,
   MealMenu,
-  MealPeriod,
   MealPlan,
   MealRules,
   MealSettings,
@@ -18,22 +15,19 @@ import {
   MealSubscription,
   StudentMeals,
 } from '../../../gen/schulkern/meals/v1/meals';
-import { GetMyStaffMealsResponse, MenuDish, MenuWeek } from '../../../gen/schulkern/meals/v1/menu';
-import { Role } from '../../../gen/schulkern/core/v1/session';
+import { GetMyStaffMealsResponse } from '../../../gen/schulkern/meals/v1/staff';
 import { I18n } from '../../core/i18n/i18n';
 import { EventStream } from '../../core/rpc/events';
 import { SETTINGS_CHANGED, SessionStore } from '../../core/rpc/session.store';
 import { settingsDictionary } from '../../core/settings/settings.i18n';
-import { Unsaved } from '../../core/unsaved';
 import { KeptLists } from './kept-lists';
 import { KitchenPage } from './kitchen.page';
 import { MealForm } from './meal-form';
 import { MealsApi } from './meals.api';
 import { mealsDictionary } from './meals.i18n';
-import { MenuApi } from './menu.api';
 import { FamilyMealsPage } from './family.page';
-import { MenuPage } from './menu.page';
 import { MealSettingsCard } from './settings-card';
+import { StaffApi } from './staff.api';
 import { StaffForm } from './staff-form';
 import { StaffWeekly } from './staff-weekly';
 import { StudentMealsView } from './student-meals';
@@ -48,18 +42,15 @@ const sites = [
 /** New objects at each call, as after every reload. */
 const rules = (first = 3) =>
   MealRules.fromPartial({
-    priceRappen: 950n,
     cutoff: '08:00',
     firstOpenDay: day(first),
     sites,
-    periods: [MealPeriod.MEAL_PERIOD_YEAR, MealPeriod.MEAL_PERIOD_MONTH],
   });
 const abo = (id: string, weekdays: number[]) =>
   MealSubscription.fromPartial({
     subscriptionId: id,
     weekdays,
     menu: MealMenu.MEAL_MENU_VEGETARIAN,
-    period: MealPeriod.MEAL_PERIOD_MONTH,
     siteId: 'a',
     firstDay: day(3),
   });
@@ -134,7 +125,7 @@ describe('the pages of the lunch', () => {
   it('keeps the form of a subscription as typed when the lunch is read again, and changes the one it was opened with', async () => {
     const sent: { id: string; plan: MealPlan }[] = [];
     const api = {
-      quote: () => Promise.resolve({ lines: [], meals: 0, totalRappen: 0n }),
+      quote: () => Promise.resolve({ flatRappen: 0n }),
       change: (_: string, id: string, plan: MealPlan) => {
         sent.push({ id, plan });
         return Promise.reject(new GrpcError(GrpcStatus.NOT_FOUND, 'subscription'));
@@ -178,7 +169,7 @@ describe('the pages of the lunch', () => {
 
   it('keeps the site and the guest of a staff booking', async () => {
     const mine = () => GetMyStaffMealsResponse.fromPartial({ name: 'Lukas Meier', rules: rules(), meals: [] });
-    const { at, type, press, events, settle } = await render(StaffForm, MenuApi, fakeMenu({ mine }));
+    const { at, type, press, events, settle } = await render(StaffForm, StaffApi, fakeStaff({ mine }));
     await type('staff.site', 'b', 'change');
     await press('staff.guest');
     await type('staff.guest.name', 'Frau Muster');
@@ -194,23 +185,22 @@ describe('the pages of the lunch', () => {
       weekdaysByOffice: true,
       officePhone: '+41260000100',
       billing: {
-        mode: MealBillingMode.MEAL_BILLING_MODE_FLAT,
         rates: [
           { weekdays: 0, priceRappen: 950n },
           { weekdays: 2, priceRappen: 7500n },
         ],
       },
       nextBilling: {
-        mode: MealBillingMode.MEAL_BILLING_MODE_PER_MEAL,
         validFrom: { year: 2027, month: 2, day: 1 },
+        rates: [{ weekdays: 2, priceRappen: 8000n }],
       },
     });
     const month = (m: number, year = 2026) => ({ year, month: m, day: 1 });
     const singles = [
-      { month: month(11), mode: MealBillingMode.MEAL_BILLING_MODE_FLAT, included: true },
-      { month: month(12), mode: MealBillingMode.MEAL_BILLING_MODE_FLAT, priceRappen: 950n },
-      { month: month(2, 2027), mode: MealBillingMode.MEAL_BILLING_MODE_PER_MEAL, priceRappen: 900n },
-      { month: month(3, 2027), mode: MealBillingMode.MEAL_BILLING_MODE_NONE },
+      { month: month(11), included: true },
+      { month: month(12), priceRappen: 950n },
+      { month: month(2, 2027), priceRappen: 900n },
+      { month: month(3, 2027), priceRappen: 0n },
     ].map((m) => MealSingle.fromPartial(m));
     const hers = {
       // Friday is no day with lunch at her site: it costs nothing.
@@ -221,13 +211,13 @@ describe('the pages of the lunch', () => {
       singleMeals: singles,
     };
     flat.sites[0]!.weekdays = [1, 2, 4];
-    const { el, at, type, fixture } = await render(StudentMealsView, MealsApi, {}, { student: hers, rules: flat });
+    const { at, type } = await render(StudentMealsView, MealsApi, {}, { student: hers, rules: flat });
     expect(at('meals.byOffice')!.textContent).toContain('Die Wochentage trägt das Sekretariat ein.');
     expect(at('meals.byOffice.call')!.getAttribute('href')).toBe('tel:+41260000100');
     expect(at('meals.edit')!.textContent).toContain('Menü ändern');
     expect(at('meals.end')).toBeNull();
     expect(at('meals.subscription')!.textContent).toContain('CHF 75.00 pro Monat');
-    expect(at('meals.subscription')!.textContent).toContain('CHF 9.50 pro Mahlzeit');
+    expect(at('meals.subscription')!.textContent).toContain('CHF 80.00 pro Monat');
     expect(at('meals.extra.help')!.textContent).toContain('inbegriffen');
     // It follows the month of the day that is typed.
     await type('meals.extra.date', '04.12.2026');
@@ -235,16 +225,7 @@ describe('the pages of the lunch', () => {
     await type('meals.extra.date', '05.02.2027');
     expect(at('meals.extra.help')!.textContent).toContain('CHF 9.00');
     await type('meals.extra.date', '05.03.2027');
-    expect(at('meals.extra.help')).toBeNull();
-    // Not billed in Schulkern: no price and no bill anywhere.
-    fixture.componentRef.setInput('rules', {
-      ...flat,
-      nextBilling: undefined,
-      billing: { mode: MealBillingMode.MEAL_BILLING_MODE_NONE, rates: [], validFrom: undefined },
-    });
-    await fixture.whenStable();
-    expect(el.textContent).not.toContain('CHF');
-    expect(at('meals.bill')).toBeNull();
+    expect(at('meals.extra.help')!.textContent).toContain('kostet nichts');
   });
 
   it('keeps what is typed for one person and shows nothing of it for the next', async () => {
@@ -257,14 +238,14 @@ describe('the pages of the lunch', () => {
       });
     const saved: unknown[] = [];
     let refuse: Error | undefined = new GrpcError(GrpcStatus.ABORTED, 'stale');
-    const api = fakeMenu({
+    const api = fakeStaff({
       mine: (id = '') => lunch(id),
       saveWeekly: (l: unknown) => {
         saved.push(l);
         return refuse ? Promise.reject(refuse) : Promise.resolve();
       },
     });
-    const { fixture, el, at, press, type, events, settle } = await render(StaffWeekly, MenuApi, api, {
+    const { fixture, el, at, press, type, events, settle } = await render(StaffWeekly, StaffApi, api, {
       personId: 'Mia Praktikum',
     });
     await press('staff.weekly.edit');
@@ -292,7 +273,7 @@ describe('the pages of the lunch', () => {
     const calls: unknown[] = [];
     let refuse: Error | undefined = new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'no_lunch_day');
     const meal = { staffMealId: 'm1', day: day(20), menu: 2, name: 'Mia Praktikum' };
-    const api = fakeMenu({
+    const api = fakeStaff({
       mine: (id = '') =>
         GetMyStaffMealsResponse.fromPartial({
           name: id,
@@ -310,7 +291,7 @@ describe('the pages of the lunch', () => {
         return Promise.resolve([]);
       },
     });
-    const { at, press, type, fixture } = await render(StaffWeekly, MenuApi, api, { personId: 'mia' });
+    const { at, press, type, fixture } = await render(StaffWeekly, StaffApi, api, { personId: 'mia' });
     await press('staff.weekly.single.on');
     expect(calls).toEqual([]);
     await type('staff.weekly.single.date', '17.11.2026');
@@ -435,20 +416,18 @@ describe('the pages of the lunch', () => {
     expect(at('meals.end.error')!.textContent!.trim()).not.toBe('');
   });
 
-  it('says in the form what a guardian can change in a running period, and until when the change holds', async () => {
-    const api = { quote: () => Promise.resolve({ lines: [], meals: 0, totalRappen: 0n }) };
+  it('says in the form until when a change holds', async () => {
+    const api = { quote: () => Promise.resolve({ flatRappen: 0n }) };
     const running = abo('one', [2, 4]);
     const planned = { ...abo('two', [2]), firstDay: day(1, 12) };
     const student = StudentMeals.fromPartial({ ...leo(), subscriptions: [running, planned] });
     const { at, type } = await render(MealForm, MealsApi, api, { student, rules: rules(10), subscription: running });
-    expect(at('meals.form.rule')!.textContent).toContain('Tauschen geht ab einem Montag.');
     expect((at('meals.form.first') as HTMLInputElement).value).toBe('10.11.2026');
     expect(at('meals.form.until')!.textContent).toContain('Gilt bis 30.11.2026.');
     await type('meals.form.first', '07.12.2026');
     expect(at('meals.form.until')).toBeNull();
     TestBed.resetTestingModule();
     const second = await render(MealForm, MealsApi, api, { student, rules: rules(10), subscription: planned });
-    expect(second.at('meals.form.rule')).toBeNull();
     expect((second.at('meals.form.first') as HTMLInputElement).value).toBe('01.12.2026');
   });
 
@@ -521,7 +500,7 @@ describe('the pages of the lunch', () => {
             {
               name: 'Leo Keller',
               menu: MealMenu.MEAL_MENU_VEGETARIAN,
-              tags: warned.has(n) ? [{ allergen: 1, state: KitchenTagState.KITCHEN_TAG_STATE_ANAPHYLAXIS }] : [],
+              allergens: warned.has(n) ? [1] : [],
             },
           ],
         });
@@ -571,7 +550,7 @@ describe('the pages of the lunch', () => {
         shows: () => [
           at('kitchen.day')!.textContent!.trim().slice(-10),
           at('kitchen.total')?.textContent,
-          at('kitchen.alarm') !== null,
+          at('kitchen.tag') !== null,
         ],
       };
     };
@@ -636,7 +615,7 @@ describe('the pages of the lunch', () => {
       expect(k.at('kitchen.notKept')).not.toBeNull();
     });
 
-    it('hears of everything the list shows: a meal, a tag, the menu with its allergens, the sites', async () => {
+    it('hears of everything the list shows: a meal, a tag, the sites', async () => {
       const heard = new Map<string, Subject<unknown>>();
       const snapshots = new Subject<unknown>();
       let total = 40;
@@ -673,10 +652,10 @@ describe('the pages of the lunch', () => {
       for (const type of [
         'schulkern.meals.v1.KitchenChanged',
         'schulkern.core.v1.KitchenListChanged',
-        'schulkern.meals.v1.MenuChanged',
+        SETTINGS_CHANGED,
       ]) {
         total++;
-        heard.get(type)!.next({});
+        heard.get(type)!.next({ payload: new Uint8Array() });
         await vi.waitUntil(() => shown() === String(total));
       }
       expect(asked).toHaveBeenCalledTimes(4);
@@ -712,105 +691,6 @@ describe('the pages of the lunch', () => {
     });
   });
 
-  it('holds the kitchen back while typed dishes are not saved', async () => {
-    const week = (d?: { day: number }) =>
-      Promise.resolve(
-        MenuWeek.fromPartial({ monday: day(d?.day ?? 16), days: [day((d?.day ?? 16) + 1)], version: 1n }),
-      );
-    const { fixture, at, press, type } = await render(MenuPage, MenuApi, fakeMenu({ week }));
-    TestBed.inject(SessionStore).me.set({ roles: [Role.ROLE_KITCHEN_STAFF], features: [] } as never);
-    await fixture.whenStable();
-    expect(fixture.componentInstance.mayLeave()).toBe(true);
-    await type('menu.dish-1', 'Curry');
-    await press('menu.after');
-    expect(at('menu.unsaved')!.textContent).toContain('noch nicht gespeichert');
-    expect(at('menu.week')!.textContent).toContain('16.11.');
-    await press('menu.unsaved.stay');
-    expect((at('menu.dish-1') as HTMLTextAreaElement).value).toBe('Curry');
-    // Another page waits for the answer.
-    const leave = fixture.componentInstance.mayLeave();
-    await fixture.whenStable();
-    await press('menu.unsaved.stay');
-    await expect(leave).resolves.toBe(false);
-    await press('menu.after');
-    await press('menu.unsaved.drop');
-    expect(at('menu.week')!.textContent).toContain('23.11.');
-    expect((at('menu.dish-1') as HTMLTextAreaElement).value).toBe('');
-    // Signing out asks as well; a session that has ended is never held.
-    await type('menu.dish-1', 'Suppe');
-    const unsaved = TestBed.inject(Unsaved);
-    const out = unsaved.mayLeave();
-    await fixture.whenStable();
-    await press('menu.unsaved.stay');
-    await expect(out).resolves.toBe(false);
-    const closing = new Event('beforeunload', { cancelable: true });
-    window.dispatchEvent(closing);
-    expect(closing.defaultPrevented).toBe(true);
-    unsaved.release();
-    expect(fixture.componentInstance.mayLeave()).toBe(true);
-    const ended = new Event('beforeunload', { cancelable: true });
-    window.dispatchEvent(ended);
-    expect(ended.defaultPrevented).toBe(false);
-  });
-
-  it('counts two quick taps of the kitchen, and keeps what she types while a save runs', async () => {
-    const week = () => Promise.resolve(MenuWeek.fromPartial({ monday: day(16), days: [day(17)], version: 1n }));
-    const sent: { dishes: MenuDish[]; version: bigint }[] = [];
-    let arrive = () => {};
-    const saveWeek = (_: unknown, dishes: MenuDish[], published: boolean, version: bigint) => {
-      sent.push({ dishes, version });
-      return new Promise<MenuWeek>((resolve) => {
-        arrive = () =>
-          resolve(MenuWeek.fromPartial({ monday: day(16), days: [day(17)], dishes, published, version: version + 1n }));
-      });
-    };
-    const { at, press, type, settle } = await render(MenuPage, MenuApi, fakeMenu({ week, saveWeek }));
-    TestBed.inject(SessionStore).me.set({ roles: [Role.ROLE_KITCHEN_STAFF], features: [] } as never);
-    await settle();
-    await type('menu.dish-1', 'Curry');
-    await press('menu.pick-1');
-    // Both taps come before the page is drawn again.
-    at('menu.allergen-5')!.click();
-    at('menu.allergen-9')!.click();
-    await settle();
-    await press('menu.save');
-    expect(sent[0].dishes.map((d) => [d.dish, d.allergens])).toEqual([['Curry', [5, 9]]]);
-    await type('menu.dish-1', 'Curry mit Reis');
-    arrive();
-    await settle();
-    expect((at('menu.dish-1') as HTMLTextAreaElement).value).toBe('Curry mit Reis');
-    expect(at('menu.note')?.textContent ?? '').toBe('');
-    await press('menu.save');
-    expect(sent[1].version).toBe(2n);
-    expect(sent[1].dishes.map((d) => d.dish)).toEqual(['Curry mit Reis']);
-    arrive();
-    await settle();
-    expect(at('menu.note')!.textContent).toContain('Gespeichert');
-  });
-
-  it('stays on the week the kitchen went on to while a save was under way', async () => {
-    const week = (d?: { day: number }) =>
-      Promise.resolve(
-        MenuWeek.fromPartial({ monday: day(d?.day ?? 16), days: [day((d?.day ?? 16) + 1)], version: 1n }),
-      );
-    let arrive = () => {};
-    const saveWeek = () =>
-      new Promise<MenuWeek>((resolve) => {
-        arrive = () =>
-          resolve(MenuWeek.fromPartial({ monday: day(16), days: [day(17)], published: true, version: 2n }));
-      });
-    const { at, press, settle } = await render(MenuPage, MenuApi, fakeMenu({ week, saveWeek }));
-    TestBed.inject(SessionStore).me.set({ roles: [Role.ROLE_KITCHEN_STAFF], features: [] } as never);
-    await settle();
-    await press('menu.publish');
-    await press('menu.after');
-    expect(at('menu.week')!.textContent).toContain('23.11.');
-    arrive();
-    await settle();
-    expect(at('menu.week')!.textContent).toContain('23.11.');
-    expect(at('menu.note')?.textContent ?? '').toBe('');
-  });
-
   it('never shows an older answer over a newer one', async () => {
     const waiting: ((d: GetFamilyMealsResponse) => void)[] = [];
     const changes = signal(0);
@@ -835,7 +715,7 @@ describe('the pages of the lunch', () => {
       Promise.resolve(
         MealSettings.fromPartial({ cutoff: '08:00', costCentre: 'x', sites: [{ ...sites[0], name }, sites[1]!] }),
       );
-    const { fixture, el, events } = await render(MealSettingsCard, MenuApi, {});
+    const { fixture, el, events } = await render(MealSettingsCard, StaffApi, {});
     const api = fixture.debugElement.injector.get(MealsApi);
     vi.spyOn(api, 'settings').mockImplementation(settings);
     events.next({});
@@ -845,15 +725,14 @@ describe('the pages of the lunch', () => {
     await vi.waitFor(() => expect(el.textContent).toContain('Seedorf'));
   });
 
-  it('opens an amount for every number of weekdays when the school chooses the flat rate', async () => {
-    const { fixture, el, at, press, events } = await render(MealSettingsCard, MenuApi, {});
+  it('opens an amount for every number of weekdays', async () => {
+    const { fixture, el, at, press, events } = await render(MealSettingsCard, StaffApi, {});
     const api = fixture.debugElement.injector.get(MealsApi);
     const settings = MealSettings.fromPartial({ sites, cutoff: '08:00', nextMonth: { year: 2026, month: 12, day: 1 } });
     vi.spyOn(api, 'settings').mockImplementation(() => Promise.resolve(settings));
     events.next({});
     await vi.waitFor(() => expect(el.textContent).toContain('Lernwil'));
     await press('settings.meals.edit');
-    await press(`settings.meals.mode-${MealBillingMode.MEAL_BILLING_MODE_FLAT}`);
     for (const n of [0, 1, 2, 3, 4, 5]) {
       expect(at(`settings.meals.rate-${n}`)).not.toBeNull();
       expect(at(`settings.meals.staffRate-${n}`)).not.toBeNull();
@@ -861,8 +740,8 @@ describe('the pages of the lunch', () => {
   });
 });
 
-/** The menu API with its live counter: the real one, whose answers come from the test. */
-function fakeMenu(answers: Record<string, (...args: never[]) => unknown>): object {
+/** The API of the staff meals with its live counter: the real one, whose answers come from the test. */
+function fakeStaff(answers: Record<string, (...args: never[]) => unknown>): object {
   return {
     get changes() {
       return TestBed.runInInjectionContext(() => (counter ??= liveCounter()));

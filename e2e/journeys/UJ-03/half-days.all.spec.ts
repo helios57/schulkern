@@ -1,4 +1,4 @@
-import { MealMenu, MealPeriod } from '../../../frontend/src/gen/schulkern/meals/v1/meals';
+import { MealMenu } from '../../../frontend/src/gen/schulkern/meals/v1/meals';
 import { expect, test } from '../../fixtures';
 import { HALF, fillChange, flip } from '../../fixtures/half-days';
 import { signIn, useSession } from '../../fixtures/login';
@@ -30,7 +30,6 @@ test.describe('UJ-03 the lunch and the half-days', () => {
       plan: {
         weekdays: [2, 4],
         menu: MealMenu.MEAL_MENU_VEGETARIAN,
-        period: MealPeriod.MEAL_PERIOD_UNTIL_CHRISTMAS,
         firstDay: day(2026, 10, 8),
       },
     });

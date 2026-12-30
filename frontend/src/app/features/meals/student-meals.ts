@@ -1,8 +1,6 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { DateDots } from '../../ui/date-input';
 import {
-  MealBillingMode,
   MealDay,
   MealDayState,
   MealLine,
@@ -28,20 +26,16 @@ import {
   dayText,
   duration,
   errorText,
-  lineCalculation,
-  lineReduction,
+  lineDetail,
   lineTitle,
   menuName,
   notServed,
-  percent,
   perWeek,
-  periodName,
   siteName,
   toldText,
-  weekdayName,
   weekdayNames,
 } from './labels';
-import { daysHelp, modeOf, priceFacts, singleHelp, singleOf } from './billing';
+import { priceFacts, singleHelp, singleOf } from './billing';
 import { MealsApi } from './meals.api';
 import { NotServed } from './not-served';
 
@@ -50,11 +44,11 @@ const SHORT_LIST = 5;
 
 /**
  * The lunch of one child (board MealSubscription; UJ-03.S11, E16): the single days first, because cancelling is the daily task, then
- * the subscription and what is billed. Finance and the school admin waive a cancelled meal (*Kulanz*) with a reason.
+ * the subscription and what is billed. Finance and the school admin take a month back (*Kulanz*) with a reason.
  */
 @Component({
   selector: 'sk-student-meals',
-  imports: [DateDots, Button, Chip, Field, Icon, Input, NgTemplateOutlet, NotServed, SaveNote],
+  imports: [DateDots, Button, Chip, Field, Icon, Input, NotServed, SaveNote],
   templateUrl: './student-meals.html',
   host: { class: 'sk-vstack' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,17 +66,12 @@ export class StudentMealsView {
   readonly edit = output<MealSubscription>();
 
   protected readonly value = value;
-  private readonly mode = computed(() => modeOf(this.rules()));
-  protected readonly help = computed(() => daysHelp(this.i18n, this.rules(), this.staff()));
+  /** Until when single days change, for the office also after the deadline, and that a cancellation leaves the bill as it is. */
+  protected readonly help = computed(() =>
+    this.i18n.t(this.staff() ? 'meals.days.help.office' : 'meals.days.help', { cutoff: this.rules().cutoff }),
+  );
   protected readonly singleHelp = computed(() =>
     singleHelp(this.i18n, singleOf(this.student().singleMeals, parseDate(this.extra()) ?? this.rules().firstOpenDay)),
-  );
-  protected readonly flat = computed(() => this.mode() === MealBillingMode.MEAL_BILLING_MODE_FLAT);
-  /** What is billed; where Schulkern bills nothing only staff still read the lines of before. */
-  protected readonly bill = computed(
-    () =>
-      this.student().showsBilling &&
-      (this.mode() !== MealBillingMode.MEAL_BILLING_MODE_NONE || (this.staff() && this.student().lines.length > 0)),
   );
   /** The office alone enters the weekdays: a guardian reads whom to call. */
   protected readonly byOffice = computed(() => !this.staff() && this.rules().weekdaysByOffice);
@@ -91,12 +80,10 @@ export class StudentMealsView {
   protected readonly chf = chf;
   protected readonly states = MealDayState;
   protected readonly all = signal(false);
-  /** The subscription whose weekdays an import chose and nobody has confirmed (slice 3A.7). */
-  protected readonly unconfirmed = computed(() => this.student().subscriptions.find((x) => x.weekdaysUnconfirmed));
   protected readonly busy = signal(false);
-  /** What came of the last button, and where it stands: the day ("12.11.2026"), 'extra' or 'confirm'. */
+  /** What came of the last button, and where it stands: the day ("12.11.2026"), the month or 'extra'. */
   private readonly result = signal({ at: '', saved: '', failed: '' });
-  /** The day whose waiver is being filled in ("12.11.2026"); empty for none. */
+  /** The month that is being taken back; empty for none. */
   protected readonly waiving = signal('');
   protected readonly reason = signal('');
   protected readonly reasonMissing = signal(false);
@@ -142,19 +129,8 @@ export class StudentMealsView {
       },
       { key: t.t('meals.kv.menu'), value: menuName(t, s.menu) },
       ...(site ? [{ key: t.t('meals.site'), value: site }] : []),
-      ...(this.mode() === MealBillingMode.MEAL_BILLING_MODE_PER_MEAL
-        ? [{ key: t.t('meals.kv.period'), value: periodName(t, s.period) }]
-        : []),
       { key: t.t('meals.kv.duration'), value: duration(t, s) },
       ...priceFacts(t, this.rules(), s),
-      ...(s.discountHundredths > 0
-        ? [
-            {
-              key: t.t('meals.kv.reduction'),
-              value: [percent(s.discountHundredths), s.discountReason].filter((x) => x !== '').join(' · '),
-            },
-          ]
-        : []),
     ];
   }
 
@@ -165,9 +141,7 @@ export class StudentMealsView {
   /** What came of a day that is no longer in the list: an extra meal that was cancelled. */
   protected readonly gone = computed(() => {
     const { at, saved } = this.result();
-    return at === 'extra' || at === 'confirm' || at.startsWith('month ') || this.days().some((d) => this.id(d) === at)
-      ? ''
-      : saved;
+    return at === 'extra' || at.startsWith('month ') || this.days().some((d) => this.id(d) === at) ? '' : saved;
   });
 
   protected failed(at: string): string {
@@ -190,12 +164,8 @@ export class StudentMealsView {
     return lineTitle(this.i18n, line);
   }
 
-  protected calculation(line: MealLine): string {
-    return lineCalculation(this.i18n, line);
-  }
-
-  protected reduction(line: MealLine): string {
-    return lineReduction(this.i18n, line);
+  protected detail(line: MealLine): string {
+    return lineDetail(this.i18n, line);
   }
 
   protected endLabel(day: LocalDate): string {
@@ -211,7 +181,7 @@ export class StudentMealsView {
     this.lastDay.set(open && !this.staff() && days[0] ? numericDate(days[0]) : '');
   }
 
-  /** *Abo beenden*: a guardian with the end of a billing period, staff on any day. */
+  /** *Abo beenden*: a guardian with the end of a month, staff on any day. */
   protected async end(): Promise<void> {
     if (this.busy()) return;
     const day = parseDate(this.lastDay());
@@ -337,21 +307,16 @@ export class StudentMealsView {
       this.extra.set('');
   }
 
-  protected openWaiver(day: MealDay | undefined): void {
-    this.waiving.set(day ? this.id(day) : '');
+  /** *Kulanz* for a month: it goes back as a whole. Without a line the form closes. */
+  protected openWaiver(line: MealLine | undefined): void {
+    this.waiving.set(line ? this.monthId(line) : '');
     this.reason.set('');
     this.reasonMissing.set(false);
     this.message.set('');
   }
 
-  /** *Kulanz* for a month at the flat rate: it goes back as a whole. */
-  protected openMonth(line: MealLine): void {
-    this.openWaiver(undefined);
-    this.waiving.set(this.monthId(line));
-  }
-
   protected monthId(line: MealLine): string {
-    return `month ${numericDate(line.firstDay)}`;
+    return `month ${numericDate(line.day)}`;
   }
 
   /** What came of taking a month back stands at its line, not at its credit. */
@@ -360,20 +325,12 @@ export class StudentMealsView {
     return line.flatWeekdays > 0 && line.amountRappen > 0n && (this.failed(at) || this.saved(at)) !== '';
   }
 
-  protected waive(day: MealDay): Promise<void> {
-    return this.credit(this.id(day), day.day!, this.i18n.t('meals.waive.done'));
-  }
-
-  protected waiveMonth(line: MealLine): Promise<void> {
-    return this.credit(this.monthId(line), line.firstDay!, this.i18n.t('meals.waive.month.done'));
-  }
-
-  private async credit(at: string, day: LocalDate, done: string): Promise<void> {
+  protected async waive(line: MealLine): Promise<void> {
     const reason = this.reason().trim();
     this.reasonMissing.set(!reason);
     if (!reason) return;
-    const act = () => this.api.waive(this.student().studentId, day, reason, this.message().trim());
-    if (await this.run(at, act, done)) this.openWaiver(undefined);
+    const act = () => this.api.waive(this.student().studentId, line.day!, reason, this.message().trim());
+    if (await this.run(this.monthId(line), act, this.i18n.t('meals.waive.done'))) this.openWaiver(undefined);
   }
 
   /** Sends a command and says at the button what came of it; false when it was refused or did not reach the server. */
@@ -392,19 +349,5 @@ export class StudentMealsView {
     } finally {
       this.busy.set(false);
     }
-  }
-
-  protected confirmText(sub: MealSubscription): string {
-    return this.i18n.t(sub.weekdays.length === 1 ? 'meals.confirm.text.one' : 'meals.confirm.text.many', {
-      n: sub.weekdays.length,
-      days: new Intl.ListFormat(this.i18n.locale(), { type: 'conjunction' }).format(
-        sub.weekdays.map((d) => weekdayName(this.i18n, d)),
-      ),
-      name: this.student().firstName,
-    });
-  }
-
-  protected async confirm(sub: MealSubscription): Promise<void> {
-    await this.run('confirm', () => this.api.confirmWeekdays(this.student().studentId, sub.subscriptionId), '');
   }
 }

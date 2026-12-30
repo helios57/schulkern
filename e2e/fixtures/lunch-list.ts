@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
-import { MealMenu, MealPeriod } from '../../frontend/src/gen/schulkern/meals/v1/meals';
-import { StaffMealServiceDefinition } from '../../frontend/src/gen/schulkern/meals/v1/menu';
+import { MealMenu } from '../../frontend/src/gen/schulkern/meals/v1/meals';
+import { StaffMealServiceDefinition } from '../../frontend/src/gen/schulkern/meals/v1/staff';
 import { withRpc } from './catalog';
 import type { Server } from './harness';
 import { SITES, day, key, lunchSites, mealCall } from './meals';
@@ -35,7 +35,7 @@ export async function childrenEat(
 ): Promise<void> {
   for (const { name, weekdays, menu = MealMenu.MEAL_MENU_STANDARD } of lunches) {
     const studentId = await withRpc(office, server, (rpc) => childId(rpc, name));
-    const plan = { weekdays, menu, period: MealPeriod.MEAL_PERIOD_YEAR, firstDay: TUESDAY };
+    const plan = { weekdays, menu, firstDay: TUESDAY };
     await mealCall(office, server, 'subscribeMeals', { idempotencyKey: key(), studentId, plan });
   }
 }

@@ -21,12 +21,11 @@ import { SETTINGS_CHANGED } from '../../core/rpc/session.store';
 import { RetryKeys } from './retry-keys';
 
 /** The live events of the lunch: a child's lunch changed (her guardians, finance, the office), the count or the day changed, or what the list
- * shows of a child, her tags too (the kitchen), the menu with its allergens, the lunch settings were saved, and the school's, whose sites the lunch names (everyone). */
+ * shows of a child, her tags too (the kitchen), the lunch settings were saved, and the school's, whose sites the lunch names (everyone). */
 const EVENTS = [
   'schulkern.meals.v1.StudentMealsChanged',
   'schulkern.meals.v1.KitchenChanged',
   'schulkern.core.v1.KitchenListChanged',
-  'schulkern.meals.v1.MenuChanged',
   'schulkern.meals.v1.MealSettingsChanged',
   SETTINGS_CHANGED,
 ];
@@ -61,7 +60,7 @@ export class MealsApi {
     return firstValueFrom(this.transport.request(this.service, this.service.methods.getStudentMeals, { studentId }));
   }
 
-  /** What a plan costs; with the subscription it would change, whose reduction stays. */
+  /** What a plan costs; with the subscription it would change. */
   quote(studentId: string, plan: MealPlan, subscriptionId: string): Promise<QuoteMealsResponse> {
     const request = { studentId, plan, subscriptionId };
     return firstValueFrom(this.transport.request(this.service, this.service.methods.quoteMeals, request));
@@ -94,15 +93,7 @@ export class MealsApi {
       .settings!;
   }
 
-  /** *Stimmt so*: the weekdays an import chose are right. */
-  confirmWeekdays(studentId: string, subscriptionId: string): Promise<StudentMeals> {
-    const content = { studentId, subscriptionId };
-    return this.command('confirmWeekdays', content, (idempotencyKey) =>
-      this.transport.request(this.service, this.service.methods.confirmWeekdays, { idempotencyKey, ...content }),
-    );
-  }
-
-  /** Saves the settings; prices and weekdays hold from the day on, without one from the next open day, and the billing from the month on. */
+  /** Saves the settings; the weekdays hold from the day on, without one from the next open day, and the amounts from the month on. */
   saveSettings(
     settings: MealSettings,
     validFrom: LocalDate | undefined,
@@ -161,10 +152,11 @@ export class MealsApi {
     );
   }
 
-  waive(studentId: string, day: LocalDate, reason: string, message: string): Promise<StudentMeals> {
-    const content = { studentId, day, reason, message };
-    return this.command('waiveMeal', content, (idempotencyKey) =>
-      this.transport.request(this.service, this.service.methods.waiveMeal, { idempotencyKey, ...content }),
+  /** *Kulanz*: the whole month of a day goes back. */
+  waive(studentId: string, month: LocalDate, reason: string, message: string): Promise<StudentMeals> {
+    const content = { studentId, month, reason, message };
+    return this.command('waiveMealMonth', content, (idempotencyKey) =>
+      this.transport.request(this.service, this.service.methods.waiveMealMonth, { idempotencyKey, ...content }),
     );
   }
 

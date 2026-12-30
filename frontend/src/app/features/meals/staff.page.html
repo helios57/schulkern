@@ -86,10 +86,8 @@
               @if (sites().length > 0) {
                 <th scope="col">{{ i18n.t('meals.site') }}</th>
               }
-              @if (priced()) {
-                <th scope="col">{{ i18n.t('meals.staff.payer') }}</th>
-                <th scope="col">{{ i18n.t('meals.staff.amount') }}</th>
-              }
+              <th scope="col">{{ i18n.t('meals.staff.payer') }}</th>
+              <th scope="col">{{ i18n.t('meals.staff.amount') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -109,10 +107,8 @@
                 @if (sites().length > 0) {
                   <td [attr.data-label]="i18n.t('meals.site')">{{ siteOf(m) }}</td>
                 }
-                @if (priced()) {
-                  <td [attr.data-label]="i18n.t('meals.staff.payer')">{{ payer(m) }}</td>
-                  <td class="sk-num" [attr.data-label]="i18n.t('meals.staff.amount')">{{ chf(m.amountRappen) }}</td>
-                }
+                <td [attr.data-label]="i18n.t('meals.staff.payer')">{{ payer(m) }}</td>
+                <td class="sk-num" [attr.data-label]="i18n.t('meals.staff.amount')">{{ chf(m.amountRappen) }}</td>
               </tr>
             }
           </tbody>

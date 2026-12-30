@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DateDots } from '../../ui/date-input';
-import { MealBillingMode, MealMenu } from '../../../gen/schulkern/meals/v1/meals';
-import { GetMyStaffMealsResponse, StaffMeal } from '../../../gen/schulkern/meals/v1/menu';
+import { MealMenu } from '../../../gen/schulkern/meals/v1/meals';
+import { GetMyStaffMealsResponse, StaffMeal } from '../../../gen/schulkern/meals/v1/staff';
 import { I18n } from '../../core/i18n/i18n';
 import { SaveNote } from '../../core/settings/save-note';
 import { numericDate, parseDate, value } from '../../core/people/labels';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
-import { modeOf, singleHelp, singleOf } from './billing';
+import { singleHelp, singleOf } from './billing';
 import { MENUS, chf, dayText, errorText, menuName, notServed, siteName } from './labels';
-import { MenuApi } from './menu.api';
+import { StaffApi } from './staff.api';
 import { NotServed } from './not-served';
 import { StaffWeekly } from './staff-weekly';
 
@@ -25,7 +25,7 @@ import { StaffWeekly } from './staff-weekly';
 })
 export class StaffForm {
   protected readonly i18n = inject(I18n);
-  private readonly api = inject(MenuApi);
+  private readonly api = inject(StaffApi);
   protected readonly value = value;
   protected readonly menus = MENUS;
 
@@ -59,25 +59,16 @@ export class StaffForm {
   /** "Di 17.11.2026" under the date, once it can be read. */
   protected readonly weekday = computed(() => dayText(this.i18n, parseDate(this.date())));
 
-  private readonly mode = computed(() => {
-    const rules = this.data()?.rules;
-    return rules ? modeOf(rules) : MealBillingMode.MEAL_BILLING_MODE_NONE;
-  });
-  protected readonly billed = computed(() => this.mode() !== MealBillingMode.MEAL_BILLING_MODE_NONE);
-  /** What her own single meal costs; empty where Schulkern bills nothing. */
+  /** What her own single meal costs. */
   protected readonly ownPrice = computed(() => {
     const d = this.data();
     if (!d) return '';
     const day = parseDate(this.date()) ?? d.rules?.firstOpenDay;
     return singleHelp(this.i18n, singleOf(d.singleMeals, day), 'meals.staff.own.price');
   });
-  protected readonly help = computed(() => {
-    const cutoff = this.data()?.rules?.cutoff ?? '';
-    return this.i18n.t(
-      this.mode() === MealBillingMode.MEAL_BILLING_MODE_PER_MEAL ? 'meals.staff.list.help' : 'meals.staff.list.plain',
-      { cutoff },
-    );
-  });
+  protected readonly help = computed(() =>
+    this.i18n.t('meals.staff.list.help', { cutoff: this.data()?.rules?.cutoff ?? '' }),
+  );
 
   constructor() {
     effect(() => {
@@ -135,7 +126,7 @@ export class StaffForm {
       dayText(this.i18n, m.day),
       siteName(this.data()?.rules?.sites ?? [], m.siteId),
       menuName(this.i18n, m.menu),
-      m.guest && this.billed() ? this.i18n.t('meals.staff.schoolPays') : '',
+      m.guest ? this.i18n.t('meals.staff.schoolPays') : '',
       !m.guest && m.amountRappen > 0n ? chf(m.amountRappen) : '',
     ]
       .filter((part) => part !== '')

@@ -7,7 +7,7 @@ import {
   PersonStatus,
 } from '../../frontend/src/gen/schulkern/core/v1/people';
 import { SettingsServiceDefinition } from '../../frontend/src/gen/schulkern/core/v1/settings';
-import { MealMenu, MealPeriod, MealServiceDefinition } from '../../frontend/src/gen/schulkern/meals/v1/meals';
+import { MealMenu, MealServiceDefinition } from '../../frontend/src/gen/schulkern/meals/v1/meals';
 import { setUpSites } from './grids';
 import type { Server } from './harness';
 import { expect } from './index';
@@ -54,12 +54,8 @@ export async function childId(guardian: Page, server: Server, firstName: string)
   return family.children.find((c) => c.firstName === firstName)!.studentId;
 }
 
-/** Leo's subscription of UJ-03.S11 without the form: Tuesday and Thursday, vegetarian, from 3 November, until Christmas or per month. */
-export async function subscribeLeo(
-  guardian: Page,
-  server: Server,
-  period = MealPeriod.MEAL_PERIOD_UNTIL_CHRISTMAS,
-): Promise<string> {
+/** Leo's subscription of UJ-03.S11 without the form: Tuesday and Thursday, vegetarian, from 3 November or another day on. */
+export async function subscribeLeo(guardian: Page, server: Server, firstDay = day(2026, 11, 3)): Promise<string> {
   const studentId = await childId(guardian, server, LEO.firstName);
   await mealCall(guardian, server, 'subscribeMeals', {
     idempotencyKey: key(),
@@ -67,8 +63,7 @@ export async function subscribeLeo(
     plan: {
       weekdays: [2, 4],
       menu: MealMenu.MEAL_MENU_VEGETARIAN,
-      period,
-      firstDay: day(2026, 11, 3),
+      firstDay,
     },
   });
   return studentId;
@@ -79,7 +74,7 @@ export const SITES = { lernwil: 'Lernwil', spielhausen: 'Spielhausen' } as const
 
 /**
  * The setting of UJ-03.S12 without the form: the two sites of the school (Leo's and Mael's class at Spielhausen), lunch on Monday,
- * Tuesday and Thursday at Spielhausen and on Monday, Tuesday and Friday at Lernwil, and the period *Monat* on offer.
+ * Tuesday and Thursday at Spielhausen and on Monday, Tuesday and Friday at Lernwil.
  */
 export async function lunchSites(admin: Page, server: Server): Promise<Record<string, string>> {
   const rpc = await rawRpc(admin.request, server.url);
@@ -93,7 +88,6 @@ export async function lunchSites(admin: Page, server: Server): Promise<Record<st
     idempotencyKey: key(),
     settings: {
       ...settings,
-      periods: [...settings.periods, MealPeriod.MEAL_PERIOD_MONTH],
       sites: settings.sites.map((s) => ({ ...s, weekdays: s.name === SITES.spielhausen ? [1, 2, 4] : [1, 2, 5] })),
     },
   });
@@ -177,7 +171,7 @@ export async function nobodyPays(admin: Page, server: Server, student: string): 
 /** The row of a day in the list *Einzelne Tage* ("12.11.2026"). */
 export const mealDay = (page: Page, date: string): Locator => page.getByTestId(`meals.day-${date}`);
 
-/** The lines under *Was verrechnet wird*, each as "text | calculation | amount". */
+/** The lines under *Was verrechnet wird*, each as "what | about what | amount". */
 export async function expectLines(page: Page, lines: readonly string[]): Promise<void> {
   await expect(page.getByTestId('meals.bill.line')).toHaveText(
     lines.map(

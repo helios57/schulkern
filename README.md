@@ -160,7 +160,7 @@ flowchart LR
 | 📱 Smallest screen | **320 px**, 44 px tap targets, WCAG 2.2 AA | `axe-core` on every page |
 | 🧪 Tests | **≥ 90 %** coverage on core Go packages · every journey step has an E2E test | CI gate |
 | 🔁 Recovery | RPO ≤ 1 h · RTO < 30 min | Weekly automated restore test |
-| 🗂️ Specification | **355** requirements · **18** journeys · **1413** tested steps · **14** personas · **31** ADRs | Traceability matrix |
+| 🗂️ Specification | **353** requirements · **18** journeys · **1407** tested steps · **14** personas · **31** ADRs | Traceability matrix |
 
 ---
 
@@ -293,8 +293,8 @@ Every GitHub release comes with how-to videos of the user journeys, recorded fro
 | ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 31 fact-based architecture decisions |
 | 🎨 [`design/`](design/README.md) | Design system: tokens, components, adjustable theme, all screens of the first version with the journey steps that test them |
 | 🏗️ [`docs/architecture/`](docs/architecture/OVERVIEW.md) | Overview, transport, auth, data model, contracts, frontend, operations |
-| 📋 [`docs/requirements/`](docs/requirements/README.md) | 355 requirements in 13 areas, conventions, definition of done, non-goals |
-| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 18 journeys with 1413 tested steps (every screen action, also at phone width), traceability matrix |
+| 📋 [`docs/requirements/`](docs/requirements/README.md) | 353 requirements in 13 areas, conventions, definition of done, non-goals |
+| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 18 journeys with 1407 tested steps (every screen action, also at phone width), traceability matrix |
 | 👥 [`docs/user-profiles/PROFILES.md`](docs/user-profiles/PROFILES.md) | 14 personas and the role × capability matrix |
 | 📖 [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Swiss school, finance, legal and technical terms |
 
@@ -329,7 +329,7 @@ schulkern/
 | :---: | :--- |
 | **0–1** | Walking skeleton, install and backups, test instance with feedback · minimal core: sign-in link and password, then Microsoft and Google, permissions, people, roster import, settings, notifications, personal appearance |
 | **2** | 🎯 **Epoch modules: modules created and released by teachers, search and week planner, enrolment with the coach, fair draw where places are limited, self modules, printable lists, completion overview, epoch and year reports as PDF → first test version** |
-| **3** | School fees and meals: tuition with QR-bills and bank reconciliation, the childcare cost certificate, lunch billed in advance, staff meals, kitchen view, so the school can retire its old databases |
+| **3** | School fees and meals: tuition with QR-bills and bank reconciliation, the childcare cost certificate, lunch at a flat rate per month, staff meals, kitchen view, so the school can retire its old databases |
 | **5–10** | Theme studio, schedules & accounts · health, learning & daily operations · safety · communication · admissions · privacy & M365 |
 | **11** | Full import, incident response, benchmark → **v1.0** |
 

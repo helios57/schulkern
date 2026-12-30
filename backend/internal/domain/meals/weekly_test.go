@@ -2,7 +2,6 @@ package meals_test
 
 import (
 	"context"
-	"strings"
 	"testing"
 	"time"
 
@@ -80,12 +79,12 @@ func TestWeekly_theOfficeEntersHeCancelsAndIsAway(t *testing.T) {
 	if l.told(meals.KindWeekly) != "Lukas" || l.one(`SELECT after_value FROM admin_audit_log WHERE action = 'STAFF_LUNCH_SAVED'`) != "days=2,4; from=2026-11-10" {
 		t.Error("he and the audit trail hear of it")
 	}
-	// The month in advance, one line at the staff price: 10, 12, 17, 19, 24 and 26 November.
-	if got := l.grownups(); got != "MONTH:2026-11 6 2850" {
+	// The month in advance, one line at the amount of the staff.
+	if got := l.grownups(); got != "FLAT:2026-11 1 3750" {
 		t.Errorf("November: %s", got)
 	}
 	mine := l.own(lukas, "")
-	if mine.MayWeekdays || len(mine.Subscriptions) != 1 || len(mine.Days) == 0 || !mine.Days[0].Weekly || !mine.Days[0].Open || mine.Days[0].AmountRappen != 475 {
+	if mine.MayWeekdays || len(mine.Subscriptions) != 1 || len(mine.Days) == 0 || !mine.Days[0].Weekly || !mine.Days[0].Open || mine.Days[0].AmountRappen != 0 {
 		t.Errorf("his page: %v", mine)
 	}
 
@@ -96,26 +95,26 @@ func TestWeekly_theOfficeEntersHeCancelsAndIsAway(t *testing.T) {
 	if a, b, c := l.count(day(2026, 11, 10)), l.count(day(2026, 11, 12)), l.count(day(2026, 11, 13)); a != 1 || b != 0 || c != 1 {
 		t.Errorf("the kitchen counts %d, %d, %d", a, b, c)
 	}
-	if got := l.grownups(); got != "DAY:2026-11-13 1 475, MONTH:2026-11 5 2375" {
+	if got := l.grownups(); got != "FLAT:2026-11 1 3750" {
 		t.Errorf("a day out and a day more: %s", got)
 	}
 	want(t, "a day without lunch", l.without(lukas, "", day(2026, 11, 11)), codes.FailedPrecondition, "no_meal")
 	want(t, "twice", l.eats(lukas, "", day(2026, 11, 10)), codes.FailedPrecondition, "already_booked")
 
-	// Away in the staff plan for a week: the kitchen does not count him, nothing is billed, and he cannot be signed in; without the absence all is back.
+	// Away in the staff plan for a week: the kitchen does not count him, his month costs the same, and he cannot be signed in; without the absence all is back.
 	plan := l.staffPlan()
 	away, err := plan.SaveStaffAbsence(l.as(andrea), &corev1.SaveStaffAbsenceRequest{IdempotencyKey: key(), PersonId: his, FirstDay: day(2026, 11, 16), LastDay: day(2026, 11, 20), Parts: allParts})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l.count(day(2026, 11, 17))+l.count(day(2026, 11, 19)) != 0 || l.grownups() != "DAY:2026-11-13 1 475, MONTH:2026-11 3 1425" {
+	if l.count(day(2026, 11, 17))+l.count(day(2026, 11, 19)) != 0 || l.grownups() != "FLAT:2026-11 1 3750" {
 		t.Errorf("away: %s", l.grownups())
 	}
 	want(t, "a meal while away", l.eats(lukas, "", day(2026, 11, 18)), codes.FailedPrecondition, "away")
 	if _, err := plan.RemoveStaffAbsence(l.as(andrea), &corev1.RemoveStaffAbsenceRequest{IdempotencyKey: key(), AbsenceId: away.Id, ExpectedVersion: away.Version}); err != nil {
 		t.Fatal(err)
 	}
-	if l.count(day(2026, 11, 17)) != 1 || l.grownups() != "DAY:2026-11-13 1 475, MONTH:2026-11 5 2375" {
+	if l.count(day(2026, 11, 17)) != 1 || l.grownups() != "FLAT:2026-11 1 3750" {
 		t.Errorf("back: %s", l.grownups())
 	}
 
@@ -123,7 +122,7 @@ func TestWeekly_theOfficeEntersHeCancelsAndIsAway(t *testing.T) {
 	l.clock.Set(at(2026, 11, 17, 8, 30))
 	l.must(l.without(lukas, "", day(2026, 11, 17)))
 	want(t, "after the cutoff", l.eats(lukas, "", day(2026, 11, 17)), codes.FailedPrecondition, "after_cutoff")
-	if l.count(day(2026, 11, 17)) != 0 || l.grownups() != "DAY:2026-11-13 1 475, MONTH:2026-11 5 2375" {
+	if l.count(day(2026, 11, 17)) != 0 || l.grownups() != "FLAT:2026-11 1 3750" {
 		t.Errorf("cancelled late: %s", l.grownups())
 	}
 	l.must(l.eats(andrea, his, day(2026, 11, 17)))
@@ -174,18 +173,18 @@ func TestWeekly_withoutALogin(t *testing.T) {
 	}(), codes.NotFound, "person")
 	l.must(l.without(andrea, mia, day(2026, 11, 9)))
 	l.must(l.eats(andrea, mia, day(2026, 11, 13)))
-	if got := l.grownups(); got != "DAY:2026-11-13 1 475, MONTH:2026-11 6 2850" {
+	if got := l.grownups(); got != "FLAT:2026-11 1 3750" {
 		t.Errorf("billed: %s", got)
 	}
 	if got := l.one(`SELECT string_agg(DISTINCT cost_centre || ' ' || (debtor_user_id IS NULL) || ' ' || (source_id = $1::uuid), ',') FROM billable_lines`, mia); got != "Verpflegung true true" {
 		t.Errorf("who pays: %s", got)
 	}
 	over, err := l.staff().GetStaffMealOverview(l.as(thomas), &mealsv1.GetStaffMealOverviewRequest{})
-	if err != nil || over.MayEnter || len(over.Meals) != 1 || over.Meals[0].CostCentre != "Verpflegung" || over.Meals[0].AmountRappen != 475 {
+	if err != nil || over.MayEnter || len(over.Meals) != 1 || over.Meals[0].AmountRappen != 0 {
 		t.Fatalf("the overview: %v, %v", over, err)
 	}
 	for _, p := range over.People {
-		if p.PersonId == mia && (!p.WithoutLogin || p.AmountRappen != 2850 || len(p.Subscriptions) != 1) {
+		if p.PersonId == mia && (!p.WithoutLogin || p.AmountRappen != 3750 || len(p.Subscriptions) != 1) {
 			t.Errorf("her row: %v", p)
 		}
 	}
@@ -199,10 +198,9 @@ func TestWeekly_withoutALogin(t *testing.T) {
 	}
 }
 
-// With the flat rate a member of the staff pays her own amount for the month, whatever she cancels, and a colleague who enters her weekdays herself may.
+// A member of the staff pays her own amount for the month, whatever she cancels, and a colleague who enters her weekdays herself may.
 func TestWeekly_flatRate(t *testing.T) {
 	l := newLunch(t)
-	l.must(l.bills(flat(950), 2026, 12))
 	want(t, "a first day that is over", l.weekly(lukas, "", day(2026, 11, 2), 2, 4), codes.FailedPrecondition, "first_day_past")
 	l.must(l.weekly(lukas, "", day(2026, 11, 24), 2, 4))
 	if l.told(meals.KindWeekly) != "" {
@@ -210,7 +208,7 @@ func TestWeekly_flatRate(t *testing.T) {
 	}
 	l.goTo(2026, 12, 1)
 	l.must(l.without(lukas, "", day(2026, 12, 8)))
-	if got := l.grownups(); got != "FLAT:2026-12 1 3750, MONTH:2026-11 2 950" {
+	if got := l.grownups(); got != "FLAT:2026-11 1 3750, FLAT:2026-12 1 3750" {
 		t.Errorf("December: %s", got)
 	}
 	if got := l.own(lukas, ""); got.StaffPriceRappen != 0 || got.Days[0].AmountRappen != 0 || got.GuestPriceRappen != 950 {
@@ -220,7 +218,7 @@ func TestWeekly_flatRate(t *testing.T) {
 	l.exec(`UPDATE billable_lines SET consumed_at = now() WHERE account_key = 'FLAT:2026-12'`)
 	l.must(l.weekly(lukas, "", day(2026, 12, 7), 1))
 	l.settle()
-	if got := l.grownups(); !strings.HasPrefix(got, "FLAT:2026-12 1 3750, MONTH") {
+	if got := l.grownups(); got != "FLAT:2026-11 1 3750, FLAT:2026-12 1 3750" {
 		t.Errorf("an exported month: %s", got)
 	}
 	if n := len(must(onsite.Workers(context.Background(), l.pool, time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)))); n < 5 {

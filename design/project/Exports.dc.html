@@ -151,7 +151,7 @@ class Component extends DCLogic {
     const hrow = (what, to, statusText, detail, override) => ({ time: NOW, what: what, by: 'Karin Tobler', to: to, ok: true, statusText: statusText, detail: detail, override: !!override });
 
     const mealCsv = () => this.setState(mealNew
-      ? { mealsDone: true, mealNote: 'mittagstisch-2026-11.csv heruntergeladen: 5 Positionen.', history: addHist(hrow('Mittagstisch November 2026 (CSV)', 'Download', 'Heruntergeladen', '5 Zeilen')) }
+      ? { mealsDone: true, mealNote: 'mittagstisch-2026-11.csv heruntergeladen: 4 Positionen.', history: addHist(hrow('Mittagstisch November 2026 (CSV)', 'Download', 'Heruntergeladen', '4 Zeilen')) }
       : { mealNote: '0 neue Positionen' });
 
     return {

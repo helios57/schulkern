@@ -1,19 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { GetFamilyMealsResponse, MealSubscription, StudentMeals } from '../../../gen/schulkern/meals/v1/meals';
 import { I18n } from '../../core/i18n/i18n';
-import { SessionStore } from '../../core/rpc/session.store';
 import { SaveNote } from '../../core/settings/save-note';
 import { DailyTabs } from '../../core/shell/daily-tabs';
 import { Button } from '../../ui/button';
 import { MealForm } from './meal-form';
 import { MealsApi } from './meals.api';
-import { MealsTabs, inDaily } from './meals-tabs';
 import { StudentMealsView } from './student-meals';
 
 /** *Mittagstisch* of a guardian (board MealSubscription, states *Eltern*; UJ-03.S11): her children, one at a time. */
 @Component({
   selector: 'sk-family-meals-page',
-  imports: [Button, DailyTabs, MealForm, MealsTabs, SaveNote, StudentMealsView],
+  imports: [Button, DailyTabs, MealForm, SaveNote, StudentMealsView],
   templateUrl: './family.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,8 +19,6 @@ import { StudentMealsView } from './student-meals';
 export class FamilyMealsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(MealsApi);
-  /** The lunch is one of several pages of *Alltag*: their tabs come first, then the two of the lunch. */
-  protected readonly daily = inDaily(inject(SessionStore));
 
   protected readonly data = signal<GetFamilyMealsResponse | undefined>(undefined);
   protected readonly failed = signal(false);

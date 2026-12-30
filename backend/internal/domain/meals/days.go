@@ -11,8 +11,8 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
-	"github.com/helios57/schulkern/backend/internal/core/session"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // CancelMeal takes a child out of the kitchen count of one day.
@@ -58,7 +58,7 @@ func (s *Service) CancelMeal(ctx context.Context, req *mealsv1.CancelMealRequest
 					    row_version = meal_day_overrides.row_version + 1`, st.id, day, now, r.closed(day, now), p.UserID)
 			}
 			if err == nil {
-				_, err = s.settle(ctx, tx, now, st.id, r, p.UserID, time.Time{})
+				_, err = s.settle(ctx, tx, now, st.id, r, p.UserID)
 			}
 			if err != nil {
 				return err
@@ -145,14 +145,7 @@ func (s *Service) add(ctx context.Context, tx pgx.Tx, now time.Time, st *state, 
 		return why
 	case v.Has && v.CancelledAt == nil:
 		return nil
-	case v.Over && o.Extra:
-		if _, err := tx.Exec(ctx, `
-			UPDATE meal_day_overrides SET cancelled_at = NULL, cancelled_late = false, absent_at = NULL, absent_late = false, absence_over = false, waived_at = NULL,
-			       changed_by = $2::uuid, row_version = row_version + 1
-			WHERE override_id = $1::uuid`, o.ID, c.UserID); err != nil {
-			return err
-		}
-	case v.Has && !v.Over && (o.Extra || o.AbsentAt != nil):
+	case v.Has && (o.Extra || o.AbsentAt != nil):
 		// Only what was cancelled by hand is taken back. The line of a single meal stands; she eats after all.
 		if _, err := tx.Exec(ctx, `
 			UPDATE meal_day_overrides SET cancelled_at = NULL, cancelled_late = false, changed_by = $2::uuid, row_version = row_version + 1
@@ -196,7 +189,7 @@ func (s *Service) add(ctx context.Context, tx pgx.Tx, now time.Time, st *state, 
 			return err
 		}
 	}
-	if _, err := s.settle(ctx, tx, now, st.id, r, c.UserID, time.Time{}); err != nil {
+	if _, err := s.settle(ctx, tx, now, st.id, r, c.UserID); err != nil {
 		return err
 	}
 	if c.staff {
@@ -210,15 +203,15 @@ func (s *Service) add(ctx context.Context, tx pgx.Tx, now time.Time, st *state, 
 	return announce(ctx, tx, now, st.id, day, day)
 }
 
-// WaiveMeal credits a cancelled meal (Kulanz).
-func (s *Service) WaiveMeal(ctx context.Context, req *mealsv1.WaiveMealRequest) (*mealsv1.WaiveMealResponse, error) {
+// WaiveMealMonth takes a month back as a whole (Kulanz). It is about no day, so nobody learns of an absence by it.
+func (s *Service) WaiveMealMonth(ctx context.Context, req *mealsv1.WaiveMealMonthRequest) (*mealsv1.WaiveMealMonthResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	day, ok := parseDay(req.GetDay())
+	day, ok := parseDay(req.GetMonth())
 	if !ok {
-		return nil, invalid("day")
+		return nil, invalid("month")
 	}
 	reason, err := text("reason", req.GetReason())
 	if err != nil {
@@ -228,8 +221,8 @@ func (s *Service) WaiveMeal(ctx context.Context, req *mealsv1.WaiveMealRequest) 
 	if err != nil {
 		return nil, err
 	}
-	out := &mealsv1.WaiveMealResponse{}
-	err = s.command(ctx, p, req.GetIdempotencyKey(), "WaiveMeal", out, func(tx pgx.Tx, now time.Time) error {
+	out := &mealsv1.WaiveMealMonthResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "WaiveMealMonth", out, func(tx pgx.Tx, now time.Time) error {
 		c, err := access(ctx, tx, p, req.GetStudentId(), dayOf(now))
 		if err != nil {
 			return err
@@ -247,43 +240,27 @@ func (s *Service) WaiveMeal(ctx context.Context, req *mealsv1.WaiveMealRequest) 
 		if err := lockStudent(ctx, tx, req.GetStudentId()); err != nil {
 			return err
 		}
-		st, err := readState(ctx, tx, req.GetStudentId(), r, dayOf(now))
-		if err != nil {
+		st := &state{id: req.GetStudentId()}
+		if st.lines, err = readLines(ctx, tx, st.id, " FOR UPDATE"); err != nil {
 			return err
 		}
-		if month, ok := st.billedMonth(day); ok {
-			return s.waiveMonth(ctx, tx, now, st, r, p, month, reason, message, func() (err error) {
-				out.Student, err = answer(ctx, tx, now, r, c, st.id)
-				return err
-			})
-		}
-		v, o := st.dayFor(day), st.overrides[iso(day)]
-		switch {
-		case v.CancelledAt == nil:
-			return refused("not_cancelled")
-		case v.Waived:
-			return refused("already_waived")
-		}
-		amount, ok := st.credit(day)
-		if !ok {
+		month := flatAccount(day)
+		billed, _ := st.billed(month)
+		if billed == nil {
 			return refused("not_billed")
 		}
-		if _, err := tx.Exec(ctx, `
-			UPDATE meal_day_overrides SET waived_at = $2, row_version = row_version + 1 WHERE override_id = $1::uuid`, o.ID, now); err != nil {
+		if err := creditLine(ctx, tx, now, billed.ID, LineGoodwill, i18n.T(i18n.DeCH, i18n.MealBillGoodwill, nil), p.UserID); err != nil {
 			return err
 		}
-		if _, err := s.settle(ctx, tx, now, st.id, r, p.UserID, day); err != nil {
-			return err
-		}
+		name := month.Days.From.Format("2006-01")
 		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.MealWaived, SubjectKind: audit.KindStudent,
-			SubjectID: st.id, Field: "meal", Before: iso(day), After: strconv.FormatInt(-amount, 10), Reason: reason, Override: true}); err != nil {
+			SubjectID: st.id, Field: "meal", Before: name, After: strconv.FormatInt(-billed.Amount, 10), Reason: reason, Override: true}); err != nil {
 			return err
 		}
-		// The reason stays in the audit trail: it can be why the child was absent.
-		if err := tell(ctx, tx, now, p.UserID, st.id, KindWaived, notify.Params{After: iso(day), Message: message}, true); err != nil {
+		if err := tell(ctx, tx, now, p.UserID, st.id, KindWaivedMonth, notify.Params{After: name, Message: message}, true); err != nil {
 			return err
 		}
-		if err := announce(ctx, tx, now, st.id, day, day); err != nil {
+		if err := announce(ctx, tx, now, st.id, month.Days.From, month.Days.To); err != nil {
 			return err
 		}
 		out.Student, err = answer(ctx, tx, now, r, c, st.id)
@@ -294,24 +271,4 @@ func (s *Service) WaiveMeal(ctx context.Context, req *mealsv1.WaiveMealRequest) 
 		return nil, err
 	}
 	return out, nil
-}
-
-// waiveMonth takes a month at the flat rate back as a whole. It is about no day, so nobody learns of an absence by it.
-func (s *Service) waiveMonth(ctx context.Context, tx pgx.Tx, now time.Time, st *state, r rules, p session.Principal, month account, reason, message string, answer func() error) error {
-	b := st.balance(month)
-	span, _ := st.calendar.span(month)
-	if _, err := s.settle(ctx, tx, now, st.id, r, p.UserID, span.From); err != nil {
-		return err
-	}
-	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.MealWaived, SubjectKind: audit.KindStudent,
-		SubjectID: st.id, Field: "meal", Before: month.Start[:len("2006-01")], After: strconv.FormatInt(-b.total, 10), Reason: reason, Override: true}); err != nil {
-		return err
-	}
-	if err := tell(ctx, tx, now, p.UserID, st.id, KindWaivedMonth, notify.Params{After: month.Start, Message: message}, true); err != nil {
-		return err
-	}
-	if err := announce(ctx, tx, now, st.id, span.From, span.To); err != nil {
-		return err
-	}
-	return answer()
 }

@@ -181,7 +181,7 @@ A feature that is switched off is not asked; what it had prepared stays, and *Re
 | Feature | In the preparation | At the release |
 | :--- | :--- | :--- |
 | `schedules` | The week of half-days (and the midday); without an entry the week of the last school day goes on. A week below the rules of the new level is kept and is an open point; the reason of the release counts for it | A row for the year for every child with a week of her own; the followers of a changed week (`halfdays.Follower`) are not called, because each feature writes its own part |
-| `meals` | The weekdays and the menu; without an entry a subscription that runs to the end of the school year goes on, one until Christmas or Easter does not; days on which she is not there fall away | A subscription from the first day; a guardian ends or changes it free of charge until then |
+| `meals` | The weekdays and the menu; without an entry a subscription goes on unless somebody has set its end; days on which she is not there fall away | A subscription from the first day; a guardian ends or changes it free of charge until then |
 | `epochs` | Epochs and the date of the year planning, as in the current year; offerings from slice 11A.2h on | The windows open (§7); before 11A.2h as today, after the last day of the current year |
 | `finance` | Contracts run until further notice and need nothing; a point for each contract that ends, and for each whose tariff belongs to the old grade | The new tariff from the first billable month, for finance to check before the first billing run |
 | `m365` | — | The consent is asked on the page of the family, not in a notice of its own; nobody is provisioned before it |

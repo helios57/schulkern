@@ -4,12 +4,10 @@ import epochsCss from '../../../styles/epochs.css' with { loader: 'file' };
 import dailyCss from '../../../styles/daily.css' with { loader: 'file' };
 import listsCss from '../../../styles/lists.css' with { loader: 'file' };
 import mealsCss from '../../../styles/meals.css' with { loader: 'file' };
-import { afterLoading } from '../../core/after-loading';
 import { I18n } from '../../core/i18n/i18n';
 import { listsDictionary } from '../../core/lists/lists.i18n';
 import {
   asGuardian,
-  guardianOnly,
   guardianStart,
   kitchenOnly,
   listReaders,
@@ -17,14 +15,12 @@ import {
   mealStaffStart,
   staffMealStart,
 } from '../../core/people/office';
-import { adminOnly } from '../../core/settings/admin';
 import { OFFLINE_READY } from '../../core/shell/offline-ready';
 import { loadStyles } from '../../core/styles';
 import { KeptLists } from './kept-lists';
 import { LunchApi } from './lunch.api';
 import { MealsApi } from './meals.api';
-import { MenuApi } from './menu.api';
-import type { MenuPage } from './menu.page';
+import { StaffApi } from './staff.api';
 import { mealsDictionary } from './meals.i18n';
 
 const texts = () => inject(I18n).register('meals', mealsDictionary);
@@ -33,7 +29,7 @@ const texts = () => inject(I18n).register('meals', mealsDictionary);
 export const mealsRoutes: Routes = [
   {
     path: '',
-    providers: [MealsApi, MenuApi],
+    providers: [MealsApi, StaffApi],
     resolve: { texts, styles: () => loadStyles(mealsCss, dailyCss) },
     children: [
       {
@@ -58,43 +54,24 @@ export const mealsRoutes: Routes = [
         canActivate: [asGuardian('/meals')],
         loadComponent: () => import('./family.page').then((m) => m.FamilyMealsPage),
       },
-      // The one-time import of the subscriptions (slice 3A.7), opened from the settings.
-      {
-        path: 'import',
-        canMatch: [adminOnly],
-        loadComponent: () => import('./import.page').then((m) => m.MealImportPage),
-      },
       {
         path: 'staff',
         canMatch: [mealStaffOnly],
         loadComponent: () => import('./staff.page').then((m) => m.StaffMealsPage),
       },
-      {
-        path: 'menu',
-        canMatch: [guardianOnly],
-        loadComponent: () => import('./menu.page').then((m) => m.MenuPage),
-      },
     ],
   },
 ];
 
-/** The kitchen's area under /kitchen: its list (board Kitchen), its start page, and the weekly menu (board MenuPlan; slice 3A.4). */
+/** The kitchen's area under /kitchen: its list (board Kitchen), its start page. */
 export const kitchenRoutes: Routes = [
   {
     path: '',
     data: OFFLINE_READY,
-    providers: [MealsApi, MenuApi, KeptLists],
-    resolve: { texts, styles: () => loadStyles(mealsCss, dailyCss) },
+    providers: [MealsApi, KeptLists],
+    resolve: { texts, styles: () => loadStyles(mealsCss) },
     canMatch: [kitchenOnly],
-    children: [
-      { path: '', data: OFFLINE_READY, loadComponent: () => import('./kitchen.page').then((m) => m.KitchenPage) },
-      {
-        path: 'menu',
-        // Typed dishes that are not saved hold the way until the kitchen has decided.
-        canDeactivate: [afterLoading((page: MenuPage | null) => page?.mayLeave() ?? true)],
-        loadComponent: () => import('./menu.page').then((m) => m.MenuPage),
-      },
-    ],
+    loadComponent: () => import('./kitchen.page').then((m) => m.KitchenPage),
   },
 ];
 
@@ -124,7 +101,7 @@ export const mealExportRoutes: Routes = [
   },
 ];
 
-/** The view of the paired kitchen tablet (slice 3A.5): the kitchen list, without the menus' form. */
+/** The view of the paired kitchen tablet (slice 3A.5): the kitchen list. */
 export const tabletRoutes: Routes = [
   {
     path: '',

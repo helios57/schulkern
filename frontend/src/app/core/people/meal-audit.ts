@@ -17,14 +17,6 @@ const MENUS: Readonly<Record<string, I18nKey>> = {
   VEGAN: 'people.trail.meal.menu.vegan',
 };
 
-const PERIODS: Readonly<Record<string, I18nKey>> = {
-  YEAR: 'people.trail.meal.period.year',
-  UNTIL_CHRISTMAS: 'people.trail.meal.period.christmas',
-  UNTIL_EASTER: 'people.trail.meal.period.easter',
-  MONTH: 'people.trail.meal.period.month',
-  QUARTER: 'people.trail.meal.period.quarter',
-};
-
 /** The pairs of a stored value: "days=2,4; menu=VEGETARIAN" (the trail stores codes, never texts). */
 export function pairs(value: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -45,7 +37,7 @@ function chf(rappen: string): string {
   return `${n < 0 ? '−' : ''}CHF ${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
 }
 
-/** A subscription in words: "Di, Do, vegetarisch, pro Monat". */
+/** A subscription in words: "Di, Do, vegetarisch". */
 function plan(i18n: Pick<I18n, 't'>, p: Record<string, string>): string {
   const days = (p['days'] ?? '')
     .split(',')
@@ -53,8 +45,7 @@ function plan(i18n: Pick<I18n, 't'>, p: Record<string, string>): string {
     .filter((k) => k !== undefined)
     .map((k) => i18n.t(k));
   const menu = MENUS[p['menu'] ?? ''];
-  const period = PERIODS[p['period'] ?? ''];
-  return [...days, ...(menu ? [i18n.t(menu)] : []), ...(period ? [i18n.t(period)] : [])].join(', ');
+  return [...days, ...(menu ? [i18n.t(menu)] : [])].join(', ');
 }
 
 /** The change of an entry of the lunch; undefined for an entry of anything else. */
@@ -64,10 +55,8 @@ export function mealChange(
 ): string | undefined {
   switch (entry.action) {
     case 'MEAL_WAIVED':
-      // A month at the flat rate: "2027-02".
-      if (entry.before.length === 7)
-        return i18n.t('people.trail.change.mealMonthWaived', { month: day(entry.before), amount: chf(entry.after) });
-      return i18n.t('people.trail.change.mealWaived', { day: day(entry.before), amount: chf(entry.after) });
+      // The month: "2027-02".
+      return i18n.t('people.trail.change.mealMonthWaived', { month: day(entry.before), amount: chf(entry.after) });
     case 'MEAL_LINES_EXPORTED': {
       const p = pairs(entry.after);
       return i18n.t('people.trail.change.mealLinesExported', {
@@ -90,10 +79,6 @@ export function mealChange(
         day: day(entry.after),
         before: plan(i18n, pairs(entry.before)),
       });
-    case 'MEAL_REDUCTION_SET':
-      if (entry.before === entry.after)
-        return i18n.t('people.trail.change.mealReductionReason', { percent: entry.after });
-      return i18n.t('people.trail.change.mealReduced', { before: entry.before, after: entry.after });
     case 'MEAL_SUBSCRIBED': {
       const p = pairs(entry.after);
       return i18n.t('people.trail.change.mealSubscribed', { from: day(p['from'] ?? ''), plan: plan(i18n, p) });

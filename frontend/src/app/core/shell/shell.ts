@@ -347,7 +347,6 @@ export class Shell {
     const sheet = dailyTabs(this.session.view(), this.session.features()).find((t) => t.id === 'daysheet');
     const all: (NavEntry | false)[] = [
       this.kitchen() && { id: 'kitchen', link: '/kitchen', icon: 'meal', label: 'shell.nav.kitchen', exact: true },
-      this.kitchen() && { id: 'menu', link: '/kitchen/menu', icon: 'calendar', label: 'shell.nav.menu' },
       this.kitchen() && { id: 'lunch', link: '/lunch', icon: 'people', label: 'shell.daily.lunch' },
       this.care() && { id: 'pickup', link: '/pickup', icon: 'people', label: 'shell.nav.pickup' },
       !this.kitchen() &&

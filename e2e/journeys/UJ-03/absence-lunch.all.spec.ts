@@ -1,5 +1,5 @@
 import { firstValueFrom } from 'rxjs';
-import { MealMenu, MealPeriod } from '../../../frontend/src/gen/schulkern/meals/v1/meals';
+import { MealMenu } from '../../../frontend/src/gen/schulkern/meals/v1/meals';
 import { expect, test } from '../../fixtures';
 import { absences } from '../../fixtures/absences';
 import { withRpc } from '../../fixtures/catalog';
@@ -11,11 +11,10 @@ import { guardianAccepts } from '../../fixtures/week';
 // UJ-03.S2 and E6: the lunch of an absent child (slice 6C.1; REQ-CUST-OPS-002, -003, -004; boards AbsenceReport, MealSubscription, Kitchen): it needs
 // the features absences and meals.
 
-const REASON = 'Fieber in der Nacht';
 const SANDRA = 'sandra@example.ch';
 
 test.describe('UJ-03 the lunch follows an absence', () => {
-  test('after the cutoff the kitchen loses Leo live, the meal stays billed, and finance waives it @UJ-03.S2 @phone', async ({
+  test('after the cutoff the kitchen loses Leo live, and the month costs the same @UJ-03.S2 @phone', async ({
     page,
     newPage,
     server,
@@ -23,8 +22,6 @@ test.describe('UJ-03 the lunch follows an absence', () => {
     shot,
   }) => {
     await at(server, '2026-11-02T10:00');
-    const karin = await newPage();
-    await useSession(karin, 'karin');
     await signInByLink(page, server, mail, seed.people.mirjam.email);
     await subscribeLeo(page, server);
     await at(server, '2026-11-12T08:30');
@@ -55,7 +52,7 @@ test.describe('UJ-03 the lunch follows an absence', () => {
     await shot('UJ-03.S2', 'AbsenceReport');
     await form.getByTestId('absences.send').click();
     await expect(page.getByTestId('absences.saved')).toHaveText('Leo ist abgemeldet: Do, 12.11.2026.');
-    // What followed by itself stays: the lunch is gone and its deadline was missed, so it may be charged.
+    // What followed by itself stays: the lunch is gone and its deadline was missed.
     const followed = page.getByTestId('absences.followed');
     await expect(followed.getByRole('heading')).toHaveText('Das folgt von selbst');
     await expect(followed.getByTestId('absences.effect')).toHaveCount(1);
@@ -71,28 +68,14 @@ test.describe('UJ-03 the lunch follows an absence', () => {
     await expect(elena.getByTestId('shell.main')).not.toContainText(/Leo|Fieber|Krankheit/);
     await shot('UJ-03.S2', 'Kitchen', elena);
 
-    // The meal stays billed until Thomas waives it; then it stands in Mirjam's preview as not billed.
+    // The bill of the month stays as it is.
     await page.getByTestId('daily.tab-meals').click();
     await expect(page).toHaveURL('/meals');
     const thursday = mealDay(page, '12.11.2026');
     await expect(thursday).toContainText('Nach 08:00 abgemeldet');
     await expect(thursday.getByTestId('meals.day.signIn')).toHaveCount(0);
-    await expect(page.getByTestId('meals.bill.total')).toHaveText('CHF 133.00');
-    const thomas = await newPage();
-    await useSession(thomas, 'thomas');
-    await thomas.goto('/meals');
-    await thomas.getByTestId('meals.list.row').filter({ hasText: LEO.name }).click();
-    const waived = mealDay(thomas, '12.11.2026');
-    await waived.getByTestId('meals.day.waive').click();
-    await thomas.getByTestId('meals.waive.reason').fill(REASON);
-    await thomas.getByTestId('meals.waive.save').click();
-    await expect(thursday).toContainText('Kulanz: nicht verrechnet');
-    await expect(page.getByTestId('meals.bill.total')).toHaveText('CHF 123.50');
+    await expect(page.getByTestId('meals.bill.total')).toHaveText('CHF 75.00');
     await shot('UJ-03.S2', 'MealSubscription');
-    await karin.goto('/audit');
-    const entry = karin.getByTestId('audit.row').first();
-    await expect(entry.getByTestId('audit.change')).toHaveText('Mahlzeit vom 12.11.2026 nicht verrechnet (−CHF 9.50)');
-    await expect(entry.getByTestId('audit.reason')).toContainText(REASON);
   });
 
   test('over a weekend and Whit Monday only the two school days lose their lunch @UJ-03.E6', async ({
@@ -117,7 +100,6 @@ test.describe('UJ-03 the lunch follows an absence', () => {
       plan: {
         weekdays: [2, 5],
         menu: MealMenu.MEAL_MENU_VEGETARIAN,
-        period: MealPeriod.MEAL_PERIOD_YEAR,
         firstDay: day(2027, 5, 11),
       },
     });

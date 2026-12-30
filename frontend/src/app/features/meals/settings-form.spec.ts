@@ -1,16 +1,19 @@
-import { MealBillingMode, MealPeriod, MealSettings, MealWeekdaysBy } from '../../../gen/schulkern/meals/v1/meals';
+import { MealSettings, MealWeekdaysBy } from '../../../gen/schulkern/meals/v1/meals';
 import { checkDraft, draftOf, parseChf, toggled } from './settings-form';
 
 const settings = MealSettings.fromPartial({
-  priceRappen: 950n,
-  staffPriceRappen: 475n,
   cutoff: '08:00',
-  periods: [MealPeriod.MEAL_PERIOD_YEAR],
   costCentre: 'Verpflegung',
   sites: [{ siteId: 's', name: 'Lernwil', weekdays: [1, 2] }],
   version: 3n,
   weekdaysBy: MealWeekdaysBy.MEAL_WEEKDAYS_BY_FAMILY,
-  billing: { mode: MealBillingMode.MEAL_BILLING_MODE_PER_MEAL },
+  billing: {
+    rates: [0, 1, 2, 3, 4, 5].map((weekdays) => ({
+      weekdays,
+      priceRappen: BigInt(weekdays * 125_000),
+      staffPriceRappen: 0n,
+    })),
+  },
 });
 
 describe('the lunch settings form', () => {
@@ -33,41 +36,26 @@ describe('the lunch settings form', () => {
   });
 
   it('names every wrong field and saves nothing', () => {
-    const wrong = { ...draftOf(settings), price: 'x', staffPrice: '', cutoff: '25:00', periods: [], costCentre: ' ' };
+    const wrong = { ...draftOf(settings), cutoff: '25:00', costCentre: ' ' };
     expect(checkDraft(wrong)).toEqual({
       errors: {
-        price: 'meals.set.error.price',
-        staffPrice: 'meals.set.error.price',
         cutoff: 'meals.set.error.cutoff',
-        periods: 'meals.set.error.periods',
         costCentre: 'meals.set.error.costCentre',
       },
     });
   });
 
-  it('asks for every amount of the flat rate, and keeps the month of a planned change', () => {
-    const rates = [0, 1, 2, 3, 4, 5].map((weekdays) => ({
-      weekdays,
-      priceRappen: BigInt(weekdays * 125_000),
-      staffPriceRappen: 0n,
-    }));
-    const flat = MealSettings.fromPartial({
+  it('asks for every amount, and keeps the month of a planned change', () => {
+    const planned = MealSettings.fromPartial({
       ...settings,
-      billing: {
-        mode: MealBillingMode.MEAL_BILLING_MODE_FLAT,
-        rates,
-        validFrom: { year: 2027, month: 2, day: 1 },
-      },
+      billing: { ...settings.billing, validFrom: { year: 2027, month: 2, day: 1 } },
     });
-    const draft = draftOf(flat);
+    const draft = draftOf(planned);
     const saved = checkDraft(draft);
-    expect(saved.settings?.billing?.rates).toEqual(rates);
+    expect(saved.settings?.billing?.rates).toEqual(settings.billing!.rates);
     expect(saved.billingFrom).toEqual({ year: 2027, month: 2, day: 1 });
     const missing = draft.rates.map((r, n) => (n === 3 ? { ...r, staff: '' } : r));
     expect(checkDraft({ ...draft, rates: missing }).errors).toEqual({ rates: 'meals.set.error.rates' });
-    // Per meal nobody looks at the amounts.
-    const perMeal = { ...draft, rates: missing, mode: MealBillingMode.MEAL_BILLING_MODE_PER_MEAL };
-    expect(checkDraft(perMeal).settings?.billing?.rates).toEqual([]);
   });
 
   it('adds and removes a weekday in order', () => {

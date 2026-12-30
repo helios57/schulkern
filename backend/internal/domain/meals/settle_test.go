@@ -27,7 +27,7 @@ func (l *lunch) guests() string {
 		WHERE source_id IN (SELECT staff_meal_id FROM staff_meals WHERE kind = 'GUEST')`)
 }
 
-// A guest who was booked before the school changed how it bills costs what a single meal costs on her day (REQ-CUST-OPS-004, REQ-CUST-OPS-014).
+// A guest who was booked before the school changed the amounts costs what a single meal costs on her day (REQ-CUST-OPS-004, REQ-CUST-OPS-014).
 func TestGuest_followsTheBilling(t *testing.T) {
 	l := newLunch(t)
 	if _, err := l.staff().BookStaffMeals(l.as(lukas), &mealsv1.BookStaffMealsRequest{IdempotencyKey: key(), Day: day(2026, 12, 10), GuestMenu: veg, Guest: "Frau Muster"}); err != nil {
@@ -36,17 +36,17 @@ func TestGuest_followsTheBilling(t *testing.T) {
 	for _, x := range []struct {
 		to   *mealsv1.MealBilling
 		want string
-	}{{flat(1200), "meals.guest 1200"}, {mode(notHere), ""}, {flat(0), ""}, {mode(perMeal), "meals.guest 950"}} {
+	}{{flat(1200), "meals.guest 1200"}, {flat(0), ""}, {flat(950), "meals.guest 950"}} {
 		l.must(l.bills(x.to, 2026, 12))
 		l.settle()
 		if got := l.guests(); got != x.want {
-			t.Errorf("a guest with %v: %q, want %q", x.to.Mode, got, x.want)
+			t.Errorf("a guest at %d: %q, want %q", x.to.Rates[0].PriceRappen, got, x.want)
 		}
 	}
 	// Her line has left: it stays and gets its credit, once, also when the guest does not come after all.
 	l.exec(`UPDATE billable_lines SET consumed_at = now()`)
 	for _, want := range []string{"meals.guest 950, meals.adjustment -950", "meals.guest 950, meals.adjustment -950"} {
-		l.must(l.bills(mode(notHere), 2026, 12))
+		l.must(l.bills(flat(0), 2026, 12))
 		l.settle()
 		if got := l.guests(); got != want {
 			t.Errorf("exported: %s", got)
@@ -107,10 +107,9 @@ func TestNight_neverInTheWayOfACancellation(t *testing.T) {
 	}
 }
 
-// A plan that is taken back takes along the month that was billed in advance for it, also at the flat rate and for the staff.
+// A plan that is taken back takes along the month that was billed in advance for it, also for the staff.
 func TestLedger_aPlanTakenBackLeavesNoMonth(t *testing.T) {
 	l := newLunch(t)
-	l.must(l.bills(flat(950), 2026, 12))
 	l.must(l.weekly(lukas, "", day(2026, 11, 3), 2))
 	l.must(l.weekly(lukas, "", day(2027, 1, 12), 2, 4))
 	l.must(l.weekly(lukas, "", day(2027, 1, 12), 2))
@@ -120,9 +119,9 @@ func TestLedger_aPlanTakenBackLeavesNoMonth(t *testing.T) {
 	}
 }
 
-// adultBalanced fails when an account of the adult does not bill what the facts say. It shares nothing with the ledger; the amounts are those of flat and the
-// staff price of the fixtures.
-func (l *lunch) adultBalanced(person string, modes map[string]*mealsv1.MealBilling, story string) {
+// adultBalanced fails when an account of the adult does not bill what the facts say. It shares nothing with the ledger; rates are the amounts
+// by month.
+func (l *lunch) adultBalanced(person string, rates map[string]*mealsv1.MealBilling, story string) {
 	l.t.Helper()
 	today := l.today()
 	years, holidays := collect[spanOf](l, `SELECT lower(period), upper(period) - 1 FROM academic_years`), collect[spanOf](l, `SELECT first_day, last_day FROM school_holidays`)
@@ -168,7 +167,7 @@ func (l *lunch) adultBalanced(person string, modes map[string]*mealsv1.MealBilli
 	}
 	want := map[string]int64{}
 	for month := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC); month.Year() < 2028; month = month.AddDate(0, 1, 0) {
-		end, how := month.AddDate(0, 1, -1), modes[month.Format("2006-01")]
+		end, how := month.AddDate(0, 1, -1), rates[month.Format("2006-01")]
 		begun := slices.ContainsFunc(subs, func(s struct {
 			Weekdays int64
 			spanOf
@@ -178,11 +177,8 @@ func (l *lunch) adultBalanced(person string, modes map[string]*mealsv1.MealBilli
 		included := false
 		for d := month; !d.After(end); d = d.AddDate(0, 0, 1) {
 			n, ok := eats(d)
-			switch {
-			case ok && how == nil && !single[d.Format(time.DateOnly)].Free && (begun || kept["MONTH:"+month.Format("2006-01")]):
-				want["MONTH:"+month.Format("2006-01")] += 475
-			case ok && how != nil && !included:
-				if included = true; begun && how.Mode != notHere {
+			if ok && !included {
+				if included = true; begun {
 					want["FLAT:"+month.Format("2006-01")] = how.Rates[n].StaffPriceRappen
 				}
 			}
@@ -193,15 +189,11 @@ func (l *lunch) adultBalanced(person string, modes map[string]*mealsv1.MealBilli
 			} else if _, weekly := eats(d); weekly || !in(years, d) || in(holidays, d) || included {
 				continue
 			}
-			if how == nil {
-				want["DAY:"+iso] = 475
-			} else if how.Mode != notHere {
-				want["DAY:"+iso] = how.Rates[0].StaffPriceRappen
-			}
+			want["DAY:"+iso] = how.Rates[0].StaffPriceRappen
 		}
 	}
 	for account := range got {
-		if strings.HasPrefix(account, "FLAT:") && kept[account] && modes[account[5:]] != nil && modes[account[5:]].Mode != notHere {
+		if strings.HasPrefix(account, "FLAT:") && kept[account] {
 			delete(want, account) // a month that has left stays as it is
 			delete(got, account)
 		}
@@ -225,7 +217,10 @@ func TestWeekly_anyOrderOfEvents(t *testing.T) {
 			t.Parallel()
 			l := newLunch(t)
 			his, dice, story := l.user(lukas), rand.New(rand.NewPCG(seed, 23)), ""
-			modes := map[string]*mealsv1.MealBilling{}
+			rates := map[string]*mealsv1.MealBilling{}
+			for m := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC); m.Year() < 2029; m = m.AddDate(0, 1, 0) {
+				rates[m.Format("2006-01")] = l.settings().Billing
+			}
 			in := func(to int) time.Time { return l.today().AddDate(0, 0, dice.IntN(to+1)) }
 			save := func(ahead int, weekdays ...int32) error {
 				d := in(ahead)
@@ -248,23 +243,21 @@ func TestWeekly_anyOrderOfEvents(t *testing.T) {
 				{"ended or taken back", func() error { return save(40) }},
 				{"a day without", func() error { d := in(20); return l.without(andrea, his, day(d.Year(), int(d.Month()), d.Day())) }},
 				{"a day more", func() error { d := in(40); return l.eats(andrea, his, day(d.Year(), int(d.Month()), d.Day())) }},
-				{"billed another way", func() error {
+				{"other amounts", func() error {
 					n := l.today()
 					from := time.Date(n.Year(), n.Month()+time.Month(1+dice.IntN(2)), 1, 0, 0, 0, 0, time.UTC)
-					b := []*mealsv1.MealBilling{mode(perMeal), mode(notHere), flat(950), flat(0)}[dice.IntN(4)]
+					b := []*mealsv1.MealBilling{nothingBilled(), flat(950), flat(0)}[dice.IntN(3)]
 					// A change that is still to come is moved: it goes, whichever of the two days is the later one.
-					if next := l.one(`SELECT coalesce(max(valid_from)::text, '') FROM meal_billing WHERE valid_from > $1`, n); next != "" {
+					if next := l.one(`SELECT coalesce(max(valid_from)::text, '') FROM meal_flat_rates WHERE valid_from > $1`, n); next != "" {
 						for m := time.Date(n.Year(), n.Month()+1, 1, 0, 0, 0, 0, time.UTC); m.Year() < 2029; m = m.AddDate(0, 1, 0) {
-							modes[m.Format("2006-01")] = modes[n.Format("2006-01")]
+							rates[m.Format("2006-01")] = rates[n.Format("2006-01")]
 						}
 					}
 					if err := l.bills(b, from.Year(), int(from.Month())); err != nil {
 						return err
 					}
 					for m := from; m.Year() < 2029; m = m.AddDate(0, 1, 0) {
-						if modes[m.Format("2006-01")] = b; b.Mode == perMeal {
-							modes[m.Format("2006-01")] = nil
-						}
+						rates[m.Format("2006-01")] = b
 					}
 					return nil
 				}},
@@ -292,10 +285,10 @@ func TestWeekly_anyOrderOfEvents(t *testing.T) {
 					continue
 				}
 				story += " " + e.name + ","
-				if e.name == "days pass" || e.name == "billed another way" {
+				if e.name == "days pass" || e.name == "other amounts" {
 					l.settle()
 				}
-				l.adultBalanced(his, modes, story)
+				l.adultBalanced(his, rates, story)
 			}
 		})
 	}
@@ -359,7 +352,7 @@ func TestStaffMeals_theOfficeCancelsAGuest(t *testing.T) {
 	}
 }
 
-// A change in the middle of a month at the flat rate costs from the first month on whose first lunch day lies in it (REQ-CUST-OPS-004), and the form says so.
+// A change in the middle of a month costs from the first month on whose first lunch day lies in it (REQ-CUST-OPS-004), and the form says so.
 func TestFlatRate_theFormNamesTheMonth(t *testing.T) {
 	l := newLunch(t)
 	l.goTo(2027, 1, 12)
@@ -367,25 +360,25 @@ func TestFlatRate_theFormNamesTheMonth(t *testing.T) {
 	leo := l.leo
 	quote := func(id string, weekdays []int32, y, m, d int) string {
 		t.Helper()
-		got, err := l.svc.QuoteMeals(l.as(andrea), &mealsv1.QuoteMealsRequest{StudentId: leo, SubscriptionId: id, Plan: &mealsv1.MealPlan{Weekdays: weekdays, Menu: veg, Period: perYear, FirstDay: day(y, m, d)}})
+		got, err := l.svc.QuoteMeals(l.as(andrea), &mealsv1.QuoteMealsRequest{StudentId: leo, SubscriptionId: id, Plan: &mealsv1.MealPlan{Weekdays: weekdays, Menu: veg, FirstDay: day(y, m, d)}})
 		if err != nil {
 			t.Fatal(err)
 		}
 		return fmt.Sprintf("%d from %d-%02d", got.FlatRappen, got.FlatFrom.GetYear(), got.FlatFrom.GetMonth())
 	}
-	if got := quote("", []int32{2, 4}, 2027, 1, 14); got != "7500 from 2027-02" {
+	if got := quote("", []int32{2, 4}, 2027, 1, 14); got != "7500 from 2027-01" {
 		t.Errorf("a new subscription: %s", got)
 	}
-	l.subscribe(l.as(andrea), leo, &mealsv1.MealPlan{Weekdays: []int32{2, 4}, Menu: veg, Period: perYear, FirstDay: day(2027, 1, 14)})
+	l.subscribe(l.as(andrea), leo, &mealsv1.MealPlan{Weekdays: []int32{2, 4}, Menu: veg, FirstDay: day(2027, 1, 14)})
 	id := l.get(andrea, leo).Subscriptions[0].SubscriptionId
-	// What a single meal costs follows its month: per meal now, included from February on, and for a child without a subscription the single price.
+	// A single meal is included in a month with a subscription; for a child without one it costs the single price.
 	of := func(student string) (out string) {
 		for _, m := range l.get(andrea, student).SingleMeals[:2] {
 			out += fmt.Sprintf("%d %t %d; ", m.Month.Month, m.Included, m.PriceRappen)
 		}
 		return out
 	}
-	if got := of(leo) + of(l.student("Mael", "Wyss")); got != "1 false 950; 2 true 0; 1 false 950; 2 false 950; " {
+	if got := of(leo) + of(l.student("Mael", "Wyss")); got != "1 true 0; 2 true 0; 1 false 950; 2 false 950; " {
 		t.Errorf("a single meal: %s", got)
 	}
 	if got := l.own(lukas, "").SingleMeals[:2]; got[0].PriceRappen != 475 || got[1].PriceRappen != 950 {

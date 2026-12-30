@@ -54,13 +54,14 @@
 
 .sk-ml-lines > li {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 12px;
   padding: 10px 0;
   border-top: 1px solid var(--sk-border);
 }
 
-.sk-ml-lines > li > :last-child {
+.sk-ml-lines > li > .sk-num {
   flex: none;
 }
 
@@ -68,7 +69,7 @@
   border-top: 2px solid var(--sk-border-strong);
 }
 
-/* A form inside a list row: the waiver of a meal. */
+/* A form inside a list row: the waiver of a month. */
 .sk-ml-box {
   display: flex;
   flex: 1 1 100%;
@@ -111,24 +112,6 @@
   max-width: 360px;
 }
 
-/* The menu lines of a day side by side where they fit. */
-.sk-ml-lines3 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 14px;
-}
-
-.sk-ml-set--box {
-  border: 0;
-}
-
-/* The published week: a card per day. */
-.sk-ml-plan {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 14px;
-}
-
 .sk-ml-pick {
   display: flex;
   flex-direction: column;
@@ -141,22 +124,6 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-
-/* The counts of the import, and the columns of its file. */
-.sk-ml-counts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: 12px;
-}
-
-.sk-ml-cols {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
 }
 
 /* The red badge is the largest word in its row. */
@@ -269,11 +236,6 @@
 }
 
 @media (max-width: 899.98px) {
-  /* The kitchen edits one day at a time on the phone. */
-  .sk-ml-menuday:not(.sk-ml-menuday--shown) {
-    display: none;
-  }
-
   .sk-ml-split--picked > .sk-ml-listcol,
   .sk-ml-split:not(.sk-ml-split--picked) > .sk-ml-detail {
     display: none;

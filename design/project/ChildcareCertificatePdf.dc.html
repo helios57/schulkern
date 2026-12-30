@@ -36,7 +36,7 @@ a{color:inherit}
     <tbody>
       <sc-for list="{{rows}}" as="r" hint-placeholder-count="2"><tr style="vertical-align: top"><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{r.what}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{r.detail}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{r.amount}}</td></tr></sc-for>
       <tr><td colspan="2" style="padding: 7px 6px 7px 0; border-bottom: 2px solid #000; font-size: 11pt; font-weight: 700">{{t.total}}</td><td style="padding: 7px 6px 7px 0; border-bottom: 2px solid #000; font-size: 11pt; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums">{{total}}</td></tr>
-      <sc-if value="{{meals}}" hint-placeholder-val="{{ false }}"><tr style="vertical-align: top"><td style="padding: 8px 6px 4px 0">Bezahlte Mahlzeiten, nicht abziehbar</td><td style="padding: 8px 6px 4px 0">14 Mahlzeiten (November und Dezember 2026) × CHF 9.50</td><td style="padding: 8px 6px 4px 0; text-align: right; font-variant-numeric: tabular-nums">133.00</td></tr></sc-if>
+      <sc-if value="{{meals}}" hint-placeholder-val="{{ false }}"><tr style="vertical-align: top"><td style="padding: 8px 6px 4px 0">Bezahlte Mahlzeiten, nicht abziehbar</td><td style="padding: 8px 6px 4px 0">Mittagstisch, 2 Monate (November und Dezember 2026) × CHF 76.00</td><td style="padding: 8px 6px 4px 0; text-align: right; font-variant-numeric: tabular-nums">152.00</td></tr></sc-if>
     </tbody>
   </table>
   <p style="margin: 18px 0 0">{{t.basis}}</p>

@@ -1,6 +1,6 @@
 // The messages of MealService (PROTO-CONTRACTS §3, meals.v1): the lunch subscriptions of the pupils with their single days, the
 // lines billed for them and the kitchen view (milestone 3A; REQ-CUST-OPS-003, REQ-CUST-OPS-004, REQ-CUST-OPS-005; UJ-03.S11,
-// UJ-03.S12, UJ-03.S13, UJ-03.S15, UJ-03.S16, UJ-03.E12, UJ-03.E14, UJ-03.E16; boards MealSubscription, Kitchen and SettingsSchool).
+// UJ-03.S12, UJ-03.S15, UJ-03.S16, UJ-03.S87, UJ-03.E12, UJ-03.E88; boards MealSubscription, Kitchen and SettingsSchool).
 syntax = "proto3";
 
 package schulkern.meals.v1;
@@ -12,7 +12,7 @@ import "schulkern/core/v1/session.proto";
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1;mealsv1";
 
 // The school lunch (*Mittagstisch*). Authorization rows (PROFILES §3): "Meal bookings" ◐ a guardian for the children she
-// acts for (custody or academic view), ✓ finance, secretary and school admin; "Meals: percentage reduction, *Kulanz*" ✓ finance and
+// acts for (custody or academic view), ✓ finance, secretary and school admin; "Meals: *Kulanz* for a month" ✓ finance and
 // school admin; the kitchen reads the count. Amounts are Rappen. A child is named by her student ID; an ID the caller has no right to
 // answers PERMISSION_DENIED "student", whether it exists or not.
 service MealService {
@@ -25,68 +25,51 @@ service MealService {
   // The lunch of one child, as GetFamilyMeals has it, for finance and the office, and for a guardian of the child.
   // INVALID_ARGUMENT "student_id"; PERMISSION_DENIED "student" for anyone else.
   rpc GetStudentMeals(GetStudentMealsRequest) returns (GetStudentMealsResponse);
-  // What a subscription would cost, before it is saved: the meals per week and the lines of its first billing period. Stores
-  // nothing. The rights and errors of SubscribeMeals: PERMISSION_DENIED "student", INVALID_ARGUMENT and FAILED_PRECONDITION; without a
-  // meal day left it answers no line.
+  // What a month of a subscription would cost, before it is saved. Stores nothing. The rights and errors of SubscribeMeals:
+  // PERMISSION_DENIED "student", INVALID_ARGUMENT and FAILED_PRECONDITION.
   rpc QuoteMeals(QuoteMealsRequest) returns (QuoteMealsResponse);
-  // Subscribes a child to lunch and bills the first period in advance. INVALID_ARGUMENT "student_id", "weekdays", "menu", "period",
-  // "first_day" or "message"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "period_not_offered" for a period the school does not
-  // offer, "period_over" for one that ends before the first day, "outside_year" for a first day in no school year, "first_day_past"
-  // for a guardian's first day whose cutoff has passed, "already_subscribed" while another subscription covers one of the days,
-  // INVALID_ARGUMENT "discount" for a reduction outside 0 to 100 percent and "discount_reason_required" for one without a reason,
-  // PERMISSION_DENIED "discount" for a reduction by anyone but finance and the school admin,
-  // FAILED_PRECONDITION "weekday_not_served" for a weekday on which the site serves no lunch, INVALID_ARGUMENT "site_id" for an unknown site, and
-  // "no_meals" when no meal day is left in the period, and "weekdays_office" for a guardian in a school where the office alone enters the
-  // weekdays. By staff the guardians are told.
+  // Subscribes a child to lunch and bills the first month in advance; the subscription goes on until somebody ends it. INVALID_ARGUMENT "student_id",
+  // "weekdays", "menu", "first_day", "message", or "site_id" for an unknown site; PERMISSION_DENIED "student"; FAILED_PRECONDITION "outside_year" for a first
+  // day in no school year, "first_day_past" for a guardian's first day whose cutoff has passed, "already_subscribed" while another subscription covers one
+  // of the days, "weekday_not_served" for a weekday on which the site serves no lunch, "no_meals" when no meal day is left in the school year of the first day,
+  // and "weekdays_office" for a guardian in a school where the office alone enters the weekdays. By staff the guardians are told.
   rpc SubscribeMeals(SubscribeMealsRequest) returns (SubscribeMealsResponse);
-  // Changes a subscription from the first day of the plan on: the weekdays, the menu, the billing period or, by staff, the site. The
-  // meals that fall away are credited and the new ones billed, pro rata. The errors of SubscribeMeals and NOT_FOUND "subscription";
-  // FAILED_PRECONDITION "subscription_over" for a day after its end. In a billing period that runs (a meal is past its
-  // cutoff or a line has been exported) a guardian changes the menu and adds weekdays from any open day, and swaps weekdays from a Monday
-  // on, at least as many as before; as many other weekdays than an import chose from any day. Everything else there is the office's:
-  // "mid_period:2026-12-01" names the first day of the next period, "mid_period" that the lunch ends with this one, and
-  // "short_week:2027-03-25" the last day of a part of a week in which other weekdays would be fewer meals. The change
-  // holds until a subscription begins that is planned after it, and keeps the end and the reduction the subscription has. Where the office alone
+  // Changes a subscription from the first day of the plan on: the weekdays, the menu or, by staff, the site. The month of the change stays billed as it is
+  // when its first meal day lies before it. The errors of SubscribeMeals and NOT_FOUND "subscription"; FAILED_PRECONDITION "subscription_over" for a day after its
+  // end. The change holds until a subscription begins that is planned after it, and keeps the end the subscription has. Where the office alone
   // enters the weekdays a guardian changes the menu only, everything else is "weekdays_office". By staff the guardians are told.
   rpc ChangeMeals(ChangeMealsRequest) returns (ChangeMealsResponse);
-  // Ends the lunch subscription of a child on a day, inclusive; a subscription that would start later is gone with it, but never one that
-  // was exported already: "coming_billed:2026-12-01" names its first day. The billed meals that fall away are credited. INVALID_ARGUMENT "student_id", "last_day" or "message"; PERMISSION_DENIED "student";
-  // FAILED_PRECONDITION "no_subscription" when no subscription runs that long, and "not_period_end" for a guardian who chooses another
-  // day than the end of a billing period per month or quarter: an earlier end is the office's. With the ID of a planned
-  // subscription it takes that one back instead, and the one before it goes on; "subscription_begun" when it has begun, and for a
-  // guardian also once it was exported or the running billing period would lose meals (ChangeMeals). NOT_FOUND "subscription". With the ID of an ended
+  // Ends the lunch subscription of a child on a day, inclusive; a subscription that would start later is gone with it. INVALID_ARGUMENT "student_id",
+  // "last_day" or "message"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "no_subscription" when no subscription runs that long, and "not_month_end" for a
+  // guardian who chooses another day than the end of a month: an earlier end is the office's. With the ID of a planned subscription it takes that one back
+  // instead, and the one before it goes on; "subscription_begun" when it has begun. NOT_FOUND "subscription". With the ID of an ended
   // subscription staff take back its end: PERMISSION_DENIED "end" for a guardian, FAILED_PRECONDITION "not_ended" for one that goes on or is over. Where the
   // office alone enters the weekdays a guardian takes back only a planned change of the menu, anything else is "weekdays_office". By staff the guardians are told.
   rpc EndMeals(EndMealsRequest) returns (EndMealsResponse);
   // The students of the school, enrolled today or later, for finance and the office, who sign a child up. Others get PERMISSION_DENIED.
   rpc ListMealStudents(ListMealStudentsRequest) returns (ListMealStudentsResponse);
 
-  // Confirms the weekdays of an imported subscription (a guardian for her own child, finance and the office). NOT_FOUND: subscription.
-  // FAILED_PRECONDITION: weekdays_office for a guardian where the office alone enters them.
-  rpc ConfirmWeekdays(ConfirmWeekdaysRequest) returns (ConfirmWeekdaysResponse);
-  // Adds a single meal on a day without one, billed as one meal, or signs the child in again for a cancelled day. INVALID_ARGUMENT
+  // Adds a single meal on a day without one, billed at the price of a single meal unless the month has a subscription, or signs the child in again for a cancelled day. INVALID_ARGUMENT
   // "student_id", "day" or "menu"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "day_past", "after_cutoff" (a guardian after the
-  // cutoff of the day), "no_lunch_day" for a day without lessons, "absent" (she is reported absent for all of the day), "weekday_not_served"
-  // and "already_waived" (a credited meal; staff sign her in again when the absence it was credited for was withdrawn, and it is billed
-  // again). By staff the guardians are told.
+  // cutoff of the day), "no_lunch_day" for a day without lessons, "absent" (she is reported absent for all of the day) and "weekday_not_served".
+  // By staff the guardians are told.
   rpc AddMeal(AddMealRequest) returns (AddMealResponse);
-  // Takes a child out of the kitchen count of one day, before the cutoff or later the same day. A meal of a subscription stays billed;
+  // Takes a child out of the kitchen count of one day, before the cutoff or later the same day. The month of a subscription stays billed;
   // a single meal is billed only when it is taken back after the cutoff.
   // INVALID_ARGUMENT "student_id" or "day"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "day_past" for a day that is over and
   // "no_meal" for a day without a meal of the child. By staff the guardians are told.
   rpc CancelMeal(CancelMealRequest) returns (CancelMealResponse);
-  // Waives a cancelled meal (*Kulanz*): a credit line, an audit entry with the reason, and a notice to the guardians
+  // Takes back a whole month that is billed (*Kulanz*): a credit line, an audit entry with the reason, and a notice to the guardians
   // with billing, never with the reason. Finance and the school admin; others get PERMISSION_DENIED. INVALID_ARGUMENT "student_id",
-  // "day", "message" or "reason_required"; FAILED_PRECONDITION "not_cancelled", "already_waived" or "not_billed". With the flat rate it takes back
-  // the whole month of the day, whether a meal of it was cancelled or not.
-  rpc WaiveMeal(WaiveMealRequest) returns (WaiveMealResponse);
+  // "month", "message" or "reason_required"; FAILED_PRECONDITION "not_billed" for a month without a line, or one that was taken back.
+  rpc WaiveMealMonth(WaiveMealMonthRequest) returns (WaiveMealMonthResponse);
   // The kitchen list of one day: the totals per menu and who eats, by name. Never a reason, an address or an amount. Kitchen staff and
   // the school admin; others get PERMISSION_DENIED. INVALID_ARGUMENT "day" or "site_id".
   rpc GetKitchenDay(GetKitchenDayRequest) returns (GetKitchenDayResponse);
   // The lunch settings of the school. The school admin alone (row "Meals: settings"); others get PERMISSION_DENIED.
   rpc GetMealSettings(GetMealSettingsRequest) returns (GetMealSettingsResponse);
   // Saves the lunch settings, one audit row. Subscriptions stay as they are; the lines follow when a site serves other weekdays.
-  // INVALID_ARGUMENT "price", "staff_price", "cutoff", "periods", "cost_centre", "sites", "weekdays_by", "billing", "rates" or "billing_from";
+  // INVALID_ARGUMENT "cutoff", "cost_centre", "sites", "weekdays_by", "billing", "rates" or "billing_from";
   // FAILED_PRECONDITION "first_day_past", and "first_month_past" for a month that has begun; ABORTED "stale" when someone else saved
   // since the form was opened. The school admin alone; others get PERMISSION_DENIED.
   rpc SaveMealSettings(SaveMealSettingsRequest) returns (SaveMealSettingsResponse);
@@ -104,23 +87,6 @@ enum MealMenu {
   MEAL_MENU_VEGAN = 3;
 }
 
-// How a subscription is billed. The five kinds are built in, their dates come from the school year and the holidays; the school
-// chooses which of them it offers.
-enum MealPeriod {
-  // Not set; refused in a request.
-  MEAL_PERIOD_UNSPECIFIED = 0;
-  // The school year, one line per weekday.
-  MEAL_PERIOD_YEAR = 1;
-  // Until the Christmas holidays, one line per weekday.
-  MEAL_PERIOD_UNTIL_CHRISTMAS = 2;
-  // Until the Easter holidays, one line per weekday.
-  MEAL_PERIOD_UNTIL_EASTER = 3;
-  // Per calendar month, one line over all weekdays; goes on until it is ended.
-  MEAL_PERIOD_MONTH = 4;
-  // Per calendar quarter, one line over all weekdays; goes on until it is ended.
-  MEAL_PERIOD_QUARTER = 5;
-}
-
 // Who enters the weekdays of the subscriptions, of the pupils and of the staff.
 enum MealWeekdaysBy {
   // Not set; refused in a request.
@@ -129,18 +95,6 @@ enum MealWeekdaysBy {
   MEAL_WEEKDAYS_BY_FAMILY = 1;
   // The office alone.
   MEAL_WEEKDAYS_BY_OFFICE = 2;
-}
-
-// How the lunch is billed.
-enum MealBillingMode {
-  // Not set; refused in a request.
-  MEAL_BILLING_MODE_UNSPECIFIED = 0;
-  // Per meal.
-  MEAL_BILLING_MODE_PER_MEAL = 1;
-  // One amount per month by the number of weekdays.
-  MEAL_BILLING_MODE_FLAT = 2;
-  // Not in Schulkern: no line is written and no page shows a price.
-  MEAL_BILLING_MODE_NONE = 3;
 }
 
 // The 14 allergen groups of the Swiss food information ordinance (LIV), numbered in the order of the ordinance;
@@ -178,20 +132,6 @@ enum Allergen {
   ALLERGEN_GROUP_14 = 14;
 }
 
-// What a consented tag means for the menu the person eats on the day.
-enum KitchenTagState {
-  // Not set; never sent.
-  KITCHEN_TAG_STATE_UNSPECIFIED = 0;
-  // The dish does not declare the allergen.
-  KITCHEN_TAG_STATE_PRESENT = 1;
-  // The dish declares the allergen.
-  KITCHEN_TAG_STATE_IN_MENU = 2;
-  // The dish declares the allergen, and a reaction is life-threatening.
-  KITCHEN_TAG_STATE_ANAPHYLAXIS = 3;
-  // The consent for a life-threatening allergy was withdrawn: only that there is one, without the allergen; the parents know which.
-  KITCHEN_TAG_STATE_ASK_PARENTS = 4;
-}
-
 // Whose meal it is.
 enum KitchenGuestKind {
   // Not set; never sent.
@@ -222,13 +162,13 @@ enum MealDayState {
 enum MealLineKind {
   // Not set; never sent.
   MEAL_LINE_KIND_UNSPECIFIED = 0;
-  // The meals of a subscription in a billing period, in advance.
+  // A month with a subscription, in advance.
   MEAL_LINE_KIND_SUBSCRIPTION = 1;
-  // The credit for one waived meal (*Kulanz*).
+  // The credit for a month that was taken back (*Kulanz*).
   MEAL_LINE_KIND_GOODWILL = 2;
-  // A correction of the period: meals that came in addition or fell away since it was billed.
+  // The credit for a single meal that fell away after its line had left.
   MEAL_LINE_KIND_ADJUSTMENT = 3;
-  // A single meal outside the subscription.
+  // A single meal in a month without a subscription.
   MEAL_LINE_KIND_SINGLE = 4;
 }
 
@@ -242,7 +182,7 @@ message MealSite {
   repeated int32 weekdays = 3;
 }
 
-// What the flat rate costs for a number of weekdays.
+// What a month costs for a number of weekdays.
 message MealFlatRate {
   // The number of weekdays, 1 to 5; 0 is a single meal of somebody who has no subscription in the month.
   int32 weekdays = 1;
@@ -252,38 +192,32 @@ message MealFlatRate {
   int64 staff_price_rappen = 3;
 }
 
-// How the lunch is billed from the beginning of a month on.
+// What the lunch costs from the beginning of a month on.
 message MealBilling {
-  // How.
-  MealBillingMode mode = 1;
-  // The amounts of the flat rate for 0 to 5 weekdays, in order; none for another mode.
-  repeated MealFlatRate rates = 2;
-  // The first day of the month from which it holds, while that is still to come; unset when it holds already. Not read on a save.
-  schulkern.common.v1.LocalDate valid_from = 3;
+  // The amounts for 0 to 5 weekdays, in order.
+  repeated MealFlatRate rates = 1;
+  // The first day of the month from which they hold, while that is still to come; unset when they hold already. Not read on a save.
+  schulkern.common.v1.LocalDate valid_from = 2;
 }
 
 // The rules of the school's lunch, from its settings.
 message MealRules {
-  // The price of one meal of a pupil in Rappen.
-  int64 price_rappen = 1;
   // The cutoff on the day of the meal, "08:00".
-  string cutoff = 2;
-  // The billing periods the school offers.
-  repeated MealPeriod periods = 3;
+  string cutoff = 1;
   // The first day a guardian may choose now: today, or tomorrow once today's cutoff has passed.
-  schulkern.common.v1.LocalDate first_open_day = 4;
+  schulkern.common.v1.LocalDate first_open_day = 2;
   // The sites by name with their meal weekdays, at least one entry; a page shows sites only from two on.
-  repeated MealSite sites = 5;
+  repeated MealSite sites = 3;
   // Where a guardian writes when she needs the office: the address of the secretary, else of the school admin; empty without one.
-  string office_email = 6;
+  string office_email = 4;
   // The office alone enters the weekdays.
-  bool weekdays_by_office = 7;
+  bool weekdays_by_office = 5;
   // The phone number of the office; empty without one.
-  string office_phone = 8;
-  // How the lunch is billed on the first open day.
-  MealBilling billing = 9;
-  // How it will be billed after that; unset when nothing else is planned.
-  MealBilling next_billing = 10;
+  string office_phone = 6;
+  // What the lunch costs on the first open day.
+  MealBilling billing = 7;
+  // What it will cost after that; unset when nothing else is planned.
+  MealBilling next_billing = 8;
 }
 
 // One subscription of a child.
@@ -294,27 +228,19 @@ message MealSubscription {
   repeated int32 weekdays = 2;
   // The menu.
   MealMenu menu = 3;
-  // The billing period.
-  MealPeriod period = 4;
   // The first day.
-  schulkern.common.v1.LocalDate first_day = 5;
-  // The last day; unset for a subscription per month or quarter that goes on.
-  schulkern.common.v1.LocalDate last_day = 6;
+  schulkern.common.v1.LocalDate first_day = 4;
+  // The last day; unset while it goes on.
+  schulkern.common.v1.LocalDate last_day = 5;
   // The site where she eats; empty in a school without sites.
-  string site_id = 7;
-  // The reduction in hundredths of a percent, 1200 for 12 %; 0 without one.
-  int32 discount_hundredths = 8;
-  // Why, for staff only.
-  string discount_reason = 9;
-  // The weekdays come from an import that knew only their number; the guardian or the office confirms or changes them.
-  bool weekdays_unconfirmed = 10;
+  string site_id = 6;
   // The subscription has not begun, and the caller can take it back (EndMeals); only in StudentMeals.
-  bool can_withdraw = 11;
+  bool can_withdraw = 7;
   // For staff: the weekdays (1 Monday to 5 Friday) on which its site serves no lunch, for example after the child changed the site.
-  repeated int32 not_served_weekdays = 12;
-  // The end of the lunch that somebody set; unset without one. A change keeps it, and only staff take it back. A subscription that ends by
-  // itself before this day still carries it.
-  schulkern.common.v1.LocalDate ended_on = 13;
+  repeated int32 not_served_weekdays = 8;
+  // The end of the lunch that somebody set; unset without one. A change keeps it, and only staff take it back. A subscription that another one
+  // follows before this day still carries it.
+  schulkern.common.v1.LocalDate ended_on = 9;
 }
 
 // One meal day of a child.
@@ -327,53 +253,26 @@ message MealDay {
   MealDayState state = 3;
   // When the meal was cancelled; unset while the child eats.
   google.protobuf.Timestamp cancelled_at = 4;
-  // The meal was waived (*Kulanz*) and is not billed.
-  bool waived = 5;
   // The caller can cancel the meal now.
-  bool can_cancel = 6;
-  // The caller can waive the meal now.
-  bool can_waive = 7;
+  bool can_cancel = 5;
   // A single meal outside the subscription.
-  bool extra = 8;
+  bool extra = 6;
   // The caller can sign the child in again for the day now.
-  bool can_sign_in = 9;
-  // What *Kulanz* would credit for the day; 0 when it cannot be waived.
-  int64 credit_rappen = 10;
+  bool can_sign_in = 7;
 }
 
 // One line that is billed for a child, or credited.
 message MealLine {
   // What the line is.
   MealLineKind kind = 1;
-  // The billing period of the subscription; unset for a single meal.
-  MealPeriod period = 2;
-  // The weekdays the line bills, 1 Monday … 5 Friday.
-  repeated int32 weekdays = 3;
-  // The first meal day of the line.
-  schulkern.common.v1.LocalDate first_day = 4;
-  // The last meal day of the line.
-  schulkern.common.v1.LocalDate last_day = 5;
-  // The number of meals.
-  int32 quantity = 6;
-  // The price of one meal in Rappen, negative on a credit.
-  int64 unit_rappen = 7;
+  // The day of a single meal, or the first meal day of a month.
+  schulkern.common.v1.LocalDate day = 2;
   // The amount in Rappen, negative on a credit.
-  int64 amount_rappen = 8;
-  // The text an invoice prints, in the school's language: for a line whose subscription was replaced on its first day.
-  string text = 9;
-  // The meals of the whole billing period where the line bills fewer: "4 of 8" (n is this number less the quantity on a credit). 0 when
-  // it bills all of them.
-  int32 quantity_full = 10;
-  // The reduction in hundredths of a percent; 0 without one.
-  int32 discount_hundredths = 11;
-  // What the reduction takes off in Rappen, negative on a charge; 0 without one.
-  int64 discount_rappen = 12;
-  // The last day of the subscription, on the credit for its end; unset otherwise.
-  schulkern.common.v1.LocalDate ends_on = 13;
-  // The number of weekdays of a month at the flat rate; 0 for a line that bills meals.
-  int32 flat_weekdays = 14;
-  // The caller can take back the whole month at the flat rate now (WaiveMeal with a day of the month).
-  bool can_waive = 15;
+  int64 amount_rappen = 3;
+  // The number of weekdays of a month; 0 for a single meal.
+  int32 flat_weekdays = 4;
+  // The caller can take back the whole month now (WaiveMealMonth).
+  bool can_waive = 5;
 }
 
 // The lunch of one child.
@@ -396,11 +295,11 @@ message StudentMeals {
   bool shows_billing = 8;
   // For staff: who is told of a change of the booking, by name.
   repeated string told_names = 9;
-  // For staff: who is told of a waiver, by name (the guardians with billing).
+  // For staff: who is told of a month that is taken back, by name (the guardians with billing).
   repeated string billing_names = 10;
   // The site a new subscription or a single meal starts with: the one of the student's class; empty in a school without sites.
   string site_id = 11;
-  // The next ends of a billing period that a guardian may choose as the last day; none while the last subscription ends by itself.
+  // The next ends of a month that a guardian may choose as the last day; none once the lunch has an end.
   repeated schulkern.common.v1.LocalDate end_days = 12;
   // The caller may enter the weekdays, and begin and end a subscription.
   bool may_weekdays = 14;
@@ -412,12 +311,10 @@ message StudentMeals {
 message MealSingle {
   // The first day of the month.
   schulkern.common.v1.LocalDate month = 1;
-  // How the month is billed.
-  MealBillingMode mode = 2;
-  // The month at the flat rate has a subscription: a single meal is included in it.
-  bool included = 3;
-  // What a single meal costs in Rappen; 0 where it is included, free or not billed.
-  int64 price_rappen = 4;
+  // The month has a subscription: a single meal is included in it.
+  bool included = 2;
+  // What a single meal costs in Rappen; 0 where it is included or free.
+  int64 price_rappen = 3;
 }
 
 // Asks for the lunch of the own children.
@@ -459,24 +356,6 @@ message ListMealSubscriptionsResponse {
   repeated MealSubscriptionRow rows = 2;
 }
 
-// Says that the weekdays an import chose are right.
-message ConfirmWeekdaysRequest {
-  // UUID made by the client: a repeated call changes nothing twice.
-  string idempotency_key = 1;
-  // The student.
-  string student_id = 2;
-  // Her subscription.
-  string subscription_id = 3;
-  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
-  optional schulkern.core.v1.Role view = 4;
-}
-
-// The lunch of the child afterwards.
-message ConfirmWeekdaysResponse {
-  // The child.
-  StudentMeals student = 1;
-}
-
 // Asks for the lunch of one child.
 message GetStudentMealsRequest {
   // The student.
@@ -499,16 +378,10 @@ message MealPlan {
   repeated int32 weekdays = 1;
   // The menu.
   MealMenu menu = 2;
-  // The billing period.
-  MealPeriod period = 3;
   // The first day.
-  schulkern.common.v1.LocalDate first_day = 4;
+  schulkern.common.v1.LocalDate first_day = 3;
   // The site, by staff; empty for the site of the student's class. From a guardian it is ignored.
-  string site_id = 5;
-  // The reduction in hundredths of a percent, by finance and the school admin. Anyone else sends 0 and changes nothing about it.
-  int32 discount_hundredths = 6;
-  // Why there is a reduction: required with one, at most 500 characters.
-  string discount_reason = 7;
+  string site_id = 4;
 }
 
 // Asks what a subscription would cost.
@@ -517,8 +390,7 @@ message QuoteMealsRequest {
   string student_id = 1;
   // The subscription.
   MealPlan plan = 2;
-  // The subscription the plan would change; empty for a new one. Its reduction stays in the quote unless the plan names another, and the quote
-  // ends where a subscription begins that is planned after it.
+  // The subscription the plan would change; empty for a new one. The quote ends where a subscription begins that is planned after it.
   string subscription_id = 3;
   // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
   optional schulkern.core.v1.Role view = 4;
@@ -526,16 +398,10 @@ message QuoteMealsRequest {
 
 // What a subscription would cost.
 message QuoteMealsResponse {
-  // The lines of the first billing period.
-  repeated MealLine lines = 1;
-  // Their sum in Rappen.
-  int64 total_rappen = 2;
-  // The number of meals.
-  int32 meals = 3;
-  // What a month at the flat rate costs, with the reduction; 0 where no month of the subscription has one, or for who does not pay.
-  int64 flat_rappen = 4;
-  // The first day of the first month at the flat rate.
-  schulkern.common.v1.LocalDate flat_from = 5;
+  // What a month costs; 0 where no month of the subscription is billed, or for who does not pay.
+  int64 flat_rappen = 1;
+  // The first day of the first month that costs it.
+  schulkern.common.v1.LocalDate flat_from = 2;
 }
 
 // Subscribes a child.
@@ -663,14 +529,14 @@ message CancelMealResponse {
   StudentMeals student = 1;
 }
 
-// Waives a cancelled meal.
-message WaiveMealRequest {
+// Takes back a month.
+message WaiveMealMonthRequest {
   // A UUID made by the client: repeating the request with it changes nothing.
   string idempotency_key = 1;
   // The student.
   string student_id = 2;
-  // The day of the meal; with the flat rate a day of the month that is taken back whole.
-  schulkern.common.v1.LocalDate day = 3;
+  // A day of the month.
+  schulkern.common.v1.LocalDate month = 3;
   // Why; required, at most 500 characters. It goes to the audit trail only.
   string reason = 4;
   // An optional message to the guardians, at most 500 characters.
@@ -678,7 +544,7 @@ message WaiveMealRequest {
 }
 
 // The lunch of the child after the waiver.
-message WaiveMealResponse {
+message WaiveMealMonthResponse {
   // The child.
   StudentMeals student = 1;
 }
@@ -691,14 +557,6 @@ message GetKitchenDayRequest {
   string site_id = 2;
 }
 
-// A consented allergen tag of a pupil.
-message KitchenTag {
-  // The allergen group.
-  Allergen allergen = 1;
-  // What it means for the menu of the day.
-  KitchenTagState state = 2;
-}
-
 // One person who eats.
 message KitchenGuest {
   // First and last name.
@@ -707,8 +565,10 @@ message KitchenGuest {
   MealMenu menu = 2;
   // Pupil, staff member or guest.
   KitchenGuestKind kind = 3;
-  // The tags a consent covers, in the order of the groups; never a diagnosis.
-  repeated KitchenTag tags = 4;
+  // The allergen groups of her tags that a consent covers, in the order of the groups; never a diagnosis.
+  repeated Allergen allergens = 4;
+  // The consent for a life-threatening allergy was withdrawn: only that there is one, without the allergen; the parents know which.
+  bool ask_parents = 5;
 }
 
 // The number of meals of one menu.
@@ -717,12 +577,6 @@ message KitchenTotal {
   MealMenu menu = 1;
   // How many eat it.
   int32 count = 2;
-  // The dish of the day; empty while none is entered.
-  string dish = 3;
-  // The allergens of the dish were declared.
-  bool declared = 4;
-  // The declared allergens in the order of the groups; empty with declared for none of the 14 groups.
-  repeated Allergen allergens = 5;
 }
 
 // The kitchen list of a day.
@@ -766,28 +620,22 @@ message MealSettingsChanged {}
 
 // The lunch settings of the school.
 message MealSettings {
-  // The price of a pupil's meal in Rappen, a multiple of 5.
-  int64 price_rappen = 1;
-  // The price of a staff member's meal in Rappen, a multiple of 5.
-  int64 staff_price_rappen = 2;
   // The cutoff on the day of the meal, "08:00".
-  string cutoff = 3;
-  // The billing periods the school offers, at least one.
-  repeated MealPeriod periods = 4;
+  string cutoff = 1;
   // The cost centre guest meals are booked to, at most 60 characters.
-  string cost_centre = 5;
+  string cost_centre = 2;
   // Every site with its meal weekdays.
-  repeated MealSite sites = 6;
+  repeated MealSite sites = 3;
   // The version of the settings: saving sends the one the form was opened with.
-  int64 version = 7;
-  // The day from which the prices and weekdays shown hold, while it is still to come; unset when they hold already. Not read on a save.
-  schulkern.common.v1.LocalDate valid_from = 8;
+  int64 version = 4;
+  // The day from which the weekdays shown hold, while it is still to come; unset when they hold already. Not read on a save.
+  schulkern.common.v1.LocalDate valid_from = 5;
   // Who enters the weekdays; unset on a save keeps what holds.
-  MealWeekdaysBy weekdays_by = 9;
-  // How the lunch is billed in the end; unset on a save keeps what holds.
-  MealBilling billing = 10;
-  // The first day of the first month from which the billing can change. Not read on a save.
-  schulkern.common.v1.LocalDate next_month = 11;
+  MealWeekdaysBy weekdays_by = 6;
+  // What the lunch costs in the end; unset on a save keeps what holds.
+  MealBilling billing = 7;
+  // The first day of the first month from which the amounts can change. Not read on a save.
+  schulkern.common.v1.LocalDate next_month = 8;
 }
 
 // Asks for the lunch settings.
@@ -805,10 +653,10 @@ message SaveMealSettingsRequest {
   string idempotency_key = 1;
   // The settings; a site left out keeps its weekdays.
   MealSettings settings = 2;
-  // The first day on which the prices and the weekdays hold; unset takes the first day whose cutoff has not passed. The days before it
+  // The first day on which the weekdays hold; unset takes the first day whose cutoff has not passed. The days before it
   // keep what held on them. Another day than the valid_from of the settings moves the change that is still to come. FAILED_PRECONDITION: first_day_past.
   schulkern.common.v1.LocalDate valid_from = 3;
-  // The first day of the month from which the billing holds; unset takes the month of a planned change, else the next one. A month that has begun keeps how it is billed. Another
+  // The first day of the month from which the amounts hold; unset takes the month of a planned change, else the next one. A month that has begun keeps its amounts. Another
   // month than the valid_from of the billing moves the change that is still to come. FAILED_PRECONDITION: first_month_past.
   schulkern.common.v1.LocalDate billing_from = 4;
 }

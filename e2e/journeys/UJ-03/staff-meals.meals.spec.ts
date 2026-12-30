@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { MasterDataServiceDefinition, PersonKind } from '../../../frontend/src/gen/schulkern/core/v1/people';
 import { Role } from '../../../frontend/src/gen/schulkern/core/v1/session';
 import { MealMenu } from '../../../frontend/src/gen/schulkern/meals/v1/meals';
-import { StaffMealServiceDefinition } from '../../../frontend/src/gen/schulkern/meals/v1/menu';
+import { StaffMealServiceDefinition } from '../../../frontend/src/gen/schulkern/meals/v1/staff';
 import { expect, test } from '../../fixtures';
 import { call, personId } from '../../fixtures/comm';
 import { signInByLink, useSession } from '../../fixtures/login';

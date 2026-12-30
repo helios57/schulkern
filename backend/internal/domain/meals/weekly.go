@@ -19,8 +19,8 @@ import (
 )
 
 // The weekly lunch of the staff (REQ-CUST-OPS-014, slice 7B.6; UJ-03.S90): weekdays, menu and site from a day on, like the week in the staff plan. The
-// facts are the subscriptions, the single days (staff_meals) and the absences in the staff plan; what is billed follows from them in the ledger of the
-// pupils, with the staff amounts, except that a day cancelled before the cutoff or away in the staff plan is not billed per meal. Somebody of the staff
+// facts are the subscriptions, the single days (staff_meals) and the absences in the staff plan; what is billed follows from them as for the
+// pupils (billing.go), with the staff amounts, except that a single meal cancelled before the cutoff or away in the staff plan is not billed. Somebody of the staff
 // plan without a login has no account that could be billed: her lunch goes to the cost centre of the guest meals.
 
 // weeklyAhead is how many days of the weekly lunch the own page shows.
@@ -66,7 +66,7 @@ const ofPerson = `$1::uuid IN (user_id, member_id)`
 
 func readWeekly(ctx context.Context, db querier, where string, args ...any) ([]subscription, error) {
 	rows, err := db.Query(ctx, `
-		SELECT subscription_id::text, coalesce(user_id, member_id)::text, weekdays, menu, '`+PeriodMonth+`', first_day, last_day, coalesce(site_id::text, ''), 0::bigint, '', false, true, NULL::date
+		SELECT subscription_id::text, coalesce(user_id, member_id)::text, weekdays, menu, first_day, last_day, coalesce(site_id::text, ''), true, NULL::date
 		FROM staff_subscriptions WHERE `+where+` ORDER BY coalesce(user_id, member_id), first_day`, args...)
 	if err != nil {
 		return nil, err
@@ -74,7 +74,7 @@ func readWeekly(ctx context.Context, db querier, where string, args ...any) ([]s
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[subscription])
 }
 
-// readAdult reads the lunch of an adult as a state of the ledger. She is at the school until her last day; a planned exit ends the lunch with the
+// readAdult reads the lunch of an adult as a state. She is at the school until her last day; a planned exit ends the lunch with the
 // nightly run after it.
 func readAdult(ctx context.Context, db querier, who onsite.Person, r rules, today time.Time) (*state, error) {
 	st := &state{id: who.ID, firstName: who.First, lastName: who.Last, overrides: map[string]override{}, today: today, rules: r,
@@ -141,7 +141,7 @@ func readAdultLines(ctx context.Context, db querier, who onsite.Person, lock str
 	return pgx.CollectRows(rows, scanLine)
 }
 
-// free reports whether a day of the lunch of an adult is not billed: away in the staff plan, or cancelled before the cutoff.
+// free reports whether a single meal of an adult is not billed: away in the staff plan, or cancelled before the cutoff.
 func (st *state) free(d time.Time) bool {
 	o := st.overrides[iso(d)]
 	return st.adult.away[iso(d)] || o.HandAt != nil && !o.HandLate
@@ -156,7 +156,7 @@ func settleAdult(ctx context.Context, tx pgx.Tx, now time.Time, who onsite.Perso
 	if st.lines, err = readAdultLines(ctx, tx, who, " FOR UPDATE"); err != nil {
 		return false, err
 	}
-	return st.settle(ctx, tx, now, actor, time.Time{})
+	return st.settle(ctx, tx, now, actor)
 }
 
 // weeklyDays are the coming days of the weekly lunch, also those without lunch, because she cancelled or is away.
@@ -168,9 +168,6 @@ func (st *state) weeklyDays(now time.Time) (out []*mealsv1.StaffMeal) {
 		}
 		m := &mealsv1.StaffMeal{Day: wireDay(d), Name: st.firstName + " " + st.lastName, Menu: wireMenu(s.Menu), SiteId: s.Site, Weekly: true, Away: st.adult.away[iso(d)],
 			Cancelled: st.overrides[iso(d)].HandAt != nil, Open: !st.rules.closed(d, now)}
-		if st.rules.mode(d).Name == modePerMeal {
-			m.AmountRappen = st.price(d)
-		}
 		out = append(out, m)
 	}
 	return out
@@ -555,8 +552,8 @@ func adults(ctx context.Context, db querier, r rules, now, month time.Time) ([]*
 	costs := map[string]int64{}
 	rows, err := db.Query(ctx, `
 		SELECT coalesce(debtor_user_id, source_id)::text, sum(amount_rappen)::bigint FROM billable_lines
-		WHERE kind LIKE 'meals.%' AND account_key = ANY($1) AND student_id IS NULL GROUP BY 1`,
-		[]string{account{Kind: PeriodMonth, Start: month.Format("2006-01")}.String(), flatAccount(month).String()})
+		WHERE kind LIKE 'meals.%' AND account_key = $1 AND student_id IS NULL GROUP BY 1`,
+		flatAccount(month).String())
 	if err != nil {
 		return nil, err
 	}

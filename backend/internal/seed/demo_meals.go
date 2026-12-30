@@ -1,9 +1,9 @@
 package seed
 
-// The lunch of the public demo (feature meals; REQ-TECH-QA-012, REQ-CUST-OPS-003 to -005, -013): subscriptions of some families, single
-// days, a menu for the weeks around the reset, and the meals of the staff, so that every page of the lunch shows something to the office,
+// The lunch of the public demo (feature meals; REQ-TECH-QA-012, REQ-CUST-OPS-003 to -005): subscriptions of some families, single
+// days, and the meals of the staff, so that every page of the lunch shows something to the office,
 // the kitchen, a teacher and a parent. Written with the commands of the feature; the tables exist whether it is on or not, and with it off
-// nobody sees them. The dishes are invented.
+// nobody sees them.
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -41,32 +42,20 @@ var lunchPlans = []struct {
 	{[]int32{2, 4}, mealsv1.MealMenu_MEAL_MENU_VEGAN},
 }
 
-// demoDish is a day of the menu: the dish of each line with its allergens (nil: not declared).
-type demoDish struct {
-	standard, vegetarian, vegan string
-	meat, dairy, plants         []mealsv1.Allergen
-}
-
-var demoDishes = []demoDish{
-	{"Spaghetti Bolognese", "Spaghetti mit Tomatensauce", "Spaghetti mit Linsensauce", allergens(1, 7, 9), allergens(1, 7), allergens(1)},
-	{"Pouletgeschnetzeltes mit Reis", "Gemüsecurry mit Reis und Paneer", "Kichererbsencurry mit Reis", allergens(7), allergens(7), allergens()},
-	{"Älplermagronen mit Apfelmus", "Älplermagronen ohne Speck", "Kartoffelgratin mit Haferrahm", allergens(1, 3, 7), allergens(1, 3, 7), allergens(1)},
-	{"Fischknusperli mit Salzkartoffeln", "Käseküchlein mit Salat", "Falafel mit Couscous", allergens(1, 3, 4), allergens(1, 3, 7), allergens(1, 11)},
-	{"Pizza mit Schinken", "Pizza Margherita", "Gemüsepizza", allergens(1, 7), allergens(1, 7), nil},
-	{"Hackbraten mit Kartoffelstock", "Linsenbraten mit Kartoffelstock", "Linsenbraten mit Ofenkartoffeln", allergens(1, 3, 7), allergens(1, 3, 7), allergens(1)},
-	{"Riz Casimir", "Tofu Casimir", "Tofu Casimir mit Kokosmilch", allergens(7), allergens(6, 7), allergens(6)},
-}
-
-func allergens(groups ...int32) []mealsv1.Allergen {
-	out := []mealsv1.Allergen{}
-	for _, g := range groups {
-		out = append(out, mealsv1.Allergen(g))
-	}
-	return out
-}
-
 func localDate(d time.Time) *commonv1.LocalDate {
 	return &commonv1.LocalDate{Year: int32(d.Year()), Month: int32(d.Month()), Day: int32(d.Day())}
+}
+
+// flatRates are what the lunch costs, for a child and for the staff, by the weekdays of a subscription; 0 is a single meal without one.
+var flatRates = [][2]int64{{950, 475}, {4000, 2000}, {7500, 3750}, {10500, 5250}, {13000, 6500}, {15000, 7500}}
+
+func writeFlatRates(ctx context.Context, tx pgx.Tx) error {
+	for weekdays, r := range flatRates {
+		if _, err := tx.Exec(ctx, `UPDATE meal_flat_rates SET price_rappen = $2, staff_price_rappen = $3 WHERE weekdays = $1`, weekdays, r[0], r[1]); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // lunch writes the lunch of the demo. In the summer the subscriptions are those of the year that ended, and no single day is found.
@@ -111,14 +100,7 @@ func (y *year) lunch(accounts map[string]string) error {
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	// A flat rate since the beginning of this month; what was eaten before is billed per meal.
-	if _, err := y.tx.Exec(y.ctx, `INSERT INTO meal_billing (valid_from, mode) VALUES (date_trunc('month', $1::timestamp)::date, 'FLAT')`, today); err != nil {
-		return err
-	}
-	if _, err := y.tx.Exec(y.ctx, `
-		INSERT INTO meal_flat_rates (valid_from, weekdays, price_rappen, staff_price_rappen)
-		SELECT date_trunc('month', $1::timestamp)::date, weekdays, price, staff
-		FROM (VALUES (0, 950, 475), (1, 4000, 2000), (2, 7500, 3750), (3, 10500, 5250), (4, 13000, 6500), (5, 15000, 7500)) r (weekdays, price, staff)`, today); err != nil {
+	if err := writeFlatRates(y.ctx, y.tx); err != nil {
 		return err
 	}
 	office := y.as(y.admin)
@@ -126,7 +108,7 @@ func (y *year) lunch(accounts map[string]string) error {
 	for i, id := range eating {
 		p := lunchPlans[i%len(lunchPlans)]
 		if _, err := svc.SubscribeMeals(office, &mealsv1.SubscribeMealsRequest{IdempotencyKey: y.key(), StudentId: id,
-			Plan: &mealsv1.MealPlan{Weekdays: p.days, Menu: p.menu, Period: mealsv1.MealPeriod_MEAL_PERIOD_YEAR, FirstDay: localDate(first)}}); err != nil {
+			Plan: &mealsv1.MealPlan{Weekdays: p.days, Menu: p.menu, FirstDay: localDate(first)}}); err != nil {
 			return fmt.Errorf("a subscription: %w", err)
 		}
 	}
@@ -175,7 +157,7 @@ func (y *year) lunch(accounts map[string]string) error {
 	if _, err := y.tx.Exec(y.ctx, `UPDATE meal_settings SET weekdays_by = 'OFFICE'`); err != nil {
 		return err
 	}
-	return y.menus(svc, who(Elena.Persona), today)
+	return nil
 }
 
 // staffLunch enters the weekly lunch of the teacher, single meals of him and the school admin, and a guest.
@@ -211,33 +193,6 @@ func (y *year) staffLunch(svc *meals.Service, who func(string) context.Context, 
 			return err
 		}); err != nil {
 			return fmt.Errorf("a meal of the staff: %w", err)
-		}
-	}
-	return nil
-}
-
-// menus writes the menu of the week of the reset and the next one, published, and of the one after as a draft.
-func (y *year) menus(svc *meals.Service, kitchen context.Context, today time.Time) error {
-	monday := today.AddDate(0, 0, -((int(today.Weekday()) + 6) % 7))
-	for week := range 3 {
-		first := monday.AddDate(0, 0, 7*week)
-		req := &mealsv1.SaveMenuWeekRequest{IdempotencyKey: y.key(), Monday: localDate(first), Publish: week < 2}
-		for d := range 5 {
-			dish, day := demoDishes[(5*week+d)%len(demoDishes)], localDate(first.AddDate(0, 0, d))
-			for _, line := range []struct {
-				menu      mealsv1.MealMenu
-				name      string
-				allergens []mealsv1.Allergen
-			}{
-				{mealsv1.MealMenu_MEAL_MENU_STANDARD, dish.standard, dish.meat},
-				{mealsv1.MealMenu_MEAL_MENU_VEGETARIAN, dish.vegetarian, dish.dairy},
-				{mealsv1.MealMenu_MEAL_MENU_VEGAN, dish.vegan, dish.plants},
-			} {
-				req.Dishes = append(req.Dishes, &mealsv1.MenuDish{Day: day, Menu: line.menu, Dish: line.name, Declared: line.allergens != nil, Allergens: line.allergens})
-			}
-		}
-		if _, err := (meals.MenuService{Service: svc}).SaveMenuWeek(kitchen, req); err != nil {
-			return fmt.Errorf("the menu: %w", err)
 		}
 	}
 	return nil

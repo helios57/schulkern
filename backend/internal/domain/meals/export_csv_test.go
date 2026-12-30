@@ -17,15 +17,13 @@ func (l *lunch) export(address, idempotency, reason string) (*mealsv1.ExportMeal
 	return meals.MealBillingService{Service: l.svc}.ExportMealLines(l.as(address), &mealsv1.ExportMealLinesRequest{IdempotencyKey: idempotency, Month: day(2026, 11, 1), OverrideReason: reason})
 }
 
-// november are the lines of the journey: Leo's subscription from 3 November, his Thursday waived, and Lukas with a guest at Lernwil.
+// november are the lines of the journey: Leo's November taken back, a single meal of Norah, and Lukas with a guest at Lernwil.
 func (l *lunch) november() {
 	l.t.Helper()
 	_, lernwil := l.sites()
-	l.subscribe(l.as(mirjam), l.leo, tueThu(christmas, day(2026, 11, 3)))
+	l.subscribe(l.as(mirjam), l.leo, tueThu(day(2026, 11, 3)))
 	l.clock.Set(at(2026, 11, 12, 8, 30))
-	if err := l.cancel(l.as(mirjam), l.leo, day(2026, 11, 12)); err != nil {
-		l.t.Fatal(err)
-	}
+	l.must(l.add(mirjam, l.student("Norah", "Keller"), 23, veg))
 	if err := l.waive(l.as(thomas), day(2026, 11, 12), "krank"); err != nil {
 		l.t.Fatal(err)
 	}
@@ -77,8 +75,8 @@ func TestExport_eachLineOnce(t *testing.T) {
 		parts []string
 		n     int
 	}{
-		{"Leo's Tuesday and Thursday", []string{",meals.subscription," + leoID + "," + mirjam + ",,"}, 2},
-		{"the credit as a plain number", []string{",meals.goodwill," + leoID + "," + mirjam + ",,", ",2026-11-12,2026-11-12,1,-9.50,0.00,-9.50,CHF,"}, 1},
+		{"Leo's month", []string{",meals.subscription," + leoID + "," + mirjam + ",,", ",75.00,CHF,"}, 1},
+		{"the credit as a plain number", []string{",meals.goodwill," + leoID + "," + mirjam + ",,", ",2026-11-03,2026-11-03,1,-75.00,0.00,-75.00,CHF,"}, 1},
 		{"Lukas pays himself", []string{",meals.staff," + lukasID + "," + lukas + ",,Lernwil,", ",4.75,CHF,"}, 1},
 		{"the guest on the cost centre", []string{",meals.guest,,,Verpflegung,Lernwil,", ",9.50,CHF,"}, 1},
 	} {
@@ -109,12 +107,7 @@ func TestExport_eachLineOnce(t *testing.T) {
 
 	// A correction after the export is a new line of its month.
 	l.clock.Set(at(2026, 11, 19, 8, 30))
-	if err := l.cancel(l.as(mirjam), l.leo, day(2026, 11, 19)); err != nil {
-		t.Fatal(err)
-	}
-	if err := l.waive(l.as(thomas), day(2026, 11, 19), "krank"); err != nil {
-		t.Fatal(err)
-	}
+	l.must(l.cancel(l.as(mirjam), l.student("Norah", "Keller"), day(2026, 11, 23)))
 	if third, err := l.export(andrea, key(), ""); err != nil || third.Rows != 1 {
 		t.Errorf("the correction: %v, %v", third, err)
 	}
@@ -125,8 +118,8 @@ func TestExport_withoutExternalID(t *testing.T) {
 	l.november()
 	l.exec(`UPDATE students SET external_id = NULL, external_source = NULL WHERE student_id = $1::uuid`, l.leo)
 	svc := meals.MealBillingService{Service: l.svc}
-	if v, err := svc.GetMealExport(l.as(thomas), &mealsv1.GetMealExportRequest{Month: day(2026, 11, 20)}); err != nil || v.MissingExternalIds != 3 {
-		t.Errorf("Leo's three lines: %v, %v", v, err)
+	if v, err := svc.GetMealExport(l.as(thomas), &mealsv1.GetMealExportRequest{Month: day(2026, 11, 20)}); err != nil || v.MissingExternalIds != 2 {
+		t.Errorf("Leo's two lines: %v, %v", v, err)
 	}
 	_, err := l.export(thomas, key(), " ")
 	want(t, "no reason", err, codes.FailedPrecondition, "missing_external_id")
@@ -230,17 +223,17 @@ func TestExport_withoutAPayer(t *testing.T) {
 	l.exec(`UPDATE student_guardians SET billing = false WHERE student_id = $1::uuid`, l.leo)
 	svc := meals.MealBillingService{Service: l.svc}
 	view, err := svc.GetMealExport(l.as(thomas), &mealsv1.GetMealExportRequest{Month: day(2026, 11, 1)})
-	if err != nil || view.NewLines != 2 || view.LinesWithoutPayer != 3 || len(view.WithoutPayer) != 1 || view.WithoutPayer[0] != "Leo Keller" {
+	if err != nil || view.NewLines != 3 || view.LinesWithoutPayer != 2 || len(view.WithoutPayer) != 1 || view.WithoutPayer[0] != "Leo Keller" {
 		t.Errorf("before: %v, %v", view, err)
 	}
-	if file, err := l.export(thomas, key(), ""); err != nil || file.Rows != 2 {
+	if file, err := l.export(thomas, key(), ""); err != nil || file.Rows != 3 {
 		t.Errorf("the file: %v, %v", file, err)
 	}
-	if n := l.one(`SELECT count(*)::text FROM billable_lines WHERE consumed_at IS NULL AND student_id = $1::uuid`, l.leo); n != "3" {
-		t.Errorf("%s lines of Leo wait, want 3", n)
+	if n := l.one(`SELECT count(*)::text FROM billable_lines WHERE consumed_at IS NULL AND student_id = $1::uuid`, l.leo); n != "2" {
+		t.Errorf("%s lines of Leo wait, want 2", n)
 	}
 	l.exec(`UPDATE student_guardians SET billing = true WHERE student_id = $1::uuid`, l.leo)
-	if file, err := l.export(thomas, key(), ""); err != nil || file.Rows != 3 {
+	if file, err := l.export(thomas, key(), ""); err != nil || file.Rows != 2 {
 		t.Errorf("once somebody pays: %v, %v", file, err)
 	}
 }

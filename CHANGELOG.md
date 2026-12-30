@@ -8,6 +8,12 @@ The school of the partner runs no bus of its own and books no after-school care 
 
 The role *Busfahrdienst* goes with it, because nothing else hung on it (migration 0722): whoever has other roles keeps them, an account with this role alone is locked.
 
+## 2026-12-30: lunch costs a flat rate per month, nothing else (issue 586)
+
+A subscription for the lunch has one way of billing: an amount per month for the number of weekdays, taken from the first meal day of the month, for the children and for the team. Gone are the price per meal under a subscription, the billing periods, the reduction in percent, the question to confirm the weekdays, the weekly menu with its allergens and the import of subscriptions from a file (migration 0723), with their pages, calls and tables. The slice 3A.7 is dropped.
+
+Everything the head of the school ordered stays: the weekdays, a single day cancelled or added until the cutoff, an absence that cancels the lunch, the lists of the day and the week, *Eigenes Essen* and the hint in the kitchen's list. A meal without a subscription keeps its own price, for children, the team and guests. *Kulanz* takes back a whole month.
+
 ## 2026-12-30: the pickup restriction shrinks to a hint (issue 587)
 
 Nobody had ordered the pickup restriction (owner, 2026-12-30). What stays: the office notes at a child whom she is not handed over to, one of her guardians or a name, and removes the note again. Whoever hands her over reads *Nicht an … übergeben* in red, without a reason. It blocks nothing and tells nobody. The person stands on no telephone or emergency list of the child; as a guardian she sees no list of the parents' phone numbers with the child on it, enters nothing there for her, and her number is not on it; and she sees no logins of the child, as the head of the partner school answered.

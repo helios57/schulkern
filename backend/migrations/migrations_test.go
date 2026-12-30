@@ -598,6 +598,48 @@ func TestMigration0722_theDriverIsGone(t *testing.T) {
 	}
 }
 
+// 0723: per meal, a month costs nothing until the school enters its amounts and a single meal what a meal cost; what has left stays with its corrections, and
+// the end of a period is the end of the subscription.
+func TestMigration0723_aMonthCostsAFlatRate(t *testing.T) {
+	o := old{t, testfx.NewPool(t)}
+	o.exec(`CREATE TABLE meal_billing (valid_from date PRIMARY KEY, mode text NOT NULL); CREATE TABLE meal_prices (valid_from date, price_rappen bigint, staff_price_rappen bigint);
+		CREATE TABLE menus (); CREATE TABLE menu_dishes ();
+		ALTER TABLE billable_lines ADD COLUMN quantity_full integer;
+		ALTER TABLE meal_day_overrides ADD COLUMN absence_over boolean, ADD COLUMN waived_at timestamptz;
+		ALTER TABLE meal_subscriptions ADD COLUMN period_kind text, ADD COLUMN discount_percent numeric, ADD COLUMN discount_reason text, ADD COLUMN weekdays_unconfirmed boolean;
+		ALTER TABLE meal_settings ADD COLUMN periods text[];
+		DELETE FROM meal_flat_rates;
+		INSERT INTO meal_billing VALUES ('0001-01-01', 'PER_MEAL'), ('2027-02-01', 'FLAT'), ('2027-06-01', 'NONE');
+		ALTER TABLE meal_flat_rates DROP CONSTRAINT meal_flat_rates_first_of_month, ADD FOREIGN KEY (valid_from) REFERENCES meal_billing;
+		INSERT INTO meal_flat_rates SELECT '2027-02-01', w, w * 1000, w * 500 FROM generate_series(0, 5) w;
+		INSERT INTO meal_prices VALUES ('0001-01-01', 950, 475), ('2026-12-01', 1000, 500);
+		INSERT INTO meal_subscriptions (student_id, weekdays, menu, first_day, last_day, created_at) SELECT student_id, 10, 'STANDARD', d.first::date, d.last::date, '2026-11-01'
+			FROM students, (VALUES ('2026-11-10', '2026-11-30'), ('2026-12-01', '2026-12-18'), ('2027-01-11', NULL)) d (first, last) WHERE first_name = 'Leo';
+		INSERT INTO meal_day_overrides (student_id, meal_date, extra, menu, cancelled_at, cancelled_late, waived_at)
+			SELECT student_id, '2026-11-09', true, 'STANDARD', '2026-11-09', true, '2026-11-10' FROM students WHERE first_name = 'Leo';
+		INSERT INTO billable_lines (kind, student_id, account_key, period_from, period_to, service_from, service_to, quantity, unit_rappen, amount_rappen, text, calculation, created_at, consumed_at)
+			SELECT 'meals.' || v.kind, student_id, v.key, '2026-11-01', '2026-11-30', '2026-11-10', '2026-11-10', 1, v.amount, v.amount, 'x', 'x', '2026-11-01', v.at::timestamptz
+			FROM students, (VALUES ('subscription', 'MONTH:2026-11', 950, '2026-11-02'), ('adjustment', 'MONTH:2026-11', -950, NULL), ('subscription', 'MONTH:2026-12', 1900, NULL),
+				('single', 'DAY:2026-12-10', 1000, NULL), ('subscription', 'FLAT:2027-02', 2000, NULL)) v (kind, key, amount, at) WHERE first_name = 'Leo';
+		INSERT INTO sync_runs (kind, status, report, committable, created_at) VALUES ('meals', 'DRY_RUN', '\x00', false, '2026-11-02')`)
+	if err := o.run("0723_meals_flat_rate_only.sql"); err != nil {
+		t.Fatal(err)
+	}
+	for what, x := range map[string][2]string{
+		"the amounts": {`SELECT string_agg(valid_from || ' ' || w, ', ' ORDER BY valid_from) FROM (SELECT valid_from, string_agg(price_rappen || '/' || staff_price_rappen, ' ' ORDER BY weekdays) w FROM meal_flat_rates GROUP BY 1) x`,
+			"0001-01-01 1000/500 0/0 0/0 0/0 0/0 0/0, 2027-02-01 0/0 1000/500 2000/1000 3000/1500 4000/2000 5000/2500, 2027-06-01 0/0 0/0 0/0 0/0 0/0 0/0"},
+		"the lines": {`SELECT string_agg(account_key || ' ' || amount_rappen, ', ' ORDER BY account_key, amount_rappen DESC) FROM billable_lines`, "DAY:2026-12-10 1000, FLAT:2027-02 2000, MONTH:2026-11 950, MONTH:2026-11 -950"},
+		"the subscriptions": {`SELECT string_agg(first_day || '/' || coalesce(last_day::text, 'open') || '/' || coalesce(ended_on::text, '-'), ', ' ORDER BY first_day) FROM meal_subscriptions`,
+			"2026-11-10/2026-11-30/-, 2026-12-01/2026-12-18/2026-12-18, 2027-01-11/open/-"},
+		"a single meal that was waived": {`SELECT cancelled_late::text FROM meal_day_overrides`, "false"},
+		"the runs of the import":        {`SELECT count(*)::text FROM sync_runs WHERE kind = 'meals'`, "0"},
+	} {
+		if got := o.get(x[0]); got != x[1] {
+			t.Errorf("%s: %s, want %s", what, got, x[1])
+		}
+	}
+}
+
 // before0706 is a school year of its own with epochs of these numbers and days, saved with a reason where they overlap.
 func before0706(t *testing.T, epochs string) old {
 	o := old{t, testfx.NewPool(t)}

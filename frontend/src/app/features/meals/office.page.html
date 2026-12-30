@@ -20,16 +20,6 @@
           </select>
         </sk-field>
       }
-      @if (someOpen()) {
-        <label class="sk-check"
-          ><input
-            type="checkbox"
-            [checked]="onlyOpen()"
-            (change)="onlyOpen.set(checked($event))"
-            data-e2e="meals.list.unconfirmed"
-          />{{ i18n.t('meals.list.unconfirmed') }}</label
-        >
-      }
       <div class="sk-list">
         @for (r of rows(); track r.studentId) {
           <button
@@ -42,22 +32,10 @@
             <span class="sk-list-main">
               <span class="sk-list-title">{{ name(r) }}</span>
               <span class="sk-list-meta">{{ meta(r) }}</span>
-              @if (reduction(r); as text) {
-                <span
-                  ><span skChip>{{ text }}</span></span
-                >
-              }
               @if (r.subscription!.notServedWeekdays.length > 0) {
                 <span
                   ><span skChip tone="warn" data-e2e="meals.list.notServed"
                     ><sk-icon name="alert" />{{ i18n.t('meals.weekdaysNotServed.chip', { days: days(r) }) }}</span
-                  ></span
-                >
-              }
-              @if (r.subscription?.weekdaysUnconfirmed) {
-                <span
-                  ><span skChip tone="warn" data-e2e="meals.list.unconfirmed.chip"
-                    ><sk-icon name="alert" />{{ i18n.t('meals.confirm.chip') }}</span
                   ></span
                 >
               }
@@ -105,7 +83,6 @@
           [rules]="d.rules!"
           [subscription]="editing()"
           [staff]="true"
-          [reduces]="reduces()"
           (saved)="keep($event)"
           (cancelled)="form.set(false)"
         />

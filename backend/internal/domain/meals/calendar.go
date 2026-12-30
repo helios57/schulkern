@@ -11,8 +11,8 @@ import (
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 )
 
-// The days of the lunch: the school year, its holidays and the billing periods (REQ-CUST-OPS-004). A day is a date at midnight UTC,
-// like pgx reads one. The five kinds of period are built in; their dates come from the school's calendar, never from code.
+// The days of the lunch: the school year and its holidays. A day is a date at midnight UTC,
+// like pgx reads one.
 
 // Weekdays is a set of weekdays: bit 0 Monday … bit 4 Friday, as meal_subscriptions.weekdays stores it.
 type Weekdays int16
@@ -91,67 +91,7 @@ func (c Calendar) holiday(d time.Time) (Span, bool) {
 	return Span{}, false
 }
 
-// before is the last weekday before the holidays that hold the feast, or before the feast itself when the calendar has none.
-func (c Calendar) before(feast time.Time) time.Time {
-	d := feast
-	if h, ok := c.holiday(feast); ok {
-		d = h.From
-	}
-	for d = d.AddDate(0, 0, -1); !EveryWeekday.Has(d); d = d.AddDate(0, 0, -1) {
-	}
-	return d
-}
-
-// The kinds of billing period, as meal_subscriptions.period_kind stores them.
-const (
-	PeriodYear      = "YEAR"
-	PeriodChristmas = "UNTIL_CHRISTMAS"
-	PeriodEaster    = "UNTIL_EASTER"
-	PeriodMonth     = "MONTH"
-	PeriodQuarter   = "QUARTER"
-)
-
-// Rolling reports whether a subscription of the kind goes on until it is ended.
-func Rolling(kind string) bool { return kind == PeriodMonth || kind == PeriodQuarter }
-
-// Period is the billing period of the kind that holds the day; ok is false when the day lies in no school year (a month and a
-// quarter need none) or after the period's end.
-func (c Calendar) Period(kind string, d time.Time) (Span, bool) {
-	switch kind {
-	case PeriodMonth:
-		from := date(d.Year(), d.Month(), 1)
-		return Span{from, from.AddDate(0, 1, -1)}, true
-	case PeriodQuarter:
-		from := date(d.Year(), (d.Month()-1)/3*3+1, 1)
-		return Span{from, from.AddDate(0, 3, -1)}, true
-	}
-	y, ok := c.Year(d)
-	if !ok {
-		return Span{}, false
-	}
-	switch kind {
-	case PeriodYear:
-	case PeriodChristmas:
-		y.To = c.before(date(y.From.Year(), time.December, 25))
-	case PeriodEaster:
-		y.To = c.before(easter(y.To.Year()))
-	default:
-		return Span{}, false
-	}
-	return y, !d.After(y.To)
-}
-
 func date(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }
-
-// easter is Easter Sunday of the year (the anonymous Gregorian algorithm).
-func easter(year int) time.Time {
-	a, b, c := year%19, year/100, year%100
-	h := (19*a + b - b/4 - (b-(b+8)/25+1)/3 + 15) % 30
-	l := (32 + 2*(b%4) + 2*(c/4) - h - c%4) % 7
-	m := (a + 11*h + 22*l) / 451
-	n := h + l - 7*m + 114
-	return date(year, time.Month(n/31), n%31+1)
-}
 
 // readCalendar reads every school year and holiday the database holds.
 func readCalendar(ctx context.Context, db querier) (Calendar, error) {
@@ -185,11 +125,8 @@ func wireDay(t time.Time) *commonv1.LocalDate {
 
 func iso(t time.Time) string { return t.Format(time.DateOnly) }
 
-// The stored names of the menus and periods and their wire values, in the order of the enums.
-var (
-	menuNames   = []string{"", "STANDARD", "VEGETARIAN", "VEGAN"}
-	periodNames = []string{"", PeriodYear, PeriodChristmas, PeriodEaster, PeriodMonth, PeriodQuarter}
-)
+// menuNames are the stored names of the menus, in the order of the enum.
+var menuNames = []string{"", "STANDARD", "VEGETARIAN", "VEGAN"}
 
 func menuName(m mealsv1.MealMenu) (string, bool) {
 	if m <= 0 || int(m) >= len(menuNames) {
@@ -199,15 +136,6 @@ func menuName(m mealsv1.MealMenu) (string, bool) {
 }
 
 func wireMenu(name string) mealsv1.MealMenu { return mealsv1.MealMenu(index(menuNames, name)) }
-
-func periodName(p mealsv1.MealPeriod) (string, bool) {
-	if p <= 0 || int(p) >= len(periodNames) {
-		return "", false
-	}
-	return periodNames[p], true
-}
-
-func wirePeriod(name string) mealsv1.MealPeriod { return mealsv1.MealPeriod(index(periodNames, name)) }
 
 func index(list []string, name string) int {
 	for i, n := range list {

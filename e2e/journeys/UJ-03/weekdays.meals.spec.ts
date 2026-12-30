@@ -1,9 +1,9 @@
-import { MealPeriod } from '../../../frontend/src/gen/schulkern/meals/v1/meals';
 import { expect, test } from '../../fixtures';
 import { setUpSites } from '../../fixtures/grids';
 import { signInByLink, useSession } from '../../fixtures/login';
 import {
   LEO,
+  NORA,
   SITES,
   at,
   expectGuests,
@@ -17,10 +17,10 @@ import {
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 
-// UJ-03.S12, E12 and S16 (slice 3A.2): the meal weekdays of each site, the subscription per month, and single meals. Boards
+// UJ-03.S12, E12 and S16 (slice 3A.2): the meal weekdays of each site, the month as one line, and single meals. Boards
 // SettingsSchool, MealSubscription and Kitchen.
 
-const NOVEMBER = 'Mittagstisch November 2026 | Dienstag, Donnerstag · 8 × CHF 9.50 | CHF 76.00';
+const NOVEMBER = 'Pauschale November 2026 | 2 Wochentage | CHF 75.00';
 const ONLY = 'Am Standort Spielhausen gibt es Mittagessen nur montags, dienstags und donnerstags.';
 
 test.describe('UJ-03 meal weekdays per site', () => {
@@ -38,13 +38,14 @@ test.describe('UJ-03 meal weekdays per site', () => {
     await setUpSites(rpc);
     rpc.close();
 
-    // Karin sets the weekdays of both sites and adds the month to the periods.
+    // Karin sets the weekdays of both sites and reads the amounts.
     await karin.goto('/settings');
     const card = karin.getByTestId('settings.meals');
-    for (const text of ['CHF 9.50', 'CHF 4.75', '08:00', 'Verpflegung', 'Schuljahr, bis Weihnachten, bis Ostern'])
+    for (const text of ['CHF 40.00, CHF 75.00, CHF 105.00', '08:00', 'Verpflegung'])
       await expect(card).toContainText(text);
     await card.getByTestId('settings.meals.edit').click();
-    await card.getByTestId('settings.meals.period-4').check();
+    await expect(card.getByTestId('settings.meals.rate-0')).toHaveValue('9.50');
+    await expect(card.getByTestId('settings.meals.staffRate-0')).toHaveValue('4.75');
     const spielhausen = card.getByTestId(`settings.meals.site-${SITES.spielhausen}`);
     await spielhausen.getByTestId('settings.meals.day-3').uncheck();
     await spielhausen.getByTestId('settings.meals.day-5').uncheck();
@@ -57,7 +58,7 @@ test.describe('UJ-03 meal weekdays per site', () => {
     await expect(card).toContainText('Montag, Dienstag, Donnerstag');
     await expect(card).toContainText('Montag, Dienstag, Freitag');
 
-    // Mirjam subscribes Leo per month: the form says what it costs before she saves.
+    // Mirjam subscribes Leo: the form says what it costs before she saves.
     await signInByLink(page, server, mail, seed.people.mirjam.email);
     await page.goto('/meals');
     await page.getByTestId('meals.subscribe').click();
@@ -65,15 +66,14 @@ test.describe('UJ-03 meal weekdays per site', () => {
     await page.getByTestId('meals.form.day-4').check();
     await page.getByTestId('meals.form.menu-2').click();
     await page.getByTestId('meals.form.first').fill('03.11.2026');
-    await page.getByTestId('meals.form.period').selectOption({ label: 'pro Monat' });
     await expect(page.getByTestId('meals.form.cost')).toHaveText(
-      '2 Mahlzeiten pro Woche · pro Monat: 8 × CHF 9.50 = CHF 76.00',
+      '2 Mahlzeiten pro Woche · Pauschale CHF 75.00 pro Monat ab November 2026',
     );
     await page.getByTestId('meals.form.save').click();
     await expect(page.getByTestId('meals.subscription')).toContainText(SITES.spielhausen);
     await expect(page.getByTestId('meals.subscription')).toContainText('2 Mahlzeiten pro Woche');
     await expectLines(page, [NOVEMBER]);
-    await expect(page.getByTestId('meals.bill.total')).toHaveText('CHF 76.00');
+    await expect(page.getByTestId('meals.bill.total')).toHaveText('CHF 75.00');
     await shot('UJ-03.S12', 'MealSubscription');
 
     // Finance's list has the site and the meals per week.
@@ -114,7 +114,7 @@ test.describe('UJ-03 meal weekdays per site', () => {
     await useSession(karin, 'karin');
     await lunchSites(karin, server);
     await signInByLink(page, server, mail, seed.people.mirjam.email);
-    await subscribeLeo(page, server, MealPeriod.MEAL_PERIOD_MONTH);
+    await subscribeLeo(page, server);
     await page.goto('/meals');
 
     // A single meal on Wednesday, then Wednesday as a weekday of the subscription.
@@ -192,7 +192,7 @@ test.describe('UJ-03 meal weekdays per site', () => {
     await useSession(karin, 'karin');
     await lunchSites(karin, server);
     await signInByLink(page, server, mail, seed.people.mirjam.email);
-    await subscribeLeo(page, server, MealPeriod.MEAL_PERIOD_MONTH);
+    await subscribeLeo(page, server);
     await at(server, '2026-11-06T10:00');
     const elena = await newPage();
     await useSession(elena, 'elena');
@@ -207,34 +207,39 @@ test.describe('UJ-03 meal weekdays per site', () => {
     await forward(3, 'Montag, 09.11.2026');
     await expect(elena.getByTestId('kitchen.total')).toHaveText('0');
 
-    // Monday the 9th as a single meal: live in the kitchen, one line on the bill.
+    // Nora has no subscription: Monday the 9th as a single meal is live in the kitchen and one line on the bill.
     await page.goto('/meals');
+    const child = (name: string) => page.getByTestId('meals.child').filter({ hasText: name }).click();
+    await child(NORA.firstName);
+    await expect(page.getByTestId('meals.extra.help')).toContainText('Eine einzelne Mahlzeit kostet CHF 9.50.');
+    await page.getByTestId('meals.extra.menu').selectOption({ label: 'Vegetarisch' });
     await page.getByTestId('meals.extra.date').fill('09.11.2026');
     await page.getByTestId('meals.extra.add').click();
     await expect(mealDay(page, '09.11.2026')).toContainText('einzelne Mahlzeit · Vegetarisch');
-    await expectGuests(elena, [LEO.name]);
-    const single = 'Einzelne Mahlzeit | Mo 09.11.2026 · 1 × CHF 9.50 | CHF 9.50';
-    await expectLines(page, [NOVEMBER, single]);
+    await expectGuests(elena, [NORA.name]);
+    await expectLines(page, ['Einzelne Mahlzeit | Mo 09.11.2026 | CHF 9.50']);
     await shot('UJ-03.S16', 'MealSubscription');
     await shot('UJ-03.S16', 'Kitchen', elena);
 
-    // Tuesday the 17th off and on again: the count follows, the bill does not change.
+    // Leo's Tuesday the 17th off and on again: the count follows, the bill does not change.
+    await child(LEO.firstName);
     await forward(8, 'Dienstag, 17.11.2026');
     await expect(elena.getByTestId('kitchen.total')).toHaveText('1');
     await mealDay(page, '17.11.2026').getByTestId('meals.day.cancel').click();
     await expect(elena.getByTestId('kitchen.total')).toHaveText('0');
     await mealDay(page, '17.11.2026').getByTestId('meals.day.signIn').click();
     await expect(elena.getByTestId('kitchen.total')).toHaveText('1');
-    await expect(page.getByTestId('meals.bill.total')).toHaveText('CHF 85.50');
+    await expect(page.getByTestId('meals.bill.total')).toHaveText('CHF 75.00');
 
     // On Monday at 07:30, before the cutoff, she takes the single meal back: it leaves the count and the bill.
     await at(server, '2026-11-09T07:30');
     await elena.reload();
     await expect(elena.getByTestId('kitchen.total')).toHaveText('1');
     await page.reload();
+    await child(NORA.firstName);
     await mealDay(page, '09.11.2026').getByTestId('meals.day.cancel').click();
     await expect(mealDay(page, '09.11.2026')).toHaveCount(0);
     await expect(elena.getByTestId('kitchen.total')).toHaveText('0');
-    await expect(page.getByTestId('meals.bill.total')).toHaveText('CHF 76.00');
+    await expect(page.getByTestId('meals.bill.total')).toHaveText('CHF 0.00');
   });
 });

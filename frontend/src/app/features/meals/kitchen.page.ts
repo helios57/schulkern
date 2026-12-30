@@ -9,14 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
-import {
-  Allergen,
-  GetKitchenDayResponse,
-  KitchenGuest,
-  KitchenGuestKind,
-  KitchenTagState,
-  KitchenTotal,
-} from '../../../gen/schulkern/meals/v1/meals';
+import { Allergen, GetKitchenDayResponse, KitchenGuest, KitchenGuestKind } from '../../../gen/schulkern/meals/v1/meals';
 import { PeopleSearch } from '../../core/lists/people-search';
 import { ListSearch } from '../../core/lists/search';
 import { I18n } from '../../core/i18n/i18n';
@@ -27,8 +20,7 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { KeptLists } from './kept-lists';
-import { addDays, menuName, weekdayName, weekdayOf } from './labels';
-import { allergenName, allergensText } from './menu-plan';
+import { addDays, allergenName, menuName, weekdayName, weekdayOf } from './labels';
 import { MealsApi } from './meals.api';
 
 /** The kitchen list of a day (board Kitchen; UJ-03.S11): the totals and who eats, live. It shows names, menus,
@@ -148,12 +140,6 @@ export class KitchenPage {
   private show(list: GetKitchenDayResponse, day: LocalDate | undefined, site: string): void {
     this.data.set(list);
     this.shown = { day, site };
-  }
-
-  protected readonly states = KitchenTagState;
-
-  protected contents(t: KitchenTotal): string {
-    return allergensText(this.i18n, t);
   }
 
   protected tag(a: Allergen): string {

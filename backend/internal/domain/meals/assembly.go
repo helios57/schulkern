@@ -6,7 +6,6 @@ package meals
 import (
 	"context"
 	"log/slog"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -38,11 +37,7 @@ func (s *Service) ChildData() childdata.Field {
 			if err != nil {
 				return nil, err
 			}
-			day, err := childdata.AsOf(ctx, tx, st.today, student)
-			if err != nil {
-				return nil, err
-			}
-			list := st.coming(day)
+			list := st.coming(st.today)
 			// One that somebody has ended is no lunch any more.
 			if n := len(list); n > 0 && list[n-1].End == nil {
 				return lunchValue(list[n-1].Weekdays.List(), list[n-1].Menu), nil
@@ -67,21 +62,13 @@ func Renderers() map[string]notify.Renderer {
 	// A renderer is registered once and renders for everyone: it keeps nothing from one entry to the next.
 	render := func(key i18n.Key) notify.Renderer {
 		return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			text, also := key, i18n.Key("")
+			text := key
 			args := map[string]string{"after": shortDay(l, v.Params.After), "subject": shortDay(l, v.Params.Subject), "message": v.Params.Message}
 			if v.Student != nil {
 				args["student"] = v.Student.FirstName
 			}
 			if v.Kind == KindSubscribed || v.Kind == KindChanged {
-				days, percent, reduced := strings.Cut(v.Params.After, ";")
-				args["after"] = weekdayNames(l, days)
-				if reduced {
-					args["percent"] = percent
-					also = i18n.NoticeMealWithReduction
-					if percent == "0" {
-						also = i18n.NoticeMealWithoutReduction
-					}
-				}
+				args["after"] = weekdayNames(l, v.Params.After)
 			}
 			if v.Kind == KindMoved {
 				args["after"] = v.Params.After
@@ -98,16 +85,7 @@ func Renderers() map[string]notify.Renderer {
 					text = i18n.NoticeMealHalfDaysMidday
 				}
 			}
-			if v.Kind == KindReduced {
-				args["after"] = v.Params.After
-				if v.Params.After == "0" {
-					text = i18n.NoticeMealReductionRemoved
-				}
-			}
 			what := i18n.T(l, text, args)
-			if also != "" {
-				what += " " + i18n.T(l, also, args)
-			}
 			if v.Params.Message != "" {
 				what += " " + i18n.T(l, i18n.NoticeMealMessage, args)
 			}
@@ -115,11 +93,9 @@ func Renderers() map[string]notify.Renderer {
 			if v.Student != nil && v.Student.Keeps {
 				link = ChildrenPath
 			}
-			if v.Kind == KindReduced || v.Kind == KindWaived || v.Kind == KindWaivedMonth {
+			if v.Kind == KindWaivedMonth && v.Student != nil && !v.Student.Keeps {
 				// A guardian who only pays keeps no lunch: the page would show her nothing.
-				if v.Student != nil && !v.Student.Keeps {
-					link = "/"
-				}
+				link = "/"
 			}
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicMeals, nil), What: what, Link: link}
 		}}
@@ -150,14 +126,11 @@ func Renderers() map[string]notify.Renderer {
 		KindCancelled:         render(i18n.NoticeMealCancelled),
 		KindChanged:           render(i18n.NoticeMealChanged),
 		KindEnded:             render(i18n.NoticeMealEnded),
-		KindReduced:           render(i18n.NoticeMealReduced),
 		KindAdded:             render(i18n.NoticeMealAdded),
-		KindWaived:            render(i18n.NoticeMealWaived),
 		KindWithdrawn:         render(i18n.NoticeMealWithdrawn),
 		KindResumed:           render(i18n.NoticeMealResumed),
 		KindMoved:             render(i18n.NoticeMealMoved),
 		KindYearFirst:         render(i18n.NoticeMealYearFirst),
-		KindYear:              render(i18n.NoticeMealYear),
 		KindHalfDays:          render(i18n.NoticeMealHalfDays),
 	}
 }

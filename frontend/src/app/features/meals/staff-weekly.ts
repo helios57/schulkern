@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { DateDots } from '../../ui/date-input';
 import { MealMenu } from '../../../gen/schulkern/meals/v1/meals';
-import { GetMyStaffMealsResponse, StaffMeal, StaffSubscription } from '../../../gen/schulkern/meals/v1/menu';
+import { GetMyStaffMealsResponse, StaffMeal, StaffSubscription } from '../../../gen/schulkern/meals/v1/staff';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { numericDate, parseDate, value } from '../../core/people/labels';
 import { SaveNote } from '../../core/settings/save-note';
@@ -30,7 +30,7 @@ import {
   weekdayName,
   weekdayNames,
 } from './labels';
-import { MenuApi } from './menu.api';
+import { StaffApi } from './staff.api';
 import { NotServed } from './not-served';
 import { toggled } from './settings-form';
 
@@ -66,7 +66,7 @@ interface Draft {
 })
 export class StaffWeekly {
   protected readonly i18n = inject(I18n);
-  private readonly api = inject(MenuApi);
+  private readonly api = inject(StaffApi);
   /** Whose lunch the office keeps; '' for her own. */
   readonly personId = input('');
   readonly closed = output<void>();

@@ -19,7 +19,7 @@ import {
   LunchNote,
   LunchPerson,
 } from '../../../gen/schulkern/meals/v1/lunch_list';
-import { KitchenTag, KitchenTagState, MealMenu } from '../../../gen/schulkern/meals/v1/meals';
+import { MealMenu } from '../../../gen/schulkern/meals/v1/meals';
 import { PeopleSearch } from '../../core/lists/people-search';
 import { ListSearch } from '../../core/lists/search';
 import { I18n } from '../../core/i18n/i18n';
@@ -35,9 +35,8 @@ import { Button } from '../../ui/button';
 import { Chip, ChipTone } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
-import { menuName, weekdayName, weekdayOf } from './labels';
+import { allergenName, menuName, weekdayName, weekdayOf } from './labels';
 import { LunchApi } from './lunch.api';
-import { allergenName } from './menu-plan';
 
 /**
  * *Anmeldungen Mittagessen* (board LunchList; slice 7B.7, UJ-03.S88, S89): the week as it is registered, or a day as it really is, live, by level, then the
@@ -213,23 +212,14 @@ export class LunchPage {
       note: this.note(p),
       menu: p.menu > MealMenu.MEAL_MENU_STANDARD ? menuName(this.i18n, p.menu) : '',
       noMidday: p.noMidday,
-      tags: p.tags.map((t) => this.tag(t)),
+      tags: this.tags(p),
     }));
   }
 
-  /** A tag in the words of the kitchen list. */
-  private tag(t: KitchenTag): { text: string; tone: ChipTone } {
-    const allergen = allergenName(this.i18n, t.allergen);
-    switch (t.state) {
-      case KitchenTagState.KITCHEN_TAG_STATE_ANAPHYLAXIS:
-        return { text: this.i18n.t('meals.kitchen.alarm', { allergen }), tone: 'danger' };
-      case KitchenTagState.KITCHEN_TAG_STATE_IN_MENU:
-        return { text: this.i18n.t('meals.kitchen.inMenu', { allergen }), tone: 'warn' };
-      case KitchenTagState.KITCHEN_TAG_STATE_ASK_PARENTS:
-        return { text: this.i18n.t('meals.kitchen.askParents'), tone: 'danger' };
-      default:
-        return { text: allergen, tone: 'neutral' };
-    }
+  /** The tags in the words of the kitchen list. */
+  private tags(p: LunchPerson): { text: string; tone: ChipTone }[] {
+    const ask = p.askParents ? [{ text: this.i18n.t('meals.kitchen.askParents'), tone: 'danger' as const }] : [];
+    return [...ask, ...p.allergens.map((a) => ({ text: allergenName(this.i18n, a), tone: 'neutral' as const }))];
   }
 
   /** "ab 10:00", "bis 14:30", "nicht da 09:00–10:00", "unterwegs". */

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { MealMenu, MealPeriod } from '../../../frontend/src/gen/schulkern/meals/v1/meals';
+import { MealMenu } from '../../../frontend/src/gen/schulkern/meals/v1/meals';
 import { expect, test } from '../../fixtures';
 import type { Server } from '../../fixtures/harness';
 import { signInByLink, storedFactor, useSession } from '../../fixtures/login';
@@ -97,7 +97,6 @@ test.describe('UJ-11 the kitchen tablet', () => {
       plan: {
         weekdays: [2],
         menu: MealMenu.MEAL_MENU_VEGETARIAN,
-        period: MealPeriod.MEAL_PERIOD_YEAR,
         firstDay: day(2027, 1, 12),
       },
     });

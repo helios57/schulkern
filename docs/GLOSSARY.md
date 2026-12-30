@@ -120,7 +120,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | `AcctSvcrRef` | Bank-assigned unique reference per booking; used for idempotent imports. |
 | *Rappen* | 1/100 CHF. All money is stored as integer Rappen; cash amounts round to 5 Rappen. |
 | *Gutschrift* / *Storno* | Credit note / reversal; finalized invoices are never edited. |
-| *Kulanz* | Goodwill waiver of a charge (e.g. a late-cancelled meal). |
+| *Kulanz* | Goodwill waiver of a charge (e.g. a month of the lunch). |
 | GeBüV | *Geschäftsbücherverordnung*: 10-year unalterable retention of business records (with Art. 958f OR). |
 | Bexio / Abacus / Banana | Common Swiss accounting systems (ADR-16). |
 

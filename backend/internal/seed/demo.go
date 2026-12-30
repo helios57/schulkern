@@ -175,7 +175,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		}
 		// The lunch of the visitors goes before the students and accounts it names, and its settings are the ones of a new school (feature
 		// meals: the tables exist whether it is on or not).
-		for _, table := range []string{"staff_meals", "staff_subscriptions", "meal_day_overrides", "meal_subscriptions", "billable_lines", "menus", "meal_prices", "meal_weekdays", "meal_billing",
+		for _, table := range []string{"staff_meals", "staff_subscriptions", "meal_day_overrides", "meal_subscriptions", "billable_lines", "meal_flat_rates", "meal_weekdays",
 			// What visitors imported and exported.
 			"export_runs", "sync_issues", "sync_runs"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
@@ -191,14 +191,11 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 				return err
 			}
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO meal_prices (valid_from, price_rappen, staff_price_rappen) VALUES ('0001-01-01', 950, 475)`); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO meal_billing (valid_from, mode) VALUES ('0001-01-01', 'PER_MEAL')`); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO meal_flat_rates (valid_from, weekdays, price_rappen, staff_price_rappen) SELECT '0001-01-01', w, 0, 0 FROM generate_series(0, 5) w`); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
-			UPDATE meal_settings SET cutoff = '08:00', periods = ARRAY['YEAR', 'UNTIL_CHRISTMAS', 'UNTIL_EASTER'], cost_centre = 'Verpflegung', weekdays_by = 'FAMILY', row_version = row_version + 1`); err != nil {
+			UPDATE meal_settings SET cutoff = '08:00', cost_centre = 'Verpflegung', weekdays_by = 'FAMILY', row_version = row_version + 1`); err != nil {
 			return err
 		}
 		if err := clearWeekPlans(ctx, tx, now); err != nil {

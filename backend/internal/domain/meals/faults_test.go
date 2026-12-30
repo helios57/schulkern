@@ -79,7 +79,7 @@ func TestEveryFailedStatementStopsTheCall(t *testing.T) {
 	svc, c := l.faulty()
 	const thomasAddress = thomas
 	thomas, mirjam := l.as(thomas), l.as(mirjam)
-	p := tueThu(christmas, day(2026, 11, 3))
+	p := tueThu(day(2026, 11, 3))
 	l.everyStatement("QuoteMeals", c, func() error {
 		_, err := svc.QuoteMeals(mirjam, &mealsv1.QuoteMealsRequest{StudentId: l.leo, Plan: p})
 		return err
@@ -92,8 +92,8 @@ func TestEveryFailedStatementStopsTheCall(t *testing.T) {
 		_, err := svc.CancelMeal(thomas, &mealsv1.CancelMealRequest{IdempotencyKey: key(), StudentId: l.leo, Day: day(2026, 11, 3)})
 		return err
 	})
-	l.everyStatement("WaiveMeal", c, func() error {
-		_, err := svc.WaiveMeal(thomas, &mealsv1.WaiveMealRequest{IdempotencyKey: key(), StudentId: l.leo, Day: day(2026, 11, 3), Reason: "x"})
+	l.everyStatement("WaiveMealMonth", c, func() error {
+		_, err := svc.WaiveMealMonth(thomas, &mealsv1.WaiveMealMonthRequest{IdempotencyKey: key(), StudentId: l.leo, Month: day(2026, 11, 3), Reason: "x"})
 		return err
 	})
 	l.everyStatement("AddMeal", c, func() error {
@@ -104,10 +104,10 @@ func TestEveryFailedStatementStopsTheCall(t *testing.T) {
 		_, err := svc.CancelMeal(thomas, &mealsv1.CancelMealRequest{IdempotencyKey: key(), StudentId: l.leo, Day: day(2026, 11, 9)})
 		return err
 	})
-	reducedPlan := tueThu(christmas, day(2026, 11, 12))
-	reducedPlan.DiscountHundredths, reducedPlan.DiscountReason = 1000, "x"
+	changed := tueThu(day(2026, 11, 12))
+	changed.Weekdays = []int32{1, 2}
 	l.everyStatement("ChangeMeals", c, func() error {
-		_, err := svc.ChangeMeals(thomas, &mealsv1.ChangeMealsRequest{IdempotencyKey: key(), StudentId: l.leo, SubscriptionId: abo(l.get(thomasAddress, l.leo), 0).SubscriptionId, Plan: reducedPlan})
+		_, err := svc.ChangeMeals(thomas, &mealsv1.ChangeMealsRequest{IdempotencyKey: key(), StudentId: l.leo, SubscriptionId: abo(l.get(thomasAddress, l.leo), 0).SubscriptionId, Plan: changed})
 		return err
 	})
 	l.everyStatement("EndMeals", c, func() error {
@@ -124,7 +124,7 @@ func TestEveryFailedStatementStopsTheCall(t *testing.T) {
 	})
 	l.everyStatement("SaveMealSettings", c, func() error {
 		s := l.settings()
-		s.PriceRappen = 1000
+		s.Billing.Rates[0].PriceRappen = 1000
 		_, err := svc.SaveMealSettings(l.as(karin), &mealsv1.SaveMealSettingsRequest{IdempotencyKey: key(), Settings: s})
 		return err
 	})

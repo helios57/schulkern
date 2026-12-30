@@ -3,8 +3,8 @@ import type { Page } from '@playwright/test';
 import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { MealBillingServiceDefinition } from '../../../frontend/src/gen/schulkern/meals/v1/billing';
-import { MealMenu, MealPeriod } from '../../../frontend/src/gen/schulkern/meals/v1/meals';
-import { StaffMealServiceDefinition } from '../../../frontend/src/gen/schulkern/meals/v1/menu';
+import { MealMenu } from '../../../frontend/src/gen/schulkern/meals/v1/meals';
+import { StaffMealServiceDefinition } from '../../../frontend/src/gen/schulkern/meals/v1/staff';
 import { expect, test } from '../../fixtures';
 import { signInByLink, useSession } from '../../fixtures/login';
 import {
@@ -25,7 +25,7 @@ import { seed } from '../../fixtures/seed';
 import { codeOf } from '../../fixtures/weekplans';
 
 // UJ-03.E11 (slice 3A.6): without finance the lunch lines of November leave as one CSV for the school's own accounting, each line exactly
-// once: Leo's subscription and his waived Thursday (S11), Lukas's meal and his guest's (S9). Board Exports.
+// once: Leo's month, which was taken back (S11), Lukas's meal and his guest's (S9). Board Exports.
 
 const COLUMNS =
   'line_id,kind,external_id,debtor_email,cost_centre,site,service_from,service_to,quantity,unit_price,discount_percent,amount,currency,text,calculation';
@@ -53,12 +53,11 @@ test.describe('UJ-03 the lunch for the accounting', () => {
     await signInByLink(mirjam, server, mail, seed.people.mirjam.email);
     const studentId = await subscribeLeo(mirjam, server);
 
-    // Thomas waives Leo's Thursday (S11), and Lukas books himself and a guest at Lernwil (S9).
+    // Thomas takes Leo's November back (S11), and Lukas books himself and a guest at Lernwil (S9).
     await at(server, '2026-11-12T07:40');
     await useSession(page, 'thomas');
-    const thursday = { idempotencyKey: key(), studentId, day: day(2026, 11, 12) };
-    await mealCall(page, server, 'cancelMeal', thursday);
-    await mealCall(page, server, 'waiveMeal', { ...thursday, idempotencyKey: key(), reason: 'krank' });
+    const november = { idempotencyKey: key(), studentId, month: day(2026, 11, 1), reason: 'krank' };
+    await mealCall(page, server, 'waiveMealMonth', november);
     const lukas = await newPage();
     await useSession(lukas, 'lukas');
     const rpc = await rawRpc(lukas.request, server.url);
@@ -78,21 +77,20 @@ test.describe('UJ-03 the lunch for the accounting', () => {
       ),
     );
 
-    // The first export holds the five new lines.
+    // The first export holds the four new lines.
     await page.goto('/');
     await page.getByTestId('shell.nav.exports').click();
     await expect(page.getByTestId('mealExport.month')).toHaveValue('01.11.2026');
-    await expect(page.getByTestId('mealExport.new')).toHaveText('5 neue Positionen');
+    await expect(page.getByTestId('mealExport.new')).toHaveText('4 neue Positionen');
     await expect(page.getByTestId('mealExport.history.none')).toBeVisible();
     const rows = await download(page);
     const leo = { external_id: LEO.externalId, debtor_email: seed.people.mirjam.email, cost_centre: '' };
-    expect(rows).toHaveLength(5);
+    expect(rows).toHaveLength(4);
     expect(rows.filter((r) => r['kind'] === 'meals.subscription')).toEqual([
-      expect.objectContaining({ ...leo, service_from: '2026-11-03', site: SITES.spielhausen, unit_price: '9.50' }),
-      expect.objectContaining({ ...leo, service_from: '2026-11-05', site: SITES.spielhausen, unit_price: '9.50' }),
+      expect.objectContaining({ ...leo, service_from: '2026-11-03', site: SITES.spielhausen, amount: '75.00' }),
     ]);
     expect(rows).toContainEqual(
-      expect.objectContaining({ ...leo, kind: 'meals.goodwill', service_from: '2026-11-12', amount: '-9.50' }),
+      expect.objectContaining({ ...leo, kind: 'meals.goodwill', service_from: '2026-11-03', amount: '-75.00' }),
     );
     expect(rows).toContainEqual(
       expect.objectContaining({
@@ -113,7 +111,7 @@ test.describe('UJ-03 the lunch for the accounting', () => {
       }),
     );
     await expect(page.getByTestId('mealExport.note')).toHaveText(
-      'mittagstisch-2026-11.csv heruntergeladen: 5 Positionen.',
+      'mittagstisch-2026-11.csv heruntergeladen: 4 Positionen.',
     );
     await expect(page.getByTestId('mealExport.new')).toHaveText('0 neue Positionen');
     await shot('UJ-03.E11', 'Exports');
@@ -125,10 +123,10 @@ test.describe('UJ-03 the lunch for the accounting', () => {
     await expect(history).toHaveCount(2);
     for (const text of ['Mittagstisch November 2026 (CSV)', seed.people.thomas.name, '0 Positionen'])
       await expect(history.nth(0)).toContainText(text);
-    await expect(history.nth(1)).toContainText('5 Positionen');
+    await expect(history.nth(1)).toContainText('4 Positionen');
     await karin.goto('/audit');
     await expect(
-      karin.getByText('Mittagstisch 11.2026 für die Buchhaltung exportiert: 5 Positionen, 0 ohne externe ID'),
+      karin.getByText('Mittagstisch 11.2026 für die Buchhaltung exportiert: 4 Positionen, 0 ohne externe ID'),
     ).toBeVisible();
 
     // December holds a line of Nora, whose guardians have no right *Rechnungen*: it is named and does not leave.
@@ -140,7 +138,6 @@ test.describe('UJ-03 the lunch for the accounting', () => {
       plan: {
         weekdays: [2],
         menu: MealMenu.MEAL_MENU_STANDARD,
-        period: MealPeriod.MEAL_PERIOD_MONTH,
         firstDay: day(2026, 12, 1),
       },
     });

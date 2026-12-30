@@ -369,22 +369,8 @@ screen:UJ-04.S41:Notifications:transferred_bytes	306525	bytes	68 requests
 screen:UJ-04.S41:Notifications:load_ms	22	ms	DOMContentLoaded 21 ms, first contentful paint 132 ms, script 17 ms
 screen:UJ-03.E11:Exports:transferred_bytes	354261	bytes	175 requests
 screen:UJ-03.E11:Exports:load_ms	30	ms	DOMContentLoaded 30 ms, first contentful paint 108 ms, script 23 ms
-screen:UJ-03.S14:MealImport:transferred_bytes	417255	bytes	105 requests
-screen:UJ-03.S14:MealImport:load_ms	16	ms	DOMContentLoaded 16 ms, first contentful paint 120 ms, script 66 ms
-screen:UJ-03.E13:MealImport:transferred_bytes	350899	bytes	116 requests
-screen:UJ-03.E13:MealImport:load_ms	19	ms	DOMContentLoaded 19 ms, first contentful paint 88 ms, script 16 ms
-screen:UJ-03.S5:MenuPlan:transferred_bytes	293350	bytes	41 requests
-screen:UJ-03.S5:MenuPlan:load_ms	45	ms	DOMContentLoaded 44 ms, first contentful paint 172 ms, script 58 ms
-screen:UJ-03.S5:Kitchen:transferred_bytes	298581	bytes	78 requests
-screen:UJ-03.S5:Kitchen:load_ms	25	ms	DOMContentLoaded 24 ms, first contentful paint 120 ms, script 18 ms
 screen:UJ-03.S17:MealSubscription:transferred_bytes	296311	bytes	40 requests
 screen:UJ-03.S17:MealSubscription:load_ms	54	ms	DOMContentLoaded 51 ms, first contentful paint 240 ms, script 133 ms
-screen:UJ-03.E18:MealSubscription:transferred_bytes	296052	bytes	40 requests
-screen:UJ-03.E18:MealSubscription:load_ms	51	ms	DOMContentLoaded 50 ms, first contentful paint 208 ms, script 73 ms
-screen:UJ-03.S13:MealSubscription:transferred_bytes	302118	bytes	65 requests
-screen:UJ-03.S13:MealSubscription:load_ms	21	ms	DOMContentLoaded 21 ms, first contentful paint 140 ms, script 61 ms
-screen:UJ-03.E14:MealSubscription:transferred_bytes	302931	bytes	66 requests
-screen:UJ-03.E14:MealSubscription:load_ms	15	ms	DOMContentLoaded 15 ms, first contentful paint 128 ms, script 60 ms
 screen:UJ-03.S15:MealSubscription:transferred_bytes	296052	bytes	40 requests
 screen:UJ-03.S15:MealSubscription:load_ms	51	ms	DOMContentLoaded 50 ms, first contentful paint 248 ms, script 94 ms
 screen:UJ-03.S9:StaffMeals:transferred_bytes	317064	bytes	72 requests

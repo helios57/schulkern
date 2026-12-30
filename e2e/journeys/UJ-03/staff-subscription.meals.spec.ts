@@ -1,7 +1,7 @@
 import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { MealWeekdaysBy } from '../../../frontend/src/gen/schulkern/meals/v1/meals';
-import { StaffMealServiceDefinition } from '../../../frontend/src/gen/schulkern/meals/v1/menu';
+import { StaffMealServiceDefinition } from '../../../frontend/src/gen/schulkern/meals/v1/staff';
 import { expect, test } from '../../fixtures';
 import { useSession } from '../../fixtures/login';
 import { awayFor, dayWithout, ownId } from '../../fixtures/lunch-staff';
@@ -55,8 +55,8 @@ test('Lukas eats every Tuesday and Thursday, swaps one of them himself, and nobo
   await form.getByTestId('staff.weekly.save').click();
   await expect(andrea.getByTestId('staff.people.row')).toContainText([`${LUKAS}`]);
   await expect(andrea.getByTestId('staff.people.row')).toContainText('Di, Do · Lernwil · Vegetarisch');
-  // Six days in January at the staff price.
-  await expect(andrea.getByTestId('staff.people.amount')).toHaveText('CHF 28.50');
+  // January costs the flat rate of the staff for two weekdays.
+  await expect(andrea.getByTestId('staff.people.amount')).toHaveText('CHF 37.50');
 
   // He is told, and his page has it live, with what the office enters and what he does himself.
   const his = lukas.getByTestId('staff.weekly');
@@ -66,7 +66,7 @@ test('Lukas eats every Tuesday and Thursday, swaps one of them himself, and nobo
   await expect(his).toContainText('Die Wochentage trägt das Sekretariat ein.');
   await expect(his.getByTestId('staff.weekly.edit')).toHaveCount(0);
   await expect(lukas.locator('main')).toContainText(
-    'Bis 08:00 am selben Tag abgemeldet, wird ein Essen nicht verrechnet.',
+    'Abmelden geht bis 08:00 am selben Tag, damit die Küche richtig zählt.',
   );
   const days = his.getByTestId('staff.weekly.meal');
   await days.filter({ hasText: 'Do 14.01.2027' }).getByTestId('staff.weekly.toggle').click();
@@ -75,9 +75,9 @@ test('Lukas eats every Tuesday and Thursday, swaps one of them himself, and nobo
   await lukas.getByTestId('staff.site').selectOption({ label: SITES.lernwil });
   await lukas.getByTestId('staff.own.menu-2').click();
   await lukas.getByTestId('staff.book').click();
-  await expect(lukas.getByTestId('staff.meal')).toContainText(['Fr 15.01.2027 · Lernwil · Vegetarisch · CHF 4.75']);
+  await expect(lukas.getByTestId('staff.meal')).toContainText(['Fr 15.01.2027 · Lernwil · Vegetarisch']);
   await shot('UJ-03.S90', 'StaffMeals', lukas);
-  await expect(andrea.getByTestId('staff.people.amount')).toHaveText('CHF 23.75');
+  await expect(andrea.getByTestId('staff.people.amount')).toHaveText('CHF 37.50');
 
   // Whoever enters the weekdays by hand is refused: they are the office's.
   const rpc = await rawRpc(lukas.request, server.url);

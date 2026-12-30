@@ -100,9 +100,6 @@ var browserOnly = map[string]bool{
 	"/schulkern.core.v1.SchoolDatesService/ExportDateLetterPdf": true,
 	"/schulkern.core.v1.SchoolDatesService/PreviewHolidayFile":  true,
 	"/schulkern.core.v1.SchoolDatesService/ImportHolidayFile":   true,
-
-	"/schulkern.meals.v1.MealImportService/DryRunMealImport": true,
-	"/schulkern.meals.v1.MealImportService/ApplyMealImport":  true,
 }
 
 // browserOnlyPackages are the proto packages whose every RPC stays in the browser: the health tier, the week plans with their look back and the children's logins for
@@ -265,7 +262,6 @@ var reads = map[string]bool{
 	"/schulkern.meals.v1.MealService/QuoteMeals":                                true,
 	"/schulkern.meals.v1.MealService/ListMealStudents":                          true,
 	"/schulkern.meals.v1.MealService/GetMealSettings":                           true,
-	"/schulkern.meals.v1.MenuService/GetMenuWeek":                               true,
 	"/schulkern.meals.v1.StaffMealService/GetMyStaffMeals":                      true,
 	"/schulkern.meals.v1.StaffMealService/GetStaffMealOverview":                 true,
 	"/schulkern.meals.v1.MealBillingService/GetMealExport":                      true,

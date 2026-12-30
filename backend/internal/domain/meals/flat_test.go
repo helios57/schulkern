@@ -18,7 +18,7 @@ import (
 
 // flat are the amounts of the flat rate of the story, with a single meal at the price.
 func flat(single int64) *mealsv1.MealBilling {
-	out := &mealsv1.MealBilling{Mode: mealsv1.MealBillingMode_MEAL_BILLING_MODE_FLAT}
+	out := &mealsv1.MealBilling{}
 	for n, p := range []int64{single, 4000, 7500, 10500, 13000, 15000} {
 		staff := p / 2 / 5 * 5
 		if n == 0 {
@@ -29,16 +29,18 @@ func flat(single int64) *mealsv1.MealBilling {
 	return out
 }
 
-func mode(m mealsv1.MealBillingMode) *mealsv1.MealBilling { return &mealsv1.MealBilling{Mode: m} }
+// nothingBilled are amounts of 0: the lunch costs nothing here.
+func nothingBilled() *mealsv1.MealBilling {
+	out := flat(0)
+	for _, r := range out.Rates {
+		r.PriceRappen, r.StaffPriceRappen = 0, 0
+	}
+	return out
+}
 
-const (
-	perMeal = mealsv1.MealBillingMode_MEAL_BILLING_MODE_PER_MEAL
-	perYear = mealsv1.MealPeriod_MEAL_PERIOD_YEAR
-	notHere = mealsv1.MealBillingMode_MEAL_BILLING_MODE_NONE
-	office  = mealsv1.MealWeekdaysBy_MEAL_WEEKDAYS_BY_OFFICE
-)
+const office = mealsv1.MealWeekdaysBy_MEAL_WEEKDAYS_BY_OFFICE
 
-// bills saves how the lunch is billed from the month on.
+// bills saves the amounts from the month on.
 func (l *lunch) bills(b *mealsv1.MealBilling, y, m int) error {
 	l.t.Helper()
 	set := l.settings()
@@ -80,22 +82,15 @@ func (l *lunch) must(err error) {
 // @UJ-03.E87
 func TestFlatRate_aMonthCostsWhatItsFirstMealDaySays(t *testing.T) {
 	l := newLunch(t)
-	l.exec(`UPDATE meal_settings SET periods = ARRAY['YEAR', 'MONTH']`)
 	l.goTo(2027, 1, 12)
-	l.must(l.bills(flat(950), 2027, 2))
-
 	leo, nora, mael := l.leo, l.student("Norah", "Keller"), l.student("Mael", "Wyss")
-	// January is billed per meal, also of a subscription for the whole year: what lies behind the change is not billed in advance.
-	l.subscribe(l.as(andrea), leo, tueThu(perYear, day(2027, 1, 14)))
-	if got := l.billed(leo); got != "YEAR:2026:2 1900, YEAR:2026:4 2850" {
-		t.Errorf("January per meal: %s", got)
-	}
+	l.subscribe(l.as(andrea), leo, tueThu(day(2027, 2, 2)))
 	l.goTo(2027, 2, 2)
 	if got := l.one(`SELECT text || ' · ' || calculation FROM billable_lines WHERE account_key = 'FLAT:2027-02'`); got != "Mittagstisch Pauschale Februar 2027 · 2 Wochentage · 02.02.2027 · 1 × CHF 75.00" {
 		t.Errorf("the line reads %q", got)
 	}
 	// An added weekday, a cancelled day and a single Monday change nothing in the month.
-	p := tueThu(perYear, day(2027, 2, 15))
+	p := tueThu(day(2027, 2, 15))
 	p.Weekdays = []int32{1, 2, 4}
 	if _, err := l.change(andrea, leo, abo(l.get(andrea, leo), 0).SubscriptionId, p); err != nil {
 		t.Fatal(err)
@@ -104,24 +99,22 @@ func TestFlatRate_aMonthCostsWhatItsFirstMealDaySays(t *testing.T) {
 	if _, err := l.svc.AddMeal(l.as(mirjam), &mealsv1.AddMealRequest{IdempotencyKey: key(), StudentId: leo, Day: day(2027, 2, 8), Menu: veg}); err != nil {
 		t.Fatal(err)
 	}
-	// She begins on the last meal day of February (then come holidays) with a reduction, he ends in the middle.
-	n := tueThu(month, day(2027, 2, 18))
-	n.DiscountHundredths, n.DiscountReason = 1200, agreement
-	l.subscribe(l.as(thomas), nora, n)
-	l.subscribe(l.as(thomas), mael, tueThu(month, day(2027, 2, 4)))
+	// She begins on the last meal day of February (then come holidays), he ends in the middle.
+	l.subscribe(l.as(thomas), nora, tueThu(day(2027, 2, 18)))
+	l.subscribe(l.as(thomas), mael, tueThu(day(2027, 2, 4)))
 	if _, err := l.end(thomas, mael, 2027, 2, 4); err != nil {
 		t.Fatal(err)
 	}
 	l.settle()
-	if got := l.billed(nora) + "; " + l.billed(mael); got != "FLAT:2027-02 6600; FLAT:2027-02 7500" {
-		t.Errorf("a month begun late, reduced, and one ended early: %s", got)
+	if got := l.billed(nora) + "; " + l.billed(mael); got != "FLAT:2027-02 7500; FLAT:2027-02 7500" {
+		t.Errorf("a month begun late and one ended early: %s", got)
 	}
 	// Absent for all of March: the month costs the same; the exported one is never changed.
 	l.goTo(2027, 3, 1)
 	for d := 1; d <= 31; d++ {
 		_ = l.cancel(l.as(mirjam), leo, day(2027, 3, d))
 	}
-	if got := l.billed(leo); got != "FLAT:2027-02 7500, FLAT:2027-03 10500, YEAR:2026:2 1900, YEAR:2026:4 2850" {
+	if got := l.billed(leo); got != "FLAT:2027-02 7500, FLAT:2027-03 10500" {
 		t.Errorf("February and March: %s", got)
 	}
 	l.leave(2027, 3)
@@ -129,14 +122,14 @@ func TestFlatRate_aMonthCostsWhatItsFirstMealDaySays(t *testing.T) {
 		t.Fatal(err)
 	}
 	l.settle()
-	if got := l.billed(leo); !strings.HasPrefix(got, "FLAT:2027-02 7500, FLAT:2027-03 10500, YEAR") {
+	if got := l.billed(leo); got != "FLAT:2027-02 7500, FLAT:2027-03 10500" {
 		t.Errorf("an exported month changed: %s", got)
 	}
 	// Only *Kulanz* takes it back, whole, once, with a reason; the family who pays is told.
 	want(t, "without a reason", l.waive(l.as(thomas), day(2027, 3, 9), " "), codes.InvalidArgument, "reason_required")
 	want(t, "the office", l.waive(l.as(andrea), day(2027, 3, 9), "x"), codes.PermissionDenied, "goodwill")
 	l.must(l.waive(l.as(thomas), day(2027, 3, 9), "im Spital"))
-	if got := l.billed(leo); !strings.HasPrefix(got, "FLAT:2027-02 7500, FLAT:2027-03 10500, FLAT:2027-03 -10500, YEAR") {
+	if got := l.billed(leo); got != "FLAT:2027-02 7500, FLAT:2027-03 10500, FLAT:2027-03 -10500" {
 		t.Errorf("a month taken back: %s", got)
 	}
 	want(t, "twice", l.waive(l.as(thomas), day(2027, 3, 9), "x"), codes.FailedPrecondition, "not_billed")
@@ -148,20 +141,12 @@ func TestFlatRate_aMonthCostsWhatItsFirstMealDaySays(t *testing.T) {
 		t.Errorf("the night billed the month again: %s", got)
 	}
 
-	// Per meal again in the middle of the year, then not in Schulkern: the months before stay, what was billed in advance goes.
-	l.must(l.bills(mode(perMeal), 2027, 4))
-	l.goTo(2027, 4, 1)
-	l.must(l.bills(mode(notHere), 2027, 5))
+	// With amounts of 0 nothing is billed from the month on; the months before stay.
+	l.must(l.bills(nothingBilled(), 2027, 4))
 	before := l.billed(nora)
-	if !strings.Contains(before, "FLAT:2027-03 6600") || strings.Contains(before, "FLAT:2027-04") || !strings.Contains(before, "MONTH:2027-04") {
-		t.Errorf("April per meal: %s", before)
-	}
-	l.goTo(2027, 5, 3)
-	if after := l.billed(nora); after != before {
-		t.Errorf("without billing: %s, before %s", after, before)
-	}
-	if r := l.rules(mirjam); r.Billing.Mode != notHere {
-		t.Errorf("the rules in May: %v", r)
+	l.goTo(2027, 4, 1)
+	if after := l.billed(nora); after != before || before != "FLAT:2027-02 7500, FLAT:2027-03 7500" {
+		t.Errorf("without amounts: %s, before %s", after, before)
 	}
 }
 
@@ -177,7 +162,6 @@ func (l *lunch) rules(address string) *mealsv1.MealRules {
 // The change is planned: what is billed in advance for a month behind it follows, exported or not, and a change that is moved moves (UJ-03.E87).
 func TestFlatRate_theChangeOfTheSetting(t *testing.T) {
 	l := newLunch(t)
-	l.exec(`UPDATE meal_settings SET periods = ARRAY['YEAR', 'MONTH']`)
 	l.goTo(2027, 1, 12)
 	for name, err := range map[string]error{
 		"a month that has begun": l.bills(flat(0), 2027, 1),
@@ -186,7 +170,6 @@ func TestFlatRate_theChangeOfTheSetting(t *testing.T) {
 			_, err := l.svc.SaveMealSettings(l.as(karin), &mealsv1.SaveMealSettingsRequest{IdempotencyKey: key(), Settings: set, BillingFrom: day(2027, 3, 2)})
 			return err
 		}(),
-		"no way to bill": l.bills(&mealsv1.MealBilling{}, 2027, 2),
 		"a missing amount": func() error {
 			b := flat(0)
 			b.Rates = b.Rates[1:]
@@ -199,43 +182,47 @@ func TestFlatRate_theChangeOfTheSetting(t *testing.T) {
 		}(),
 	} {
 		code, message := map[string]codes.Code{"a month that has begun": codes.FailedPrecondition}[name], map[string]string{
-			"a month that has begun": "first_month_past", "the day inside a month": "billing_from", "no way to bill": "billing", "a missing amount": "rates", "an odd amount": "rates"}[name]
+			"a month that has begun": "first_month_past", "the day inside a month": "billing_from", "a missing amount": "rates", "an odd amount": "rates"}[name]
 		if code == codes.OK {
 			code = codes.InvalidArgument
 		}
 		want(t, name, err, code, message)
 	}
 	nora := l.student("Norah", "Keller")
-	// A lunch that begins in March is billed in advance, per meal, and has left with an export.
-	l.subscribe(l.as(thomas), nora, tueThu(month, day(2027, 3, 2)))
-	l.leave(2027, 3)
-	sum := func() string {
-		return l.one(`SELECT coalesce(sum(amount_rappen), 0)::text FROM billable_lines WHERE student_id = $1::uuid AND period_from = '2027-03-01'`, nora)
-	}
-	perMealSum := sum()
-	l.must(l.bills(flat(0), 2027, 3))
+	// A lunch that begins in March is billed in advance; what has not left follows the amounts.
+	l.subscribe(l.as(thomas), nora, tueThu(day(2027, 3, 2)))
+	more := flat(0)
+	more.Rates[2].PriceRappen = 8000
+	l.must(l.bills(more, 2027, 3))
 	l.settle()
-	if got := l.billed(nora); !strings.Contains(got, "FLAT:2027-03 7500") || sum() != "7500" {
-		t.Errorf("the flat rate from March: %s", got)
+	if got := l.billed(nora); got != "FLAT:2027-03 8000" {
+		t.Errorf("another amount from March: %s", got)
 	}
-	// Later by a month: March is per meal again.
+	// Later by a month: March costs what it did before.
 	set := l.settings()
 	if set.Billing.ValidFrom.GetMonth() != 3 {
 		t.Errorf("the form shows the change from %v", set.Billing.ValidFrom)
 	}
 	l.must(l.bills(set.Billing, 2027, 4))
 	l.settle()
-	if got := sum(); got != perMealSum {
-		t.Errorf("March after the change was moved: %s, want %s (%s)", got, perMealSum, l.billed(nora))
+	if got := l.billed(nora); got != "FLAT:2027-03 7500" {
+		t.Errorf("March after the change was moved: %s", got)
+	}
+	// A month that has left stays as it is.
+	l.leave(2027, 3)
+	l.must(l.bills(more, 2027, 3))
+	l.settle()
+	if got := l.billed(nora); got != "FLAT:2027-03 7500" {
+		t.Errorf("March after it has left: %s", got)
 	}
 	// Saving the form as it stands moves nothing.
 	l.save(func(*mealsv1.MealSettings) {})
-	if set := l.settings(); set.Billing.ValidFrom.GetMonth() != 4 || len(set.Billing.Rates) != 6 {
+	if set := l.settings(); set.Billing.ValidFrom.GetMonth() != 3 || len(set.Billing.Rates) != 6 {
 		t.Errorf("after a save without a change: %v", set.Billing)
 	}
 	// The form of a plan says what a month costs, to who pays.
-	q, err := l.svc.QuoteMeals(l.as(mirjam), &mealsv1.QuoteMealsRequest{StudentId: l.leo, Plan: tueThu(month, day(2027, 1, 19))})
-	if err != nil || q.FlatRappen != 7500 || q.FlatFrom.GetMonth() != 4 || q.Meals != 4 || q.TotalRappen != 3800 {
+	q, err := l.svc.QuoteMeals(l.as(mirjam), &mealsv1.QuoteMealsRequest{StudentId: l.leo, Plan: tueThu(day(2027, 1, 19))})
+	if err != nil || q.FlatRappen != 7500 || q.FlatFrom.GetMonth() != 1 {
 		t.Errorf("the quote: %v, %v", q, err)
 	}
 }
@@ -243,13 +230,11 @@ func TestFlatRate_theChangeOfTheSetting(t *testing.T) {
 // A single meal is included for whoever has a subscription in the month; for others it costs the single price, and nothing at 0 (UJ-03.E88).
 func TestFlatRate_singleMeals(t *testing.T) {
 	l := newLunch(t)
-	l.exec(`UPDATE meal_settings SET periods = ARRAY['YEAR', 'MONTH']`)
 	l.goTo(2027, 1, 12)
-	l.must(l.bills(flat(950), 2027, 2))
 	l.must(l.bills(flat(950), 2027, 2))
 	l.goTo(2027, 2, 1)
 	nora := l.student("Norah", "Keller")
-	l.subscribe(l.as(andrea), l.leo, tueThu(month, day(2027, 2, 2)))
+	l.subscribe(l.as(andrea), l.leo, tueThu(day(2027, 2, 2)))
 	add := func(student string, d int) {
 		t.Helper()
 		if _, err := l.svc.AddMeal(l.as(mirjam), &mealsv1.AddMealRequest{IdempotencyKey: key(), StudentId: student, Day: day(2027, 2, d), Menu: veg}); err != nil {
@@ -275,31 +260,27 @@ func TestFlatRate_singleMeals(t *testing.T) {
 		t.Errorf("the staff and the guest: %s", got)
 	}
 	// With a subscription of its own later in the month the single meal is included after all.
-	l.subscribe(l.as(andrea), nora, tueThu(month, day(2027, 2, 18)))
+	l.subscribe(l.as(andrea), nora, tueThu(day(2027, 2, 18)))
 	if got := l.billed(nora); got != "FLAT:2027-02 7500" {
 		t.Errorf("a subscription after the single meal: %s", got)
 	}
-	// Free, and later not billed at all: no line.
-	for _, x := range []struct {
-		month int
-		bills *mealsv1.MealBilling
-	}{{3, flat(0)}, {4, mode(notHere)}} {
-		month := x.month
-		l.must(l.bills(x.bills, 2027, month))
-		l.goTo(2027, month, 1)
-		if _, err := l.staff().BookStaffMeals(l.as(andrea), &mealsv1.BookStaffMealsRequest{IdempotencyKey: key(), Day: day(2027, month, 8+month), OwnMenu: veg, GuestMenu: veg, Guest: "Gast"}); err != nil {
+	// Free from March on: no line, and a subscription is a lunch like any other.
+	l.must(l.bills(nothingBilled(), 2027, 3))
+	l.goTo(2027, 3, 1)
+	eatsInMarch := func(d int) {
+		t.Helper()
+		if _, err := l.staff().BookStaffMeals(l.as(andrea), &mealsv1.BookStaffMealsRequest{IdempotencyKey: key(), Day: day(2027, 3, d), OwnMenu: veg, GuestMenu: veg, Guest: "Gast"}); err != nil {
 			t.Fatal(err)
 		}
 	}
+	eatsInMarch(11)
 	if got := grownups(); got != "meals.guest 950, meals.staff 950" {
 		t.Errorf("free meals: %s", got)
 	}
-	// In the month without billing a subscription is a lunch like any other, only without a price.
 	mael := l.student("Mael", "Wyss")
-	l.goTo(2027, 4, 1)
-	l.subscribe(l.as(andrea), mael, tueThu(month, day(2027, 4, 6)))
+	l.subscribe(l.as(andrea), mael, tueThu(day(2027, 3, 2)))
 	if got := l.billed(mael); got != "" {
-		t.Errorf("without billing: %s", got)
+		t.Errorf("without amounts: %s", got)
 	}
 	if s := l.get(mirjam, l.leo); len(s.Subscriptions) != 1 {
 		t.Errorf("the lunch goes on: %v", s)
@@ -309,14 +290,13 @@ func TestFlatRate_singleMeals(t *testing.T) {
 // Only the office enters the weekdays: a guardian chooses the menu, and cancels and adds single days (UJ-03.S87, E87).
 func TestWeekdaysByTheOffice(t *testing.T) {
 	l := newLunch(t)
-	l.exec(`UPDATE meal_settings SET periods = ARRAY['YEAR', 'MONTH']`)
 	l.exec(`UPDATE school_settings SET phone = '+41260000100'`)
 	l.goTo(2027, 1, 12)
 	l.save(func(s *mealsv1.MealSettings) { s.WeekdaysBy = office })
 	if r := l.rules(mirjam); !r.WeekdaysByOffice || r.OfficePhone != "+41260000100" {
 		t.Errorf("the rules: %v", r)
 	}
-	plan := tueThu(month, day(2027, 1, 19))
+	plan := tueThu(day(2027, 1, 19))
 	_, err := l.svc.SubscribeMeals(l.as(mirjam), &mealsv1.SubscribeMealsRequest{IdempotencyKey: key(), StudentId: l.leo, Plan: plan})
 	want(t, "a subscription", err, codes.FailedPrecondition, "weekdays_office")
 	_, err = l.svc.QuoteMeals(l.as(mirjam), &mealsv1.QuoteMealsRequest{StudentId: l.leo, Plan: plan})
@@ -327,18 +307,16 @@ func TestWeekdaysByTheOffice(t *testing.T) {
 	if s.MayWeekdays || len(s.EndDays) != 0 {
 		t.Errorf("what the page offers: %v", s)
 	}
-	other := tueThu(month, day(2027, 1, 25))
+	other := tueThu(day(2027, 1, 25))
 	other.Weekdays = []int32{1, 2, 4}
 	_, err = l.change(mirjam, l.leo, id, other)
 	want(t, "a weekday more", err, codes.FailedPrecondition, "weekdays_office")
 	_, err = l.end(mirjam, l.leo, 2027, 1, 31)
 	want(t, "the end", err, codes.FailedPrecondition, "weekdays_office")
 	want(t, "taking it back", l.withdraw(mirjam, id), codes.FailedPrecondition, "weekdays_office")
-	_, err = l.svc.ConfirmWeekdays(l.as(mirjam), &mealsv1.ConfirmWeekdaysRequest{IdempotencyKey: key(), StudentId: l.leo, SubscriptionId: id})
-	want(t, "confirming weekdays", err, codes.FailedPrecondition, "weekdays_office")
 
 	// The menu is hers, also taking that change back, and so are the single days.
-	menu := tueThu(month, day(2027, 1, 26))
+	menu := tueThu(day(2027, 1, 26))
 	menu.Menu = mealsv1.MealMenu_MEAL_MENU_STANDARD
 	changed, err := l.change(mirjam, l.leo, id, menu)
 	if err != nil || len(changed.Subscriptions) != 2 || !abo(changed, 1).CanWithdraw || abo(changed, 0).CanWithdraw {

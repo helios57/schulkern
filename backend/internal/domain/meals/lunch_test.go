@@ -12,7 +12,7 @@ import (
 func TestLunching(t *testing.T) {
 	l := newLunch(t)
 	l.sites()
-	l.subscribe(l.as(mirjam), l.leo, tueThu(month, day(2026, 11, 3)))
+	l.subscribe(l.as(mirjam), l.leo, tueThu(day(2026, 11, 3)))
 	eats := func(d int, students ...string) bool {
 		t.Helper()
 		got, err := meals.Lunching(context.Background(), l.pool, time.Date(2026, 11, d, 0, 0, 0, 0, time.UTC), students)

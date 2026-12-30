@@ -578,20 +578,12 @@ const ActionMealsBook Action = "meals.book"
 // and school admin; a guardian sees her own children only.
 const ActionMealsOverview Action = "meals.overview"
 
-// ActionMealsWaive is waiving a cancelled meal and reducing a subscription (slice 3A.1): the PROFILES §3 row "Meals: percentage
-// reduction, *Kulanz*", ✓ finance and school admin; the secretary and everyone else are denied.
+// ActionMealsWaive is taking back a month that is billed (slice 3A.1): the PROFILES §3 row "Meals: *Kulanz* for a month", ✓ finance and school admin; the secretary and everyone else are denied.
 const ActionMealsWaive Action = "meals.waive"
 
-// ActionMealsSettings is the lunch settings and the one-time import of the subscriptions (slice 3A.2): the PROFILES §3 row "Meals: settings
-// (prices, cutoff, periods, meal weekdays), one-time import", the school admin alone.
+// ActionMealsSettings is the lunch settings (slice 3A.2): the PROFILES §3 row "Meals: settings
+// (amounts, cutoff, meal weekdays, who enters the weekdays)", the school admin alone.
 const ActionMealsSettings Action = "meals.settings"
-
-// ActionMenuRead is reading a published weekly menu (MenuService.GetMenuWeek, slice 3A.4): the PROFILES §3 row "Meals: weekly menu", R every
-// signed-in role; the service keeps a draft to those who write it.
-const ActionMenuRead Action = "meals.menu.read"
-
-// ActionMenuWrite is writing and publishing the weekly menu (MenuService.SaveMenuWeek): the same row, ✓ the kitchen and the school admin.
-const ActionMenuWrite Action = "meals.menu.write"
 
 // ActionStaffMeals is booking a meal for oneself and a guest (StaffMealService, slice 3A.4): the row "Own staff
 // meal and the meal of a guest", ◐ own for every staff role but the DPO; always the caller's own bookings.
@@ -881,7 +873,7 @@ func Allow(s Subject, action Action) bool {
 		return false
 	}
 	switch action {
-	case ActionOwnSession, ActionOwnFeedback, ActionSettingsRead, ActionMenuRead, ActionDatesRead:
+	case ActionOwnSession, ActionOwnFeedback, ActionSettingsRead, ActionDatesRead:
 		return true // every signed-in person, whatever the role; the data is the caller's own
 	case ActionDateTeam, ActionYearPartRead:
 		return s.Roles&staffRoles != 0
@@ -1001,7 +993,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleFinanceAdmin|Office) != 0
 	case ActionMealsWaive:
 		return s.Roles&(RoleFinanceAdmin|RoleSchoolAdmin) != 0
-	case ActionKitchen, ActionMenuWrite:
+	case ActionKitchen:
 		return s.Roles&(RoleKitchenStaff|RoleSchoolAdmin) != 0
 	case ActionContactsRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0

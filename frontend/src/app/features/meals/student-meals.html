@@ -1,52 +1,3 @@
-<ng-template #waiver let-text="text" let-credit="credit" let-day="day" let-line="line">
-  <div class="sk-ml-box" data-e2e="meals.waive.form">
-    <div class="sk-sm">
-      {{ text }}
-      <strong class="sk-num" data-e2e="meals.waive.credit">{{ chf(credit) }}</strong>
-    </div>
-    <sk-field
-      [label]="i18n.t('meals.reason')"
-      [help]="i18n.t('meals.waive.reason.help')"
-      [error]="reasonMissing() ? i18n.t('meals.reason.missing') : ''"
-    >
-      <input
-        skInput
-        type="text"
-        autocomplete="off"
-        maxlength="500"
-        [value]="reason()"
-        (input)="reason.set(value($event)); reasonMissing.set(false)"
-        data-e2e="meals.waive.reason"
-      />
-    </sk-field>
-    <div class="sk-notice-line" role="note" data-e2e="meals.waive.told">
-      <sk-icon name="bell" />
-      <span>{{ student().billingNames.length > 0 ? told(student().billingNames) : i18n.t('meals.told.nobody') }}</span>
-    </div>
-    <sk-field [label]="i18n.t('meals.message')">
-      <textarea
-        skInput
-        rows="2"
-        maxlength="500"
-        [value]="message()"
-        (input)="message.set(value($event))"
-        data-e2e="meals.waive.message"
-      ></textarea>
-    </sk-field>
-    <div class="sk-actions">
-      <button skButton (click)="openWaiver(undefined)">{{ i18n.t('meals.cancel') }}</button>
-      <button
-        skButton
-        variant="primary"
-        [disabled]="busy()"
-        (click)="day ? waive(day) : waiveMonth(line)"
-        data-e2e="meals.waive.save"
-      >
-        {{ i18n.t('meals.waive') }}
-      </button>
-    </div>
-  </div>
-</ng-template>
 @if (byOffice()) {
   <div class="sk-row sk-row--info" role="note" data-e2e="meals.byOffice">
     <sk-icon name="info" />
@@ -56,27 +7,6 @@
         <a skButton class="sk-self-start" [type]="null" [href]="`tel:${number}`" data-e2e="meals.byOffice.call"
           ><sk-icon name="phone" />{{ i18n.t('meals.byOffice.call', { phone: formatPhone(number) }) }}</a
         >
-      }
-    </div>
-  </div>
-}
-@if (unconfirmed(); as sub) {
-  <div class="sk-banner sk-banner--warn" role="status" data-e2e="meals.confirm">
-    <sk-icon name="alert" />
-    <div class="sk-grow sk-vstack sk-vstack--tight">
-      <span
-        ><strong>{{ i18n.t('meals.confirm.title') }}</strong> {{ confirmText(sub) }}</span
-      >
-      <div class="sk-actions">
-        <button skButton (click)="edit.emit(sub)" data-e2e="meals.confirm.change">
-          {{ i18n.t('meals.confirm.change') }}
-        </button>
-        <button skButton variant="primary" [disabled]="busy()" (click)="confirm(sub)" data-e2e="meals.confirm.yes">
-          {{ i18n.t('meals.confirm.yes') }}
-        </button>
-      </div>
-      @if (failed('confirm')) {
-        <sk-save-note okId="meals.note" badId="meals.error" [failed]="failed('confirm')" />
       }
     </div>
   </div>
@@ -105,9 +35,6 @@
               >
             }
           }
-          @if (d.waived) {
-            <span skChip tone="primary"><sk-icon name="check" />{{ i18n.t('meals.days.waived') }}</span>
-          }
           @if (d.canCancel) {
             <button
               skButton
@@ -129,24 +56,6 @@
             >
               {{ i18n.t('meals.days.signIn') }}
             </button>
-          }
-          @if (d.canWaive && waiving() !== id(d)) {
-            <button
-              skButton
-              [attr.aria-label]="i18n.t('meals.waive.label', { day: dayTitle(d) })"
-              (click)="openWaiver(d)"
-              data-e2e="meals.day.waive"
-            >
-              {{ i18n.t('meals.waive') }}
-            </button>
-          }
-          @if (d.canWaive && waiving() === id(d)) {
-            <ng-container
-              *ngTemplateOutlet="
-                waiver;
-                context: { text: i18n.t('meals.waive.credit'), credit: d.creditRappen, day: d }
-              "
-            />
           }
           @if (saved(id(d)) || failed(id(d))) {
             <sk-save-note
@@ -340,37 +249,77 @@
       </section>
     }
     <sk-save-note okId="meals.end.note" badId="meals.end.error" [saved]="endNote()" [failed]="endFailed()" />
-    @if (bill()) {
+    @if (student().showsBilling) {
       <section class="sk-card sk-ml-card" aria-labelledby="ml-t-bill" data-e2e="meals.bill">
         <h2 class="sk-h3" id="ml-t-bill">{{ i18n.t('meals.bill.title') }}</h2>
-        <p class="sk-help">{{ i18n.t(flat() ? 'meals.bill.help.flat' : 'meals.bill.help') }}</p>
+        <p class="sk-help">{{ i18n.t('meals.bill.help') }}</p>
         <ul class="sk-ml-lines">
           @for (l of student().lines; track $index) {
             <li data-e2e="meals.bill.line">
               <span class="sk-ml-main">
                 <span class="sk-sm sk-strong">{{ title(l) }}</span>
-                <span class="sk-xs sk-muted sk-num">{{ calculation(l) }}</span>
-                @if (reduction(l); as text) {
-                  <span class="sk-xs sk-muted sk-num">{{ text }}</span>
-                }
+                <span class="sk-xs sk-muted sk-num">{{ detail(l) }}</span>
               </span>
               <span class="sk-sm sk-strong sk-num">{{ chf(l.amountRappen) }}</span>
               @if (l.canWaive && waiving() !== monthId(l)) {
                 <button
                   skButton
                   [attr.aria-label]="i18n.t('meals.waive.label', { day: title(l) })"
-                  (click)="openMonth(l)"
+                  (click)="openWaiver(l)"
                   data-e2e="meals.month.waive"
                 >
                   {{ i18n.t('meals.waive') }}
                 </button>
               } @else if (l.canWaive) {
-                <ng-container
-                  *ngTemplateOutlet="
-                    waiver;
-                    context: { text: i18n.t('meals.waive.month.credit'), credit: l.amountRappen, line: l }
-                  "
-                />
+                <div class="sk-ml-box" data-e2e="meals.waive.form">
+                  <div class="sk-sm">
+                    {{ i18n.t('meals.waive.credit') }}
+                    <strong class="sk-num" data-e2e="meals.waive.credit">{{ chf(l.amountRappen) }}</strong>
+                  </div>
+                  <sk-field
+                    [label]="i18n.t('meals.reason')"
+                    [help]="i18n.t('meals.waive.reason.help')"
+                    [error]="reasonMissing() ? i18n.t('meals.reason.missing') : ''"
+                  >
+                    <input
+                      skInput
+                      type="text"
+                      autocomplete="off"
+                      maxlength="500"
+                      [value]="reason()"
+                      (input)="reason.set(value($event)); reasonMissing.set(false)"
+                      data-e2e="meals.waive.reason"
+                    />
+                  </sk-field>
+                  <div class="sk-notice-line" role="note" data-e2e="meals.waive.told">
+                    <sk-icon name="bell" />
+                    <span>{{
+                      student().billingNames.length > 0 ? told(student().billingNames) : i18n.t('meals.told.nobody')
+                    }}</span>
+                  </div>
+                  <sk-field [label]="i18n.t('meals.message')">
+                    <textarea
+                      skInput
+                      rows="2"
+                      maxlength="500"
+                      [value]="message()"
+                      (input)="message.set(value($event))"
+                      data-e2e="meals.waive.message"
+                    ></textarea>
+                  </sk-field>
+                  <div class="sk-actions">
+                    <button skButton (click)="openWaiver(undefined)">{{ i18n.t('meals.cancel') }}</button>
+                    <button
+                      skButton
+                      variant="primary"
+                      [disabled]="busy()"
+                      (click)="waive(l)"
+                      data-e2e="meals.waive.save"
+                    >
+                      {{ i18n.t('meals.waive') }}
+                    </button>
+                  </div>
+                </div>
               }
               @if (monthNote(l)) {
                 <sk-save-note

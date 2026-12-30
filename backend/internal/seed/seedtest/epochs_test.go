@@ -84,19 +84,18 @@ func checkUsedLunch(t *testing.T, fresh *pgxpool.Pool, now time.Time) {
 	t.Helper()
 	pool := seedtest.Pool(t)
 	for _, sql := range []string{
-		`INSERT INTO meal_subscriptions (student_id, weekdays, menu, period_kind, first_day, created_at) SELECT student_id, 3, 'VEGAN', 'MONTH', '2026-11-03', '2026-11-02' FROM students LIMIT 1`,
-		`INSERT INTO meal_day_overrides (student_id, meal_date, cancelled_at, waived_at) SELECT student_id, '2026-11-03', '2026-11-02', '2026-11-02' FROM students LIMIT 1`,
+		`INSERT INTO meal_subscriptions (student_id, weekdays, menu, first_day, created_at) SELECT student_id, 3, 'VEGAN', '2026-11-03', '2026-11-02' FROM students LIMIT 1`,
+		`INSERT INTO meal_day_overrides (student_id, meal_date, cancelled_at) SELECT student_id, '2026-11-03', '2026-11-02' FROM students LIMIT 1`,
 		`INSERT INTO billable_lines (kind, student_id, account_key, period_from, period_to, service_from, service_to, quantity, unit_rappen, amount_rappen, text, calculation, created_at)
-		 SELECT 'meals.subscription', student_id, 'MONTH:2026-11', '2026-11-01', '2026-11-30', '2026-11-03', '2026-11-30', 8, 950, 7600, 'x', 'x', '2026-11-02' FROM students LIMIT 1`,
+		 SELECT 'meals.subscription', student_id, 'FLAT:2026-11', '2026-11-01', '2026-11-30', '2026-11-03', '2026-11-03', 1, 7500, 7500, 'x', 'x', '2026-11-02' FROM students LIMIT 1`,
 		`INSERT INTO staff_meals (kind, user_id, menu, meal_date, created_at) SELECT 'STAFF', user_id, 'VEGAN', '2026-11-03', '2026-11-02' FROM users u WHERE roles & 4 <> 0
 		 AND NOT EXISTS (SELECT 1 FROM staff_meals m WHERE m.user_id = u.user_id AND m.meal_date = '2026-11-03') ORDER BY user_id LIMIT 1`,
-		`INSERT INTO menus (week_start, updated_at) VALUES ('2027-01-11', '2026-11-02')`,
-		`INSERT INTO meal_prices VALUES ('2026-12-01', 1200, 600)`,
+		`INSERT INTO meal_flat_rates VALUES ('2026-12-01', 0, 1200, 600)`,
 		`INSERT INTO meal_weekdays (weekdays) VALUES (1)`,
-		`UPDATE meal_settings SET cutoff = '07:00', periods = ARRAY['MONTH'], cost_centre = 'x'`,
+		`UPDATE meal_settings SET cutoff = '07:00', cost_centre = 'x'`,
 		`WITH x AS (INSERT INTO export_runs (kind, subject_label, row_count, exported_at) VALUES ('MEAL_LINES_CSV', '2026-11', 1, '2026-11-02') RETURNING export_id)
 		 UPDATE billable_lines SET consumed_at = '2026-11-02', export_id = x.export_id FROM x`,
-		`WITH x AS (INSERT INTO sync_runs (kind, status, report, committable, created_at) VALUES ('meals', 'DRY_RUN', '\x00', false, '2026-11-02') RETURNING run_id)
+		`WITH x AS (INSERT INTO sync_runs (kind, status, report, committable, created_at) VALUES ('roster', 'DRY_RUN', '\x00', false, '2026-11-02') RETURNING run_id)
 		 INSERT INTO sync_issues (run_id, position, file, line, column_name, code, external_id, detail) SELECT run_id, 0, 'x', 1, 'x', 'x', 'x', 'x' FROM x`,
 	} {
 		if _, err := pool.Exec(context.Background(), sql); err != nil {
@@ -104,8 +103,8 @@ func checkUsedLunch(t *testing.T, fresh *pgxpool.Pool, now time.Time) {
 		}
 	}
 	seedtest.ResetAt(t, pool, now)
-	// The same lunch as on a demo nobody used: the families, the kitchen's weeks, the staff and what is billed.
-	for table, seeded := range map[string]bool{"meal_subscriptions": true, "meal_day_overrides": true, "billable_lines": true, "staff_meals": true, "staff_subscriptions": true, "meal_billing": true, "meal_flat_rates": true, "menus": true, "menu_dishes": true,
+	// The same lunch as on a demo nobody used: the families, the staff and what is billed.
+	for table, seeded := range map[string]bool{"meal_subscriptions": true, "meal_day_overrides": true, "billable_lines": true, "staff_meals": true, "staff_subscriptions": true, "meal_flat_rates": true,
 		"meal_weekdays": false, "export_runs": false, "sync_runs": false, "sync_issues": false} {
 		count := `SELECT count(*)::int FROM ` + table
 		if n, want := seedtest.One[int](t, pool, count), seedtest.One[int](t, fresh, count); n != want || (want > 0) != seeded {
@@ -120,7 +119,7 @@ func checkUsedLunch(t *testing.T, fresh *pgxpool.Pool, now time.Time) {
 	if n := seedtest.One[int](t, pool, `SELECT count(*)::int FROM notifications WHERE kind LIKE 'meals.%'`); n != 0 {
 		t.Errorf("%d notices of the lunch", n)
 	}
-	if got := seedtest.One[string](t, pool, `SELECT (SELECT string_agg(price_rappen || ' ' || staff_price_rappen, ',') FROM meal_prices) || ' ' || to_char(cutoff, 'HH24:MI') || ' ' || cardinality(periods) || ' ' || cost_centre || ' ' || weekdays_by FROM meal_settings`); got != "950 475 08:00 3 Verpflegung OFFICE" {
+	if got := seedtest.One[string](t, pool, `SELECT (SELECT string_agg(price_rappen || ' ' || staff_price_rappen, ',' ORDER BY weekdays) FROM meal_flat_rates) || ' ' || to_char(cutoff, 'HH24:MI') || ' ' || cost_centre || ' ' || weekdays_by FROM meal_settings`); got != "950 475,4000 2000,7500 3750,10500 5250,13000 6500,15000 7500 08:00 Verpflegung OFFICE" {
 		t.Errorf("the settings of the lunch: %s", got)
 	}
 }

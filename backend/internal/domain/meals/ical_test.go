@@ -33,12 +33,15 @@ func TestCalendarSource_theLunch(t *testing.T) {
 	if got := list(2); got != "" {
 		t.Errorf("without a subscription: %s", got)
 	}
-	if _, err := l.svc.SubscribeMeals(l.as(mirjam), &mealsv1.SubscribeMealsRequest{IdempotencyKey: key(), StudentId: l.leo, Plan: tueThu(christmas, day(2026, 11, 3))}); err != nil {
+	if _, err := l.svc.SubscribeMeals(l.as(mirjam), &mealsv1.SubscribeMealsRequest{IdempotencyKey: key(), StudentId: l.leo, Plan: tueThu(day(2026, 11, 3))}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := l.end(thomas, l.leo, 2026, 12, 18); err != nil {
 		t.Fatal(err)
 	}
 	const all = "3.11. 5.11. 10.11. 12.11. 17.11. 19.11. 24.11. 26.11. 1.12. 3.12. 8.12. 10.12. 15.12. 17.12."
 	if got := list(2); got != all {
-		t.Errorf("Tuesdays and Thursdays until Christmas: %s", got)
+		t.Errorf("Tuesdays and Thursdays until the end: %s", got)
 	}
 	if got := list(16); got != all[strings.Index(all, "17.11."):] {
 		t.Errorf("from a day on: %s", got)

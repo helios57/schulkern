@@ -108,18 +108,10 @@ func eaters(ctx context.Context, db querier, day time.Time) ([]guest, error) {
 	return notAway(ctx, db, day, append(list, weekly...))
 }
 
-// tags are a pupil's consented tags with what they mean for the dish she eats.
-func tags(list []diet.Tag, d dish) []*mealsv1.KitchenTag {
-	var out []*mealsv1.KitchenTag
+// allergens are the groups of a pupil's tags that a consent covers.
+func allergens(list []diet.Tag) (out []mealsv1.Allergen) {
 	for _, t := range list {
-		w := &mealsv1.KitchenTag{Allergen: mealsv1.Allergen(t.Allergen), State: mealsv1.KitchenTagState_KITCHEN_TAG_STATE_PRESENT}
-		if slices.Contains(d.Allergens, int16(t.Allergen)) {
-			w.State = mealsv1.KitchenTagState_KITCHEN_TAG_STATE_IN_MENU
-			if t.LifeThreatening {
-				w.State = mealsv1.KitchenTagState_KITCHEN_TAG_STATE_ANAPHYLAXIS
-			}
-		}
-		out = append(out, w)
+		out = append(out, mealsv1.Allergen(t.Allergen))
 	}
 	return out
 }
@@ -163,14 +155,6 @@ func (s *Service) GetKitchenDay(ctx context.Context, req *mealsv1.GetKitchenDayR
 		slices.SortFunc(guests, func(a, b guest) int {
 			return cmp.Or(cmp.Compare(index(menuNames, a.Menu), index(menuNames, b.Menu)), cmp.Compare(a.Kind, b.Kind), cmp.Compare(a.LastName, b.LastName), cmp.Compare(a.Name, b.Name))
 		})
-		dishes, err := readDishes(ctx, tx, day, day, true)
-		if err != nil {
-			return err
-		}
-		served := map[string]dish{}
-		for _, d := range dishes {
-			served[d.Menu] = d
-		}
 		var students []string
 		for _, g := range guests {
 			if g.StudentID != "" {
@@ -188,15 +172,10 @@ func (s *Service) GetKitchenDay(ctx context.Context, req *mealsv1.GetKitchenDayR
 		count := map[string]int32{}
 		for _, g := range guests {
 			count[g.Menu]++
-			w := &mealsv1.KitchenGuest{Name: g.Name, Menu: wireMenu(g.Menu), Kind: g.Kind, Tags: tags(consented[g.StudentID], served[g.Menu])}
-			if flagged[g.StudentID] {
-				w.Tags = append(w.Tags, &mealsv1.KitchenTag{State: mealsv1.KitchenTagState_KITCHEN_TAG_STATE_ASK_PARENTS})
-			}
-			out.Guests = append(out.Guests, w)
+			out.Guests = append(out.Guests, &mealsv1.KitchenGuest{Name: g.Name, Menu: wireMenu(g.Menu), Kind: g.Kind, Allergens: allergens(consented[g.StudentID]), AskParents: flagged[g.StudentID]})
 		}
 		for _, m := range menuNames[1:] {
-			d := served[m]
-			out.Totals = append(out.Totals, &mealsv1.KitchenTotal{Menu: wireMenu(m), Count: count[m], Dish: d.Name, Declared: d.Declared, Allergens: wireAllergens(d.Allergens)})
+			out.Totals = append(out.Totals, &mealsv1.KitchenTotal{Menu: wireMenu(m), Count: count[m]})
 		}
 		return nil
 	})

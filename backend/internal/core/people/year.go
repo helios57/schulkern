@@ -22,8 +22,8 @@ type YearMove struct {
 	ActorID string
 }
 
-// YearHeldError: what children have of their own in the school year stands against its new days (an entry or an exit within the year, a booking that
-// begins after its end); Names are the children, at most MaxYearNames.
+// YearHeldError: what children have of their own in the school year stands against its new days (an entry or an exit within the
+// year); Names are the children, at most MaxYearNames.
 type YearHeldError struct{ Names []string }
 
 func (e *YearHeldError) Error() string {

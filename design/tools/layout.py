@@ -82,8 +82,8 @@ SECTIONS = [
         ('FormSettings', 'Form of the families: put together'), ('FamilyForms', 'Form: the children of a guardian'), ('FamilyForm', 'Form of a child'), ('FormChanges', 'Office: families that wait'),
         ('FormReview', 'Office: old beside new'), ('FormCheck', 'Office: yearly check and who is open'), ('Permissions', 'What the school asks a family'), ('Allowed', 'Team: what is allowed'), ('PermissionSettings', 'Permissions: what the school asks')]),
     ('Lunch: subscriptions, kitchen, shared devices', [
-        ('MealSubscription', 'Lunch subscription'), ('Kitchen', 'Kitchen view (tablet)'), ('LunchList', 'Lunch list'), ('LunchWeekPdf', 'PDF: lunch list of the week (A4)'), ('MenuPlan', 'Weekly menu'), ('StaffMeals', 'Staff and guest meals'),
-        ('MealImport', 'Import of the subscriptions (CSV)'), ('Devices', 'Shared devices'), ('DevicePairing', 'Pairing screen on the device')]),
+        ('MealSubscription', 'Lunch subscription'), ('Kitchen', 'Kitchen view (tablet)'), ('LunchList', 'Lunch list'), ('LunchWeekPdf', 'PDF: lunch list of the week (A4)'), ('StaffMeals', 'Staff and guest meals'),
+        ('Devices', 'Shared devices'), ('DevicePairing', 'Pairing screen on the device')]),
     ('Finance: invoices, payments, dunning', [
         ('BillingRun', 'Billing of a month'), ('Debtor', 'Debtor account'), ('Payments', 'Payments'), ('Dunning', 'Dunning and statements'),
         ('Tariffs', 'Tariffs, contracts, billing details'), ('FinanceExport', 'Accounting export'), ('FamilyFinance', 'Family: invoices'),

@@ -2,7 +2,6 @@ package meals
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"time"
 
@@ -14,7 +13,7 @@ import (
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 )
 
-// What the list of single days shows: the meals of the coming weeks and the cancelled ones of the last month (*Kulanz* comes later).
+// What the list of single days shows: the meals of the coming weeks and the cancelled ones of the last month.
 const (
 	daysAhead = 60
 	daysBack  = 31
@@ -31,10 +30,6 @@ type override struct {
 	// AbsentAt is since when the child is reported absent for all of the day, AbsentLate whether that was after the cutoff.
 	AbsentAt   *time.Time
 	AbsentLate bool
-	// AbsenceOver: the absence was withdrawn after finance had credited the meal, which therefore does not come back by itself.
-	AbsenceOver bool
-	// Waived: finance credited it.
-	Waived bool
 	// An extra day: a single meal with its own menu and site.
 	Extra      bool
 	Menu, Site string
@@ -73,8 +68,7 @@ func readChild(ctx context.Context, db querier, studentID string, r rules) (chil
 	return c, err
 }
 
-const subscriptionColumns = `subscription_id::text, student_id::text, weekdays, menu, period_kind, first_day, last_day, coalesce(site_id::text, ''),
-	(discount_percent * 100)::bigint, coalesce(discount_reason, ''), weekdays_unconfirmed, site_chosen, ended_on`
+const subscriptionColumns = `subscription_id::text, student_id::text, weekdays, menu, first_day, last_day, coalesce(site_id::text, ''), site_chosen, ended_on`
 
 func readState(ctx context.Context, db querier, studentID string, r rules, today time.Time) (*state, error) {
 	st := &state{id: studentID, overrides: map[string]override{}, today: today, rules: r}
@@ -93,8 +87,7 @@ func readState(ctx context.Context, db querier, studentID string, r rules, today
 		return nil, err
 	}
 	rows, err = db.Query(ctx, `
-		SELECT override_id::text, meal_date, cancelled_at, cancelled_late, absent_at, absent_late, absence_over, waived_at IS NOT NULL,
-		       extra, coalesce(menu, ''), coalesce(site_id::text, '')
+		SELECT override_id::text, meal_date, cancelled_at, cancelled_late, absent_at, absent_late, extra, coalesce(menu, ''), coalesce(site_id::text, '')
 		FROM meal_day_overrides WHERE student_id = $1::uuid`, studentID)
 	if err != nil {
 		return nil, err
@@ -164,17 +157,12 @@ func (st *state) wire(now time.Time, r rules, c caller) *mealsv1.StudentMeals {
 		w := wireSubscription(x)
 		w.CanWithdraw = st.canWithdraw(x, r, now, c)
 		if c.staff {
-			w.DiscountReason, w.NotServedWeekdays = x.Reason, notServed(r, x, today).List()
-		}
-		w.WeekdaysUnconfirmed = w.WeekdaysUnconfirmed && (c.staff || !r.ByOffice)
-		if !c.billing {
-			// What the lunch costs is for who pays it: neither the reduction nor a waiver shows to anyone else.
-			w.DiscountHundredths = 0
+			w.NotServedWeekdays = notServed(r, x, today).List()
 		}
 		out.Subscriptions = append(out.Subscriptions, w)
 	}
 	if len(list) > 0 && list[len(list)-1].Last == nil && (c.staff || !r.ByOffice) {
-		out.EndDays = st.endDays(list[len(list)-1], r.openDay(now))
+		out.EndDays = endDays(later(r.openDay(now), list[len(list)-1].First))
 	}
 	for d := today.AddDate(0, 0, -daysBack); !d.After(today.AddDate(0, 0, daysAhead)); d = d.AddDate(0, 0, 1) {
 		v := st.dayFor(d)
@@ -183,16 +171,11 @@ func (st *state) wire(now time.Time, r rules, c caller) *mealsv1.StudentMeals {
 		}
 		day := &mealsv1.MealDay{Day: wireDay(d), Menu: wireMenu(v.menu), State: mealsv1.MealDayState_MEAL_DAY_STATE_ON, CanCancel: v.mayCancel(today) == nil, Extra: v.extra}
 		if v.CancelledAt != nil {
-			day.State, day.CancelledAt, day.Waived, day.CanCancel = mealsv1.MealDayState_MEAL_DAY_STATE_CANCELLED, timestamppb.New(*v.CancelledAt), v.Waived && c.billing, false
+			day.State, day.CancelledAt, day.CanCancel = mealsv1.MealDayState_MEAL_DAY_STATE_CANCELLED, timestamppb.New(*v.CancelledAt), false
 			if v.Late {
 				day.State = mealsv1.MealDayState_MEAL_DAY_STATE_CANCELLED_LATE
 			}
-			if amount, billed := st.credit(d); c.waives && !v.Waived && billed {
-				day.CanWaive, day.CreditRappen = true, amount
-			}
-			// Who does not pay gets the button also for a waived meal: without it she would learn of the waiver.
-			why := v.maySignIn(c, r, now)
-			day.CanSignIn = why == nil || errors.Is(why, errAskOffice)
+			day.CanSignIn = v.maySignIn(c, r, now) == nil
 		}
 		out.Days = append(out.Days, day)
 	}
@@ -203,27 +186,23 @@ func (st *state) wire(now time.Time, r rules, c caller) *mealsv1.StudentMeals {
 	return out
 }
 
-// endDays are the next two days on which a guardian may end the subscription, from the first open day on.
-func (st *state) endDays(s subscription, open time.Time) (out []*commonv1.LocalDate) {
-	for p, ok := st.calendar.Period(s.Kind, later(open, s.First)); ok && len(out) < 2; p, ok = st.calendar.Period(s.Kind, p.To.AddDate(0, 0, 1)) {
-		if st.endsOn(s, p.To, open) {
-			out = append(out, wireDay(p.To))
-		}
-	}
-	return out
+// endDays are the next two days on which a guardian may end the subscription: the ends of the month of the first day she may choose and of the next one.
+func endDays(first time.Time) []*commonv1.LocalDate {
+	end := monthOf(first).To
+	return []*commonv1.LocalDate{wireDay(end), wireDay(monthOf(end.AddDate(0, 0, 1)).To)}
 }
 
 // wireLines are the lines since the school year before the one of today ended, with their sum.
 func (st *state) wireLines(today time.Time, waives bool) (out []*mealsv1.MealLine, total int64) {
 	floor := st.floor(today)
 	for _, l := range st.lines {
-		if l.Service.To.Before(floor) {
+		if l.Day.Before(floor) {
 			continue
 		}
-		w := st.wireLine(l)
-		if w.FlatWeekdays > 0 && l.Unit > 0 && l.Kind == LineSubscription {
-			_, open := st.billedMonth(l.Service.From)
-			w.CanWaive = waives && open
+		w := &mealsv1.MealLine{Day: wireDay(l.Day), AmountRappen: l.Amount, Kind: lineKinds[l.Kind]}
+		if a, ok := parseAccount(l.Account); ok && a.Kind == accountFlat {
+			billed, _ := st.billed(a)
+			w.FlatWeekdays, w.CanWaive = int32(st.flatDays(l.Day)), waives && billed != nil && billed.ID == l.ID
 		}
 		out = append(out, w)
 		total += l.Amount
@@ -231,56 +210,15 @@ func (st *state) wireLines(today time.Time, waives bool) (out []*mealsv1.MealLin
 	return out, total
 }
 
-func (st *state) wireLine(l line) *mealsv1.MealLine {
-	w := &mealsv1.MealLine{FirstDay: wireDay(l.Service.From), LastDay: wireDay(l.Service.To), Quantity: int32(l.Quantity), UnitRappen: l.Unit, AmountRappen: l.Amount,
-		QuantityFull: int32(l.Full), DiscountHundredths: int32(l.Discount)}
-	if l.Discount > 0 {
-		w.DiscountRappen = l.taken()
-	}
-	switch l.Kind {
-	case LineSubscription:
-		w.Kind = mealsv1.MealLineKind_MEAL_LINE_KIND_SUBSCRIPTION
-	case LineAdjustment:
-		w.Kind = mealsv1.MealLineKind_MEAL_LINE_KIND_ADJUSTMENT
-	case LineGoodwill:
-		w.Kind = mealsv1.MealLineKind_MEAL_LINE_KIND_GOODWILL
-	case LineSingle:
-		w.Kind = mealsv1.MealLineKind_MEAL_LINE_KIND_SINGLE
-	}
-	a, ok := parseAccount(l.Account)
-	if ok && a.Kind == accountFlat {
-		w.Period = mealsv1.MealPeriod_MEAL_PERIOD_MONTH
-		w.FlatWeekdays = int32(max(1, st.flatDays(l.Service.From)))
-		return w
-	}
-	if !ok || a.Kind == accountDay || l.Kind == LineGoodwill {
-		return w
-	}
-	w.Period = wirePeriod(a.Kind)
-	i := slices.IndexFunc(st.subscriptions, func(s subscription) bool { return s.ID == l.SourceID })
-	switch {
-	case a.Weekday != 0:
-		w.Weekdays = []int32{int32(a.Weekday)}
-	case i >= 0:
-		w.Weekdays = st.subscriptions[i].Weekdays.List()
-	}
-	if i >= 0 && l.Kind == LineAdjustment && l.Unit < 0 {
-		if s := st.subscriptions[i]; s.Last != nil && l.Period.Holds(*s.Last) && st.ends(s) {
-			w.EndsOn = wireDay(*s.Last)
-		}
-	}
-	return w
-}
-
-// ends reports whether the subscription is the end of the lunch: it stops before its billing period does, and none follows it.
-func (st *state) ends(s subscription) bool {
-	p, ok := st.calendar.Period(s.Kind, *s.Last)
-	return ok && s.Last.Before(p.To) && !slices.ContainsFunc(st.subscriptions, func(x subscription) bool { return x.First.Equal(s.Last.AddDate(0, 0, 1)) })
+var lineKinds = map[string]mealsv1.MealLineKind{
+	LineSubscription: mealsv1.MealLineKind_MEAL_LINE_KIND_SUBSCRIPTION,
+	LineAdjustment:   mealsv1.MealLineKind_MEAL_LINE_KIND_ADJUSTMENT,
+	LineGoodwill:     mealsv1.MealLineKind_MEAL_LINE_KIND_GOODWILL,
+	LineSingle:       mealsv1.MealLineKind_MEAL_LINE_KIND_SINGLE,
 }
 
 func wireSubscription(s subscription) *mealsv1.MealSubscription {
-	out := &mealsv1.MealSubscription{SubscriptionId: s.ID, Weekdays: s.Weekdays.List(), Menu: wireMenu(s.Menu), Period: wirePeriod(s.Kind), FirstDay: wireDay(s.First), SiteId: s.Site}
-	out.DiscountHundredths, out.WeekdaysUnconfirmed = int32(s.Discount), s.Unconfirmed
+	out := &mealsv1.MealSubscription{SubscriptionId: s.ID, Weekdays: s.Weekdays.List(), Menu: wireMenu(s.Menu), FirstDay: wireDay(s.First), SiteId: s.Site}
 	if s.End != nil {
 		out.EndedOn = wireDay(*s.End)
 	}
@@ -388,8 +326,7 @@ func (s *Service) ListMealSubscriptions(ctx context.Context, _ *mealsv1.ListMeal
 			SELECT DISTINCT ON (s.last_name, s.first_name, s.student_id) s.first_name, s.last_name,
 			       coalesce((SELECT c.name FROM student_enrollments e JOIN classes c USING (class_id)
 			                 WHERE e.student_id = s.student_id AND e.active_period @> $1::date LIMIT 1), ''),
-			       m.subscription_id::text, m.student_id::text, m.weekdays, m.menu, m.period_kind, m.first_day, m.last_day, coalesce(m.site_id::text, ''),
-			       (m.discount_percent * 100)::bigint, coalesce(m.discount_reason, ''), m.weekdays_unconfirmed, m.ended_on
+			       m.subscription_id::text, m.student_id::text, m.weekdays, m.menu, m.first_day, m.last_day, coalesce(m.site_id::text, ''), m.ended_on
 			FROM meal_subscriptions m JOIN students s USING (student_id)
 			WHERE m.last_day IS NULL OR m.last_day >= $1::date
 			ORDER BY s.last_name, s.first_name, s.student_id, m.first_day`, today)
@@ -399,10 +336,9 @@ func (s *Service) ListMealSubscriptions(ctx context.Context, _ *mealsv1.ListMeal
 		out.Rows, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*mealsv1.MealSubscriptionRow, error) {
 			w := &mealsv1.MealSubscriptionRow{}
 			var m subscription
-			err := r.Scan(&w.FirstName, &w.LastName, &w.ClassName, &m.ID, &m.StudentID, &m.Weekdays, &m.Menu, &m.Kind, &m.First, &m.Last, &m.Site, &m.Discount, &m.Reason, &m.Unconfirmed, &m.End)
+			err := r.Scan(&w.FirstName, &w.LastName, &w.ClassName, &m.ID, &m.StudentID, &m.Weekdays, &m.Menu, &m.First, &m.Last, &m.Site, &m.End)
 			m.Site = rules.place(m.Site)
 			w.StudentId, w.Subscription = m.StudentID, wireSubscription(m)
-			w.Subscription.DiscountReason = m.Reason
 			w.Subscription.NotServedWeekdays = notServed(rules, m, dayOf(now)).List()
 			return w, err
 		})

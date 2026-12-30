@@ -70,12 +70,14 @@ message LunchPerson {
   string until = 5;
   // The menu, on the list of a day for the kitchen and the care staff; unset for everybody else.
   MealMenu menu = 6;
-  // The tags a consent covers, for the kitchen and the care staff, as on the kitchen list.
-  repeated KitchenTag tags = 7;
+  // The allergen groups of the tags a consent covers, for the kitchen and the care staff, as on the kitchen list.
+  repeated Allergen allergens = 7;
+  // The consent for a life-threatening allergy was withdrawn, as on the kitchen list.
+  bool ask_parents = 8;
   // For the office: she is registered on a weekday on which her week has no midday.
-  bool no_midday = 8;
+  bool no_midday = 9;
   // What names this row in the search of a file (ListSearch), and nothing else.
-  string id = 9;
+  string id = 10;
 }
 
 // People who eat, or who bring their own food.

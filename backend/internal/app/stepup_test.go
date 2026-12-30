@@ -37,7 +37,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/comm"
 	"github.com/helios57/schulkern/backend/internal/domain/health"
 	"github.com/helios57/schulkern/backend/internal/domain/logins"
-	"github.com/helios57/schulkern/backend/internal/domain/meals"
 	"github.com/helios57/schulkern/backend/internal/domain/safety"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
@@ -45,7 +44,6 @@ import (
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
 	loginsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
-	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 	safetyv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -106,10 +104,6 @@ func TestStepUp_everyMarkedRPCRefuses(t *testing.T) {
 		},
 		"/schulkern.core.v1.AdapterService/ApplyRoster": func(ctx context.Context, w *stepUpWorld) error {
 			_, err := w.adapters.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: newKey()})
-			return err
-		},
-		"/schulkern.meals.v1.MealImportService/ApplyMealImport": func(ctx context.Context, w *stepUpWorld) error {
-			_, err := w.meals.ApplyMealImport(ctx, &mealsv1.ApplyMealImportRequest{RunId: newKey(), Csv: []byte("a;b")})
 			return err
 		},
 		"/schulkern.account.v1.DeviceService/PairDevice": func(ctx context.Context, w *stepUpWorld) error {
@@ -351,7 +345,6 @@ type stepUpWorld struct {
 	account  *account.Service
 	adapters *adapters.Service
 	devices  *account.DeviceService
-	meals    meals.MealImportService
 	health   *health.Service
 	rolls    *safety.RollCalls
 	logins   *logins.Service
@@ -389,7 +382,6 @@ func newStepUpWorld(t *testing.T) *stepUpWorld {
 	w.account = account.NewService(w.pool, w.clock, log).WithSessions(sessions)
 	w.adapters = adapters.NewService(w.pool, w.clock, log, "", nil)
 	w.devices = account.NewDeviceService(w.pool, w.clock, log, sessions, func() []string { return []string{"KITCHEN"} })
-	w.meals = meals.MealImportService{Service: meals.NewService(w.pool, w.clock, log)}
 	w.health = health.NewService(w.pool, w.clock, log, keys, nil)
 	w.rolls = safety.NewRollCalls(command.Runner{Feature: safety.Name, Pool: w.pool, Clock: w.clock, Log: log}, onsite.NewHooks(&presence.Hooks{}), &duty.Hooks{}, keys)
 	if err := pgx.BeginFunc(context.Background(), w.pool, func(tx pgx.Tx) error { return seed.WriteHealth(context.Background(), tx, keys, keys, w.clock.Now()) }); err != nil {

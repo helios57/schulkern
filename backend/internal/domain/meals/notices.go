@@ -22,13 +22,9 @@ const (
 	KindChanged = "meals.changed"
 	// KindEnded: staff ended the subscription (After the last day).
 	KindEnded = "meals.ended"
-	// KindReduced: finance set, changed or removed the reduction (Before and After the percentages, Subject the day it holds from).
-	KindReduced = "meals.reduced"
 	// KindAdded: staff signed the child in for a single day, or the school year holds that day again (After the day).
 	KindAdded = "meals.added"
-	// KindWaived: a cancelled meal is not billed (After the day).
-	KindWaived = "meals.waived"
-	// KindWaivedMonth: a month at the flat rate is not billed (After the month "2027-02").
+	// KindWaivedMonth: a month is not billed (After the month "2027-02").
 	KindWaivedMonth = "meals.waived_month"
 	// KindWeekly: the office entered the weekly lunch of a member of the staff (Before and After the weekdays, Subject the first day); for her.
 	KindWeekly = "meals.weekly"
@@ -44,9 +40,8 @@ const (
 	// KindMoved: the child eats at the site of her new class (After the site, Subject the first day there, Before the weekdays of her
 	// subscription without lunch there); for the office.
 	KindMoved = "meals.moved"
-	// KindYearFirst and KindYear: the days of the school year changed, and the first or the last day of the lunch with them (After the new day).
+	// KindYearFirst: the days of the school year changed, and the first day of the lunch with them (After the new day).
 	KindYearFirst = "meals.year_first"
-	KindYear      = "meals.year"
 	// KindHalfDays: an approved change takes a half-day away on a weekday with lunch (After the weekdays, Subject the first day of the
 	// change); for the guardians who keep her lunch and the office, who decide about the subscription.
 	KindHalfDays = "meals.halfdays"

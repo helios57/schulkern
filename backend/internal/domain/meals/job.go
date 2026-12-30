@@ -10,7 +10,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 )
 
-// JobSettle runs once a night: it bills the month or quarter that begins, brings the lines of every subscription up to the calendar as it
+// JobSettle runs once a night: it bills the month that begins, brings the lines of every subscription up to the calendar as it
 // is now (holidays added, a student who left), and turns the page of an open kitchen list.
 const JobSettle = "meals.settle"
 
@@ -85,7 +85,7 @@ func (s *Service) settleStudent(ctx context.Context, tx pgx.Tx, now time.Time, s
 	if err != nil {
 		return err
 	}
-	changed, err := settle(ctx, tx, now, studentID, r, actor, time.Time{})
+	changed, err := settle(ctx, tx, now, studentID, r, actor)
 	if err != nil || (!changed && !moved) {
 		return err
 	}

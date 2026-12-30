@@ -204,62 +204,33 @@ type site struct {
 	held []from // by day, the last one first
 }
 
-// tariff is what a meal and a staff meal cost from a day on.
-type tariff struct {
-	Day          time.Time
-	Price, Staff int64
-}
-
 // rules are the lunch settings.
 type rules struct {
-	tariffs    []tariff // by day, the last one first
-	Cutoff     string   // "08:00"
-	Periods    []string
+	Cutoff     string // "08:00"
 	CostCentre string
 	Version    int64
-	Sites      []site // by name, never empty
-	Office     string // the address a guardian writes to
-	Phone      string // the phone number of the office
-	ByOffice   bool   // the office alone enters the weekdays
-	modes      []mode // by day, the last one first
+	Sites      []site  // by name, never empty
+	Office     string  // the address a guardian writes to
+	Phone      string  // the phone number of the office
+	ByOffice   bool    // the office alone enters the weekdays
+	flat       []rates // by day, the last one first
 }
-
-// tariff is what holds on the day. The first entry has no beginning, so every day has one.
-func (r rules) tariff(d time.Time) tariff {
-	for _, t := range r.tariffs {
-		if !t.Day.After(d) {
-			return t
-		}
-	}
-	return tariff{}
-}
-
-func (r rules) price(d time.Time) int64 { return r.tariff(d).Price }
-
-func (r rules) staffPrice(d time.Time) int64 { return r.tariff(d).Staff }
 
 // readRules reads the settings; with lock they stay as they are until the transaction ends. The settings are always locked before a
 // student (lockStudent), so a change of the settings and a command never wait for each other.
 func readRules(ctx context.Context, db querier, lock bool) (r rules, err error) {
-	sql := `SELECT to_char(cutoff, 'HH24:MI'), periods, cost_centre, row_version, weekdays_by = 'OFFICE' FROM meal_settings`
+	sql := `SELECT to_char(cutoff, 'HH24:MI'), cost_centre, row_version, weekdays_by = 'OFFICE' FROM meal_settings`
 	if lock {
 		sql += ` FOR SHARE`
 	}
-	if err = db.QueryRow(ctx, sql).Scan(&r.Cutoff, &r.Periods, &r.CostCentre, &r.Version, &r.ByOffice); err != nil {
+	if err = db.QueryRow(ctx, sql).Scan(&r.Cutoff, &r.CostCentre, &r.Version, &r.ByOffice); err != nil {
 		return r, err
 	}
-	if r.modes, err = readModes(ctx, db); err != nil {
-		return r, err
-	}
-	rows, err := db.Query(ctx, `SELECT valid_from, price_rappen, staff_price_rappen FROM meal_prices ORDER BY valid_from DESC`)
-	if err != nil {
-		return r, err
-	}
-	if r.tariffs, err = pgx.CollectRows(rows, pgx.RowToStructByPos[tariff]); err != nil {
+	if r.flat, err = readRates(ctx, db); err != nil {
 		return r, err
 	}
 	// A site without its own weekdays has those of the school before it had sites, else every weekday.
-	rows, err = db.Query(ctx, `
+	rows, err := db.Query(ctx, `
 		SELECT coalesce(s.site_id::text, ''), coalesce(s.name, ''), coalesce(own.valid_from, school.valid_from, '0001-01-01'::date), coalesce(own.weekdays, school.weekdays, $1)
 		FROM (SELECT 1) one LEFT JOIN sites s ON true
 		LEFT JOIN meal_weekdays own ON own.site_id = s.site_id
@@ -360,15 +331,11 @@ func (r rules) openDay(now time.Time) time.Time {
 
 func (r rules) wire(now time.Time) *mealsv1.MealRules {
 	open := r.openDay(now)
-	out := &mealsv1.MealRules{PriceRappen: r.price(open), Cutoff: r.Cutoff, FirstOpenDay: wireDay(open), OfficeEmail: r.Office, OfficePhone: r.Phone, WeekdaysByOffice: r.ByOffice,
-		Billing: r.mode(open).wire(open)}
+	out := &mealsv1.MealRules{Cutoff: r.Cutoff, FirstOpenDay: wireDay(open), OfficeEmail: r.Office, OfficePhone: r.Phone, WeekdaysByOffice: r.ByOffice,
+		Billing: r.rates(open).wire(open)}
 	if next, ok := r.next(open); ok {
 		out.NextBilling = next.wire(open)
 	}
-	for _, p := range r.Periods {
-		out.Periods = append(out.Periods, wirePeriod(p))
-	}
-	slices.Sort(out.Periods)
 	for _, s := range r.Sites {
 		out.Sites = append(out.Sites, s.wire())
 	}
@@ -390,7 +357,7 @@ func siteOf(ctx context.Context, db querier, studentID string, day time.Time) (i
 	return
 }
 
-// lockStudent makes the commands on one student's lunch wait for each other. Whoever needs several students in one transaction (the import, a change
+// lockStudent makes the commands on one student's lunch wait for each other. Whoever needs several students in one transaction (a change
 // of the calendar) takes them in the order of their IDs.
 func lockStudent(ctx context.Context, tx pgx.Tx, studentID string) error {
 	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('meals:' || $1))`, studentID)

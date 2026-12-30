@@ -7,18 +7,16 @@ import {
   MealSubscriptionRow,
   StudentMeals,
 } from '../../../gen/schulkern/meals/v1/meals';
-import { Role } from '../../../gen/schulkern/core/v1/session';
 import { PeopleSearch } from '../../core/lists/people-search';
 import { ListSearch } from '../../core/lists/search';
 import { I18n } from '../../core/i18n/i18n';
-import { checked, value } from '../../core/people/labels';
-import { SessionStore } from '../../core/rpc/session.store';
+import { value } from '../../core/people/labels';
 import { SaveNote } from '../../core/settings/save-note';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
-import { menuName, perWeek, percent, periodName, shortNames, siteName } from './labels';
+import { menuName, perWeek, shortNames, siteName } from './labels';
 import { MealForm } from './meal-form';
 import { MealsApi } from './meals.api';
 import { MealsTabs } from './meals-tabs';
@@ -38,11 +36,7 @@ import { StudentMealsView } from './student-meals';
 export class OfficeMealsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(MealsApi);
-  private readonly session = inject(SessionStore);
-  /** Finance and the school admin set reductions; the secretary does not (PROFILES §3). */
-  protected readonly reduces = computed(() => this.session.view() !== Role.ROLE_SECRETARY);
   protected readonly value = value;
-  protected readonly checked = checked;
 
   protected readonly list = signal<ListMealSubscriptionsResponse | undefined>(undefined);
   private readonly all = computed(() => this.list()?.rows ?? []);
@@ -52,9 +46,6 @@ export class OfficeMealsPage {
   protected readonly search = new ListSearch();
   /** The site the list is limited to; empty for all. */
   protected readonly site = signal('');
-  /** *Nur «Wochentage bestätigen»* (slice 3A.7), on offer while there is such a subscription. */
-  protected readonly onlyOpen = signal(false);
-  protected readonly someOpen = computed(() => this.all().some((r) => r.subscription?.weekdaysUnconfirmed));
   protected readonly form = signal(false);
   /** The subscription the form changes; none to subscribe. */
   protected readonly editing = signal<MealSubscription | undefined>(undefined);
@@ -75,10 +66,7 @@ export class OfficeMealsPage {
 
   protected readonly placed = computed(() => {
     const site = this.site();
-    const open = this.onlyOpen() && this.someOpen();
-    return this.all().filter(
-      (r) => (!site || r.subscription?.siteId === site) && (!open || r.subscription?.weekdaysUnconfirmed),
-    );
+    return this.all().filter((r) => !site || r.subscription?.siteId === site);
   });
   protected readonly rows = computed(() => this.search.find(this.placed(), (r) => [this.name(r), r.className]));
   protected readonly title = computed(() => {
@@ -145,7 +133,6 @@ export class OfficeMealsPage {
       shortNames(this.i18n, s.weekdays),
       perWeek(this.i18n, s.weekdays.length),
       menuName(this.i18n, s.menu),
-      periodName(this.i18n, s.period),
     ]
       .filter((part) => part !== '')
       .join(' · ');
@@ -174,11 +161,6 @@ export class OfficeMealsPage {
     this.adding.set(false);
     this.picked.set(id);
     this.edit();
-  }
-
-  protected reduction(row: MealSubscriptionRow): string {
-    const n = row.subscription?.discountHundredths ?? 0;
-    return n > 0 ? this.i18n.t('meals.reduction', { percent: percent(n) }) : '';
   }
 
   protected pick(id: string): void {
