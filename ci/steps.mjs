@@ -219,7 +219,9 @@ function checkBoards(rows, finished) {
     if (drawLater) toDraw.add(board);
     if (!needs.has(slice)) fail(`design/README §6: the board ${board} names ${slice}, which has no slice row in PLAN`);
     if (finished.has(slice))
-      fail(`design/README §6: the page ${board} is built (${slice} is finished): its board, its row and its (screens: …) go`);
+      fail(
+        `design/README §6: the page ${board} is built (${slice} is finished): its board, its row and its (screens: …) go`,
+      );
   }
   const drawn = new Set(
     readdirSync(join(root, 'design', 'project'))
@@ -227,7 +229,8 @@ function checkBoards(rows, finished) {
       .map((name) => name.replace(/(Phone)?\.dc\.html$/, ''))
       .filter((name) => name !== 'Main'),
   );
-  for (const board of drawn) if (!builder.has(board)) fail(`design/project/${board}.dc.html has no row in design/README §6`);
+  for (const board of drawn)
+    if (!builder.has(board)) fail(`design/project/${board}.dc.html has no row in design/README §6`);
   for (const board of builder.keys())
     if (!drawn.has(board) && !toDraw.has(board)) fail(`design/README §6: the board ${board} is not in design/project`);
   const text = new Map();
@@ -596,28 +599,43 @@ function specNumbers() {
   const files = ['customer', 'technical'].flatMap((d) =>
     readdirSync(join(root, 'docs', 'requirements', d)).map((name) => `docs/requirements/${d}/${name}`),
   );
-  const requirements = files.filter((f) => f.endsWith('.md')).map(read).join('\n');
-  const of = (priority) => count(requirements, new RegExp(`^\\| \`REQ-[A-Z]+-[A-Z]+-\\d{3}\` \\| ${priority} \\|`, 'gm'));
+  const requirements = files
+    .filter((f) => f.endsWith('.md'))
+    .map(read)
+    .join('\n');
+  const of = (priority) =>
+    count(requirements, new RegExp(`^\\| \`REQ-[A-Z]+-[A-Z]+-\\d{3}\` \\| ${priority} \\|`, 'gm'));
   const all = count(requirements, /^\| `REQ-[A-Z]+-[A-Z]+-\d{3}`/gm);
   const [must, should, could] = ['MUST', 'SHOULD', 'COULD'].map(of);
-  if (must + should + could !== all) fail(`${all - must - should - could} requirements have no priority MUST, SHOULD or COULD`);
+  if (must + should + could !== all)
+    fail(`${all - must - should - could} requirements have no priority MUST, SHOULD or COULD`);
   const journeys = readdirSync(join(root, 'docs', 'user-journeys')).filter((name) => /^UJ-.*\.md$/.test(name)).length;
   const steps = new Set(stepsInJourneys()).size;
   const personas = count(read('docs/user-profiles/PROFILES.md'), /^\| `UP-\d{2}`/gm);
   const decisions = count(read('docs/DECISIONS.md'), /^### ADR-\d{2}/gm);
   return [
-    ['docs/requirements/README.md', /^## Catalogue: .*$/m, `## Catalogue: ${all} Requirements (${must} MUST · ${should} SHOULD · ${could} COULD)`],
-    ...[...read('docs/requirements/README.md').matchAll(/^(\| .* \| `(REQ-[A-Z]+-[A-Z]+)` \| .* \|) +\d+ \|$/gm)].map((m) => [
+    [
       'docs/requirements/README.md',
-      m[0],
-      `${m[1]} ${count(requirements, new RegExp(`^\\| \`${m[2]}-\\d{3}\``, 'gm'))} |`,
-    ]),
+      /^## Catalogue: .*$/m,
+      `## Catalogue: ${all} Requirements (${must} MUST · ${should} SHOULD · ${could} COULD)`,
+    ],
+    ...[...read('docs/requirements/README.md').matchAll(/^(\| .* \| `(REQ-[A-Z]+-[A-Z]+)` \| .* \|) +\d+ \|$/gm)].map(
+      (m) => [
+        'docs/requirements/README.md',
+        m[0],
+        `${m[1]} ${count(requirements, new RegExp(`^\\| \`${m[2]}-\\d{3}\``, 'gm'))} |`,
+      ],
+    ),
     [
       'README.md',
       /^\| 🗂️ Specification \|.*$/mu,
       `| 🗂️ Specification | **${all}** requirements · **${journeys}** journeys · **${steps}** tested steps · **${personas}** personas · **${decisions}** ADRs | CI gate |`,
     ],
-  ].map(([path, where, now]) => ({ path, old: read(path).match(where instanceof RegExp ? where : literal(where))?.[0] ?? '', now }));
+  ].map(([path, where, now]) => ({
+    path,
+    old: read(path).match(where instanceof RegExp ? where : literal(where))?.[0] ?? '',
+    now,
+  }));
 }
 const literal = (text) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 
@@ -633,7 +651,11 @@ if (command === 'write') {
       read('docs/PLAN.md').replace(numbers.old, () => numbers.now),
     );
   for (const { path, old, now } of specNumbers())
-    if (old) writeFileSync(join(root, path), read(path).replace(old, () => now));
+    if (old)
+      writeFileSync(
+        join(root, path),
+        read(path).replace(old, () => now),
+      );
   console.log(`steps: wrote e2e/steps.tsv (${rows.length} steps)`);
 } else if (command === 'check') {
   // 1. the file, the plan and the journeys agree
