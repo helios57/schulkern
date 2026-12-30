@@ -63,6 +63,7 @@ Reviews kept finding the same kinds of defects. The building agent checks each p
 34. **What goes is searched for by its name on the screen too:** in [STAND.md](STAND.md), both README files, the design table and the comments of the proto files, not only by the names in the code.
 35. **What somebody was told stays true until she is told otherwise:** whatever is decided at the time of reading (whether a decision still fits, whether a reason still holds) is tested with the person who already got a notice: the fact behind it changes, changes back, or is deleted. Either the told state holds until somebody takes it back, or the change tells the same people. Whoever a new decision replaces is taken from the stored decision, not from the view that leaves out what does not fit any more.
 36. **A bundle that removes something reads every section it touches from start to end** before the first review, also the parts without the removed name: a search by keywords leaves reasons, exceptions and counts behind that only made sense with the removed part. Tests of what stays are compared by name before and after, so none leaves with its neighbours.
+37. **Nobody waits for a run that somebody can read later:** tests and renderings run in the background, in parts side by side where the machine allows it, while the next area is edited. The full local run of a train starts together with the first review; after the fixes the gates of the touched areas run again, and CI is the full run of the last commit.
 
 ## 4. Rounds
 

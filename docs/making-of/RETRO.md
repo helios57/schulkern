@@ -2,6 +2,21 @@
 
 One entry per round ([WORKFLOW §4](../WORKFLOW.md)), newest first: facts, causes, measures. This file is history; the rules that follow from it stand in WORKFLOW and [AGENTS](../../AGENTS.md).
 
+## 2026-12-30, after the forty-fourth train (pull request #590)
+
+**Facts**
+
+- The local gates and the CI run were green at the first try, and three fresh reviews found no blocker.
+- The next bundle (the rest of #586) took four and a half hours to build: about three hours of waiting for commands and one and a half of work.
+- The longest single wait was the rendering of design boards: 31 minutes, one after the other.
+
+**Causes and measures**
+
+| Cause | Measure |
+| :--- | :--- |
+| The agent waited for runs instead of editing the next area. | Runs go to the background, and the full local run starts with the first review (WORKFLOW §3.37). |
+| Every change of a page was drawn a second time as a board. | Boards only for pages that are not built yet (AGENTS §9). |
+
 ## 2026-12-30, after the forty-third train (pull request #589)
 
 **Facts**

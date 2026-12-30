@@ -113,7 +113,6 @@ var rpcRules = map[string]Action{
 	// school admin alone.
 	"/schulkern.core.v1.GovernanceService/ListSchoolApiKeys":  ActionSettings,
 	"/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey": ActionSettings,
-	// The calendars of other people (slice 5A.4): the secretary and the school admin.
 	// The school settings (slice 1B.1): everyone signed in reads them, the school admin saves them.
 	"/schulkern.core.v1.SettingsService/GetSchoolSettings":  ActionSettingsRead,
 	"/schulkern.core.v1.SettingsService/SaveSchoolSettings": ActionSettings,

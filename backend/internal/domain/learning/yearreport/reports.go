@@ -430,8 +430,7 @@ func changeOf(req *learningv1.SaveYearReportFieldRequest, f *field) (change, err
 //
 // The one lock order of the year reports is the template, then its reports: a change of a template (Templates.edit) holds the template and then touches
 // reports, so whoever writes in a report takes the template first too. It keeps the template from changing until the report is written (which modules a
-// block takes, the day of the families); two people writing in reports never wait for each other here. templates are that of the report and, for a
-// change of it, the other one. A report that got another template meanwhile, or a template that is gone, is stale.
+// block takes, the day of the families); two people writing in reports never wait for each other here. A report with another template, or a template that is gone, is stale.
 func lockReport(ctx context.Context, tx pgx.Tx, now time.Time, studentID, yearID, templateID string) (id string, err error) {
 	tag, err := tx.Exec(ctx, `SELECT 1 FROM year_report_templates WHERE template_id = $1::uuid FOR SHARE`, templateID)
 	if err != nil {

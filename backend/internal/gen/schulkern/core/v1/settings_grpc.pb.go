@@ -49,8 +49,8 @@ type SettingsServiceClient interface {
 	// Saves one section. Each change is audited (one row) and reaches every open client live
 	// (SchoolSettingsChanged, scope school; scope office when only the calendar of the school year in preparation changed); nobody gets a notice: PROFILES §3, "Changes and who is
 	// informed", the row of the school name, short name, privacy notice, phone number, school year and holidays,
-	// sign-in methods and login grade ("live only"; students the login grade reaches are invited by a
-	// wave, slice 1A.7). ABORTED "stale" when the settings are not at the version the form opened with
+	// sign-in methods and login grade ("live only"; students the login grade reaches are invited by
+	// the office, slice 1A.7). ABORTED "stale" when the settings are not at the version the form opened with
 	// (expected_version), the school year being edited has ended, or a saved entry the request names (a
 	// subject, class or room) is gone: the form reloads.
 	// INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40),
@@ -226,8 +226,8 @@ type SettingsServiceServer interface {
 	// Saves one section. Each change is audited (one row) and reaches every open client live
 	// (SchoolSettingsChanged, scope school; scope office when only the calendar of the school year in preparation changed); nobody gets a notice: PROFILES §3, "Changes and who is
 	// informed", the row of the school name, short name, privacy notice, phone number, school year and holidays,
-	// sign-in methods and login grade ("live only"; students the login grade reaches are invited by a
-	// wave, slice 1A.7). ABORTED "stale" when the settings are not at the version the form opened with
+	// sign-in methods and login grade ("live only"; students the login grade reaches are invited by
+	// the office, slice 1A.7). ABORTED "stale" when the settings are not at the version the form opened with
 	// (expected_version), the school year being edited has ended, or a saved entry the request names (a
 	// subject, class or room) is gone: the form reloads.
 	// INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40),
