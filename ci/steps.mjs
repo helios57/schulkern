@@ -1,8 +1,10 @@
 // e2e/steps.tsv and the step gate (AGENTS.md §6.3, §10 *Step gate*).
 //
-//   node ci/steps.mjs write   regenerate e2e/steps.tsv and the numbers of PLAN's phase overview from PLAN §7 (orchestrator only)
+//   node ci/steps.mjs write   regenerate e2e/steps.tsv and the numbers of PLAN's phase overview from PLAN §7, and the numbers of
+//                             requirements, journeys, steps, personas and ADRs in the two READMEs (orchestrator only)
 //   node ci/steps.mjs check   the gate on the sources:
-//     1. e2e/steps.tsv equals what PLAN §7 generates, so do the numbers of steps and slices of the phases, and every step exists in a journey;
+//     1. e2e/steps.tsv equals what PLAN §7 generates, so do the numbers of steps and slices of the phases, the numbers in the
+//        READMEs are the counted ones, and every step exists in a journey;
 //     2. every @UJ-xx.Sy tag belongs to a row, sits in a test of the row's kind, and no step
 //        has two tests; a Playwright test carries @phone exactly when its journey lists the step
 //        under "Phone", and a Playwright test that is not test.fixme calls shot('<its step>', …);
@@ -588,6 +590,37 @@ function phaseNumbers(rows) {
   return { old, now };
 }
 
+// The documents that say how much the specification holds, with the text as it stands and as it is counted.
+function specNumbers() {
+  const count = (text, re) => (text.match(re) ?? []).length;
+  const files = ['customer', 'technical'].flatMap((d) =>
+    readdirSync(join(root, 'docs', 'requirements', d)).map((name) => `docs/requirements/${d}/${name}`),
+  );
+  const requirements = files.filter((f) => f.endsWith('.md')).map(read).join('\n');
+  const of = (priority) => count(requirements, new RegExp(`^\\| \`REQ-[A-Z]+-[A-Z]+-\\d{3}\` \\| ${priority} \\|`, 'gm'));
+  const all = count(requirements, /^\| `REQ-[A-Z]+-[A-Z]+-\d{3}`/gm);
+  const [must, should, could] = ['MUST', 'SHOULD', 'COULD'].map(of);
+  if (must + should + could !== all) fail(`${all - must - should - could} requirements have no priority MUST, SHOULD or COULD`);
+  const journeys = readdirSync(join(root, 'docs', 'user-journeys')).filter((name) => /^UJ-.*\.md$/.test(name)).length;
+  const steps = new Set(stepsInJourneys()).size;
+  const personas = count(read('docs/user-profiles/PROFILES.md'), /^\| `UP-\d{2}`/gm);
+  const decisions = count(read('docs/DECISIONS.md'), /^### ADR-\d{2}/gm);
+  return [
+    ['docs/requirements/README.md', /^## Catalogue: .*$/m, `## Catalogue: ${all} Requirements (${must} MUST · ${should} SHOULD · ${could} COULD)`],
+    ...[...read('docs/requirements/README.md').matchAll(/^(\| .* \| `(REQ-[A-Z]+-[A-Z]+)` \| .* \|) +\d+ \|$/gm)].map((m) => [
+      'docs/requirements/README.md',
+      m[0],
+      `${m[1]} ${count(requirements, new RegExp(`^\\| \`${m[2]}-\\d{3}\``, 'gm'))} |`,
+    ]),
+    [
+      'README.md',
+      /^\| 🗂️ Specification \|.*$/mu,
+      `| 🗂️ Specification | **${all}** requirements · **${journeys}** journeys · **${steps}** tested steps · **${personas}** personas · **${decisions}** ADRs | CI gate |`,
+    ],
+  ].map(([path, where, now]) => ({ path, old: read(path).match(where instanceof RegExp ? where : literal(where))?.[0] ?? '', now }));
+}
+const literal = (text) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+
 const { rows, milestones, currentMilestone, finished } = parsePlan();
 const command = process.argv[2];
 
@@ -599,6 +632,8 @@ if (command === 'write') {
       join(root, 'docs', 'PLAN.md'),
       read('docs/PLAN.md').replace(numbers.old, () => numbers.now),
     );
+  for (const { path, old, now } of specNumbers())
+    if (old) writeFileSync(join(root, path), read(path).replace(old, () => now));
   console.log(`steps: wrote e2e/steps.tsv (${rows.length} steps)`);
 } else if (command === 'check') {
   // 1. the file, the plan and the journeys agree
@@ -614,6 +649,9 @@ if (command === 'write') {
   if (!numbers) fail('PLAN: the sentence "Phases 0–2 hold … steps are in no phase" is missing');
   else if (numbers.old !== numbers.now)
     fail(`PLAN says "${numbers.old}", counted: "${numbers.now}"; the orchestrator runs: node ci/steps.mjs write`);
+
+  for (const { path, old, now } of specNumbers())
+    if (old !== now) fail(`${path} says "${old}", counted: "${now}"; the orchestrator runs: node ci/steps.mjs write`);
 
   const seen = new Set();
   for (const r of rows) {

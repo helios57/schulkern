@@ -15,7 +15,7 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 1. Numbers (Keep Current)
 
-352 requirements (322 MUST · 25 SHOULD · 5 COULD) · 14 personas · 18 journeys with 1401 steps · 31 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
+The numbers of requirements, journeys, steps, personas and ADRs stand in [README.md](README.md) and [requirements/README.md](docs/requirements/README.md) alone; `node ci/steps.mjs write` counts them and the step gate judges them. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
 
 ## 2. What to Read
 
@@ -241,7 +241,7 @@ The rule is here, the behaviour in the requirement or ADR it names, the tables i
 2. journey step(s) with a happy path and a denial/edge case, each one focused scenario with concrete data (and, for a page not built yet, its board as `(screens: …)`), plus the journey's "Requirements", "Features" and "Phone" lines; a step that grows a second scenario is split into a new ID;
 3. matrix row, and for a new page its board ([design/README §6](design/README.md));
 4. PROFILES §3 if rights change or if the change affects other people (row in *Changes and who is informed*);
-5. counts in §1, `README.md`, `requirements/README.md` and the matrix header (written by the orchestrator before the gates, §10);
+5. the counts with `node ci/steps.mjs write` (by the orchestrator before the gates, §10);
 6. a fact-based ADR if a trade-off is involved.
 
 **Checks** (Git Bash from the repo root; each must print nothing; `node ci/steps.mjs check` judges the steps, the *Needs* and the boards):

@@ -9,8 +9,6 @@ Every requirement maps to at least one journey step, every step appears in at le
 - The line *Features* of a journey says which features a step needs, which defines the feature-alone runs; the line *Phone* names the steps that run a second time at 390 px.
 - A step of a page that is not built yet names its drawn board as `(screens: …)` ([design/README §6](../../design/README.md)); the reference goes when the page is built.
 
-**352 requirements (322 MUST · 25 SHOULD · 5 COULD) · 18 journeys · 1401 steps · 14 personas**
-
 ## Journeys
 
 | Journey | Theme | Key personas |

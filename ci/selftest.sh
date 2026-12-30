@@ -27,7 +27,7 @@ copy_tree() {
   tar -cf - \
     --exclude=node_modules --exclude=dist --exclude=.angular --exclude=.bin --exclude=.out \
     --exclude=test-results --exclude=video-results --exclude=playwright-report --exclude=gallery \
-    ci backend frontend e2e docs/PLAN.md docs/user-journeys design | tar -xf - -C "$1"
+    ci backend frontend e2e README.md docs/PLAN.md docs/DECISIONS.md docs/requirements docs/user-journeys docs/user-profiles design | tar -xf - -C "$1"
 }
 copy_tree "$T"
 copy_tree "$ORIG"
@@ -757,6 +757,14 @@ restore design/project/Volunteers.dc.html design/project/VolunteersPhone.dc.html
 sed 's/phases 4–11 hold [0-9]* in/phases 4–11 hold 1 in/' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
 must_fail "a number of steps in PLAN that nobody counted again" 'PLAN says ".*phases 4–11 hold 1 in .*counted: ' steps_node "$T/ci/steps.mjs" check --root="$T"
 restore docs/PLAN.md
+sed 's/^\(## Catalogue: \)[0-9]*/\11/' "$ORIG/docs/requirements/README.md" > "$T/docs/requirements/README.md"
+must_fail "a number of requirements that nobody counted again" 'requirements/README\.md says "## Catalogue: 1 .*counted: ' steps_node "$T/ci/steps.mjs" check --root="$T"
+sed 's/\(`REQ-CUST-FIN`.*|\) *[0-9]* |$/\1 1 |/' "$ORIG/docs/requirements/README.md" > "$T/docs/requirements/README.md"
+must_fail "a number of requirements of one area that nobody counted again" 'requirements/README\.md says ".*REQ-CUST-FIN.* 1 \|", counted: ' steps_node "$T/ci/steps.mjs" check --root="$T"
+restore docs/requirements/README.md
+sed 's/\*\*[0-9]*\*\* tested steps/**1** tested steps/' "$ORIG/README.md" > "$T/README.md"
+must_fail "a number of steps in the README that nobody counted again" 'README\.md says ".*\*\*1\*\* tested steps.*counted: ' steps_node "$T/ci/steps.mjs" check --root="$T"
+restore README.md
 REAL_K2=e2e/journeys/UJ-01
 if ! grep -rq '@UJ-01\.S6' "$T/$REAL_K2"; then
   echo "selftest: BROKEN: $REAL_K2 no longer holds the test of UJ-01.S6; the step-gate section sets the wrong directory aside"
