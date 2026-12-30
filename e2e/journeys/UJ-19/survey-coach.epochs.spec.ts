@@ -192,7 +192,6 @@ test.describe('UJ-19 the survey on the coaching', () => {
           studentIds: [mael],
           coachUserId: coaches.petra,
           message: '',
-          undoable: false,
         }),
       ),
     );

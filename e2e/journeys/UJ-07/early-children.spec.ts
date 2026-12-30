@@ -172,7 +172,8 @@ test.describe('UJ-07 the coaches and the classes of the next school year, early 
     const pick = coachee(office, 'Anna N.').getByTestId('lists.coachee.coach');
     await pick.selectOption({ label: lukas.name });
     await expect(under(ruth, 'Lukas').getByText('Anna N.')).toBeVisible();
-    await at(office, 'lists.coaches.undo').click();
+    // Choosing the former coach again takes it back.
+    await pick.selectOption({ label: RUTH.name });
     await expect(under(ruth, 'Ruth').getByText('Anna N.')).toBeVisible();
     await expect(pick.locator('option:checked')).toHaveText(RUTH.name);
     await pick.selectOption({ label: lukas.name });

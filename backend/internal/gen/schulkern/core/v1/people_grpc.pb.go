@@ -29,7 +29,6 @@ const (
 	MasterDataService_ListClasses_FullMethodName           = "/schulkern.core.v1.MasterDataService/ListClasses"
 	MasterDataService_GetCoaching_FullMethodName           = "/schulkern.core.v1.MasterDataService/GetCoaching"
 	MasterDataService_MoveCoachees_FullMethodName          = "/schulkern.core.v1.MasterDataService/MoveCoachees"
-	MasterDataService_UndoCoachMove_FullMethodName         = "/schulkern.core.v1.MasterDataService/UndoCoachMove"
 	MasterDataService_SaveCoachSettings_FullMethodName     = "/schulkern.core.v1.MasterDataService/SaveCoachSettings"
 	MasterDataService_SetCoachRole_FullMethodName          = "/schulkern.core.v1.MasterDataService/SetCoachRole"
 	MasterDataService_SetCoachDeputy_FullMethodName        = "/schulkern.core.v1.MasterDataService/SetCoachDeputy"
@@ -51,7 +50,6 @@ const (
 	MasterDataService_SetRoles_FullMethodName              = "/schulkern.core.v1.MasterDataService/SetRoles"
 	MasterDataService_InvitePeople_FullMethodName          = "/schulkern.core.v1.MasterDataService/InvitePeople"
 	MasterDataService_GetInvitations_FullMethodName        = "/schulkern.core.v1.MasterDataService/GetInvitations"
-	MasterDataService_ResendInvitations_FullMethodName     = "/schulkern.core.v1.MasterDataService/ResendInvitations"
 	MasterDataService_CorrectEmail_FullMethodName          = "/schulkern.core.v1.MasterDataService/CorrectEmail"
 	MasterDataService_UpdateGuardianContact_FullMethodName = "/schulkern.core.v1.MasterDataService/UpdateGuardianContact"
 	MasterDataService_ExportClassList_FullMethodName       = "/schulkern.core.v1.MasterDataService/ExportClassList"
@@ -64,7 +62,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Authorization rows (PROFILES §3, PROTO-CONTRACTS §5): "People list, manual entry,
-// coach assignment, invitation waves" (secretary and school admin) for every RPC but
+// coach assignment, invitations" (secretary and school admin) for every RPC but
 // CreateStaff, LinkGuardian, SetGuardianFlags, UnlinkGuardian, LockAccount, UnlockAccount and SetRoles, which
 // are "Roles, staff lifecycle, guardian links and flags, account locks" (school admin). Inside
 // CreateStudent, linking guardians is the school admin's alone (PERMISSION_DENIED for the
@@ -100,14 +98,7 @@ type MasterDataServiceClient interface {
 	// "coach" without a teacher who is not locked, "message" over 200 characters or with a line break;
 	// NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_coach" when every student
 	// has that coach already (nothing changes; a student who has her already is left out of a larger move).
-	// With undoable, for one student alone (else INVALID_ARGUMENT "students"), the change can be undone for a minute, and the notices leave after it
-	// (slice 9B.7, UJ-17.S128): one notice for all changes of the minute, from the first coach to the last.
 	MoveCoachees(ctx context.Context, in *MoveCoacheesRequest, opts ...grpc.CallOption) (*MoveCoacheesResponse, error)
-	// Restores the coach a student had before an undoable move: one audit row, and nobody is told of either;
-	// what an earlier change of the same minute left untold is told a minute from now. INVALID_ARGUMENT "move_id" for an ID that is
-	// no UUID; NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "moved_again" when she has got another coach since,
-	// "undo_over" when the minute is over.
-	UndoCoachMove(ctx context.Context, in *UndoCoachMoveRequest, opts ...grpc.CallOption) (*UndoCoachMoveResponse, error)
 	// Sets who can be a coach (REQ-CUST-GOV-065): every teacher, or only a person with the role coach. Switching the role on gives it to everybody who
 	// has coachees. One audit row, and one for each person who gets the role; nobody is told, because the role grants nothing. ABORTED "stale" for
 	// another version than GetCoaching gave; FAILED_PRECONDITION "STEP_UP_REQUIRED" without a second factor not older than 10 minutes. Only the
@@ -120,8 +111,8 @@ type MasterDataServiceClient interface {
 	// UJ-17.S81, E59, E60, UJ-16.S95; REQ-CUST-GOV-030): from the first day to the end of the last day the deputy acts as the coach on
 	// the coach's coachees of that day, or on those of student_ids. The office does it for every coach, a teacher for herself alone
 	// (PERMISSION_DENIED "coach" for another one). One audit row; the deputy (the old and the new one when it changes) and the coach are told, the
-	// school admins when the coach did it, and the family of each coachee it holds for only with tell_families, one notice per child; a family that
-	// was told hears of the end once nobody stands in for its child any more.
+	// school admins when the coach did it, and the family of each coachee it holds for only with tell_families, one notice per child and
+	// command. A family that was told once sees who stands in for as long as the appointment lasts.
 	// INVALID_ARGUMENT "student_ids" for one who is none of her coachees on the first day (today, once it has started), "coach" for an unknown
 	// coach, "deputy_invalid" for the coach herself or someone without the teacher role, "period" for a last day before
 	// the first or before today, or a change that moves the first day into the past (a started period keeps its first
@@ -224,25 +215,14 @@ type MasterDataServiceClient interface {
 	// other account uses. A person who cannot be invited is skipped with the reason; the others are
 	// sent. Every invitation is audited; the office's pages follow live. INVALID_ARGUMENT "ids" for none or more
 	// than 500; NOT_FOUND "not found" for an ID that is no person (nothing is sent then). The reasons of the
-	// skipped are active, locked, no_login, no_email, shared_email and undeliverable; wave is 0 when nobody
-	// was invited.
-	//
-	// The invited go out as one new invitation wave (slice 1A.7, UJ-17.S14, E11), from the
-	// invitations page or from the people list; a person whose address the mail server refused is
-	// skipped ("undeliverable") until the address is corrected.
+	// skipped are active, locked, no_login, no_email, shared_email and undeliverable (the mail server refused
+	// the address, until it is corrected).
 	InvitePeople(ctx context.Context, in *InvitePeopleRequest, opts ...grpc.CallOption) (*InvitePeopleResponse, error)
-	// The invitations page (slice 1A.7, UJ-17.S14–S16, E11): who waits for an invitation, by group,
-	// the invitation email in each language of them, and the sent waves with what became of them. It has no error
-	// of its own beyond authorization.
+	// Everybody who has no account yet (UJ-17.S14, S15, E11): who is not invited, and whose invitation is open. It has
+	// no error of its own beyond authorization.
 	GetInvitations(ctx context.Context, in *GetInvitationsRequest, opts ...grpc.CallOption) (*GetInvitationsResponse, error)
-	// Sends the open invitations of a wave again, or one person's (UJ-17.S15): a new link valid 7
-	// days, the old one stops working; accepted invitations and addresses the mail server refused are
-	// left out. INVALID_ARGUMENT "wave_id" unless exactly one of wave_id and person_id is set; NOT_FOUND
-	// "not found" for an unknown wave or person; FAILED_PRECONDITION "not_invited" when the person's invitation
-	// is not open.
-	ResendInvitations(ctx context.Context, in *ResendInvitationsRequest, opts ...grpc.CallOption) (*ResendInvitationsResponse, error)
 	// Corrects an address the mail server refused (UJ-17.S16): the person is "Noch nicht eingeladen"
-	// again and the next wave reaches her. One audit row; nobody is told. FAILED_PRECONDITION
+	// again and the next invitation reaches her. One audit row; nobody is told. FAILED_PRECONDITION
 	// "deliverable" when the address was not refused, "no_account" for a person without an account,
 	// ALREADY_EXISTS "email" when another account has it, INVALID_ARGUMENT "email" for a bad address, NOT_FOUND
 	// "not found" for an unknown person.
@@ -342,16 +322,6 @@ func (c *masterDataServiceClient) MoveCoachees(ctx context.Context, in *MoveCoac
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(MoveCoacheesResponse)
 	err := c.cc.Invoke(ctx, MasterDataService_MoveCoachees_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *masterDataServiceClient) UndoCoachMove(ctx context.Context, in *UndoCoachMoveRequest, opts ...grpc.CallOption) (*UndoCoachMoveResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UndoCoachMoveResponse)
-	err := c.cc.Invoke(ctx, MasterDataService_UndoCoachMove_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -568,16 +538,6 @@ func (c *masterDataServiceClient) GetInvitations(ctx context.Context, in *GetInv
 	return out, nil
 }
 
-func (c *masterDataServiceClient) ResendInvitations(ctx context.Context, in *ResendInvitationsRequest, opts ...grpc.CallOption) (*ResendInvitationsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ResendInvitationsResponse)
-	err := c.cc.Invoke(ctx, MasterDataService_ResendInvitations_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *masterDataServiceClient) CorrectEmail(ctx context.Context, in *CorrectEmailRequest, opts ...grpc.CallOption) (*CorrectEmailResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CorrectEmailResponse)
@@ -633,7 +593,7 @@ func (c *masterDataServiceClient) SetStudentClass(ctx context.Context, in *SetSt
 // for forward compatibility.
 //
 // Authorization rows (PROFILES §3, PROTO-CONTRACTS §5): "People list, manual entry,
-// coach assignment, invitation waves" (secretary and school admin) for every RPC but
+// coach assignment, invitations" (secretary and school admin) for every RPC but
 // CreateStaff, LinkGuardian, SetGuardianFlags, UnlinkGuardian, LockAccount, UnlockAccount and SetRoles, which
 // are "Roles, staff lifecycle, guardian links and flags, account locks" (school admin). Inside
 // CreateStudent, linking guardians is the school admin's alone (PERMISSION_DENIED for the
@@ -669,14 +629,7 @@ type MasterDataServiceServer interface {
 	// "coach" without a teacher who is not locked, "message" over 200 characters or with a line break;
 	// NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_coach" when every student
 	// has that coach already (nothing changes; a student who has her already is left out of a larger move).
-	// With undoable, for one student alone (else INVALID_ARGUMENT "students"), the change can be undone for a minute, and the notices leave after it
-	// (slice 9B.7, UJ-17.S128): one notice for all changes of the minute, from the first coach to the last.
 	MoveCoachees(context.Context, *MoveCoacheesRequest) (*MoveCoacheesResponse, error)
-	// Restores the coach a student had before an undoable move: one audit row, and nobody is told of either;
-	// what an earlier change of the same minute left untold is told a minute from now. INVALID_ARGUMENT "move_id" for an ID that is
-	// no UUID; NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "moved_again" when she has got another coach since,
-	// "undo_over" when the minute is over.
-	UndoCoachMove(context.Context, *UndoCoachMoveRequest) (*UndoCoachMoveResponse, error)
 	// Sets who can be a coach (REQ-CUST-GOV-065): every teacher, or only a person with the role coach. Switching the role on gives it to everybody who
 	// has coachees. One audit row, and one for each person who gets the role; nobody is told, because the role grants nothing. ABORTED "stale" for
 	// another version than GetCoaching gave; FAILED_PRECONDITION "STEP_UP_REQUIRED" without a second factor not older than 10 minutes. Only the
@@ -689,8 +642,8 @@ type MasterDataServiceServer interface {
 	// UJ-17.S81, E59, E60, UJ-16.S95; REQ-CUST-GOV-030): from the first day to the end of the last day the deputy acts as the coach on
 	// the coach's coachees of that day, or on those of student_ids. The office does it for every coach, a teacher for herself alone
 	// (PERMISSION_DENIED "coach" for another one). One audit row; the deputy (the old and the new one when it changes) and the coach are told, the
-	// school admins when the coach did it, and the family of each coachee it holds for only with tell_families, one notice per child; a family that
-	// was told hears of the end once nobody stands in for its child any more.
+	// school admins when the coach did it, and the family of each coachee it holds for only with tell_families, one notice per child and
+	// command. A family that was told once sees who stands in for as long as the appointment lasts.
 	// INVALID_ARGUMENT "student_ids" for one who is none of her coachees on the first day (today, once it has started), "coach" for an unknown
 	// coach, "deputy_invalid" for the coach herself or someone without the teacher role, "period" for a last day before
 	// the first or before today, or a change that moves the first day into the past (a started period keeps its first
@@ -793,25 +746,14 @@ type MasterDataServiceServer interface {
 	// other account uses. A person who cannot be invited is skipped with the reason; the others are
 	// sent. Every invitation is audited; the office's pages follow live. INVALID_ARGUMENT "ids" for none or more
 	// than 500; NOT_FOUND "not found" for an ID that is no person (nothing is sent then). The reasons of the
-	// skipped are active, locked, no_login, no_email, shared_email and undeliverable; wave is 0 when nobody
-	// was invited.
-	//
-	// The invited go out as one new invitation wave (slice 1A.7, UJ-17.S14, E11), from the
-	// invitations page or from the people list; a person whose address the mail server refused is
-	// skipped ("undeliverable") until the address is corrected.
+	// skipped are active, locked, no_login, no_email, shared_email and undeliverable (the mail server refused
+	// the address, until it is corrected).
 	InvitePeople(context.Context, *InvitePeopleRequest) (*InvitePeopleResponse, error)
-	// The invitations page (slice 1A.7, UJ-17.S14–S16, E11): who waits for an invitation, by group,
-	// the invitation email in each language of them, and the sent waves with what became of them. It has no error
-	// of its own beyond authorization.
+	// Everybody who has no account yet (UJ-17.S14, S15, E11): who is not invited, and whose invitation is open. It has
+	// no error of its own beyond authorization.
 	GetInvitations(context.Context, *GetInvitationsRequest) (*GetInvitationsResponse, error)
-	// Sends the open invitations of a wave again, or one person's (UJ-17.S15): a new link valid 7
-	// days, the old one stops working; accepted invitations and addresses the mail server refused are
-	// left out. INVALID_ARGUMENT "wave_id" unless exactly one of wave_id and person_id is set; NOT_FOUND
-	// "not found" for an unknown wave or person; FAILED_PRECONDITION "not_invited" when the person's invitation
-	// is not open.
-	ResendInvitations(context.Context, *ResendInvitationsRequest) (*ResendInvitationsResponse, error)
 	// Corrects an address the mail server refused (UJ-17.S16): the person is "Noch nicht eingeladen"
-	// again and the next wave reaches her. One audit row; nobody is told. FAILED_PRECONDITION
+	// again and the next invitation reaches her. One audit row; nobody is told. FAILED_PRECONDITION
 	// "deliverable" when the address was not refused, "no_account" for a person without an account,
 	// ALREADY_EXISTS "email" when another account has it, INVALID_ARGUMENT "email" for a bad address, NOT_FOUND
 	// "not found" for an unknown person.
@@ -875,9 +817,6 @@ func (UnimplementedMasterDataServiceServer) GetCoaching(context.Context, *GetCoa
 func (UnimplementedMasterDataServiceServer) MoveCoachees(context.Context, *MoveCoacheesRequest) (*MoveCoacheesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method MoveCoachees not implemented")
 }
-func (UnimplementedMasterDataServiceServer) UndoCoachMove(context.Context, *UndoCoachMoveRequest) (*UndoCoachMoveResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method UndoCoachMove not implemented")
-}
 func (UnimplementedMasterDataServiceServer) SaveCoachSettings(context.Context, *SaveCoachSettingsRequest) (*SaveCoachSettingsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveCoachSettings not implemented")
 }
@@ -940,9 +879,6 @@ func (UnimplementedMasterDataServiceServer) InvitePeople(context.Context, *Invit
 }
 func (UnimplementedMasterDataServiceServer) GetInvitations(context.Context, *GetInvitationsRequest) (*GetInvitationsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetInvitations not implemented")
-}
-func (UnimplementedMasterDataServiceServer) ResendInvitations(context.Context, *ResendInvitationsRequest) (*ResendInvitationsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ResendInvitations not implemented")
 }
 func (UnimplementedMasterDataServiceServer) CorrectEmail(context.Context, *CorrectEmailRequest) (*CorrectEmailResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CorrectEmail not implemented")
@@ -1084,24 +1020,6 @@ func _MasterDataService_MoveCoachees_Handler(srv interface{}, ctx context.Contex
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MasterDataServiceServer).MoveCoachees(ctx, req.(*MoveCoacheesRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _MasterDataService_UndoCoachMove_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UndoCoachMoveRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(MasterDataServiceServer).UndoCoachMove(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: MasterDataService_UndoCoachMove_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MasterDataServiceServer).UndoCoachMove(ctx, req.(*UndoCoachMoveRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1484,24 +1402,6 @@ func _MasterDataService_GetInvitations_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
-func _MasterDataService_ResendInvitations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ResendInvitationsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(MasterDataServiceServer).ResendInvitations(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: MasterDataService_ResendInvitations_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MasterDataServiceServer).ResendInvitations(ctx, req.(*ResendInvitationsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _MasterDataService_CorrectEmail_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CorrectEmailRequest)
 	if err := dec(in); err != nil {
@@ -1624,10 +1524,6 @@ var MasterDataService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _MasterDataService_MoveCoachees_Handler,
 		},
 		{
-			MethodName: "UndoCoachMove",
-			Handler:    _MasterDataService_UndoCoachMove_Handler,
-		},
-		{
 			MethodName: "SaveCoachSettings",
 			Handler:    _MasterDataService_SaveCoachSettings_Handler,
 		},
@@ -1710,10 +1606,6 @@ var MasterDataService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetInvitations",
 			Handler:    _MasterDataService_GetInvitations_Handler,
-		},
-		{
-			MethodName: "ResendInvitations",
-			Handler:    _MasterDataService_ResendInvitations_Handler,
 		},
 		{
 			MethodName: "CorrectEmail",

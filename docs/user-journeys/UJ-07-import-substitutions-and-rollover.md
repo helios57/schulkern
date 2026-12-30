@@ -8,11 +8,11 @@
 
 ## Scenarios
 
-### `UJ-07.S1` — CSV Dry-Run, Atomic Import & Invitation Wave
+### `UJ-07.S1` — CSV Dry-Run, Atomic Import & Invitations
 1. **Action:** `UP-09` uploads the bundle as a dry run (screens: `RosterImport`).
 2. **Expected:** The page lists the file of each enabled feature with its template; only `students.csv` and `staff.csv` are required. Nothing committed. Errors: `contracts.csv` row 24 IBAN checksum, `students.csv` row 31 missing postal code. Warning: `halfdays.csv` row 12 below 5 half-days. The column *Passwort Lernplattform* is listed as *ignoriert* and never stored.
-3. **Action:** `UP-09` fixes the two errors, confirms row 12 with the override reason *"agreed reduced week"*, commits, and starts invitation wave 1 (primary guardians) (screens: `RosterImport`, `Invitations`).
-4. **Expected:** Everything in one transaction; row 12 carries the override badge. Invitations in each guardian's language (`de-CH` with `ss`, `fr-CH`, `it-CH`, `en`). No invitation leaves before the wave is started. A rejected address is `UJ-17.S16`.
+3. **Action:** `UP-09` fixes the two errors, confirms row 12 with the override reason *"agreed reduced week"*, commits, and invites the guardians on *Einladungen* (screens: `RosterImport`, `Invitations`).
+4. **Expected:** Everything in one transaction; row 12 carries the override badge. Invitations in each guardian's language (`de-CH` with `ss`, `fr-CH`, `it-CH`, `en`). No invitation leaves before that. A rejected address is `UJ-17.S16`.
 
 ### `UJ-07.S2` — Sick-Leave Substitution with Automatic Expiry
 1. **Action:** Wednesday `06:50`, `UP-04` reports sick for Wednesday and Thursday. `UP-09` assigns `UP-11` to his primary class for `[2026-11-04, 2026-11-06)` (first day `04.11.`, last day `05.11.2026` on the form) (screens: `Substitutions`).
@@ -131,7 +131,7 @@
 2. **Expected:** She confirms the sentence *"Ich habe die Einteilung angeschaut und gemeldet, was mir auffällt."* `UP-09` sees her under *Bestätigt*, gets a notice that names her and the child without the text, and reads the text on her page alone. Ruth Ammann sees *Erledigt* live. `UP-12` finds nothing of it, on the page and by raw RPC.
 
 ### `UJ-07.S43` — A Coach Changes After the Team Has Read It
-1. **Action:** Ruth Ammann has confirmed. In the coach list of 2027/28 `UP-12` gives Anna Nussbaum the coach Lukas Meier, clicks *Rückgängig*, and gives him to her again. `UP-09` opens *Coaches 2027/28 fürs Team* and sends the line that waits (screens: `CoachList`, `DatesPreview`).
+1. **Action:** Ruth Ammann has confirmed. In the coach list of 2027/28 `UP-12` gives Anna Nussbaum the coach Lukas Meier, chooses Ruth Ammann again, and then Lukas Meier once more. `UP-09` opens *Coaches 2027/28 fürs Team* and sends the line that waits (screens: `CoachList`, `DatesPreview`).
 2. **Expected:** The list says that the change holds only in the new year and tells nobody; it stands in the preparation as set by hand, and the coach of 2026/27 stays. Ruth Ammann sees it at once and hears nothing. The line is *"Anna N.: Ruth Ammann → Lukas Meier"*; once it is sent, the two get one notice, a teacher who does not read the child none, and Ruth Ammann confirms only Anna again.
 
 ### `UJ-07.S44` — The Classes With Their Children, for Two People

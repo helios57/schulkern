@@ -17,7 +17,12 @@
     </div>
     @if (removing() === d.id) {
       <div class="sk-cl-deputy-row" role="group" data-e2e="people.classes.deputy.confirm">
-        <span class="sk-sm">{{ i18n.t(removeAsk(d), { name: d.name, coach: coach().name }) }}</span>
+        <span class="sk-sm">{{
+          i18n.t(own() ? 'people.classes.deputy.removeAskOwn' : 'people.classes.deputy.removeAskStaff', {
+            name: d.name,
+            coach: coach().name,
+          })
+        }}</span>
         <button
           skButton
           variant="danger"

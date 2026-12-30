@@ -45,6 +45,10 @@ type fixture struct {
 func setup(t *testing.T) *fixture {
 	t.Helper()
 	f := &fixture{pool: testfx.NewPool(t), clock: clocktest.NewFakeClock(testfx.FixtureStart()), keys: fieldKeys(t)}
+	// The open invitations of the seed go: the tests count their own.
+	if _, err := f.pool.Exec(context.Background(), `DELETE FROM invitations`); err != nil {
+		t.Fatal(err)
+	}
 	f.box = testfx.NewMailbox(t, f.clock)
 	f.use(f.box)
 	return f

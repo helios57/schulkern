@@ -418,7 +418,7 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await expect(row.getByTestId('people.list.status.chip')).toHaveText('Noch nicht eingeladen');
     await shot('UJ-17.S9', 'People');
 
-    // Her invitation comes only with a wave.
+    // Nothing is sent on saving.
     await server.quiesce();
     expect(await mail.to(nadia.email!)).toEqual([]);
   });

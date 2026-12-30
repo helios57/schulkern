@@ -115,8 +115,8 @@ type Service struct {
 	endMu      sync.Mutex
 	onEnd      func(sessionID string)
 	onAccepted Accepted
-	// onUndeliverable runs in the transaction that marks an invitation's address as rejected.
-	onUndeliverable Accepted
+	// onDelivery runs in the transaction that records whether an invitation was sent or its address refused.
+	onDelivery Accepted
 	// afterInvitedRead is set only by tests: it runs in an invitation job between the read and the write.
 	afterInvitedRead func()
 	// afterPresence runs after provePresence verified a password; only the test binary sets it

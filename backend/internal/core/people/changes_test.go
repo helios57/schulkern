@@ -643,7 +643,7 @@ func TestUpdateStudent_keepsTheContactAddressApart(t *testing.T) {
 }
 
 // Linking a guardian by hand locks the student's row before the guardian's account (the lock order of the
-// auth tables): the roster commit and an invitation wave take students first, and the link's own foreign
+// auth tables): the roster commit and an invitation take students first, and the link's own foreign
 // key takes the student's row anyway. While the student's row is held, the link waits at it and has
 // locked no account yet (the holder's NOWAIT probe of the guardian's account succeeds).
 func TestLinkGuardian_locksTheStudentBeforeTheAccount(t *testing.T) {

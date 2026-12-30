@@ -179,7 +179,6 @@ export async function moveCoach(rpc: RawRpc, studentIds: string[], coachName: st
       studentIds,
       coachUserId: coach.userId,
       message,
-      undoable: false,
     }),
   );
 }

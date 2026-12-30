@@ -1,11 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-  GetInvitationsResponse,
-  InvitationGroup,
-  InvitationWave,
-  WaitingPerson,
-} from '../../../gen/schulkern/core/v1/people';
+import { InvitationGroup, PersonWithoutAccount } from '../../../gen/schulkern/core/v1/people';
 import { PeopleSearch } from '../lists/people-search';
 import { ListSearch } from '../lists/search';
 import { Button } from '../../ui/button';
@@ -14,31 +9,39 @@ import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { PeopleTabs } from '../lists/people-tabs';
 import { I18n, I18nKey } from '../i18n/i18n';
-import { LANGUAGES, languageKey, zurichDateTime } from './labels';
+import { value, zurichDay } from './labels';
 import { PeopleApi } from './people.api';
 
 /** The groups of the page, in its order. */
-const GROUPS: readonly { group: InvitationGroup; key: I18nKey; param: string }[] = [
-  { group: InvitationGroup.INVITATION_GROUP_STUDENTS, key: 'people.invitations.group.students', param: 'students' },
-  { group: InvitationGroup.INVITATION_GROUP_GUARDIANS, key: 'people.invitations.group.guardians', param: 'guardians' },
-  { group: InvitationGroup.INVITATION_GROUP_TEACHERS, key: 'people.invitations.group.teachers', param: 'teachers' },
-  { group: InvitationGroup.INVITATION_GROUP_STAFF, key: 'people.invitations.group.staff', param: 'staff' },
+const GROUPS: readonly { group: InvitationGroup; key: I18nKey }[] = [
+  { group: InvitationGroup.INVITATION_GROUP_STUDENTS, key: 'people.invitations.group.students' },
+  { group: InvitationGroup.INVITATION_GROUP_GUARDIANS, key: 'people.invitations.group.guardians' },
+  { group: InvitationGroup.INVITATION_GROUP_TEACHERS, key: 'people.invitations.group.teachers' },
+  { group: InvitationGroup.INVITATION_GROUP_STAFF, key: 'people.invitations.group.staff' },
 ];
 
-/** The tab of the people list that holds a group's people. */
-const LIST_KIND: Readonly<Record<number, string>> = {
-  [InvitationGroup.INVITATION_GROUP_STUDENTS]: 'students',
-  [InvitationGroup.INVITATION_GROUP_GUARDIANS]: 'guardians',
-  [InvitationGroup.INVITATION_GROUP_TEACHERS]: 'staff',
-  [InvitationGroup.INVITATION_GROUP_STAFF]: 'staff',
-};
+/** The two parts of the page: whoever has no invitation yet, and whoever has one and has not signed in. */
+const PARTS: readonly { id: 'new' | 'open'; title: I18nKey; none: I18nKey; all: I18nKey; one: I18nKey }[] = [
+  {
+    id: 'new',
+    title: 'people.invitations.new',
+    none: 'people.invitations.new.none',
+    all: 'people.invitations.new.all',
+    one: 'people.invitations.new.one',
+  },
+  {
+    id: 'open',
+    title: 'people.invitations.open',
+    none: 'people.invitations.open.none',
+    all: 'people.invitations.open.all',
+    one: 'people.invitations.open.one',
+  },
+];
 
 /**
- * The invitation waves (board Invitations, slice 1A.7, UJ-17.S14, S15, S16, E11): the office ticks
- * groups of people who wait, reads the recipients and the email in each of their languages and sends
- * the next wave; the sent waves show what became of their invitations, and their open invitations
- * can be sent again. A student whose address another account uses is listed without an address of
- * her own and gets none. The page follows the people live.
+ * Who has no account yet (board Invitations, UJ-17.S14, S15, S16, E11): the office invites one person or everybody it has filtered, and sends an open
+ * invitation again. A student whose address another account uses and an address the mail server refused get none; both lead to the person. The page follows the
+ * people live.
  */
 @Component({
   selector: 'sk-invitations-page',
@@ -50,54 +53,41 @@ const LIST_KIND: Readonly<Record<number, string>> = {
 export class InvitationsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(PeopleApi);
-  /** It narrows what is shown of the recipients, never who gets an invitation. */
+  protected readonly value = value;
   protected readonly search = new ListSearch();
 
-  protected readonly data = signal<GetInvitationsResponse | null>(null);
+  protected readonly people = signal<readonly PersonWithoutAccount[] | null>(null);
   protected readonly failed = signal(false);
-  /** The ticked groups. */
-  protected readonly on = signal<ReadonlySet<InvitationGroup>>(new Set());
-  /** The language of the preview the office chose; the first one present otherwise. */
-  protected readonly lang = signal('');
-  protected readonly sending = signal(false);
-  /** The wave a command is running for ("" for none). */
-  protected readonly resending = signal('');
-  protected readonly actionFailed = signal(false);
-  /** The toast after a wave left: its number and how many invitations left. */
-  protected readonly sent = signal<{ wave: number; count: number } | null>(null);
+  /** The chosen group ("" for all of them). */
+  protected readonly group = signal('');
+  protected readonly busy = signal(false);
+  protected readonly notSent = signal(false);
+  /** The toast after the invitations left. */
+  protected readonly sent = signal('');
 
-  protected readonly groups = computed(() => {
-    const waiting = this.data()?.waiting ?? [];
-    return GROUPS.map((g) => {
-      const mine = waiting.filter((w) => w.group === g.group);
-      return {
-        ...g,
-        pending: mine.filter((w) => !w.noOwnAddress).length,
-        noOwnAddress: mine.filter((w) => w.noOwnAddress),
-      };
-    });
-  });
-  /** Everyone who can be invited now. */
-  private readonly invitable = computed(() => (this.data()?.waiting ?? []).filter((w) => !w.noOwnAddress));
-  protected readonly recipients = computed(() => this.invitable().filter((w) => this.on().has(w.group)));
+  /** The groups somebody without an account belongs to. */
+  protected readonly groups = computed(() =>
+    GROUPS.map((g) => ({ ...g, n: (this.people() ?? []).filter((p) => p.group === g.group).length })).filter(
+      (g) => g.n > 0,
+    ),
+  );
+  /** The chosen group as long as somebody is in it: when the last one signs in, the page shows everybody again. */
+  protected readonly chosen = computed(() =>
+    this.groups().some((g) => `${g.group}` === this.group()) ? this.group() : '',
+  );
+  private readonly ofGroup = computed(() =>
+    (this.people() ?? []).filter((p) => !this.chosen() || `${p.group}` === this.chosen()),
+  );
+  protected readonly of = computed(() => this.ofGroup().length);
   protected readonly shown = computed(() =>
-    this.search.find(this.recipients(), (p) => [p.name, p.email, this.groupName(p.group)]),
+    this.search.find(this.ofGroup(), (p) => [p.name, p.email, this.groupName(p.group)]),
   );
-  /** The languages of the recipients, in the order of the language list. */
-  protected readonly languages = computed(() =>
-    LANGUAGES.filter((l) => this.recipients().some((r) => r.locale === l.locale)).map((l) => ({
-      locale: l.locale,
-      name: this.i18n.t(l.key),
-      count: this.recipients().filter((r) => r.locale === l.locale).length,
-    })),
+  protected readonly parts = computed(() =>
+    PARTS.map((part) => {
+      const people = this.shown().filter((p) => p.invited === (part.id === 'open'));
+      return { ...part, people, ids: people.filter((p) => this.reachable(p)).map((p) => p.id) };
+    }),
   );
-  protected readonly previewLocale = computed(() => {
-    const present = this.languages();
-    return present.some((l) => l.locale === this.lang()) ? this.lang() : (present[0]?.locale ?? '');
-  });
-  protected readonly preview = computed(() => this.data()?.previews.find((p) => p.locale === this.previewLocale()));
-  protected readonly allDone = computed(() => this.data() !== null && this.invitable().length === 0);
-  protected readonly pickFirst = computed(() => this.invitable().length > 0 && this.recipients().length === 0);
 
   constructor() {
     let latest = 0;
@@ -105,10 +95,10 @@ export class InvitationsPage {
       this.api.changes();
       const call = ++latest;
       untracked(() =>
-        this.api.invitations().then(
-          (answer) => {
+        this.api.withoutAccount().then(
+          (people) => {
             if (call !== latest) return;
-            this.data.set(answer);
+            this.people.set(people);
             this.failed.set(false);
           },
           (error: unknown) => {
@@ -120,73 +110,41 @@ export class InvitationsPage {
     });
   }
 
-  protected toggle(group: InvitationGroup): void {
-    const next = new Set(this.on());
-    if (next.has(group)) next.delete(group);
-    else next.add(group);
-    this.on.set(next);
-    this.sent.set(null);
-  }
-
   protected groupName(group: InvitationGroup): string {
     const g = GROUPS.find((x) => x.group === group);
     return g ? this.i18n.t(g.key) : '';
   }
 
-  protected languageName(person: WaitingPerson): string {
-    return this.i18n.t(languageKey(person.locale));
+  /** The button for a screen reader: whom it invites. */
+  protected inviteWhom(label: I18nKey, p: PersonWithoutAccount): string {
+    return `${this.i18n.t(label)}: ${p.name}`;
   }
 
-  /** Welle n senden: the recipients the preview shows get their invitation, as the next wave. */
-  protected async send(): Promise<void> {
-    const ids = this.recipients().map((r) => r.id);
-    if (this.sending() || ids.length === 0) return;
-    this.sending.set(true);
-    this.actionFailed.set(false);
+  /** An invitation can reach her. */
+  protected reachable(p: PersonWithoutAccount): boolean {
+    return !p.noOwnAddress && !p.undeliverable;
+  }
+
+  protected when(p: PersonWithoutAccount): string {
+    if (!p.invited) return '';
+    if (!p.invitedAt) return this.i18n.t('people.invitations.onItsWay');
+    return this.i18n.t('people.invitations.sentOn', { date: zurichDay(p.invitedAt) });
+  }
+
+  /** *Einladen* and *Nochmals senden*: each of them gets a new link, an earlier one stops working. */
+  protected async invite(ids: readonly string[]): Promise<void> {
+    if (this.busy() || ids.length === 0) return;
+    this.busy.set(true);
+    this.notSent.set(false);
+    this.sent.set('');
     try {
-      const answer = await this.api.invite(ids);
-      this.on.set(new Set());
-      this.sent.set({ wave: answer.wave, count: answer.sent });
+      const { sent: n } = await this.api.invite(ids);
+      this.sent.set(this.i18n.t(n === 1 ? 'people.invite.sent.one' : 'people.invite.sent.other', { n }));
     } catch (error) {
-      console.warn('the wave was not sent', error);
-      this.actionFailed.set(true);
+      console.warn('the invitations were not sent', error);
+      this.notSent.set(true);
     } finally {
-      this.sending.set(false);
+      this.busy.set(false);
     }
-  }
-
-  /** Erneut senden: the open invitations of a wave get a new link; the page follows live. */
-  protected async resend(wave: InvitationWave): Promise<void> {
-    if (this.resending()) return;
-    this.resending.set(wave.id);
-    this.actionFailed.set(false);
-    try {
-      await this.api.resend({ waveId: wave.id });
-    } catch (error) {
-      console.warn('the wave was not sent again', error);
-      this.actionFailed.set(true);
-    } finally {
-      this.resending.set('');
-    }
-  }
-
-  protected waveGroups(wave: InvitationWave): string {
-    return wave.groups.map((g) => this.groupName(g)).join(', ');
-  }
-
-  protected when(wave: InvitationWave): string {
-    return zurichDateTime(wave.sentAt);
-  }
-
-  protected percent(wave: InvitationWave): number {
-    return wave.sent > 0 ? Math.round((100 * wave.accepted) / wave.sent) : 0;
-  }
-
-  /** Adressen prüfen: the people list filtered by E-Mail unzustellbar, on the tab of the wave's people. */
-  protected checkKind(wave: InvitationWave): string {
-    const group = wave.groups.includes(InvitationGroup.INVITATION_GROUP_GUARDIANS)
-      ? InvitationGroup.INVITATION_GROUP_GUARDIANS
-      : wave.groups[0];
-    return LIST_KIND[group ?? InvitationGroup.INVITATION_GROUP_GUARDIANS] ?? 'guardians';
   }
 }

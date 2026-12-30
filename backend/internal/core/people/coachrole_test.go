@@ -81,11 +81,9 @@ func TestCoachRole(t *testing.T) {
 	if err := s.role(simon, false); err != nil {
 		t.Fatal(err)
 	}
-	for _, undoable := range []bool{false, true} {
-		_, err := s.svc.MoveCoachees(s.office, &corev1.MoveCoacheesRequest{IdempotencyKey: newKey(), StudentIds: []string{s.leo}, CoachUserId: simon, Undoable: undoable})
-		if code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), "coach") {
-			t.Errorf("a coach without the role: %v", err)
-		}
+	if _, err := s.svc.MoveCoachees(s.office, &corev1.MoveCoacheesRequest{IdempotencyKey: newKey(), StudentIds: []string{s.leo}, CoachUserId: simon}); code(err) != codes.InvalidArgument ||
+		!strings.Contains(err.Error(), "coach") {
+		t.Errorf("a coach without the role: %v", err)
 	}
 	// Whoever is no teacher any more has no role coach either.
 	if _, err := people.SetRoles(context.Background(), s.pool, s.clock.Now(), people.Actor{UserID: s.user("Karin", "Tobler")}, ruth, authz.Held(authz.RoleSecretary), "TEACHER"); err != nil {

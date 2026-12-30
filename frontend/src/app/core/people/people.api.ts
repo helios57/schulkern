@@ -8,17 +8,17 @@ import {
   ExportClassListRequest,
   ExportClassListResponse,
   GetDashboardResponse,
-  GetInvitationsResponse,
   GetPersonResponse,
   GuardianFlags,
   InvitePeopleResponse,
+  InviteSkipped,
   LinkGuardianRequest,
   ListClassesResponse,
   ListPeopleRequest,
   ListPeopleResponse,
   MasterDataServiceDefinition,
   Person,
-  ResendInvitationsResponse,
+  PersonWithoutAccount,
   SetGuardianFlagsRequest,
   SetRolesRequest,
   UpdateGuardianContactRequest,
@@ -32,6 +32,9 @@ import { Level, SettingsServiceDefinition } from '../../../gen/schulkern/core/v1
 
 /** The type of the live event of a change to the people (scope office, payload PeopleChanged). */
 export const PEOPLE_EVENT = 'schulkern.core.v1.PeopleChanged';
+
+/** The most people one command invites. */
+const MAX_INVITE = 500;
 
 /**
  * The office's people (MasterDataService), for the pages of the people area. `changes` counts the
@@ -116,7 +119,6 @@ export class PeopleApi {
         studentIds: [...studentIds],
         coachUserId,
         message,
-        undoable: false,
       }),
     );
     return answer.moved;
@@ -139,30 +141,28 @@ export class PeopleApi {
     await firstValueFrom(this.transport.request(this.service, this.service.methods.updateStudent, request));
   }
 
-  /** Einladung senden: each person gets her invitation (UJ-01.S1); who cannot be invited is skipped with the reason. */
-  invite(ids: readonly string[]): Promise<InvitePeopleResponse> {
-    return firstValueFrom(
-      this.transport.request(this.service, this.service.methods.invitePeople, {
-        idempotencyKey: crypto.randomUUID(),
-        ids: [...ids],
-      }),
-    );
+  /**
+   * Each person gets her invitation, or a new link when hers is open (UJ-01.S1, UJ-17.S14, S15); who cannot be invited is skipped. One command takes 500
+   * people, so more of them go one part after the other.
+   */
+  async invite(ids: readonly string[]): Promise<{ sent: number; skipped: InviteSkipped[] }> {
+    const all: { sent: number; skipped: InviteSkipped[] } = { sent: 0, skipped: [] };
+    for (let i = 0; i < ids.length; i += MAX_INVITE) {
+      const part: InvitePeopleResponse = await firstValueFrom(
+        this.transport.request(this.service, this.service.methods.invitePeople, {
+          idempotencyKey: crypto.randomUUID(),
+          ids: ids.slice(i, i + MAX_INVITE),
+        }),
+      );
+      all.sent += part.sent;
+      all.skipped.push(...part.skipped);
+    }
+    return all;
   }
 
-  /** The invitations page (slice 1A.7): who waits, the email per language, the sent waves. */
-  invitations(): Promise<GetInvitationsResponse> {
-    return firstValueFrom(this.transport.request(this.service, this.service.methods.getInvitations, {}));
-  }
-
-  /** Erneut senden (a wave) or Erneut einladen (a person): the open invitations get a new link. */
-  resend(target: { waveId: string } | { personId: string }): Promise<ResendInvitationsResponse> {
-    return firstValueFrom(
-      this.transport.request(this.service, this.service.methods.resendInvitations, {
-        idempotencyKey: crypto.randomUUID(),
-        waveId: 'waveId' in target ? target.waveId : '',
-        personId: 'personId' in target ? target.personId : '',
-      }),
-    );
+  /** Who has no account yet (UJ-17.S14). */
+  async withoutAccount(): Promise<PersonWithoutAccount[]> {
+    return (await firstValueFrom(this.transport.request(this.service, this.service.methods.getInvitations, {}))).people;
   }
 
   /** Adresse korrigieren: an address the mail server refused (UJ-17.S16). */

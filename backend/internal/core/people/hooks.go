@@ -30,9 +30,6 @@ type PlanFacts interface {
 	// (cross-feature effect, AGENTS.md §5). actor made the change (what follows is audited as hers). The caller holds the students' rows (LockStudents) before their enrolments.
 	// What the feature keeps of a student and those of the coaches who are not hers any more ends.
 	CoachChanged(ctx context.Context, tx Querier, now time.Time, actor Actor, students, coaches []string) error
-	// CoachShown runs instead while the change can still be undone (REQ-CUST-GOV-065): the lists reload, and nothing ends. CoachChanged follows when it
-	// cannot be undone any more.
-	CoachShown(ctx context.Context, tx Querier, now time.Time, students, coaches []string) error
 	// LevelChanged runs in the transaction of a level set by hand or reset (slice 2D.15): the student's plan views, and
 	// those of her family (the accounts in circle), draw her new grid.
 	LevelChanged(ctx context.Context, tx Querier, now time.Time, studentID string, circle []string) error
@@ -310,21 +307,6 @@ func (h *Hooks) coachesMoved(ctx context.Context, tx Querier, now time.Time, act
 // coachesLeft is coachChanged for each student with the coaches of her change, the one she has now among them.
 func (h *Hooks) coachesLeft(ctx context.Context, tx Querier, now time.Time, actor Actor, coaches map[string][]string) error {
 	return eachCoaches(coaches, func(students, coaches []string) error { return h.coachChanged(ctx, tx, now, actor, students, coaches) })
-}
-
-// coachesShown is coachesLeft while the change can still be undone.
-func (h *Hooks) coachesShown(ctx context.Context, tx Querier, now time.Time, coaches map[string][]string) error {
-	if h == nil {
-		return nil
-	}
-	return eachCoaches(coaches, func(students, coaches []string) error {
-		for _, x := range h.plans {
-			if err := x.CoachShown(ctx, tx, now, students, coaches); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
 }
 
 // eachCoaches calls once for the students with the same coaches, in one order, so a student is never taken from a coach she did not leave.

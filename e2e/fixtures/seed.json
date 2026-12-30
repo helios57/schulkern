@@ -1794,25 +1794,7 @@
         "birthDate": "2015-05-01",
         "status": ""
       }
-    },
-    "waves": [
-      {
-        "number": 2,
-        "sentAt": "01.10.2026, 09:05",
-        "sent": 1,
-        "accepted": 1,
-        "open": 0,
-        "undeliverable": 0
-      },
-      {
-        "number": 1,
-        "sentAt": "15.09.2026, 10:30",
-        "sent": 117,
-        "accepted": 99,
-        "open": 16,
-        "undeliverable": 2
-      }
-    ]
+    }
   },
   "modules": [
     {

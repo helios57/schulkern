@@ -390,7 +390,7 @@ func TestInvitation_aRefusedAddressIsRecordedNotRetried(t *testing.T) {
 	ctx := context.Background()
 	f.use(refusing(t, f.box, f.clock, seed.Nora.Email))
 	var told []string
-	f.svc.OnInvitationUndeliverable(func(ctx context.Context, db jobs.DB, now time.Time, userID string) error {
+	f.svc.OnInvitationDelivery(func(ctx context.Context, db jobs.DB, now time.Time, userID string) error {
 		told = append(told, userID)
 		_, err := db.Exec(ctx, `SELECT 1`)
 		return err
@@ -419,7 +419,7 @@ func TestInvitation_aRefusedAddressIsRecordedNotRetried(t *testing.T) {
 	}
 
 	// The office's hook fails: nothing is recorded, and the job is tried again.
-	f.svc.OnInvitationUndeliverable(func(context.Context, jobs.DB, time.Time, string) error { return errors.New("down") })
+	f.svc.OnInvitationDelivery(func(context.Context, jobs.DB, time.Time, string) error { return errors.New("down") })
 	if _, err := f.pool.Exec(ctx, `DELETE FROM email_delivery_status`); err != nil {
 		t.Fatal(err)
 	}
@@ -439,7 +439,7 @@ func TestInvitation_aRefusedAddressIsRecordedNotRetried(t *testing.T) {
 		t.Errorf("%d queued jobs, want the retry", got)
 	}
 	// Without a hook the rejection is still recorded.
-	f.svc.OnInvitationUndeliverable(nil)
+	f.svc.OnInvitationDelivery(nil)
 	f.clock.Advance(time.Hour)
 	if _, err := f.runner.RunDue(ctx); err != nil {
 		t.Fatal(err)
@@ -452,27 +452,17 @@ func TestInvitation_aRefusedAddressIsRecordedNotRetried(t *testing.T) {
 // A delivered invitation is recorded as SENT (REQ-TECH-DB-007): no body, no token, no address.
 func TestInvitation_aDeliveryIsRecorded(t *testing.T) {
 	f := setup(t)
+	var told []string
+	f.svc.OnInvitationDelivery(func(_ context.Context, _ jobs.DB, _ time.Time, userID string) error {
+		told = append(told, userID)
+		return nil
+	})
 	f.invite(t, seed.Nora.Email)
+	if len(told) != 1 || told[0] != f.userID(t, seed.Nora.Email) {
+		t.Errorf("told %v", told)
+	}
 	if got := f.count(t, `SELECT count(*) FROM email_delivery_status WHERE user_id = $1::uuid AND status = 'SENT'`, f.userID(t, seed.Nora.Email)); got != 1 {
 		t.Errorf("%d deliveries recorded", got)
-	}
-}
-
-// The preview of the invitations page is the email itself, in the person's language, with the
-// link's secret left out (UJ-17.S14).
-func TestInvitationPreview(t *testing.T) {
-	f := setup(t)
-	subject, text, err := f.svc.InvitationPreview(context.Background(), i18n.FrCH, "Hélène")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if subject != "Invitation à Spiel-Schule" || !strings.HasPrefix(text, "Bonjour Hélène") || !strings.Contains(text, baseURL+"/invite#…") ||
-		!strings.Contains(text, "18.01.2027") {
-		t.Errorf("preview: %q\n%s", subject, text)
-	}
-	f.pool.Close()
-	if _, _, err := f.svc.InvitationPreview(context.Background(), i18n.DeCH, "Petra"); err == nil {
-		t.Error("a preview without a database")
 	}
 }
 

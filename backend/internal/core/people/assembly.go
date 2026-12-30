@@ -179,7 +179,6 @@ func (s *Service) Attach(mailer notify.Mailer, runner *jobs.Runner, endSessions 
 	runner.Register(JobAccountNotice, s.sendNotice)
 	runner.Register(JobRolesNotice, s.sendRolesNotice)
 	runner.Register(JobRoleTerms, s.runRoleTerms)
-	runner.Register(JobCoachNotices, s.sendCoachNotices)
 	runner.Register(JobRecoveryNotice, s.sendRecoveryNotice)
 	return s
 }
@@ -191,13 +190,6 @@ func (s *Service) Family() *Family { return &Family{people: s} }
 // (SCHULKERN_FIELD_KEYS). Without them no AHV number can be stored or shown.
 func (s *Service) WithFieldKeys(keys *crypto.Keys) *Service {
 	s.keys = keys
-	return s
-}
-
-// OnInvitationPreview sets what renders the email preview of the invitations page. Set it before the
-// first request; without it the page shows no preview.
-func (s *Service) OnInvitationPreview(fn Preview) *Service {
-	s.preview = fn
 	return s
 }
 

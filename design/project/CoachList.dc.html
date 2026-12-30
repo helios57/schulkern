@@ -60,11 +60,11 @@ a{color:inherit}
     <sc-if value="{{office}}" hint-placeholder-val="{{ true }}">
       <sc-if value="{{running}}" hint-placeholder-val="{{ true }}">
       <div class="sk-field" style="max-width: 640px"><label class="sk-label" for="co-msg">Nachricht zum nächsten Wechsel (freiwillig)</label><input class="sk-input" id="co-msg" type="text" autocomplete="off"><span class="sk-help">Die Eltern, das Kind mit eigenem Konto und beide Coaches lesen sie.</span></div>
-      <p class="sk-notice-line" style="margin: 0">Wählst du bei einem Kind einen anderen Coach, erhalten die Eltern, das Kind mit eigenem Konto und beide Coaches nach einer Minute eine Mitteilung.</p>
+      <p class="sk-notice-line" style="margin: 0">Wählst du bei einem Kind einen anderen Coach, erhalten die Eltern, das Kind mit eigenem Konto und beide Coaches eine Mitteilung.</p>
       </sc-if>
       <sc-if value="{{prepared}}" hint-placeholder-val="{{ false }}"><p class="sk-notice-line" style="margin: 0">Dieses Schuljahr ist in Vorbereitung. Wählst du einen anderen Coach, gilt das erst im neuen Schuljahr, und niemand wird informiert.</p></sc-if>
       <sc-if value="{{changed}}" hint-placeholder-val="{{ false }}">
-        <div class="sk-cluster" style="padding: 10px 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-surface)"><span role="status">{{changed}}</span><button type="button" class="sk-btn" onClick="{{undo}}">Rückgängig</button><sc-if value="{{running}}" hint-placeholder-val="{{ true }}"><span class="sk-xs sk-muted">Eine Minute lang. Erst danach werden alle informiert.</span></sc-if></div>
+        <div class="sk-cluster" style="padding: 10px 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-surface)"><span role="status">{{changed}}</span></div>
       </sc-if>
     </sc-if>
 
@@ -106,8 +106,7 @@ class Component extends DCLogic {
     const last = this.state.last;
     const next = (this.props.jahr ?? 'laufend') !== 'laufend', office = (this.props.wer ?? 'Büro') === 'Büro';
     return Object.assign(this.look(), { prepared: next, running: !next, year: next ? '2027/28 · In Vorbereitung' : '2026/27', early: next && !office, office: office, groups: groups,
-      changed: last ? last.who + ': ' + (last.from || 'Noch ohne Coach') + ' → ' + last.to : '',
-      undo: () => this.setState({ of: Object.assign({}, this.state.of, { [last.who]: last.from }), last: null }) });
+      changed: last ? last.who + ': ' + (last.from || 'Noch ohne Coach') + ' → ' + last.to : '' });
   }
 
   look() {

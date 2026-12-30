@@ -67,8 +67,8 @@ func everyStatementFails(t *testing.T, name string, s *site, do func(people.TxDB
 	t.Fatalf("%s: too many statements", name)
 }
 
-// Every statement of the waves can fail, and the failure reaches the command (slice 1A.7).
-func TestWaves_everyStatementFails(t *testing.T) {
+// Every statement of the invitations can fail, and the failure reaches the command.
+func TestInvitations_everyStatementFails(t *testing.T) {
 	s := newSite(t)
 	bg, now := context.Background(), s.clock.Now()
 	karin := people.Actor{UserID: s.id(`SELECT user_id::text FROM users WHERE email = $1`, seed.Karin.Email), Roles: seed.Karin.Roles}
@@ -76,14 +76,9 @@ func TestWaves_everyStatementFails(t *testing.T) {
 	besim, besimUser := s.guardian("besim.berisha@example.ch")
 	luca := s.student("Luca", "Bianchi")
 	lucaUser := s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, luca)
-	wave1 := s.id(`SELECT wave_id::text FROM invitation_waves WHERE number = 1`)
 
 	everyStatementFails(t, "Invite", s, func(db people.TxDB) error {
 		_, _, err := people.Invite(bg, db, now, today, karin, []string{helene, besim})
-		return err
-	})
-	everyStatementFails(t, "ResendWave", s, func(db people.TxDB) error {
-		_, err := people.ResendWave(bg, db, now, karin, wave1)
 		return err
 	})
 	for _, c := range []struct{ id, user, email string }{{besim, besimUser, "b.berisha@example.ch"}, {luca, lucaUser, "luca.b@example.ch"}} {
@@ -98,8 +93,7 @@ func TestWaves_everyStatementFails(t *testing.T) {
 	everyStatementFails(t, "InvitationAccepted", s, func(db people.TxDB) error {
 		return people.InvitationAccepted(bg, db, now, besimUser)
 	})
-	everyStatementFails(t, "SeedWave", s, func(db people.TxDB) error {
-		_, err := people.SeedWave(bg, db, now, now, karin.UserID, []people.Group{people.GroupGuardians}, []string{besimUser})
-		return err
+	everyStatementFails(t, "SeedInvitations", s, func(db people.TxDB) error {
+		return people.SeedInvitations(bg, db, now, karin.UserID)
 	})
 }

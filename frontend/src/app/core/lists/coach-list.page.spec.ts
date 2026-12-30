@@ -36,7 +36,6 @@ describe('the page of the coach list', () => {
     ];
     const calls: unknown[][] = [];
     let refuse: Error | null = null;
-    let pending = false;
     const done = <T>(value: T) => (refuse ? Promise.reject(refuse) : Promise.resolve(value));
     const answer = (): CoachList => ({
       head: ListHead.fromPartial({
@@ -66,12 +65,7 @@ describe('the page of the coach list', () => {
             set: (year: string, id: string, to: string) => {
               calls.push(['next', year, id, to]);
               if (!refuse) children.find((c) => c.studentId === id)!.coachUserId = to;
-              return done({ studentId: id, version: 5n, choice: undefined, keepsOpen: true });
-            },
-            save: (year: string, save: { studentId: string }) => {
-              calls.push(['back', year, save]);
-              if (!refuse) children.find((c) => c.studentId === save.studentId)!.coachUserId = 'lukas';
-              return done(6n);
+              return done(undefined);
             },
           },
         },
@@ -92,12 +86,7 @@ describe('the page of the coach list', () => {
             moveCoach: (id: string, to: string, message: string) => {
               calls.push(['move', id, to, message]);
               if (!refuse) children.find((c) => c.studentId === id)!.coachUserId = to;
-              return done('m1');
-            },
-            undoCoach: (id: string, move: string, was: string) => {
-              calls.push(['undo', id, move, was]);
-              if (!refuse) children.find((c) => c.studentId === id)!.coachUserId = 'lukas';
-              return done(pending);
+              return done(undefined);
             },
             coachesPdf: (...args: unknown[]) => {
               calls.push(['pdf', ...args]);
@@ -136,7 +125,6 @@ describe('the page of the coach list', () => {
       groups,
       pick,
       refuse: (e: Error | null) => (refuse = e),
-      pending: (is: boolean) => (pending = is),
     };
   }
 
@@ -156,7 +144,7 @@ describe('the page of the coach list', () => {
     expect(p.groups()).toEqual([['Petra', '1 Kind']]);
   });
 
-  it('changes a coach in the row and brings the former one back', async () => {
+  it('changes a coach in the row and says so', async () => {
     const p = await render();
     await p.act(p.all('coaches.message')[0]!, ' Ab heute ');
     await p.act(p.pick(0), 'miriam');
@@ -167,39 +155,15 @@ describe('the page of the coach list', () => {
     ]);
     expect(p.text('coaches.note')).toEqual(['Leo K.: Lukas Meier → Miriam Hofer']);
     expect((p.all('coaches.message')[0] as HTMLInputElement).value).toBe('');
-    expect(document.activeElement).toBe(p.all('coaches.undo')[0]);
-    await p.act(p.all('coaches.undo')[0]!);
-    expect(p.calls[1]).toEqual(['undo', 'Leo K.', 'm1', 'miriam']);
-    expect(p.groups()[0]).toEqual(['Lukas', '2 Kinder']);
-    expect(p.text('coaches.note')).toEqual(['Leo K. hat wieder den Coach Lukas Meier. Niemand wird informiert.']);
-    expect(p.all('coaches.undo')).toHaveLength(0);
-    // An earlier change of the same minute stands again: that one is still told.
-    p.pending(true);
-    await p.act(p.pick(0), 'miriam');
-    await p.act(p.all('coaches.undo')[0]!);
-    expect(p.text('coaches.note')).toEqual([
-      'Leo K. hat wieder den Coach Lukas Meier. Der Wechsel zu diesem Coach gilt weiter, in einer Minute werden alle darüber informiert.',
-    ]);
+    expect(document.activeElement).toBe(p.all('coaches.note')[0]);
   });
 
-  it('says why a change or its undo did not happen', async () => {
+  it('says when a change did not happen', async () => {
     const p = await render();
     p.refuse(new Error('offline'));
     await p.act(p.pick(0), 'miriam');
     expect(p.text('coaches.failed')).toEqual(['Der Coach wurde nicht gewechselt. Bitte nochmals versuchen.']);
     expect(p.pick(0).value).toBe('lukas');
-    expect(p.all('coaches.undo')).toHaveLength(0);
-    for (const [reason, says] of [
-      ['moved_again', 'Der Coach wurde inzwischen nochmals gewechselt.'],
-      ['undo_over', 'Die Minute ist vorbei, alle sind informiert. Wähle den früheren Coach in der Zeile.'],
-    ]) {
-      p.refuse(null);
-      const i = p.text('coachee.name').indexOf('Leo K.');
-      await p.act(p.pick(i), p.pick(i).value === 'miriam' ? 'ruth' : 'miriam');
-      p.refuse(new GrpcError(GrpcStatus.FAILED_PRECONDITION, reason!));
-      await p.act(p.all('coaches.undo')[0]!);
-      expect(p.text('coaches.failed')).toEqual([says]);
-    }
   });
 
   it('is to read only for a teacher and the care staff, who has it and what is allowed', async () => {
@@ -219,7 +183,7 @@ describe('the page of the coach list', () => {
     expect(p.all('coaches.notPrinted')).toHaveLength(1);
   });
 
-  it('changes a coach of the year in preparation there, tells nobody, and brings back what stood (UJ-07.S23, S43)', async () => {
+  it('changes a coach of the year in preparation there, and tells nobody (UJ-07.S23, S43)', async () => {
     const p = await render({ prepared: 'y1' });
     expect(p.text('prepared')).toEqual(['In Vorbereitung']);
     expect(p.all('coaches.year')[0]!.textContent).toContain('2026/27 · In Vorbereitung');
@@ -227,14 +191,10 @@ describe('the page of the coach list', () => {
     expect(p.all('coaches.told')).toHaveLength(0);
     expect(p.text('coaches.quiet')[0]).toContain('niemand wird informiert');
     await p.act(p.pick(0), 'miriam');
-    await p.act(p.all('coaches.undo')[0]!);
-    expect(p.calls).toEqual([
-      ['next', 'y1', 'Leo K.', 'miriam'],
-      ['back', 'y1', { studentId: 'Leo K.', version: 5n, choice: undefined, keepsOpen: true }],
-    ]);
-    expect(p.groups()[0]).toEqual(['Lukas', '2 Kinder']);
+    expect(p.calls).toEqual([['next', 'y1', 'Leo K.', 'miriam']]);
+    expect(p.groups()[0]).toEqual(['Lukas', '1 Kind']);
     p.refuse(new GrpcError(GrpcStatus.ABORTED, 'stale'));
-    await p.act(p.pick(0), 'miriam');
+    await p.act(p.pick(0), 'ruth');
     expect(p.text('coaches.failed')).toHaveLength(1);
     expect(p.pick(0).value).toBe('lukas');
   });

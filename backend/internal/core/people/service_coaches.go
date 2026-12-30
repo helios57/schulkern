@@ -2,7 +2,6 @@ package people
 
 import (
 	"context"
-	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -84,28 +83,23 @@ func (s *Service) MoveCoachees(ctx context.Context, req *corev1.MoveCoacheesRequ
 	var move Move
 	out := &corev1.MoveCoacheesResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "MoveCoachees", out, func(tx pgx.Tx, now time.Time) error {
-		var m Move
-		if req.GetUndoable() {
-			if len(req.GetStudentIds()) != 1 {
-				return invalid("students")
-			}
-			var undo Undoable
-			var err error
-			if m, undo, err = MoveCoach(ctx, tx, now, s.today(), actorOf(p), req.GetStudentIds()[0], req.GetCoachUserId(), req.GetMessage()); err != nil {
-				return err
-			}
-			out.MoveId, out.UndoUntil = undo.ID, timestamppb.New(undo.Until)
-		} else {
-			batch := notify.NewBatch(p.UserID, now)
-			var err error
-			if m, err = MoveCoachees(ctx, tx, now, s.today(), actorOf(p), req.GetStudentIds(), req.GetCoachUserId(), req.GetMessage(), batch); err != nil {
-				return err
-			}
-			if err := batch.Close(ctx, tx); err != nil {
-				return err
-			}
+		batch := notify.NewBatch(p.UserID, now)
+		m, err := MoveCoachees(ctx, tx, now, s.today(), actorOf(p), req.GetStudentIds(), req.GetCoachUserId(), req.GetMessage(), batch)
+		if err != nil {
+			return err
 		}
-		if err := s.coachesFollow(ctx, tx, now, actorOf(p), m); err != nil {
+		if err := batch.Close(ctx, tx); err != nil {
+			return err
+		}
+		// The open pages and the plans of the moved students follow their new coach (a feature that keeps them).
+		left := map[string][]string{}
+		for _, id := range m.Moved {
+			if err := s.studentChanged(ctx, tx, now, id); err != nil {
+				return err
+			}
+			left[id] = nonEmpty(m.From[id], req.GetCoachUserId())
+		}
+		if err := s.hooks.coachesLeft(ctx, tx, now, actorOf(p), left); err != nil {
 			return err
 		}
 		if err := s.hooks.PeopleChanged(ctx, tx, now, m.Moved...); err != nil {
@@ -121,52 +115,6 @@ func (s *Service) MoveCoachees(ctx context.Context, req *corev1.MoveCoacheesRequ
 	if len(move.Moved) > 0 {
 		s.facts(s.withDeputies(ctx, move.Coaches)...)
 		s.wake()
-	}
-	return out, nil
-}
-
-// coachesFollow lets the open pages and the plans of the moved students follow their new coach (a feature that keeps them). While a change is open only
-// the pages follow, so its undo restores everything.
-func (s *Service) coachesFollow(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, m Move) error {
-	for _, id := range m.Moved {
-		if err := s.studentChanged(ctx, tx, now, id); err != nil {
-			return err
-		}
-	}
-	left := map[string][]string{}
-	for _, id := range m.Moved {
-		left[id] = nonEmpty(append([]string{m.From[id], m.To[id]}, m.Left[id]...)...)
-	}
-	if m.Open {
-		return s.hooks.coachesShown(ctx, tx, now, left)
-	}
-	return s.hooks.coachesLeft(ctx, tx, now, actor, left)
-}
-
-// UndoCoachMove restores the coach a student had before a change of the last minute. See the contract in people.proto.
-func (s *Service) UndoCoachMove(ctx context.Context, req *corev1.UndoCoachMoveRequest) (*corev1.UndoCoachMoveResponse, error) {
-	p, err := principal(ctx)
-	if err != nil {
-		return nil, err
-	}
-	var move Move
-	out := &corev1.UndoCoachMoveResponse{}
-	err = s.command(ctx, p, req.GetIdempotencyKey(), "UndoCoachMove", out, func(tx pgx.Tx, now time.Time) error {
-		m, err := UndoMoveCoach(ctx, tx, now, s.today(), actorOf(p), req.GetStudentId(), req.GetMoveId(), req.GetCoachUserId())
-		if err != nil {
-			return err
-		}
-		move, out.Pending = m, m.Open
-		if err := s.coachesFollow(ctx, tx, now, actorOf(p), m); err != nil {
-			return err
-		}
-		return s.hooks.PeopleChanged(ctx, tx, now, m.Moved...)
-	})
-	if err != nil {
-		return nil, s.commandError(err, "undoing a change of a coach")
-	}
-	if len(move.Moved) > 0 {
-		s.facts(s.withDeputies(ctx, move.Coaches)...)
 	}
 	return out, nil
 }
@@ -254,7 +202,7 @@ func (s *Service) SaveClass(ctx context.Context, req *corev1.SaveClassRequest) (
 		}
 		left := map[string][]string{}
 		for _, id := range r.Moved {
-			left[id] = nonEmpty(append(slices.Clone(r.Coaches), r.Left[id]...)...)
+			left[id] = r.Coaches
 		}
 		if err := s.hooks.coachesLeft(ctx, tx, now, actorOf(p), left); err != nil {
 			return err

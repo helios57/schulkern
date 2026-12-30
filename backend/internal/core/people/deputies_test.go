@@ -19,7 +19,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
-	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // A coach's deputy (slice 2D.19; REQ-CUST-GOV-030; UJ-17.S81, E59, E60, E61). The core alone: the feature epochs is off
@@ -31,7 +30,7 @@ func day(y, m, d int) *commonv1.LocalDate {
 
 func (s *site) setDeputy(ctx context.Context, n int, req *corev1.SetCoachDeputyRequest) (*corev1.SetCoachDeputyResponse, error) {
 	req.IdempotencyKey = key(n)
-	req.TellFamilies = true // as every appointment before issue #519; TestCoachDeputy_byTheCoach has the others
+	req.TellFamilies = true
 	return s.svc.SetCoachDeputy(ctx, req)
 }
 
@@ -233,7 +232,7 @@ func TestCoachDeputy_refusals(t *testing.T) {
 	}
 	// A change to the same values does nothing.
 	n := s.count(`SELECT count(*) FROM notifications`)
-	if _, err := s.setDeputy(ctx, 32, &corev1.SetCoachDeputyRequest{DeputyId: first.GetDeputy().GetId(), DeputyUserId: miriam, FirstDay: day(2026, 11, 2), LastDay: day(2026, 11, 13)}); err != nil || s.count(`SELECT count(*) FROM notifications`) != n {
+	if _, err := s.svc.SetCoachDeputy(ctx, &corev1.SetCoachDeputyRequest{IdempotencyKey: key(32), DeputyId: first.GetDeputy().GetId(), DeputyUserId: miriam, FirstDay: day(2026, 11, 2), LastDay: day(2026, 11, 13)}); err != nil || s.count(`SELECT count(*) FROM notifications`) != n {
 		t.Fatalf("no change: %v", err)
 	}
 }
@@ -574,7 +573,7 @@ func TestCoachDeputy_byTheCoach(t *testing.T) {
 		return s.svc.SetCoachDeputy(own, r)
 	}
 	set, err := req(1, func(*corev1.SetCoachDeputyRequest) {})
-	if err != nil || !set.Deputy.Selected || !slices.Equal(set.Deputy.StudentIds, []string{leo}) || set.Deputy.TellFamilies {
+	if err != nil || !set.Deputy.Selected || !slices.Equal(set.Deputy.StudentIds, []string{leo}) {
 		t.Fatalf("set: %v %v", set, err)
 	}
 	if got := s.notices(notify.KindCoachDeputy); !slices.Equal(got, []string{"Petra Lang: core.coach_deputy"}) {
@@ -613,6 +612,9 @@ func TestCoachDeputy_byTheCoach(t *testing.T) {
 	if got := seen(); got != "Leo: Norah:" {
 		t.Errorf("a family that was not told sees %q", got)
 	}
+	leoHeard := func() int {
+		return s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND subject_id = $2::uuid AND user_id = $3::uuid`, notify.KindCoachDeputyFamily, leo, mirjam)
+	}
 	// With *Eltern informieren* the family hears of this child alone, and sees who stands in.
 	if _, err := req(2, func(r *corev1.SetCoachDeputyRequest) { r.DeputyId, r.TellFamilies = set.Deputy.Id, true }); err != nil {
 		t.Fatal(err)
@@ -620,16 +622,20 @@ func TestCoachDeputy_byTheCoach(t *testing.T) {
 	if got := seen(); children() != 1 || got != "Leo:Petra Lang Norah:" {
 		t.Errorf("told: %d children, she sees %q", children(), got)
 	}
-	// Another child instead: his family hears of it, Leo's that it is over.
-	leoHeard := func() int {
-		return s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND subject_id = $2::uuid AND user_id = $3::uuid`, notify.KindCoachDeputyFamily, leo, mirjam)
+	// A change without the tick tells nobody of them, and whoever was told still sees who stands in.
+	if _, err := req(4, func(r *corev1.SetCoachDeputyRequest) { r.DeputyId, r.LastDay = set.Deputy.Id, day(2026, 11, 6) }); err != nil {
+		t.Fatal(err)
 	}
+	if got := seen(); leoHeard() != 1 || got != "Leo:Petra Lang Norah:" {
+		t.Errorf("changed without a word: Leo's family %d times, she sees %q", leoHeard(), got)
+	}
+	// Another child instead: his family hears of it, Leo's hears nothing and sees nobody.
 	if _, err := req(3, func(r *corev1.SetCoachDeputyRequest) {
 		r.DeputyId, r.TellFamilies, r.StudentIds = set.Deputy.Id, true, []string{mael}
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if got := seen(); children() != 2 || leoHeard() != 2 || got != "Leo: Norah:" {
+	if got := seen(); children() != 2 || leoHeard() != 1 || got != "Leo: Norah:" {
 		t.Errorf("another child: %d children, Leo's family %d times, she sees %q", children(), leoHeard(), got)
 	}
 	for name, c := range map[string]struct {
@@ -655,8 +661,12 @@ func TestCoachDeputy_byTheCoach(t *testing.T) {
 	if _, err := s.svc.RemoveCoachDeputy(s.asTeacher(petra), &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(30), DeputyId: set.Deputy.Id}); code(err) != codes.PermissionDenied {
 		t.Errorf("the deputy ends it: %v", err)
 	}
+	told := s.count(`SELECT count(*) FROM notifications WHERE kind = $1`, notify.KindCoachDeputyFamily)
 	if _, err := s.svc.RemoveCoachDeputy(own, &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(31), DeputyId: set.Deputy.Id}); err != nil {
 		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1`, notify.KindCoachDeputyFamily); children() != 2 || n != told {
+		t.Errorf("the end told the families: %d notices, before %d", n, told)
 	}
 	if covers(mael, "2026-11-03") || !covers(mael, "2026-11-02") {
 		t.Error("after the end she has no right, and the day before stays hers")
@@ -718,311 +728,6 @@ func TestCoachDeputy_aChosenCoacheeLeaves(t *testing.T) {
 	}
 }
 
-// A family hears of the end only when nobody stands in for its child any more, and only when it heard of the beginning: whoever takes the tick away, or gives the
-// days to somebody else without it, tells the families nothing, because their child still has a deputy. The end that comes later is told all the same.
-func TestCoachDeputy_familiesHearOfTheEndOnce(t *testing.T) {
-	s := newSite(t)
-	s.clock.Set(time.Date(2026, 11, 3, 9, 0, 0, 0, clock.Zurich))
-	lukas, petra, simon := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Simon", "Hunziker")
-	leo := s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)[0]
-	mael := s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Mael' AND last_name = 'Wyss'`)[0]
-	n, year, month, first, last := 0, 2026, 11, 3, 20
-	own := s.asTeacher(lukas)
-	set := func(id, deputy string, tell bool, students ...string) string {
-		t.Helper()
-		n++
-		out, err := s.svc.SetCoachDeputy(own, &corev1.SetCoachDeputyRequest{IdempotencyKey: key(n), DeputyId: id, CoachUserId: lukas, DeputyUserId: deputy,
-			FirstDay: day(year, month, first), LastDay: day(year, month, last), StudentIds: students, TellFamilies: tell})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return out.Deputy.Id
-	}
-	end := func(id string) {
-		t.Helper()
-		n++
-		if _, err := s.svc.RemoveCoachDeputy(own, &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(n), DeputyId: id}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	heard := s.familyReads()
-	want := func(what, ofLeo, ofMael string) {
-		t.Helper()
-		if l, m := heard(leo), heard(mael); l != ofLeo || m != ofMael {
-			t.Errorf("%s: Leo %q, Mael %q; want %q, %q", what, l, m, ofLeo, ofMael)
-		}
-	}
-
-	id := set("", petra, true)
-	want("told", "Petra Lang from", "Petra Lang from")
-	id = set(id, petra, false)
-	want("the tick goes, she goes on", "", "")
-	end(id)
-	want("ended on the first day", "Petra Lang does not come", "Petra Lang does not come")
-
-	id = set("", petra, true)
-	want("told again", "Petra Lang from", "Petra Lang from")
-	s.clock.Set(time.Date(2026, 11, 5, 9, 0, 0, 0, clock.Zurich))
-	id = set(id, simon, false)
-	want("somebody else takes over without the tick", "", "")
-	end(id)
-	want("nobody stands in any more", "Petra Lang ends", "Petra Lang ends")
-
-	month = 12
-	id = set("", petra, true, leo, mael)
-	want("two of them", "Petra Lang from", "Petra Lang from")
-	id = set(id, petra, false, mael)
-	want("Leo goes out of it, Mael stays without the tick", "Petra Lang does not come", "")
-	end(id)
-	want("the end for Mael", "", "Petra Lang does not come")
-
-	end(set("", petra, false))
-	want("never told", "", "")
-
-	// The days that were told get shorter: by the coach, or because somebody else takes over later for the others alone.
-	year, month, last = 2027, 2, 20
-	s.clock.Set(time.Date(2027, 2, 3, 9, 0, 0, 0, clock.Zurich))
-	if _, err := s.pool.Exec(context.Background(), `DELETE FROM coach_deputies`); err != nil {
-		t.Fatal(err)
-	}
-	id = set("", petra, true)
-	want("told once more", "Petra Lang from", "Petra Lang from")
-	last = 10
-	id = set(id, petra, false)
-	want("until the 10th without the tick", "Petra Lang until 2027-02-10", "Petra Lang until 2027-02-10")
-	last = 20
-	id = set(id, petra, false)
-	want("longer again without the tick", "", "")
-	id = set(id, petra, true)
-	want("and told", "Petra Lang until 2027-02-20", "Petra Lang until 2027-02-20")
-
-	s.clock.Set(time.Date(2027, 2, 5, 9, 0, 0, 0, clock.Zurich))
-	first = 10
-	simons := set(id, simon, false)
-	want("Simon follows from the 10th without the tick", "", "")
-	s.clock.Set(time.Date(2027, 2, 6, 9, 0, 0, 0, clock.Zurich))
-	end(simons)
-	want("he does not, and she goes on until the 9th", "Petra Lang until 2027-02-09", "Petra Lang until 2027-02-09")
-	end(id)
-	want("she ends", "Petra Lang ends", "Petra Lang ends")
-
-	first = 6
-	id = set("", petra, true)
-	want("a last time", "Petra Lang from", "Petra Lang from")
-	s.clock.Set(time.Date(2027, 2, 7, 9, 0, 0, 0, clock.Zurich))
-	first = 10
-	simons = set(id, simon, false, mael)
-	want("Simon follows for Mael alone", "Petra Lang until 2027-02-09", "")
-	s.clock.Set(time.Date(2027, 2, 11, 9, 0, 0, 0, clock.Zurich))
-	end(simons)
-	want("his end, when hers is over", "", "Petra Lang ends")
-}
-
-// familyReads answers, for a child, what her family read about deputies since the last look: "Petra Lang from", "Petra Lang until 2026-11-10", "Petra Lang ends"
-// (she stood in, and the coach is the coach again) or "Petra Lang does not come" (she never began).
-func (s *site) familyReads() func(child string) string {
-	seen := map[string]int{}
-	return func(child string) string {
-		s.t.Helper()
-		var out []string
-		all := s.ids(`SELECT encode(payload, 'hex') FROM notifications n JOIN guardians g USING (user_id) JOIN student_guardians sg USING (guardian_id)
-			WHERE n.kind = $1 AND n.subject_id = $2::uuid AND sg.student_id = $2::uuid AND g.guardian_id = (SELECT guardian_id FROM student_guardians WHERE student_id = $2::uuid AND custody ORDER BY guardian_id LIMIT 1)
-			ORDER BY n.created_at, n.notification_id`, notify.KindCoachDeputyFamily, child)
-		for _, x := range all[seen[child]:] {
-			b, err := hex.DecodeString(x)
-			if err != nil {
-				s.t.Fatal(err)
-			}
-			p, err := notify.ParseParams(b)
-			if err != nil {
-				s.t.Fatal(err)
-			}
-			switch _, last, _ := strings.Cut(p.After, "|"); {
-			case p.After == "" && p.Before != "":
-				out = append(out, p.Subject+" does not come")
-			case p.After == "":
-				out = append(out, p.Subject+" ends")
-			case p.Before != "":
-				out = append(out, p.Subject+" until "+last)
-			default:
-				out = append(out, p.Subject+" from")
-			}
-		}
-		seen[child] = len(all)
-		return strings.Join(out, ", ")
-	}
-}
-
-// What each family reads after every way to change a deputy: hand over today, later or for a shorter time, shorten, lengthen or end; with the tick, without it or
-// with the tick set later; for all coachees or for single ones. Petra stands in from the 3rd to the 20th; it is the 5th. The rules are
-// those of familyNews; this is what they come to for the coach who changes his deputy.
-func TestCoachDeputy_whatEachFamilyReads(t *testing.T) {
-	s := newSite(t)
-	lukas, petra, simon := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Simon", "Hunziker")
-	leo := s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)[0]
-	mael := s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Mael' AND last_name = 'Wyss'`)[0]
-	own, n := s.asTeacher(lukas), 0
-	const (
-		tick, quiet = true, false
-		P, S        = "Petra Lang", "Simon Hunziker"
-		from, ends  = " from", " ends"
-		until4      = " until 2026-11-04"
-		until9      = " until 2026-11-09"
-		until10     = " until 2026-11-10"
-		off         = " does not come"
-	)
-	all, onlyLeo, onlyMael := []string(nil), []string{leo}, []string{mael}
-	// A step on a day of November: deputy "" ends the appointment. It changes the last one; a day below 0 ends the first one.
-	type step struct {
-		on          int
-		deputy      string
-		first, last int
-		tell        bool
-		who         []string
-		leo, mael   string
-	}
-	begin := step{3, petra, 3, 20, tick, all, P + from, P + from}
-	beginQuiet := step{3, petra, 3, 20, quiet, all, "", ""}
-	beginLeo := step{3, petra, 3, 20, tick, onlyLeo, P + from, ""}
-	today := step{3, petra, 5, 20, tick, all, P + from, P + from}
-	later := step{3, petra, 10, 20, tick, all, P + from, P + from}
-	for name, steps := range map[string][]step{
-		"today, tick":                           {begin, {5, simon, 5, 20, tick, all, S + from, S + from}, {on: 9, leo: S + ends, mael: S + ends}},
-		"today, no tick":                        {begin, {5, simon, 5, 20, quiet, all, "", ""}, {on: 9, leo: P + ends, mael: P + ends}},
-		"today, tick two days later":            {begin, {5, simon, 5, 20, quiet, all, "", ""}, {7, simon, 5, 20, tick, all, S + from, S + from}, {on: 9, leo: S + ends, mael: S + ends}},
-		"today, tick, Mael alone":               {begin, {5, simon, 5, 20, tick, onlyMael, P + ends, S + from}, {on: 9, mael: S + ends}},
-		"today, no tick, Mael alone":            {begin, {5, simon, 5, 20, quiet, onlyMael, P + ends, ""}, {7, simon, 5, 20, tick, onlyMael, "", S + from}},
-		"today, tick, from Leo to all":          {beginLeo, {5, simon, 5, 20, tick, all, S + from, S + from}},
-		"today, no tick, from Leo to all":       {beginLeo, {5, simon, 5, 20, quiet, all, "", ""}, {on: 9, leo: P + ends}},
-		"today, tick, from Leo to Mael":         {beginLeo, {5, simon, 5, 20, tick, onlyMael, P + ends, S + from}},
-		"today and shorter, tick":               {begin, {5, simon, 5, 10, tick, all, S + from + ", " + P + until4, S + from + ", " + P + until4}, {on: 9, leo: S + ends, mael: S + ends}},
-		"today and shorter, no tick":            {begin, {5, simon, 5, 10, quiet, all, P + until4, P + until4}, {7, simon, 5, 10, tick, all, S + from, S + from}},
-		"today, nobody was told, tick":          {beginQuiet, {5, simon, 5, 20, tick, all, S + from, S + from}},
-		"today, nobody was told, no tick":       {beginQuiet, {5, simon, 5, 20, quiet, all, "", ""}, {on: 9}},
-		"later, tick, and he does not come":     {begin, {5, simon, 10, 20, tick, all, S + from, S + from}, {on: 6, leo: S + off, mael: S + off}},
-		"later, tick, and he ends":              {begin, {5, simon, 10, 20, tick, all, S + from, S + from}, {on: 12, leo: S + ends, mael: S + ends}},
-		"later, no tick, and he does not come":  {begin, {5, simon, 10, 20, quiet, all, "", ""}, {on: 6, leo: P + until9, mael: P + until9}},
-		"later, no tick, and he ends":           {begin, {5, simon, 10, 20, quiet, all, "", ""}, {on: 12, leo: P + ends, mael: P + ends}},
-		"later, tick before his first day":      {begin, {5, simon, 10, 20, quiet, all, "", ""}, {6, simon, 10, 20, tick, all, S + from, S + from}},
-		"later, tick after his first day":       {begin, {5, simon, 10, 20, quiet, all, "", ""}, {12, simon, 10, 20, tick, all, S + from, S + from}},
-		"later, tick, Mael alone":               {begin, {5, simon, 10, 20, tick, onlyMael, P + until9, S + from}},
-		"later, no tick, Mael alone":            {begin, {5, simon, 10, 20, quiet, onlyMael, P + until9, ""}, {12, simon, 10, 20, tick, onlyMael, "", S + from}},
-		"later, tick, from Leo to all":          {beginLeo, {5, simon, 10, 20, tick, all, S + from, S + from}},
-		"after her last day, tick":              {begin, {5, simon, 25, 28, tick, all, S + from, S + from}, {on: 6, leo: S + off, mael: S + off}},
-		"after her last day, no tick":           {begin, {5, simon, 25, 28, quiet, all, "", ""}, {on: 6}},
-		"not begun, on the same days, tick":     {later, {5, simon, 10, 20, tick, all, S + from, S + from}},
-		"not begun, on the same days, no tick":  {later, {5, simon, 10, 20, quiet, all, "", ""}, {on: 6, leo: P + off, mael: P + off}},
-		"not begun, for Mael alone, tick":       {later, {5, simon, 12, 20, tick, onlyMael, P + off, S + from + ", " + P + off}},
-		"not begun, to other days, tick":        {later, {5, simon, 25, 28, tick, all, S + from + ", " + P + off, S + from + ", " + P + off}},
-		"not begun, to other days, no tick":     {later, {5, simon, 25, 28, quiet, all, P + off, P + off}},
-		"not begun, she herself later, tick":    {later, {5, petra, 25, 28, tick, all, P + " until 2026-11-28", P + " until 2026-11-28"}},
-		"begins today, he takes later, tick":    {today, {5, simon, 10, 20, tick, all, S + from + ", " + P + off, S + from + ", " + P + off}},
-		"begins today, he takes a part, tick":   {today, {5, simon, 5, 10, tick, all, S + from + ", " + P + off, S + from + ", " + P + off}},
-		"begins today, ended":                   {today, {on: 5, leo: P + off, mael: P + off}},
-		"shorter, tick":                         {begin, {5, petra, 3, 10, tick, all, P + until10, P + until10}},
-		"shorter, no tick":                      {begin, {5, petra, 3, 10, quiet, all, P + until10, P + until10}, {6, petra, 3, 10, tick, all, "", ""}},
-		"shorter, tick, Mael alone":             {begin, {5, petra, 3, 10, tick, onlyMael, P + ends, P + until10}},
-		"shorter, no tick, Mael alone":          {begin, {5, petra, 3, 10, quiet, onlyMael, P + ends, P + until10}},
-		"shorter, nobody was told, no tick":     {beginQuiet, {5, petra, 3, 10, quiet, all, "", ""}},
-		"longer, no tick, then tick":            {begin, {5, petra, 3, 25, quiet, all, "", ""}, {6, petra, 3, 25, tick, all, P + " until 2026-11-25", P + " until 2026-11-25"}},
-		"the same days, tick later":             {beginQuiet, {5, petra, 3, 20, tick, all, P + from, P + from}},
-		"ended":                                 {begin, {on: 5, leo: P + ends, mael: P + ends}},
-		"ended, Leo alone":                      {beginLeo, {on: 5, leo: P + ends}},
-		"ended, nobody was told":                {beginQuiet, {on: 5}},
-		"ended before the first day":            {later, {on: 5, leo: P + off, mael: P + off}},
-		"twice today, tick and tick":            {begin, {5, simon, 5, 20, tick, all, S + from, S + from}, {7, petra, 7, 20, tick, all, P + from, P + from}, {on: 9, leo: P + ends, mael: P + ends}},
-		"twice, back to her without the tick":   {begin, {5, simon, 5, 20, tick, all, S + from, S + from}, {7, petra, 7, 20, quiet, all, "", ""}, {on: 9, leo: S + ends, mael: S + ends}},
-		"both told, and the first one is ended": {begin, {5, simon, 10, 20, tick, all, S + from, S + from}, {on: -6, leo: P + ends, mael: P + ends}},
-	} {
-		s.exec(`DELETE FROM coach_deputies`)
-		s.exec(`DELETE FROM notifications`)
-		heard := s.familyReads()
-		first, id := "", ""
-		for i, x := range steps {
-			day1 := x.on
-			if day1 < 0 { // ends the first appointment, not the last one
-				day1, id = -day1, first
-			}
-			s.clock.Set(time.Date(2026, 11, day1, 9, 0, 0, 0, clock.Zurich))
-			n++
-			var err error
-			if x.deputy == "" {
-				_, err = s.svc.RemoveCoachDeputy(own, &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(n), DeputyId: id})
-			} else {
-				var out *corev1.SetCoachDeputyResponse
-				if out, err = s.svc.SetCoachDeputy(own, &corev1.SetCoachDeputyRequest{IdempotencyKey: key(n), DeputyId: id, CoachUserId: lukas, DeputyUserId: x.deputy,
-					FirstDay: day(2026, 11, x.first), LastDay: day(2026, 11, x.last), StudentIds: x.who, TellFamilies: x.tell}); err == nil {
-					if id = out.Deputy.Id; i == 0 {
-						first = id
-					}
-				}
-			}
-			if err != nil {
-				t.Fatalf("%s, step %d: %v", name, i, err)
-			}
-			if l, m := heard(leo), heard(mael); l != x.leo || m != x.mael {
-				t.Errorf("%s, step %d: Leo %q, Mael %q; want %q, %q", name, i, l, m, x.leo, x.mael)
-			}
-		}
-	}
-}
-
-// Another coach: the family reads who the coach is now, so what it knew of the deputies of the one before is over without a word, and it hears who stands in for the
-// new one. What becomes of the old deputy later is nothing to it.
-func TestCoachDeputy_theCoachChanges(t *testing.T) {
-	s := newSite(t)
-	s.clock.Set(time.Date(2026, 11, 3, 9, 0, 0, 0, clock.Zurich))
-	lukas, petra, simon, miriam := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Simon", "Hunziker"), s.user("Miriam", "Hofer")
-	leo := s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)[0]
-	mael := s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Mael' AND last_name = 'Wyss'`)[0]
-	heard, n := s.familyReads(), 0
-	set := func(coach, deputy string) string {
-		t.Helper()
-		n++
-		out, err := s.svc.SetCoachDeputy(s.asTeacher(coach), &corev1.SetCoachDeputyRequest{IdempotencyKey: key(n), CoachUserId: coach, DeputyUserId: deputy,
-			FirstDay: day(2026, 11, 3), LastDay: day(2026, 11, 20), TellFamilies: true})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return out.Deputy.Id
-	}
-	move := func(coach string) {
-		t.Helper()
-		n++
-		if _, err := s.svc.MoveCoachees(s.as("UP-12"), &corev1.MoveCoacheesRequest{IdempotencyKey: key(n), StudentIds: []string{leo}, CoachUserId: coach}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	want := func(what, ofLeo, ofMael string) {
-		t.Helper()
-		if l, m := heard(leo), heard(mael); l != ofLeo || m != ofMael {
-			t.Errorf("%s: Leo %q, Mael %q; want %q, %q", what, l, m, ofLeo, ofMael)
-		}
-	}
-	hers := set(lukas, petra)
-	want("told", "Petra Lang from", "Petra Lang from")
-	set(miriam, simon)
-	want("the deputy of another coach", "", "")
-	move(miriam)
-	want("Leo has another coach", "Simon Hunziker from", "")
-	move(petra)
-	want("and one without a deputy", "", "")
-	move(lukas)
-	want("and the first one again", "Petra Lang from", "")
-	move(petra)
-	s.clock.Set(time.Date(2026, 11, 5, 9, 0, 0, 0, clock.Zurich))
-	n++
-	if _, err := s.svc.RemoveCoachDeputy(s.asTeacher(lukas), &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(n), DeputyId: hers}); err != nil {
-		t.Fatal(err)
-	}
-	want("the end of the deputy of the former coach", "", "Petra Lang ends")
-	move(miriam)
-	want("two days later the other coach again", "Simon Hunziker from", "")
-	if got := s.lastTold(leo); got != "2026-11-05|2026-11-20" {
-		t.Errorf("the family reads of the days %q, want them from the change on", got)
-	}
-}
-
 // nextYear enters the school year 2027/28 with a class of each coach and the children of each; it begins on 16 August 2027. It returns the last day of this one.
 func (s *site) nextYear(classes map[string][]string) time.Time {
 	s.t.Helper()
@@ -1052,242 +757,24 @@ func (s *site) lastTold(child string) string {
 	return ""
 }
 
-// Who the coach of a child is depends on the day. Leo stays with Lukas in the next school year, Lara comes to him, Mael goes to Miriam: each family reads of his
-// deputy on the days on which the child is with him, and of every change of what it was told, in June, in the holidays and after a move of this year.
-func TestCoachDeputy_acrossTheSchoolYears(t *testing.T) {
-	type step struct {
-		on, first, last   time.Time // no first day: the appointment ends
-		leo, lara, mael   string
-		toLeo, toLara, to string // the days in the newest notice of Leo, Lara and Mael, "" for not asked
-	}
-	d := func(m time.Month, day int) time.Time { return time.Date(2027, m, day, 0, 0, 0, 0, time.UTC) }
-	const from, off, ends = "Petra Lang from", "Petra Lang does not come", "Petra Lang ends"
-	for name, steps := range map[string][]step{
-		"for the first weeks, then removed": {{on: d(6, 14), first: d(8, 20), last: d(8, 31), leo: from, lara: from}, {on: d(6, 21), leo: off, lara: off}},
-		"for the first weeks, then shorter": {{on: d(6, 14), first: d(8, 20), last: d(8, 31), leo: from, lara: from},
-			{on: d(6, 21), first: d(8, 20), last: d(8, 25), leo: "Petra Lang until 2027-08-25", lara: "Petra Lang until 2027-08-25"}},
-		"removed in the holidays": {{on: d(6, 14), first: d(8, 20), last: d(8, 31), leo: from, lara: from}, {on: d(8, 2), leo: off, lara: off}},
-		"over the holidays, then ended in them": {
-			{on: d(6, 14), first: d(6, 21), last: d(8, 31), leo: from, lara: from, mael: from, toLeo: "2027-06-21|2027-08-31", toLara: "2027-08-16|2027-08-31", to: "2027-06-21|2027-08-15"},
-			{on: d(8, 2), leo: ends, lara: off, mael: ends}},
-	} {
+// Who the coach of a child is depends on the day: an appointment for August tells the families of the children who are with the coach then; while the
+// enrolments of those days are not there yet, those of the coachees of today.
+func TestCoachDeputy_ofTheNextYear(t *testing.T) {
+	for _, entered := range []bool{true, false} {
 		s := newSite(t)
+		s.clock.Set(time.Date(2027, 6, 14, 9, 0, 0, 0, clock.Zurich))
 		lukas, petra, miriam := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Miriam", "Hofer")
 		leo, mael, lara := s.student("Leo", "Keller"), s.student("Mael", "Wyss"), s.student("Lara", "Wenger")
 		s.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid`, lara, miriam)
-		s.nextYear(map[string][]string{lukas: {leo, lara}, miriam: {mael}})
-		heard, id := s.familyReads(), ""
-		for i, x := range steps {
-			s.clock.Set(time.Date(2027, x.on.Month(), x.on.Day(), 9, 0, 0, 0, clock.Zurich))
-			if x.first.IsZero() {
-				if _, err := s.svc.RemoveCoachDeputy(s.asTeacher(lukas), &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(i + 1), DeputyId: id}); err != nil {
-					t.Fatalf("%s: %v", name, err)
-				}
-			} else {
-				out, err := s.svc.SetCoachDeputy(s.asTeacher(lukas), &corev1.SetCoachDeputyRequest{IdempotencyKey: key(i + 1), DeputyId: id, CoachUserId: lukas, DeputyUserId: petra,
-					FirstDay: day(2027, int(x.first.Month()), x.first.Day()), LastDay: day(2027, int(x.last.Month()), x.last.Day()), TellFamilies: true})
-				if err != nil {
-					t.Fatalf("%s: %v", name, err)
-				}
-				id = out.Deputy.Id
-				// The form of the next change names the families the server compares.
-				own, err := s.svc.GetOwnDeputies(s.asTeacher(lukas), &corev1.GetOwnDeputiesRequest{})
-				if err != nil {
-					t.Fatal(err)
-				}
-				for child, told := range map[string]bool{leo: x.leo != "", lara: x.lara != "", mael: x.mael != ""} {
-					if slices.Contains(own.Deputies[0].ToldStudentIds, child) != told {
-						t.Errorf("%s, step %d: the form says %v, and a family told is %t", name, i, own.Deputies[0].ToldStudentIds, told)
-					}
-				}
-			}
-			if a, b, c := heard(leo), heard(lara), heard(mael); a != x.leo || b != x.lara || c != x.mael {
-				t.Errorf("%s, step %d: Leo %q, Lara %q, Mael %q; want %q, %q, %q", name, i, a, b, c, x.leo, x.lara, x.mael)
-			}
-			for child, want := range map[string]string{leo: x.toLeo, lara: x.toLara, mael: x.to} {
-				if got := s.lastTold(child); want != "" && got != want {
-					t.Errorf("%s, step %d: the days %q, want %q", name, i, got, want)
-				}
-			}
+		if entered {
+			s.nextYear(map[string][]string{lukas: {leo, lara}, miriam: {mael}})
 		}
-	}
-}
-
-// Leo moves to Miriam for the rest of this school year; in the next one Lukas is his coach again. Nobody tells his family of Miriam's deputy of August, and what
-// it knows of the one of Lukas stays and is corrected.
-func TestCoachDeputy_aMoveOfThisYearAlone(t *testing.T) {
-	s := newSite(t)
-	s.clock.Set(time.Date(2027, 6, 14, 9, 0, 0, 0, clock.Zurich))
-	lukas, petra, miriam, simon, leo := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Miriam", "Hofer"), s.user("Simon", "Hunziker"), s.student("Leo", "Keller")
-	s.nextYear(map[string][]string{lukas: {leo}})
-	set := func(n int, coach, deputy string) string {
-		t.Helper()
-		out, err := s.setDeputy(s.as("UP-12"), n, &corev1.SetCoachDeputyRequest{CoachUserId: coach, DeputyUserId: deputy, FirstDay: day(2027, 8, 20), LastDay: day(2027, 8, 31)})
-		if err != nil {
+		if _, err := s.setDeputy(s.as("UP-12"), 1, &corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: petra, FirstDay: day(2027, 8, 20), LastDay: day(2027, 8, 31)}); err != nil {
 			t.Fatal(err)
 		}
-		return out.Deputy.Id
-	}
-	heard := s.familyReads()
-	his := set(1, lukas, petra)
-	set(2, miriam, simon)
-	if got := heard(leo); got != "Petra Lang from" {
-		t.Fatalf("before the move the family reads %q", got)
-	}
-	if _, err := s.svc.MoveCoachees(s.as("UP-12"), &corev1.MoveCoacheesRequest{IdempotencyKey: key(3), StudentIds: []string{leo}, CoachUserId: miriam}); err != nil {
-		t.Fatal(err)
-	}
-	if got := heard(leo); got != "" {
-		t.Errorf("with the move the family reads %q", got)
-	}
-	if _, err := s.svc.RemoveCoachDeputy(s.as("UP-12"), &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(4), DeputyId: his}); err != nil {
-		t.Fatal(err)
-	}
-	if got := heard(leo); got != "Petra Lang does not come" {
-		t.Errorf("after the end of the one it knew of the family reads %q", got)
-	}
-}
-
-// A change of the coach and one of her deputy at the same moment, in both orders: the later one waits and knows of the first, so the family reads of the deputy
-// it has, with the last day that holds.
-func TestCoachDeputy_whileTheCoachChanges(t *testing.T) {
-	bg := context.Background()
-	for _, moveFirst := range []bool{true, false} {
-		s := newSite(t)
-		now := time.Date(2026, 11, 3, 9, 0, 0, 0, clock.Zurich)
-		s.clock.Set(now)
-		today := time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC)
-		miriam, simon, leo := s.user("Miriam", "Hofer"), s.user("Simon", "Hunziker"), s.student("Leo", "Keller")
-		karin := s.user("Karin", "Tobler")
-		actor := people.Actor{UserID: karin, Roles: authz.RoleSchoolAdmin}
-		in := people.DeputyInput{CoachUserID: miriam, DeputyUserID: simon, First: today, Last: today.AddDate(0, 0, 17), Tell: true}
-		move := func(tx pgx.Tx) error {
-			batch := notify.NewBatch(karin, now)
-			if _, err := people.MoveCoachees(bg, tx, now, today, actor, []string{leo}, miriam, "", batch); err != nil {
-				return err
-			}
-			return batch.Close(bg, tx)
-		}
-		set := func(tx pgx.Tx) error {
-			batch := notify.NewBatch(karin, now)
-			if _, err := people.SetCoachDeputy(bg, tx, now, today, actor, in, batch); err != nil {
-				return err
-			}
-			return batch.Close(bg, tx)
-		}
-		first, second, want := move, set, "2026-11-03|2026-11-20"
-		if !moveFirst {
-			// She has the deputy already; he stays for a shorter time.
-			var c people.DeputyChange
-			if err := pgx.BeginFunc(bg, s.pool, func(tx pgx.Tx) (err error) {
-				batch := notify.NewBatch(karin, now)
-				if c, err = people.SetCoachDeputy(bg, tx, now, today, actor, in, batch); err != nil {
-					return err
-				}
-				return batch.Close(bg, tx)
-			}); err != nil {
-				t.Fatal(err)
-			}
-			in.ID, in.Last = c.Deputy.ID, today.AddDate(0, 0, 7)
-			first, second, want = set, move, "2026-11-03|2026-11-10"
-		}
-		tx, err := s.pool.Begin(bg)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer func() { _ = tx.Rollback(bg) }()
-		if err := first(tx); err != nil {
-			t.Fatal(err)
-		}
-		done := make(chan error, 1)
-		go func() { done <- pgx.BeginFunc(bg, s.pool, second) }()
-		testfx.Eventually(t, "the second change waits or is done", func() bool {
-			return len(done) == 1 || s.count(`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`) == 1
-		})
-		if err := tx.Commit(bg); err != nil {
-			t.Fatal(err)
-		}
-		if err := <-done; err != nil {
-			t.Fatal(err)
-		}
-		if got := s.lastTold(leo); got != want {
-			t.Errorf("the move first %t: the family reads of the days %q, want %q", moveFirst, got, want)
-		}
-		if n := s.count(`SELECT count(DISTINCT payload) FROM notifications WHERE kind = $1 AND subject_id = $2::uuid`, notify.KindCoachDeputyFamily, leo); n != 1 {
-			t.Errorf("the move first %t: %d different notices", moveFirst, n)
-		}
-	}
-}
-
-// In May nobody knows the next school year yet. A child whose enrolment ends with this one stays with its coach as far as anybody knows, so its family reads the
-// whole period; one that leaves before has no days after that. Once the next year is released, its enrolments count.
-func TestCoachDeputy_beforeTheNextYearIsReleased(t *testing.T) {
-	const across, after = "2027-06-01|2027-09-30", "2027-08-20|2027-08-31"
-	const ends, off, silent = "Petra Lang ends", "Petra Lang does not come", ""
-	for _, c := range []struct {
-		state, period      string
-		entered            string // the days Leo's family reads in May
-		shortened, removed string // what it reads on 7 June
-	}{
-		{"not released", across, across, "Petra Lang until 2027-09-15", ends},
-		{"not released", after, after, "Petra Lang until 2027-08-25", off},
-		{"he leaves on 18 June", across, "2027-06-01|2027-06-18", silent, ends},
-		{"he leaves on 18 June", after, "", silent, silent},
-		{"released with the same coach", across, across, "Petra Lang until 2027-09-15", ends},
-		{"released with the same coach", after, after, "Petra Lang until 2027-08-25", off},
-		// That Miriam is the coach from August on is for the release to say; until then nothing is told of these days.
-		{"released with another coach", across, across, silent, ends},
-		{"released with another coach", after, after, silent, silent},
-	} {
-		for _, remove := range []bool{false, true} {
-			s := newSite(t)
-			s.clock.Set(time.Date(2027, 5, 10, 9, 0, 0, 0, clock.Zurich))
-			lukas, petra, miriam, leo := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Miriam", "Hofer"), s.student("Leo", "Keller")
-			if strings.HasPrefix(c.state, "he leaves") {
-				s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-06-19') WHERE student_id = $1::uuid`, leo)
-			}
-			set := func(n int, id, period string) string {
-				t.Helper()
-				first, last, _ := strings.Cut(period, "|")
-				a, _ := time.Parse(time.DateOnly, first)
-				b, _ := time.Parse(time.DateOnly, last)
-				out, err := s.setDeputy(s.as("UP-12"), n, &corev1.SetCoachDeputyRequest{DeputyId: id, CoachUserId: lukas, DeputyUserId: petra,
-					FirstDay: day(2027, int(a.Month()), a.Day()), LastDay: day(2027, int(b.Month()), b.Day())})
-				if err != nil {
-					t.Fatal(err)
-				}
-				return out.Deputy.Id
-			}
-			heard := s.familyReads()
-			id := set(1, "", c.period)
-			if got := s.lastTold(leo); got != c.entered {
-				t.Errorf("%s, %s: the family reads of the days %q, want %q", c.state, c.period, got, c.entered)
-			}
-			heard(leo)
-			list, err := people.ReadDeputies(context.Background(), s.pool, time.Date(2027, 5, 10, 0, 0, 0, 0, time.UTC))
-			if err != nil || len(list) != 1 || slices.Contains(list[0].Told, leo) != (c.entered != "") {
-				t.Errorf("%s, %s: the form names %v, %v", c.state, c.period, list, err)
-			}
-			switch c.state {
-			case "released with the same coach":
-				s.nextYear(map[string][]string{lukas: {leo}})
-			case "released with another coach":
-				s.nextYear(map[string][]string{miriam: {leo}})
-			}
-			s.clock.Set(time.Date(2027, 6, 7, 9, 0, 0, 0, clock.Zurich))
-			want := c.shortened
-			if remove {
-				want = c.removed
-				if _, err := s.svc.RemoveCoachDeputy(s.as("UP-12"), &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(2), DeputyId: id}); err != nil {
-					t.Fatal(err)
-				}
-			} else if c.period == across {
-				set(2, id, "2027-06-01|2027-09-15")
-			} else {
-				set(2, id, "2027-08-20|2027-08-25")
-			}
-			if got := heard(leo); got != want {
-				t.Errorf("%s, %s, removed %t: the family reads %q, want %q", c.state, c.period, remove, got, want)
+		for child, want := range map[string]string{leo: "2027-08-20|2027-08-31", lara: map[bool]string{true: "2027-08-20|2027-08-31"}[entered], mael: map[bool]string{false: "2027-08-20|2027-08-31"}[entered]} {
+			if got := s.lastTold(child); got != want {
+				t.Errorf("the next year entered %t: a family reads of %q, want %q", entered, got, want)
 			}
 		}
 	}

@@ -41,7 +41,7 @@ interface GuardianErrors {
 /**
  * Adding a person by hand (board PersonEdit, new; UJ-17.S7, S9): a student with grade, class, coach
  * (the class teacher by default) and guardians, or, for the school admin, a staff member with roles.
- * Nothing is sent on saving: invitations go out with a wave (slice 1A.7). A guardian whose email the
+ * Nothing is sent on saving: the office sends the invitations itself. A guardian whose email the
  * school knows is linked, not duplicated (the server decides).
  */
 @Component({

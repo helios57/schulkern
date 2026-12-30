@@ -280,6 +280,9 @@ test.describe('UJ-17 a deputy for a coach', () => {
     await andrea.getByTestId('people.classes.deputy.change').click();
     await expect(andrea.getByTestId('people.classes.deputy.first')).toHaveValue('02.11.2026');
     await andrea.getByTestId('people.classes.deputy.last').fill('06.11.2026');
+    // Whether the families hear of this change is asked again.
+    await expect(andrea.getByTestId('people.classes.deputy.families')).not.toBeChecked();
+    await andrea.getByTestId('people.classes.deputy.families').check();
     await andrea.getByTestId('people.classes.deputy.save').click();
     await expect(andrea.getByTestId('people.classes.deputy.line')).toHaveText(
       'Stellvertretung: Petra Lang · 02.11.–06.11.2026',
@@ -293,8 +296,7 @@ test.describe('UJ-17 a deputy for a coach', () => {
     await toldBy(lukas, changed, 'Andrea Brunner');
     const told = await noticeWhat(mirjam);
     expect(told).toHaveLength(mirjamBefore + 2);
-    const leo =
-      'Die Stellvertretung von Petra Lang für Lukas Meier als Coach von Leo gilt neu vom 02.11. bis 06.11.2026 (bisher bis 13.11.2026).';
+    const leo = 'Vom 02.11. bis 06.11.2026 vertritt Petra Lang Lukas Meier als Coach von Leo.';
     expect(told).toContain(leo);
     await toldBy(mirjam, leo, 'Andrea Brunner');
     // One audit row for the change, with the days before and after.
@@ -317,7 +319,7 @@ test.describe('UJ-17 a deputy for a coach', () => {
     });
   });
 
-  test('on 05.11. the office removes the deputy: the section leaves Petra Lang live, her right ends, everyone is told @UJ-17.E61', async ({
+  test('on 05.11. the office removes the deputy: the section leaves Petra Lang live, her right ends, both are told @UJ-17.E61', async ({
     server,
     mail,
     newPage,
@@ -371,8 +373,8 @@ test.describe('UJ-17 a deputy for a coach', () => {
     const ended = 'Die Stellvertretung von Petra Lang für Lukas Meier ist beendet. Coach ist wieder Lukas Meier.';
     expect(await noticeWhat(lukas)).toContain(ended);
     await toldBy(lukas, ended, 'Andrea Brunner');
-    expect(await noticeWhat(sandra)).toContain(ended);
-    await toldBy(sandra, ended, 'Andrea Brunner');
+    // The removal tells no family.
+    expect(await noticeWhat(sandra)).toEqual([appointedFor('Mael')]);
     expect(await noticeWhat(petra)).toContain(ended);
     // One audit row for the removal.
     expect(await unlockAudit(karin, server, 'COACH_DEPUTY_SET')).toEqual([

@@ -3,7 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { NG_GO_RPC_CLIENT, GrpcError, GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import datesCss from '../../../styles/dates.css' with { loader: 'file' };
-import { SchoolYearServiceDefinition, YearStudentSave } from '../../../gen/schulkern/core/v1/school_year';
+import { SchoolYearServiceDefinition } from '../../../gen/schulkern/core/v1/school_year';
 import { YearPart } from '../../../gen/schulkern/core/v1/year_parts';
 import type { PartEntry } from '../dates/early-part';
 import { I18n } from '../i18n/i18n';
@@ -62,31 +62,21 @@ export class NextCoach {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly service = SchoolYearServiceDefinition;
 
-  /** Sets the coach and keeps what else stands by hand; answers with the way back. */
-  async set(yearId: string, studentId: string, coachUserId: string): Promise<YearStudentSave> {
+  /** Sets the coach and keeps what else stands by hand. */
+  async set(yearId: string, studentId: string, coachUserId: string): Promise<void> {
     const { students } = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.listYearStudents, { studentId }),
     );
     const child = students.find((s) => s.studentId === studentId);
     if (!child) throw new Error('the child is not in the year');
-    const version = await this.save(yearId, {
-      studentId,
-      version: child.version,
-      choice: { ...child.choice, coachUserId },
-      // The list says nothing of a change of the current year, so that stays open.
-      keepsOpen: true,
-    });
-    return { studentId, version, choice: child.choice, keepsOpen: true };
-  }
-
-  async save(yearId: string, student: YearStudentSave): Promise<bigint> {
-    const answer = await firstValueFrom(
+    // The list says nothing of a change of the current year, so that stays open.
+    const student = { studentId, version: child.version, choice: { ...child.choice, coachUserId }, keepsOpen: true };
+    await firstValueFrom(
       this.transport.request(this.service, this.service.methods.saveYearStudents, {
         idempotencyKey: crypto.randomUUID(),
         yearId,
         students: [student],
       }),
     );
-    return answer.versions[0]?.version ?? 0n;
   }
 }

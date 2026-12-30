@@ -80,7 +80,7 @@ var matrix = map[string]map[string]bool{
 	// Feedback on the test instance: ◐ own for every role.
 	"/schulkern.core.v1.FeedbackService/Send":     everyone,
 	"/schulkern.core.v1.FeedbackService/ListMine": everyone,
-	// People list, manual entry, local corrections, coach assignment, invitation waves: ✓ secretary
+	// People list, manual entry, changing the data of a person, coach assignment, invitations: ✓ secretary
 	// and school admin, – everyone else.
 	"/schulkern.core.v1.MasterDataService/GetDashboard":      office,
 	"/schulkern.core.v1.MasterDataService/ListPeople":        office,
@@ -88,7 +88,6 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.MasterDataService/ListClasses":       office,
 	"/schulkern.core.v1.MasterDataService/GetCoaching":       office,
 	"/schulkern.core.v1.MasterDataService/MoveCoachees":      office,
-	"/schulkern.core.v1.MasterDataService/UndoCoachMove":     office,      // slice 9B.7, UJ-17.E129
 	"/schulkern.core.v1.MasterDataService/SaveCoachSettings": schoolAdmin, // UJ-17.E128
 	"/schulkern.core.v1.MasterDataService/SetCoachRole":      schoolAdmin,
 	// A coach's deputy (slice 2D.19): the secretary and the school admin; coach, teacher, student and guardian are refused.
@@ -135,12 +134,10 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.AdapterService/DryRunRoster": office,
 	"/schulkern.core.v1.AdapterService/ApplyRoster":  office,
 	"/schulkern.core.v1.AdapterService/GetSyncRun":   office,
-	// Invitations (slice 1A.6): the row "invitation waves", ✓ secretary and school admin.
-	"/schulkern.core.v1.MasterDataService/InvitePeople": office,
-	// Invitation waves (slice 1A.7): the same row (UJ-17.S14–S16, E11).
-	"/schulkern.core.v1.MasterDataService/GetInvitations":    office,
-	"/schulkern.core.v1.MasterDataService/ResendInvitations": office,
-	"/schulkern.core.v1.MasterDataService/CorrectEmail":      office,
+	// Invitations (slice 1A.6): the row "invitations", ✓ secretary and school admin.
+	"/schulkern.core.v1.MasterDataService/InvitePeople":   office,
+	"/schulkern.core.v1.MasterDataService/GetInvitations": office,
+	"/schulkern.core.v1.MasterDataService/CorrectEmail":   office,
 	// A family's address and phone numbers, the class list (slice 1A.10): the office; teachers and
 	// guardians have no export (UJ-17.E7).
 	"/schulkern.core.v1.MasterDataService/UpdateGuardianContact": office,

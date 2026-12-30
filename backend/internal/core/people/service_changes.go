@@ -253,11 +253,11 @@ func (s *Service) LinkGuardian(ctx context.Context, req *corev1.LinkGuardianRequ
 		}
 		if req.GetInvite() {
 			// An account that is in use already is left as it is.
-			wave, _, err := Invite(ctx, tx, now, s.today(), actorOf(p), []string{guardianID})
+			sent, _, err := Invite(ctx, tx, now, s.today(), actorOf(p), []string{guardianID})
 			if err != nil {
 				return err
 			}
-			out.Invited = wave.Sent > 0
+			out.Invited = sent > 0
 		}
 		if err := pickupChanged(ctx, tx, now); err != nil {
 			return err

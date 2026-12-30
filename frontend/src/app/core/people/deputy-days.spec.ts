@@ -24,8 +24,6 @@ describe('deputyOn', () => {
     firstDay: day(...first),
     lastDay: day(...last),
     studentIds: [],
-    toldStudentIds: [],
-    tellFamilies: true,
     selected: false,
   });
   const list = [deputy('petra', [11, 2], [11, 13]), deputy('simon', [11, 30], [12, 4])];

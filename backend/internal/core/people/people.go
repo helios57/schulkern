@@ -221,7 +221,7 @@ func AddStudent(ctx context.Context, db DB, now time.Time, s NewStudent) (string
 		}
 		// A contact address: families share addresses, so it may be a guardian's, a staff member's or
 		// another student's (owner, 2026-12-08). Only a sign-in account needs an address of its own,
-		// which the invitation wave checks (UJ-17.S14).
+		// which the invitation checks (UJ-17.S14).
 		email = normal
 	}
 	var birth any
@@ -280,7 +280,7 @@ func GuardianToBe(ctx context.Context, db Querier, first, last, address string) 
 // history, by g.CreatedBy. A child of the office who waits for her enrolment has no guardian yet (ErrWaits; schoolyear.Entry.Guardian).
 func LinkGuardian(ctx context.Context, db DB, now time.Time, today time.Time, studentID string, g NewGuardian) (guardianID string, created, linked bool, err error) {
 	// The student's row before any account's (the lock order, auth.lockAccount): the link below takes it
-	// through a foreign key anyway, and the roster commit and the invitation wave take students first.
+	// through a foreign key anyway, and the roster commit and the invitation take students first.
 	var waits bool
 	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_entries n WHERE n.student_id = s.student_id AND n.source = 'OFFICE')
 		FROM students s WHERE s.student_id = $1::uuid FOR NO KEY UPDATE`, studentID).Scan(&waits); err != nil && !errors.Is(err, pgx.ErrNoRows) {

@@ -202,7 +202,7 @@ test.describe('UJ-17 the office: roster sync', () => {
       '1 neue Person ist noch nicht eingeladen',
     );
     await expect(page.getByTestId('people.import.notInvited.who')).toHaveText(
-      `${petra.name}, Elternteil von ${sync.guardian.name}. Einladungen gehen nur mit einer Welle raus.`,
+      `${petra.name}, Elternteil von ${sync.guardian.name}.`,
     );
     await expect(page.getByTestId('people.import.toInvitations')).toHaveAttribute('href', '/people?status=notInvited');
     await shot('UJ-17.S13', 'RosterImport');

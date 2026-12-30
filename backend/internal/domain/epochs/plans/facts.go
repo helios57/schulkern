@@ -126,9 +126,10 @@ func (Facts) Plan(ctx context.Context, db people.Querier, now time.Time, student
 	return out, nil
 }
 
-// CoachShown lets the lists of the old and the new coach and the office reload: the plans, their open
-// decisions and requests follow the students, because every coach view reads the coach of the day (PROFILES §3).
-func (Facts) CoachShown(ctx context.Context, tx people.Querier, now time.Time, students, coaches []string) error {
+// CoachChanged lets the lists of the old and the new coach and the office reload: the plans, their open decisions and requests follow the students,
+// because every coach view reads the coach of the day (PROFILES §3). The moved students leave the old coach's coaching appointments from today on
+// (REQ-CUST-ACAD-054).
+func (Facts) CoachChanged(ctx context.Context, tx people.Querier, now time.Time, actor people.Actor, students, coaches []string) error {
 	scopes := []string{events.ScopeOffice, events.ScopeTeachers}
 	for _, c := range coaches {
 		scopes = append(scopes, events.UserScope(c))
@@ -142,15 +143,6 @@ func (Facts) CoachShown(ctx context.Context, tx people.Querier, now time.Time, s
 		if err := events.Append(ctx, db, now, events.New{Scopes: scopes, Type: PlanEventType, EntityID: s, RowVersion: 1, Payload: payload}); err != nil {
 			return err
 		}
-	}
-	return nil
-}
-
-// CoachChanged lets the lists reload (CoachShown), and the moved students leave the old coach's coaching appointments from today on (slice 2F.9e,
-// REQ-CUST-ACAD-054).
-func (f Facts) CoachChanged(ctx context.Context, tx people.Querier, now time.Time, actor people.Actor, students, coaches []string) error {
-	if err := f.CoachShown(ctx, tx, now, students, coaches); err != nil {
-		return err
 	}
 	return leaveOldCoaches(ctx, tx, now, actor, students, coaches)
 }

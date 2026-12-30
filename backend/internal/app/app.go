@@ -390,8 +390,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	corev1.RegisterStaffServiceServer(rpc, staffService)
 	corev1.RegisterMasterDataServiceServer(rpc, peopleService)
 	sessions.OnInvitationAccepted(people.InvitationAccepted)
-	sessions.OnInvitationUndeliverable(people.InvitationUndeliverable)
-	peopleService.OnInvitationPreview(sessions.InvitationPreview)
+	sessions.OnInvitationDelivery(people.InvitationDelivery)
 	corev1.RegisterFamilyServiceServer(rpc, peopleService.Family())
 	// The school settings (slice 1B.1); the enabled features count what uses the lists (slice 2A.8).
 	usages := &settings.Usages{}

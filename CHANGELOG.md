@@ -2,6 +2,14 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-30: invitations, the change of a coach and the deputy become simpler (issue 586)
+
+*Einladungen* is one list of who has no account yet, *Einladen* for who was not invited and *Nochmals senden* for who has not answered, for one person or everybody shown. The numbered waves with their table, the choice of groups with recipients and the preview of the email are gone (migration 0731); an address that cannot be reached stays marked until it is corrected.
+
+A change of the coach is told at once on every way. The minute with *Rückgängig* in the coach list is gone, also for the year in preparation; a wrong choice is put right by choosing again.
+
+The parents hear of a coach's deputy only when *Eltern informieren* is ticked for that entry or that change. What the program worked out on its own for families who had been told once, a shorter time, the end or that the deputy does not come, is gone. Whoever was told still sees at the child who stands in.
+
 ## 2026-12-30: the import of the people is for the start (issue 586)
 
 The files with the children, their parents and the team fill the school at the start and can be uploaded again until the school works with Schulkern; each time they hold for what they say, an empty cell takes nothing away, and nobody is deleted. From then on Schulkern leads. So the local corrections with their reasons are gone (table `field_overrides`, *Korrektur aufheben*, *Im Import*, *Ausnahme bleibt*), the source and the last sync of a person, the mark *Fehlt im Import* and the name a class has in the files (migration 0730, which also deletes the reports of the imports so far). Whoever changes a name, a class or an address gives no reason. The tool `import_file` of the MCP server is gone; `/api/v1` still takes the files for a dry run.

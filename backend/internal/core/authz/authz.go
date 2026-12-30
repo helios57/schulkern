@@ -224,8 +224,8 @@ const ActionOwnSession Action = "auth.session.own"
 const ActionOwnFeedback Action = "feedback.own"
 
 // ActionPeople is the office's work with people (MasterDataService: dashboard, list, person, adding a
-// student by hand): the PROFILES §3 row "People list, manual entry, local corrections, coach
-// assignment, invitation waves", secretary and school admin.
+// student by hand): the PROFILES §3 row "People list, manual entry, changing the data of a person, coach
+// assignment, invitations", secretary and school admin.
 const ActionPeople Action = "people.office"
 
 // ActionStaffAndLinks is adding staff with roles and linking guardians: the PROFILES §3 row "Roles,
@@ -318,7 +318,7 @@ const ActionSettings Action = "settings.write"
 // enters, …" (REQ-CUST-GOV-062, slice 11A.2a): the secretary and the school admin.
 const ActionYearPrepare Action = "year.prepare"
 
-// ActionYearDecide is resetting the preparation or removing the year: the PROFILES §3 row "School year: create, reset or remove the preparation,
+// ActionYearDecide is removing the year while it is empty: the PROFILES §3 row "School year: create, remove the preparation while it is empty,
 // …" (slice 11A.2b): the school admin.
 const ActionYearDecide Action = "year.decide"
 
@@ -396,7 +396,7 @@ const ActionParticipantLists Action = "epochs.exports.participants"
 
 // ActionPersonRead is reading a student's person page (MasterDataService.GetPerson, slice 2D.16): the PROFILES §3 row
 // "A student's person page, read-only", R every teacher (the service answers her for students only, without the AHV
-// number, the external ID, the local corrections, the account and the guardians' rights), ✓ the office. Students,
+// number, the external ID, the account and the guardians' rights), ✓ the office. Students,
 // guardians and the rest are denied.
 const ActionPersonRead Action = "people.person.read"
 

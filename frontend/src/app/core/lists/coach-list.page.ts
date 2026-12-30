@@ -10,16 +10,14 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { GrpcError, GrpcStatus } from 'nggorpc';
 import { CoachListChild, ListKind } from '../../../gen/schulkern/core/v1/lists';
-import type { YearStudentSave } from '../../../gen/schulkern/core/v1/school_year';
 import { PeopleSearch } from './people-search';
 import { ListSearch } from './search';
 import { YearPart } from '../../../gen/schulkern/core/v1/year_parts';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
-import { I18n, I18nKey } from '../i18n/i18n';
+import { I18n } from '../i18n/i18n';
 import { Leave, LeaveQuestion } from '../leave';
 import { checked, numericDate, value } from '../people/labels';
 import { SessionStore } from '../rpc/session.store';
@@ -31,27 +29,9 @@ import { NextCoach, nextYear, askedYear, yearIsGone } from './next-year';
 import { PeopleTabs } from './people-tabs';
 import { PlaceFilter, placeLine, shownChoice } from './place-filter';
 
-/** A change of a coach that can still be undone. */
-interface Changed {
-  readonly studentId: string;
-  readonly name: string;
-  readonly moveId: string;
-  readonly coachId: string;
-  readonly from: string;
-  readonly to: string;
-  readonly hadCoach: boolean;
-  /** In the year in preparation: the way back, which nobody hears of. */
-  readonly next?: { readonly yearId: string; readonly save: YearStudentSave };
-}
-
-const REFUSED: Readonly<Record<string, I18nKey>> = {
-  moved_again: 'lists.coaches.movedAgain',
-  undo_over: 'lists.coaches.undoOver',
-};
-
 /**
  * *Mein Coach ist:* (board CoachList; REQ-CUST-GOV-065; UJ-17.S128, S129, E128, E129): the children of a school year under their coach, for the team and as a
- * printout for the wall. The office changes a coach in the row of the child; for a minute she can undo it, and the notices leave only after it.
+ * printout for the wall. The office changes a coach in the row of the child, and everybody concerned is told at once.
  */
 @Component({
   selector: 'sk-coach-list-page',
@@ -71,7 +51,7 @@ export class CoachListPage {
   protected readonly value = value;
   protected readonly checked = checked;
   protected readonly search = new ListSearch();
-  private readonly undoButton = viewChild<ElementRef<HTMLButtonElement>>('undoButton');
+  private readonly noteLine = viewChild<ElementRef<HTMLElement>>('noteLine');
 
   protected readonly list = signal<CoachList | null>(null);
   protected readonly failed = signal(false);
@@ -81,7 +61,6 @@ export class CoachListPage {
   /** *Nachricht zum nächsten Wechsel*: it goes with the notices of the next change. */
   protected readonly message = signal('');
   protected readonly busy = signal(false);
-  protected readonly changed = signal<Changed | null>(null);
   /** What just happened, said aloud. */
   protected readonly note = signal('');
   protected readonly problem = signal('');
@@ -163,9 +142,9 @@ export class CoachListPage {
       this.yearId();
       untracked(() => void this.load());
     });
-    // The row of the child moved to another coach: the focus goes to the way back.
+    // The row of the child moved to another coach: the focus goes to the line that says so.
     effect(() => {
-      if (this.changed()) this.undoButton()?.nativeElement.focus();
+      if (this.note()) this.noteLine()?.nativeElement.focus();
     });
   }
 
@@ -194,7 +173,6 @@ export class CoachListPage {
       select.value = this.list()?.yearId ?? '';
       return;
     }
-    this.changed.set(null);
     this.note.set('');
     this.yearId.set(id);
   }
@@ -205,22 +183,16 @@ export class CoachListPage {
     if (this.busy() || !coachId || coachId === child.coachUserId) return;
     const [from, to] = [this.nameOf(child.coachUserId), this.nameOf(coachId)];
     const yearId = this.next.on() ? this.list()!.yearId : '';
-    this.start();
+    this.busy.set(true);
+    this.note.set('');
+    this.problem.set('');
     try {
-      const save = yearId ? await this.nextCoach.set(yearId, child.studentId, coachId) : undefined;
-      const moveId = save ? '' : await this.api.moveCoach(child.studentId, coachId, this.message().trim());
-      if (!save) this.message.set('');
+      if (yearId) await this.nextCoach.set(yearId, child.studentId, coachId);
+      else {
+        await this.api.moveCoach(child.studentId, coachId, this.message().trim());
+        this.message.set('');
+      }
       await this.load();
-      this.changed.set({
-        studentId: child.studentId,
-        name: child.name,
-        moveId,
-        coachId,
-        from,
-        to,
-        hadCoach: !!child.coachUserId,
-        next: save && { yearId, save },
-      });
       this.note.set(this.i18n.t('lists.coaches.moved', { name: child.name, from, to }));
     } catch (error) {
       console.warn('the coach was not changed', error);
@@ -231,38 +203,6 @@ export class CoachListPage {
     } finally {
       this.busy.set(false);
     }
-  }
-
-  protected async undo(): Promise<void> {
-    const c = this.changed();
-    if (!c || this.busy()) return;
-    this.start();
-    try {
-      let pending = false;
-      if (c.next) await this.nextCoach.save(c.next.yearId, c.next.save);
-      else pending = await this.api.undoCoach(c.studentId, c.moveId, c.coachId);
-      const key = pending ? 'undonePending' : c.hadCoach ? 'undone' : 'undoneNone';
-      this.note.set(this.i18n.t(`lists.coaches.${key}`, { name: c.name, coach: c.from }));
-    } catch (error) {
-      console.warn('the change was not undone', error);
-      const known =
-        error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION
-          ? REFUSED[error.message]
-          : error instanceof GrpcError && error.code === GrpcStatus.ABORTED
-            ? REFUSED['moved_again']
-            : undefined;
-      this.problem.set(this.i18n.t(known ?? 'lists.coaches.failed'));
-    } finally {
-      await this.load();
-      this.busy.set(false);
-    }
-  }
-
-  private start(): void {
-    this.busy.set(true);
-    this.changed.set(null);
-    this.note.set('');
-    this.problem.set('');
   }
 
   protected async pdf(): Promise<void> {

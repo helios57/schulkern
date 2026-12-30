@@ -14,7 +14,7 @@ import "schulkern/core/v1/staff.proto";
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
 
 // Authorization rows (PROFILES §3, PROTO-CONTRACTS §5): "People list, manual entry,
-// coach assignment, invitation waves" (secretary and school admin) for every RPC but
+// coach assignment, invitations" (secretary and school admin) for every RPC but
 // CreateStaff, LinkGuardian, SetGuardianFlags, UnlinkGuardian, LockAccount, UnlockAccount and SetRoles, which
 // are "Roles, staff lifecycle, guardian links and flags, account locks" (school admin). Inside
 // CreateStudent, linking guardians is the school admin's alone (PERMISSION_DENIED for the
@@ -50,14 +50,7 @@ service MasterDataService {
   // "coach" without a teacher who is not locked, "message" over 200 characters or with a line break;
   // NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_coach" when every student
   // has that coach already (nothing changes; a student who has her already is left out of a larger move).
-  // With undoable, for one student alone (else INVALID_ARGUMENT "students"), the change can be undone for a minute, and the notices leave after it
-  // (slice 9B.7, UJ-17.S128): one notice for all changes of the minute, from the first coach to the last.
   rpc MoveCoachees(MoveCoacheesRequest) returns (MoveCoacheesResponse);
-  // Restores the coach a student had before an undoable move: one audit row, and nobody is told of either;
-  // what an earlier change of the same minute left untold is told a minute from now. INVALID_ARGUMENT "move_id" for an ID that is
-  // no UUID; NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "moved_again" when she has got another coach since,
-  // "undo_over" when the minute is over.
-  rpc UndoCoachMove(UndoCoachMoveRequest) returns (UndoCoachMoveResponse);
   // Sets who can be a coach (REQ-CUST-GOV-065): every teacher, or only a person with the role coach. Switching the role on gives it to everybody who
   // has coachees. One audit row, and one for each person who gets the role; nobody is told, because the role grants nothing. ABORTED "stale" for
   // another version than GetCoaching gave; FAILED_PRECONDITION "STEP_UP_REQUIRED" without a second factor not older than 10 minutes. Only the
@@ -70,8 +63,8 @@ service MasterDataService {
   // UJ-17.S81, E59, E60, UJ-16.S95; REQ-CUST-GOV-030): from the first day to the end of the last day the deputy acts as the coach on
   // the coach's coachees of that day, or on those of student_ids. The office does it for every coach, a teacher for herself alone
   // (PERMISSION_DENIED "coach" for another one). One audit row; the deputy (the old and the new one when it changes) and the coach are told, the
-  // school admins when the coach did it, and the family of each coachee it holds for only with tell_families, one notice per child; a family that
-  // was told hears of the end once nobody stands in for its child any more.
+  // school admins when the coach did it, and the family of each coachee it holds for only with tell_families, one notice per child and
+  // command. A family that was told once sees who stands in for as long as the appointment lasts.
   // INVALID_ARGUMENT "student_ids" for one who is none of her coachees on the first day (today, once it has started), "coach" for an unknown
   // coach, "deputy_invalid" for the coach herself or someone without the teacher role, "period" for a last day before
   // the first or before today, or a change that moves the first day into the past (a started period keeps its first
@@ -174,25 +167,14 @@ service MasterDataService {
   // other account uses. A person who cannot be invited is skipped with the reason; the others are
   // sent. Every invitation is audited; the office's pages follow live. INVALID_ARGUMENT "ids" for none or more
   // than 500; NOT_FOUND "not found" for an ID that is no person (nothing is sent then). The reasons of the
-  // skipped are active, locked, no_login, no_email, shared_email and undeliverable; wave is 0 when nobody
-  // was invited.
-  //
-  // The invited go out as one new invitation wave (slice 1A.7, UJ-17.S14, E11), from the
-  // invitations page or from the people list; a person whose address the mail server refused is
-  // skipped ("undeliverable") until the address is corrected.
+  // skipped are active, locked, no_login, no_email, shared_email and undeliverable (the mail server refused
+  // the address, until it is corrected).
   rpc InvitePeople(InvitePeopleRequest) returns (InvitePeopleResponse);
-  // The invitations page (slice 1A.7, UJ-17.S14–S16, E11): who waits for an invitation, by group,
-  // the invitation email in each language of them, and the sent waves with what became of them. It has no error
-  // of its own beyond authorization.
+  // Everybody who has no account yet (UJ-17.S14, S15, E11): who is not invited, and whose invitation is open. It has
+  // no error of its own beyond authorization.
   rpc GetInvitations(GetInvitationsRequest) returns (GetInvitationsResponse);
-  // Sends the open invitations of a wave again, or one person's (UJ-17.S15): a new link valid 7
-  // days, the old one stops working; accepted invitations and addresses the mail server refused are
-  // left out. INVALID_ARGUMENT "wave_id" unless exactly one of wave_id and person_id is set; NOT_FOUND
-  // "not found" for an unknown wave or person; FAILED_PRECONDITION "not_invited" when the person's invitation
-  // is not open.
-  rpc ResendInvitations(ResendInvitationsRequest) returns (ResendInvitationsResponse);
   // Corrects an address the mail server refused (UJ-17.S16): the person is "Noch nicht eingeladen"
-  // again and the next wave reaches her. One audit row; nobody is told. FAILED_PRECONDITION
+  // again and the next invitation reaches her. One audit row; nobody is told. FAILED_PRECONDITION
   // "deliverable" when the address was not refused, "no_account" for a person without an account,
   // ALREADY_EXISTS "email" when another account has it, INVALID_ARGUMENT "email" for a bad address, NOT_FOUND
   // "not found" for an unknown person.
@@ -783,6 +765,7 @@ message Person {
 
 // The account behind a person.
 message Account {
+  reserved 7, 9;
   // The status of the account.
   PersonStatus status = 1;
   // Staff must set up a second factor; for others it is voluntary.
@@ -796,13 +779,8 @@ message Account {
   // The person has an account that can be locked (a student below the login grade or before her
   // invitation has none).
   bool has_account = 6;
-  // The wave that last invited the person (0 for none), when its link last left and when she
-  // accepted it (slice 1A.7, UJ-17.S15).
-  int32 wave = 7;
-  // When the link of the last invitation was sent; unset when not invited.
+  // When the link of her open invitation was sent; unset without one.
   google.protobuf.Timestamp invited_at = 8;
-  // When the person accepted the invitation; unset when not accepted.
-  google.protobuf.Timestamp accepted_at = 9;
   // Whether the person has a passkey. For guardians and students it is one more way to sign in: the link by email
   // still opens the account alone.
   bool passkey = 10;
@@ -968,6 +946,7 @@ message CoachSummary {
 
 // A coach's deputy for a first and a last day (slice 2D.19).
 message CoachDeputy {
+  reserved 7, 9;
   // The ID of the deputy's appointment.
   string id = 1;
   // The user ID of the deputy.
@@ -980,12 +959,8 @@ message CoachDeputy {
   schulkern.common.v1.LocalDate last_day = 5;
   // Only these coachees; empty for all of them.
   repeated string student_ids = 6;
-  // Their families were told and see who stands in.
-  bool tell_families = 7;
   // It holds for single coachees; true without a student_ids once none of them is left.
   bool selected = 8;
-  // The coachees whose families were told that somebody stands in, by this appointment or the one it follows: they hear of the end.
-  repeated string told_student_ids = 9;
 }
 
 // A student with her coach.
@@ -1030,6 +1005,7 @@ message CoachSpan {
 
 // Asks to move students to another coach.
 message MoveCoacheesRequest {
+  reserved 5;
   // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
   // The IDs of the students to move: at least one, at most 100.
@@ -1038,36 +1014,13 @@ message MoveCoacheesRequest {
   string coach_user_id = 3;
   // Optional, at most 200 characters: it goes with the notices.
   string message = 4;
-  // The change can be undone for a minute, and the notices wait for it; for one student alone.
-  bool undoable = 5;
 }
 
 // The result of the move.
 message MoveCoacheesResponse {
+  reserved 2, 3;
   // How many students got the new coach (one that had her already is left as it is).
   int32 moved = 1;
-  // An undoable move: the ID to undo it with.
-  string move_id = 2;
-  // An undoable move: until when it can be undone.
-  google.protobuf.Timestamp undo_until = 3;
-}
-
-// Asks to undo a move.
-message UndoCoachMoveRequest {
-  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
-  string idempotency_key = 1;
-  // The ID of the student.
-  string student_id = 2;
-  // The ID of the move (MoveCoacheesResponse).
-  string move_id = 3;
-  // The coach the move gave her.
-  string coach_user_id = 4;
-}
-
-// The move is undone.
-message UndoCoachMoveResponse {
-  // An earlier change of the same minute stands again: its notices leave a minute from now. False: nobody is told of anything.
-  bool pending = 1;
 }
 
 // Asks to set who can be a coach.
@@ -1463,7 +1416,7 @@ message SetRolesResponse {}
 // person; it carries nothing else, the office's pages load again.
 message PeopleChanged {}
 
-// Asks to send invitations to the given people as one new wave.
+// Asks to send invitations to the given people.
 message InvitePeopleRequest {
   // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
@@ -1473,12 +1426,11 @@ message InvitePeopleRequest {
 
 // How many invitations went out, and who was skipped.
 message InvitePeopleResponse {
+  reserved 3;
   // How many invitations were sent.
   int32 sent = 1;
   // The people who got no invitation, each with the reason.
   repeated InviteSkipped skipped = 2;
-  // The number of the wave they went out with; 0 when none was sent.
-  int32 wave = 3;
 }
 
 // A person who got no invitation, and why: "active" (signs in already), "locked", "no_login" (a
@@ -1509,83 +1461,31 @@ enum InvitationGroup {
 // Asks for the invitations page; it has no parameters.
 message GetInvitationsRequest {}
 
-// Who waits for an invitation, the sent waves and the email previews.
+// Everybody who has no account yet.
 message GetInvitationsResponse {
-  // Who waits for an invitation, by group and last name.
-  repeated WaitingPerson waiting = 1;
-  // The number the next wave gets.
-  int32 next_wave = 2;
-  // The sent waves, newest first.
-  repeated InvitationWave waves = 3;
-  // The invitation email in each language of the people waiting (the link's secret left out).
-  repeated InvitationPreview previews = 4;
+  reserved 1, 2, 3, 4;
+  // The people, by group and last name.
+  repeated PersonWithoutAccount people = 5;
 }
 
-// A person without an invitation.
-message WaitingPerson {
+// A person who has no account yet.
+message PersonWithoutAccount {
   // The student's, guardian's or staff member's ID.
   string id = 1;
   // The group of the invitations page the person belongs to.
   InvitationGroup group = 2;
   // The person's name.
   string name = 3;
-  // The address the invitation would go to.
+  // The address the invitation goes to.
   string email = 4;
-  // de-CH, fr-CH, it-CH or en: the language of her email.
-  string locale = 5;
-  // A student whose address another account uses, or who has none: "Keine eigene Anmeldeadresse",
-  // she gets no invitation.
-  bool no_own_address = 6;
-}
-
-// A sent invitation wave and what became of it.
-message InvitationWave {
-  // The ID of the wave.
-  string id = 1;
-  // The number of the wave, counted from 1.
-  int32 number = 2;
-  // When the wave was sent.
-  google.protobuf.Timestamp sent_at = 3;
-  // The groups the wave covered.
-  repeated InvitationGroup groups = 4;
-  // How many invitations left with it.
-  int32 sent = 5;
-  // How many of its invitations are accepted now.
-  int32 accepted = 6;
-  // How many of its invitations are still open.
-  int32 open = 7;
-  // Refused by the mail server.
-  int32 undeliverable = 8;
-  // Its open invitations were sent again, less than 7 days ago.
-  bool resent = 9;
-}
-
-// The invitation email in one language.
-message InvitationPreview {
-  // The language: de-CH, fr-CH, it-CH or en.
-  string locale = 1;
-  // The subject line of the email.
-  string subject = 2;
-  // The body text of the email, with the link's secret left out.
-  string text = 3;
-}
-
-// Asks to send the open invitations of a wave, or one person's, again.
-message ResendInvitationsRequest {
-  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
-  string idempotency_key = 1;
-  // One of them: a wave, or a person (a student's, guardian's or staff member's ID).
-  string wave_id = 2;
-  // The person whose invitation is sent again; empty when wave_id is set.
-  string person_id = 3;
-}
-
-// How many invitations were sent again.
-message ResendInvitationsResponse {
-  // How many invitations were sent again with a new link.
-  int32 sent = 1;
-  // Open invitations left out because the mail server refused their address.
-  int32 undeliverable = 2;
+  // A student whose address another account uses, or who has none: she gets no invitation.
+  bool no_own_address = 5;
+  // She is invited and has not signed in yet.
+  bool invited = 6;
+  // When the link of her invitation was sent.
+  google.protobuf.Timestamp invited_at = 7;
+  // The mail server refused the address: no invitation until it is corrected.
+  bool undeliverable = 8;
 }
 
 // Asks to correct an address the mail server refused.

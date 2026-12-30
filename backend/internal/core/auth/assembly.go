@@ -57,11 +57,10 @@ func (s *Service) OnInvitationAccepted(fn Accepted) {
 	s.onAccepted = fn
 }
 
-// OnInvitationUndeliverable sets what runs in the transaction that records a hard bounce of an
-// invitation (UJ-17.S16): internal/core/people announces it to the office's open pages. Set it before
-// the first request; nil does nothing.
-func (s *Service) OnInvitationUndeliverable(fn Accepted) {
+// OnInvitationDelivery sets what runs in the transaction that records whether an invitation was sent or refused for good (UJ-17.S15, S16):
+// internal/core/people announces it to the office's open pages. Set it before the first request; nil does nothing.
+func (s *Service) OnInvitationDelivery(fn Accepted) {
 	s.endMu.Lock()
 	defer s.endMu.Unlock()
-	s.onUndeliverable = fn
+	s.onDelivery = fn
 }

@@ -146,9 +146,7 @@ func TestHandOver(t *testing.T) {
 	x.deputy(x.petra, x.lukas, "[2027-02-01,2027-02-10)")  // she cannot stand in for herself
 	x.deputy(x.lukas, simon, "[2027-01-12,2027-02-10)")    // his own
 	x.deputy(andrea, x.lukas, "[2027-01-12,2027-02-10)")   // stale: Andrea is no teacher
-	x.familiesKnow()
-	hers := x.ids(`SELECT DISTINCT student_id::text FROM coach_deputy_told t JOIN coach_deputies d USING (deputy_id) WHERE d.coach_user_id = $1::uuid`, x.miriam)
-	his := x.ids(`SELECT DISTINCT student_id::text FROM coach_deputy_told t JOIN coach_deputies d USING (deputy_id) WHERE d.coach_user_id = $1::uuid`, x.lukas)
+	x.exec(`UPDATE coach_deputies SET families_told = true`)
 	want := x.holds()
 	if !strings.HasPrefix(want, "classes=1 coachees=10 deputies=3") {
 		t.Fatalf("he holds %s", want)
@@ -172,8 +170,8 @@ func TestHandOver(t *testing.T) {
 	if n := x.count(`SELECT count(*) FROM coach_deputies WHERE upper(period) > '2027-01-16'`); n != 1 {
 		t.Errorf("%d periods go on, want Petra's for Miriam", n)
 	}
-	if n := x.count(`SELECT count(*) FROM coach_deputies WHERE coach_user_id = $1::uuid AND deputy_user_id = $2::uuid AND period = '[2027-01-16,2027-01-30)'`, x.miriam, x.petra); n != 1 {
-		t.Error("Petra does not stand in for Miriam")
+	if n := x.count(`SELECT count(*) FROM coach_deputies WHERE coach_user_id = $1::uuid AND deputy_user_id = $2::uuid AND period = '[2027-01-16,2027-01-30)' AND families_told`, x.miriam, x.petra); n != 1 {
+		t.Error("Petra does not stand in for Miriam, or the families that knew of Lukas do not see her")
 	}
 	// Simon, Andrea and Miriam each read of their period once, and Petra that her own deputy is gone, but not of the one she
 	// takes over; the leaver reads of none.
@@ -182,67 +180,11 @@ func TestHandOver(t *testing.T) {
 			t.Errorf("%s read of %d deputies, want %d", who, got, n)
 		}
 	}
-	// Miriam's families read once that Petra stands in now, and never that nobody does any more. His own read who the coach is now, and nothing of his deputy or
-	// of the one of Petra that he was to be.
-	heard := x.familyReads()
-	for _, id := range hers {
-		if got := heard(id); got != "Petra Lang from" {
-			t.Errorf("a family of Miriam's reads %q", got)
-		}
-	}
-	for _, id := range his {
-		if got := heard(id); got != "" {
-			t.Errorf("a family of his reads %q", got)
-		}
-	}
-	if len(hers) == 0 || len(his) != 10 {
-		t.Errorf("%d and %d families knew of a deputy", len(hers), len(his))
+	if n := x.count(`SELECT count(*) FROM notifications WHERE kind = $1`, notify.KindCoachDeputyFamily); n != 0 {
+		t.Errorf("%d family notices, nobody chose to tell them", n)
 	}
 	if n := x.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'COACH_DEPUTY_SET'`); n != 4 {
 		t.Errorf("%d deputies in the trail", n)
-	}
-}
-
-// familiesKnow writes down that the families of every coachee were told of the deputies as they stand.
-func (x *exit) familiesKnow() {
-	x.t.Helper()
-	x.exec(`INSERT INTO coach_deputy_told (deputy_id, student_id, told_user_id, first_day, last_day)
-		SELECT DISTINCT d.deputy_id, e.student_id, d.deputy_user_id, lower(d.period), upper(d.period) - 1 FROM coach_deputies d JOIN student_enrollments e ON e.active_period && d.period
-		JOIN classes c USING (class_id) WHERE coalesce(e.coach_user_id, c.class_teacher_user_id) = d.coach_user_id`)
-}
-
-// Nobody takes over: the families of the coach he stood in for read that it is over, or that nothing comes of a period after his last day; his own read until when
-// his deputy was there, and never that he is the coach again.
-func TestHandOver_withoutASuccessor(t *testing.T) {
-	for _, c := range []struct{ his, hers, ofHis, ofHers string }{
-		{"[2027-01-12,2027-02-10)", "[2027-01-13,2027-01-30)", "Simon Hunziker until 2027-01-15", "Lukas Meier ends"},
-		{"[2027-01-16,2027-02-10)", "[2027-01-16,2027-01-30)", "Simon Hunziker does not come", "Lukas Meier does not come"},
-	} {
-		x := newExit(t)
-		x.plan.Successor, x.plan.Fallback = people.Taker{}, people.Taker{}
-		x.deputy(x.lukas, x.user("Simon", "Hunziker"), c.his)
-		x.deputy(x.miriam, x.lukas, c.hers)
-		x.familiesKnow()
-		coachees := func(coach string) []string {
-			return x.ids(`SELECT DISTINCT student_id::text FROM coach_deputy_told t JOIN coach_deputies d USING (deputy_id) WHERE d.coach_user_id = $1::uuid`, coach)
-		}
-		his, hers := coachees(x.lukas), coachees(x.miriam)
-		if len(his) == 0 || len(hers) == 0 {
-			t.Fatal("nobody knows of a deputy")
-		}
-		x.exec(`DELETE FROM notifications`)
-		x.mustRun()
-		heard := x.familyReads()
-		for _, id := range his {
-			if got := heard(id); got != c.ofHis {
-				t.Errorf("%s: a family of his reads %q, want %q", c.his, got, c.ofHis)
-			}
-		}
-		for _, id := range hers {
-			if got := heard(id); got != c.ofHers {
-				t.Errorf("%s: a family of Miriam's reads %q, want %q", c.hers, got, c.ofHers)
-			}
-		}
 	}
 }
 
@@ -730,42 +672,5 @@ func TestEndStaffAccess_theStaffPlanEnds(t *testing.T) {
 	x.leave(x.miriam, "ENDED")
 	if n := x.count(`SELECT count(*) FROM staff_plans p JOIN staff_members m USING (member_id) WHERE m.user_id = $1::uuid`, x.miriam); n != 0 {
 		t.Errorf("%d plans of somebody who had none", n)
-	}
-}
-
-// He leaves with the end of the school year, or in the middle of it with a child that would come to him after the holidays: what the families were told of the
-// deputies of August is said where it is not true any more and nothing else tells them.
-func TestHandOver_theDeputiesOfTheNextYear(t *testing.T) {
-	for _, c := range []struct {
-		name                string
-		last                string // his last day
-		successor           bool
-		leo, lara, ofMiriam string
-	}{
-		{"at the end of the year, nobody follows", "2027-07-31", false, "Simon Hunziker does not come", "Simon Hunziker does not come", "Lukas Meier does not come"},
-		{"at the end of the year, Petra follows", "2027-07-31", true, "", "", "Petra Lang from"},
-		{"in January, nobody follows", "2027-01-15", false, "Simon Hunziker does not come", "Simon Hunziker does not come", "Lukas Meier does not come"},
-		// Both read nothing of the coach of the next year: Leo's family that Petra is his coach now, Lara's not even that.
-		{"in January, Petra follows", "2027-01-15", true, "Simon Hunziker does not come", "Simon Hunziker does not come", "Petra Lang from"},
-	} {
-		x := newExit(t)
-		simon, leo, lara := x.user("Simon", "Hunziker"), x.student("Leo", "Keller"), x.student("Lara", "Wenger")
-		x.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid`, lara, x.miriam)
-		hers := x.ids(`SELECT e.student_id::text FROM student_enrollments e JOIN classes c USING (class_id) WHERE coalesce(e.coach_user_id, c.class_teacher_user_id) = $1::uuid AND e.student_id <> $2::uuid ORDER BY 1 LIMIT 1`, x.miriam, lara)
-		x.nextYear(map[string][]string{x.lukas: {leo, lara}, x.miriam: hers})
-		x.last, _ = time.Parse(time.DateOnly, c.last)
-		x.plan.LastDay = x.last
-		if !c.successor {
-			x.plan.Successor, x.plan.Fallback = people.Taker{}, people.Taker{}
-		}
-		x.deputy(x.lukas, simon, "[2027-08-20,2027-09-01)")
-		x.deputy(x.miriam, x.lukas, "[2027-08-20,2027-09-01)")
-		x.familiesKnow()
-		x.exec(`DELETE FROM notifications`)
-		x.mustRun()
-		heard := x.familyReads()
-		if a, b, of := heard(leo), heard(lara), heard(hers[0]); a != c.leo || b != c.lara || of != c.ofMiriam {
-			t.Errorf("%s: Leo %q, Lara %q, the child of Miriam %q; want %q, %q, %q", c.name, a, b, of, c.leo, c.lara, c.ofMiriam)
-		}
 	}
 }

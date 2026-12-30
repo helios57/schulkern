@@ -31,7 +31,7 @@ const texts = {
 
 /**
  * The office's area (slice 1A.1): the dashboard (board Dashboard) and the people (boards People,
- * PersonDetail, PersonEdit), the roster import (board RosterImport, slice 1A.4), the invitation waves
+ * PersonDetail, PersonEdit), the roster import (board RosterImport, slice 1A.4), the invitations
  * (board Invitations, slice 1A.7) and the classes and coaches (board Classes, slice 1A.8). Loaded lazily
  * and only for the office's view (labels.ts, officeOnly).
  */

@@ -18,7 +18,6 @@ var rpcRules = map[string]Action{
 	// Klassen und Coaches (slice 1A.8): "coach assignment" belongs to the office.
 	"/schulkern.core.v1.MasterDataService/GetCoaching":       ActionPeople,
 	"/schulkern.core.v1.MasterDataService/MoveCoachees":      ActionPeople,
-	"/schulkern.core.v1.MasterDataService/UndoCoachMove":     ActionPeople,
 	"/schulkern.core.v1.MasterDataService/SaveCoachSettings": ActionStaffAndLinks,
 	"/schulkern.core.v1.MasterDataService/SetCoachRole":      ActionStaffAndLinks,
 	// A coach's deputy (slice 2D.19): ✓ secretary and school admin.
@@ -59,12 +58,10 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.AdapterService/DryRunRoster": ActionRosterSync,
 	"/schulkern.core.v1.AdapterService/ApplyRoster":  ActionRosterSync,
 	"/schulkern.core.v1.AdapterService/GetSyncRun":   ActionRosterSync,
-	// Invitations (slice 1A.6): the row "invitation waves", the office.
-	"/schulkern.core.v1.MasterDataService/InvitePeople": ActionPeople,
-	// Invitation waves (slice 1A.7): the same row, the office.
-	"/schulkern.core.v1.MasterDataService/GetInvitations":    ActionPeople,
-	"/schulkern.core.v1.MasterDataService/ResendInvitations": ActionPeople,
-	"/schulkern.core.v1.MasterDataService/CorrectEmail":      ActionPeople,
+	// Invitations (slice 1A.6): the row "invitations", the office.
+	"/schulkern.core.v1.MasterDataService/InvitePeople":   ActionPeople,
+	"/schulkern.core.v1.MasterDataService/GetInvitations": ActionPeople,
+	"/schulkern.core.v1.MasterDataService/CorrectEmail":   ActionPeople,
 	// Contact and statistics data, the class list (slice 1A.10): the office (the secretary's
 	// "contact changes", PROFILES §3); the statistics travel with UpdateStudent.
 	"/schulkern.core.v1.MasterDataService/UpdateGuardianContact": ActionPeople,

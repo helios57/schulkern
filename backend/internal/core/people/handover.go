@@ -199,18 +199,6 @@ func (s *Service) HandOver(ctx context.Context, tx pgx.Tx, now time.Time, p Hand
 	if err != nil {
 		return HandedOver{}, err
 	}
-	// The deputies of every coach concerned at once, in one order, before the first unit.
-	coaches, err := deputyCoaches(ctx, tx, p.From, p.LastDay)
-	if err != nil {
-		return HandedOver{}, err
-	}
-	var students []string
-	for _, u := range units {
-		students = append(students, u.Students...)
-	}
-	if err := holdDeputies(ctx, tx, nonEmpty(append(coaches, p.From, p.Successor.ID, p.Fallback.ID)...), students...); err != nil {
-		return HandedOver{}, err
-	}
 	out := HandedOver{Facts: nonEmpty(p.From, p.Successor.ID, p.Fallback.ID)}
 	var first, second []HandoverUnit
 	for _, u := range units {
@@ -294,7 +282,7 @@ func (s *Service) handUnit(ctx context.Context, tx pgx.Tx, now time.Time, h Hand
 			d.First = h.After()
 		}
 		c, err := SetCoachDeputy(ctx, tx, now, h.After(), h.Actor, DeputyInput{ID: d.ID, DeputyUserID: h.To.ID, First: d.First, Last: d.Last,
-			Selected: d.Selected, Students: d.Students, Tell: d.Tell, untold: []string{h.From, h.To.ID}}, batch)
+			Selected: d.Selected, Students: d.Students, untold: []string{h.From, h.To.ID}}, batch)
 		return c.Users, err
 	}
 	for _, x := range s.hooks.lifecycles {
@@ -385,37 +373,15 @@ func (s *Service) handStudents(ctx context.Context, tx pgx.Tx, now time.Time, h 
 		if err != nil {
 			return nil, err
 		}
-		open, err := takeMove(ctx, tx, st.id)
-		if err != nil {
-			return nil, err
-		}
 		left[st.id] = []string{h.From, h.To.ID}
-		if open != nil {
-			left[st.id] = nonEmpty(append(left[st.id], open.coaches...)...)
-		}
-		if open != nil && open.before.id != h.From {
-			// Nobody was told yet that whoever leaves was the coach for a moment: they hear of the change from the one they know of.
-			err = tellCoach(ctx, tx, h.LastDay, batch, st.id, st.userID, open.before, coachRef{h.To.ID, h.To.Name}, open.message, h.From, h.To.ID)
-		} else {
-			_, err = batch.Add(ctx, tx, notify.Notice{Kind: notify.KindCoachChanged, SubjectKind: notify.SubjectStudent, SubjectID: st.id,
-				Params: notify.Params{Before: h.FromName, After: h.To.Name, Subject: notify.CoachLeaves}},
-				without(append([]string{st.userID}, family...), h.From, h.To.ID)...)
-			if err == nil {
-				err = tellNewCoachDeputies(ctx, tx, h.After(), batch, st.id, coachRef{h.From, h.FromName}, coachRef{h.To.ID, h.To.Name}, false, h.From)
-			}
-		}
-		if err != nil {
+		if _, err := batch.Add(ctx, tx, notify.Notice{Kind: notify.KindCoachChanged, SubjectKind: notify.SubjectStudent, SubjectID: st.id,
+			Params: notify.Params{Before: h.FromName, After: h.To.Name, Subject: notify.CoachLeaves}},
+			without(append([]string{st.userID}, family...), h.From, h.To.ID)...); err != nil {
 			return nil, err
 		}
 		facts = append(facts, guardians...)
 	}
 	for _, id := range u.Students {
-		if !slices.ContainsFunc(running, func(st coachee) bool { return st.id == id }) {
-			// A later school year alone: nobody reads that the coach of then is another one, but what was told of her deputy is not true any more.
-			if err := tellNewCoachDeputies(ctx, tx, h.After(), batch, id, coachRef{h.From, h.FromName}, coachRef{h.To.ID, h.To.Name}, true, h.From); err != nil {
-				return nil, err
-			}
-		}
 		if err := s.studentChanged(ctx, tx, now, id); err != nil {
 			return nil, err
 		}

@@ -106,17 +106,9 @@
   }
 
   <div class="sk-mc-note" [class.sk-mc-note--on]="note() || problem()">
-    <span role="status" data-e2e="lists.coaches.note">{{ note() }}</span>
+    <span #noteLine role="status" tabindex="-1" data-e2e="lists.coaches.note">{{ note() }}</span>
     @if (problem()) {
       <span class="sk-error" role="alert" data-e2e="lists.coaches.failed">{{ problem() }}</span>
-    }
-    @if (changed()) {
-      <button skButton #undoButton [disabled]="busy()" (click)="undo()" data-e2e="lists.coaches.undo">
-        {{ i18n.t('lists.coaches.undo') }}
-      </button>
-      @if (!changed()!.next) {
-        <span class="sk-xs sk-muted">{{ i18n.t('lists.coaches.undoHelp') }}</span>
-      }
     }
   </div>
 

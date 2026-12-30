@@ -16,8 +16,8 @@ import (
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
-// The roster of seed v2 (slice 1A.1): the cast of design/AUTHORING.md §6, as the day-1 import and two
-// invitation waves left it (UJ-17 preconditions). 55 students in 5 classes, 85 guardians, the six
+// The roster of seed v2 (slice 1A.1): the cast of design/AUTHORING.md §6, as the day-1 import and the
+// invitations left it (UJ-17 preconditions). 55 students in 5 classes, 85 guardians, the six
 // teachers; with the personas of the other roles 13 staff. Synthetic only: invented names, addresses
 // under example.ch.
 
@@ -60,8 +60,7 @@ type Parent struct {
 	Status    auth.Status
 	Locale    i18n.Locale // "" for de-CH
 	Manual    bool        // added by hand, not by the roster
-	// Bounced: the mail server refused the address of the invitation of wave 1 (UJ-17 preconditions,
-	// slice 1A.7); the guardian is invited and "E-Mail unzustellbar".
+	// Bounced: the mail server refused the address of the invitation (UJ-17 preconditions); the guardian is invited and "E-Mail unzustellbar".
 	Bounced bool
 	// Billing: the guardian has the right billing for the child besides the default rights (she pays, slice 3A.1).
 	Billing bool
@@ -176,6 +175,15 @@ func SchoolYear(now time.Time) (from, to time.Time, name string) {
 	from = time.Date(y, time.August, 17, 0, 0, 0, 0, time.UTC)
 	to = time.Date(y+1, time.July, 3, 0, 0, 0, 0, time.UTC)
 	return from, to, fmt.Sprintf("%d/%02d", y, (y+1)%100)
+}
+
+// schoolDay is a day of the school year starting at from, at hour:minute in Zurich, never after now.
+func schoolDay(from time.Time, days, hour, minute int, now time.Time) time.Time {
+	t := time.Date(from.Year(), from.Month(), from.Day()+days, hour, minute, 0, 0, clock.Zurich)
+	if t.After(now) {
+		return now
+	}
+	return t
 }
 
 // BirthDate is a pupil's birth date in the school year starting at from: the age of the grade
@@ -344,7 +352,8 @@ func writeRoster(ctx context.Context, db people.TxDB, now time.Time, accounts ma
 			}
 		}
 	}
-	return writeWaves(ctx, db, now, accounts)
+	// The invitations that are open left on 15 September, sent by the school admin.
+	return people.SeedInvitations(ctx, db, schoolDay(from, 29, 10, 30, now), accounts[Karin.Persona])
 }
 
 // personaEmail is a persona's seed address (the roster knows her by it, also when a tester's

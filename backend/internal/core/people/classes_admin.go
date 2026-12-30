@@ -80,8 +80,6 @@ type ClassSaved struct {
 	Moved     []string
 	Guardians []string
 	Coaches   []string
-	// Left are the coaches of an open change of a student (coach_moves) that this one closed.
-	Left map[string][]string
 }
 
 type classRow struct {
@@ -377,15 +375,6 @@ func tellClassTeacher(ctx context.Context, db TxDB, batch *notify.Batch, class, 
 // and the old coach's deputy of today.
 func tellCoachChange(ctx context.Context, db TxDB, now, today time.Time, actor Actor, batch *notify.Batch, students []coachee,
 	before, after coachRef, out *ClassSaved) error {
-	out.Left = map[string][]string{}
-	ids := make([]string, len(students))
-	for i, s := range students {
-		ids[i] = s.id
-	}
-	// The deputies of every coach concerned at once, before anything of them is read.
-	if err := holdDeputies(ctx, db, []string{before.id, after.id}, ids...); err != nil {
-		return err
-	}
 	for _, s := range students {
 		if err := audit.Append(ctx, db, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.CoachChanged,
 			SubjectKind: audit.KindStudent, SubjectID: s.id, Field: "coach", Before: before.name, After: after.name}); err != nil {
@@ -395,16 +384,7 @@ func tellCoachChange(ctx context.Context, db TxDB, now, today time.Time, actor A
 		if err != nil {
 			return err
 		}
-		// Whoever was not told yet of a change a moment ago (MoveCoach) hears of both as one.
-		open, err := takeMove(ctx, db, s.id)
-		if err != nil {
-			return err
-		}
-		known, message := before, ""
-		if open != nil {
-			known, message, out.Left[s.id] = open.before, open.message, open.coaches
-		}
-		if err := tellCoach(ctx, db, today, batch, s.id, s.userID, known, after, message); err != nil {
+		if err := tellCoach(ctx, db, today, batch, s.id, s.userID, before, after, ""); err != nil {
 			return err
 		}
 		out.Moved = append(out.Moved, s.id)

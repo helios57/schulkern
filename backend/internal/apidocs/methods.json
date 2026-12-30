@@ -18997,8 +18997,8 @@
    "package": "schulkern.core.v1",
    "name": "CorrectEmail",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/CorrectEmail",
-   "summary": "Corrects an address the mail server refused: the person is \"Noch nicht eingeladen\" again and the next wave reaches her.",
-   "description": "Corrects an address the mail server refused: the person is \"Noch nicht eingeladen\" again and the next wave reaches her. One audit row; nobody is told. FAILED_PRECONDITION \"deliverable\" when the address was not refused, \"no_account\" for a person without an account, ALREADY_EXISTS \"email\" when another account has it, INVALID_ARGUMENT \"email\" for a bad address, NOT_FOUND \"not found\" for an unknown person.",
+   "summary": "Corrects an address the mail server refused: the person is \"Noch nicht eingeladen\" again and the next invitation reaches her.",
+   "description": "Corrects an address the mail server refused: the person is \"Noch nicht eingeladen\" again and the next invitation reaches her. One audit row; nobody is told. FAILED_PRECONDITION \"deliverable\" when the address was not refused, \"no_account\" for a person without an account, ALREADY_EXISTS \"email\" when another account has it, INVALID_ARGUMENT \"email\" for a bad address, NOT_FOUND \"not found\" for an unknown person.",
    "command": true,
    "template": true,
    "notes": [],
@@ -19006,7 +19006,7 @@
    "warnings": false,
    "rights": {
     "action": "people.office",
-    "row": "People list, manual entry, local corrections",
+    "row": "People list, manual entry, changing the data of a person",
     "roles": [
      "SECRETARY",
      "SCHOOL_ADMIN"
@@ -19193,7 +19193,7 @@
    "warnings": false,
    "rights": {
     "action": "people.office",
-    "row": "People list, manual entry, local corrections",
+    "row": "People list, manual entry, changing the data of a person",
     "roles": [
      "SECRETARY",
      "SCHOOL_ADMIN"
@@ -19363,7 +19363,7 @@
    "warnings": false,
    "rights": {
     "action": "people.office",
-    "row": "People list, manual entry, local corrections",
+    "row": "People list, manual entry, changing the data of a person",
     "roles": [
      "SECRETARY",
      "SCHOOL_ADMIN"
@@ -19456,7 +19456,7 @@
    "warnings": false,
    "rights": {
     "action": "people.office",
-    "row": "People list, manual entry, local corrections",
+    "row": "People list, manual entry, changing the data of a person",
     "roles": [
      "SECRETARY",
      "SCHOOL_ADMIN"
@@ -19559,7 +19559,7 @@
    "warnings": false,
    "rights": {
     "action": "people.office",
-    "row": "People list, manual entry, local corrections",
+    "row": "People list, manual entry, changing the data of a person",
     "roles": [
      "SECRETARY",
      "SCHOOL_ADMIN"
@@ -19701,8 +19701,8 @@
    "package": "schulkern.core.v1",
    "name": "GetInvitations",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/GetInvitations",
-   "summary": "The invitations page: who waits for an invitation, by group, the invitation email in each language of them, and the sent waves with what became of them.",
-   "description": "The invitations page: who waits for an invitation, by group, the invitation email in each language of them, and the sent waves with what became of them. It has no error of its own beyond authorization.",
+   "summary": "Everybody who has no account yet: who is not invited, and whose invitation is open.",
+   "description": "Everybody who has no account yet: who is not invited, and whose invitation is open. It has no error of its own beyond authorization.",
    "command": false,
    "template": false,
    "notes": [],
@@ -19710,7 +19710,7 @@
    "warnings": false,
    "rights": {
     "action": "people.office",
-    "row": "People list, manual entry, local corrections",
+    "row": "People list, manual entry, changing the data of a person",
     "roles": [
      "SECRETARY",
      "SCHOOL_ADMIN"
@@ -19731,31 +19731,13 @@
    "response": {
     "name": "GetInvitationsResponse",
     "fullName": "schulkern.core.v1.GetInvitationsResponse",
-    "description": "Who waits for an invitation, the sent waves and the email previews.",
+    "description": "Everybody who has no account yet.",
     "fields": [
      {
-      "name": "waiting",
-      "json": "waiting",
-      "type": "WaitingPerson[]",
-      "description": "Who waits for an invitation, by group and last name."
-     },
-     {
-      "name": "next_wave",
-      "json": "nextWave",
-      "type": "int32",
-      "description": "The number the next wave gets."
-     },
-     {
-      "name": "waves",
-      "json": "waves",
-      "type": "InvitationWave[]",
-      "description": "The sent waves, newest first."
-     },
-     {
-      "name": "previews",
-      "json": "previews",
-      "type": "InvitationPreview[]",
-      "description": "The invitation email in each language of the people waiting (the link's secret left out)."
+      "name": "people",
+      "json": "people",
+      "type": "PersonWithoutAccount[]",
+      "description": "The people, by group and last name."
      }
     ]
    },
@@ -19898,7 +19880,7 @@
    "name": "InvitePeople",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/InvitePeople",
    "summary": "Sends each person her invitation: an account that is not yet invited or invited becomes INVITED, and a job mails a new link valid for 7 days (an earlier link stops working).",
-   "description": "Sends each person her invitation: an account that is not yet invited or invited becomes INVITED, and a job mails a new link valid for 7 days (an earlier link stops working). A student from the login grade on gets her own account here, only with an address no other account uses. A person who cannot be invited is skipped with the reason; the others are sent. Every invitation is audited; the office's pages follow live. INVALID_ARGUMENT \"ids\" for none or more than 500; NOT_FOUND \"not found\" for an ID that is no person (nothing is sent then). The reasons of the skipped are active, locked, no_login, no_email, shared_email and undeliverable; wave is 0 when nobody was invited. The invited go out as one new invitation wave, from the invitations page or from the people list; a person whose address the mail server refused is skipped (\"undeliverable\") until the address is corrected.",
+   "description": "Sends each person her invitation: an account that is not yet invited or invited becomes INVITED, and a job mails a new link valid for 7 days (an earlier link stops working). A student from the login grade on gets her own account here, only with an address no other account uses. A person who cannot be invited is skipped with the reason; the others are sent. Every invitation is audited; the office's pages follow live. INVALID_ARGUMENT \"ids\" for none or more than 500; NOT_FOUND \"not found\" for an ID that is no person (nothing is sent then). The reasons of the skipped are active, locked, no_login, no_email, shared_email and undeliverable (the mail server refused the address, until it is corrected).",
    "command": true,
    "template": true,
    "notes": [],
@@ -19906,7 +19888,7 @@
    "warnings": false,
    "rights": {
     "action": "people.office",
-    "row": "People list, manual entry, local corrections",
+    "row": "People list, manual entry, changing the data of a person",
     "roles": [
      "SECRETARY",
      "SCHOOL_ADMIN"
@@ -19920,14 +19902,13 @@
     "NOT_FOUND"
    ],
    "reasons": [
-    "ids",
-    "undeliverable"
+    "ids"
    ],
    "warningCodes": [],
    "request": {
     "name": "InvitePeopleRequest",
     "fullName": "schulkern.core.v1.InvitePeopleRequest",
-    "description": "Asks to send invitations to the given people as one new wave.",
+    "description": "Asks to send invitations to the given people.",
     "fields": [
      {
       "name": "idempotency_key",
@@ -19959,12 +19940,6 @@
       "json": "skipped",
       "type": "InviteSkipped[]",
       "description": "The people who got no invitation, each with the reason."
-     },
-     {
-      "name": "wave",
-      "json": "wave",
-      "type": "int32",
-      "description": "The number of the wave they went out with; 0 when none was sent."
      }
     ]
    },
@@ -20142,7 +20117,7 @@
    "warnings": false,
    "rights": {
     "action": "people.office",
-    "row": "People list, manual entry, local corrections",
+    "row": "People list, manual entry, changing the data of a person",
     "roles": [
      "SECRETARY",
      "SCHOOL_ADMIN"
@@ -20208,7 +20183,7 @@
    "warnings": false,
    "rights": {
     "action": "people.office",
-    "row": "People list, manual entry, local corrections",
+    "row": "People list, manual entry, changing the data of a person",
     "roles": [
      "SECRETARY",
      "SCHOOL_ADMIN"
@@ -20403,7 +20378,7 @@
    "name": "MoveCoachees",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/MoveCoachees",
    "summary": "Moves students to another coach: one audit row per student, and a notice for each student with an own login, her guardians with custody or academic view (never an info-only one), the old and the new coach, with the optional message, in the same transaction (PROFILES §3).",
-   "description": "Moves students to another coach: one audit row per student, and a notice for each student with an own login, her guardians with custody or academic view (never an info-only one), the old and the new coach, with the optional message, in the same transaction (PROFILES §3). INVALID_ARGUMENT \"students\" without a student (or more than 100, or an ID that is no UUID), \"coach\" without a teacher who is not locked, \"message\" over 200 characters or with a line break; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"same_coach\" when every student has that coach already (nothing changes; a student who has her already is left out of a larger move). With undoable, for one student alone (else INVALID_ARGUMENT \"students\"), the change can be undone for a minute, and the notices leave after it: one notice for all changes of the minute, from the first coach to the last.",
+   "description": "Moves students to another coach: one audit row per student, and a notice for each student with an own login, her guardians with custody or academic view (never an info-only one), the old and the new coach, with the optional message, in the same transaction (PROFILES §3). INVALID_ARGUMENT \"students\" without a student (or more than 100, or an ID that is no UUID), \"coach\" without a teacher who is not locked, \"message\" over 200 characters or with a line break; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"same_coach\" when every student has that coach already (nothing changes; a student who has her already is left out of a larger move).",
    "command": true,
    "template": true,
    "notes": [],
@@ -20411,7 +20386,7 @@
    "warnings": false,
    "rights": {
     "action": "people.office",
-    "row": "People list, manual entry, local corrections",
+    "row": "People list, manual entry, changing the data of a person",
     "roles": [
      "SECRETARY",
      "SCHOOL_ADMIN"
@@ -20460,12 +20435,6 @@
       "json": "message",
       "type": "string",
       "description": "Optional, at most 200 characters: it goes with the notices."
-     },
-     {
-      "name": "undoable",
-      "json": "undoable",
-      "type": "bool",
-      "description": "The change can be undone for a minute, and the notices wait for it; for one student alone."
      }
     ]
    },
@@ -20479,18 +20448,6 @@
       "json": "moved",
       "type": "int32",
       "description": "How many students got the new coach (one that had her already is left as it is)."
-     },
-     {
-      "name": "move_id",
-      "json": "moveId",
-      "type": "string",
-      "description": "An undoable move: the ID to undo it with."
-     },
-     {
-      "name": "undo_until",
-      "json": "undoUntil",
-      "type": "timestamp",
-      "description": "An undoable move: until when it can be undone."
      }
     ]
    },
@@ -20500,10 +20457,9 @@
      "\u003cid from a List... answer\u003e"
     ],
     "coachUserId": "\u003cid from a List... answer\u003e",
-    "message": "\u003cfree text from the person\u003e",
-    "undoable": "\u003ctrue or false: ask the person\u003e"
+    "message": "\u003cfree text from the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentIds\":[\"\u003cid from a List... answer\u003e\"],\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"message\":\"\u003cfree text from the person\u003e\",\"undoable\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/MoveCoachees"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentIds\":[\"\u003cid from a List... answer\u003e\"],\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"message\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/MoveCoachees"
   },
   {
    "service": "MasterDataService",
@@ -20564,90 +20520,6 @@
     "deputyId": "\u003cid from a List... answer\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"deputyId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/RemoveCoachDeputy"
-  },
-  {
-   "service": "MasterDataService",
-   "package": "schulkern.core.v1",
-   "name": "ResendInvitations",
-   "path": "/api/v1/schulkern.core.v1.MasterDataService/ResendInvitations",
-   "summary": "Sends the open invitations of a wave again, or one person's: a new link valid 7 days, the old one stops working; accepted invitations and addresses the mail server refused are left out.",
-   "description": "Sends the open invitations of a wave again, or one person's: a new link valid 7 days, the old one stops working; accepted invitations and addresses the mail server refused are left out. INVALID_ARGUMENT \"wave_id\" unless exactly one of wave_id and person_id is set; NOT_FOUND \"not found\" for an unknown wave or person; FAILED_PRECONDITION \"not_invited\" when the person's invitation is not open.",
-   "command": true,
-   "template": true,
-   "notes": [],
-   "overridable": false,
-   "warnings": false,
-   "rights": {
-    "action": "people.office",
-    "row": "People list, manual entry, local corrections",
-    "roles": [
-     "SECRETARY",
-     "SCHOOL_ADMIN"
-    ],
-    "readOnly": false,
-    "browserOnly": false,
-    "stepUp": false
-   },
-   "codes": [
-    "INVALID_ARGUMENT",
-    "NOT_FOUND",
-    "FAILED_PRECONDITION"
-   ],
-   "reasons": [
-    "wave_id",
-    "not_invited"
-   ],
-   "warningCodes": [],
-   "request": {
-    "name": "ResendInvitationsRequest",
-    "fullName": "schulkern.core.v1.ResendInvitationsRequest",
-    "description": "Asks to send the open invitations of a wave, or one person's, again.",
-    "fields": [
-     {
-      "name": "idempotency_key",
-      "json": "idempotencyKey",
-      "type": "string",
-      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
-     },
-     {
-      "name": "wave_id",
-      "json": "waveId",
-      "type": "string",
-      "description": "One of them: a wave, or a person (a student's, guardian's or staff member's ID)."
-     },
-     {
-      "name": "person_id",
-      "json": "personId",
-      "type": "string",
-      "description": "The person whose invitation is sent again; empty when wave_id is set."
-     }
-    ]
-   },
-   "response": {
-    "name": "ResendInvitationsResponse",
-    "fullName": "schulkern.core.v1.ResendInvitationsResponse",
-    "description": "How many invitations were sent again.",
-    "fields": [
-     {
-      "name": "sent",
-      "json": "sent",
-      "type": "int32",
-      "description": "How many invitations were sent again with a new link."
-     },
-     {
-      "name": "undeliverable",
-      "json": "undeliverable",
-      "type": "int32",
-      "description": "Open invitations left out because the mail server refused their address."
-     }
-    ]
-   },
-   "example": {
-    "idempotencyKey": "\u003cnew UUID per change\u003e",
-    "waveId": "\u003cid from a List... answer\u003e",
-    "personId": "\u003cid from a List... answer\u003e"
-   },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"waveId\":\"\u003cid from a List... answer\u003e\",\"personId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/ResendInvitations"
   },
   {
    "service": "MasterDataService",
@@ -20995,7 +20867,7 @@
    "name": "SetCoachDeputy",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/SetCoachDeputy",
    "summary": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day, or on those of student_ids.",
-   "description": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day, or on those of student_ids. The office does it for every coach, a teacher for herself alone (PERMISSION_DENIED \"coach\" for another one). One audit row; the deputy (the old and the new one when it changes) and the coach are told, the school admins when the coach did it, and the family of each coachee it holds for only with tell_families, one notice per child; a family that was told hears of the end once nobody stands in for its child any more. INVALID_ARGUMENT \"student_ids\" for one who is none of her coachees on the first day (today, once it has started), \"coach\" for an unknown coach, \"deputy_invalid\" for the coach herself or someone without the teacher role, \"period\" for a last day before the first or before today, or a change that moves the first day into the past (a started period keeps its first day), \"deputy_overlap:\u003cdeputy_id\u003e|\u003cname\u003e|\u003cfirst day\u003e|\u003clast day\u003e\" when the coach has another deputy on one of the days (that one, the days as YYYY-MM-DD); FAILED_PRECONDITION \"teacher_locked\" for a locked deputy; NOT_FOUND for an unknown or ended deputy_id. Another deputy on a started period takes over on the first day entered, at the earliest today: the old deputy's period ends the day before, so the days until then stay hers.",
+   "description": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day, or on those of student_ids. The office does it for every coach, a teacher for herself alone (PERMISSION_DENIED \"coach\" for another one). One audit row; the deputy (the old and the new one when it changes) and the coach are told, the school admins when the coach did it, and the family of each coachee it holds for only with tell_families, one notice per child and command. A family that was told once sees who stands in for as long as the appointment lasts. INVALID_ARGUMENT \"student_ids\" for one who is none of her coachees on the first day (today, once it has started), \"coach\" for an unknown coach, \"deputy_invalid\" for the coach herself or someone without the teacher role, \"period\" for a last day before the first or before today, or a change that moves the first day into the past (a started period keeps its first day), \"deputy_overlap:\u003cdeputy_id\u003e|\u003cname\u003e|\u003cfirst day\u003e|\u003clast day\u003e\" when the coach has another deputy on one of the days (that one, the days as YYYY-MM-DD); FAILED_PRECONDITION \"teacher_locked\" for a locked deputy; NOT_FOUND for an unknown or ended deputy_id. Another deputy on a started period takes over on the first day entered, at the earliest today: the old deputy's period ends the day before, so the days until then stay hers.",
    "command": true,
    "template": true,
    "notes": [],
@@ -21452,7 +21324,7 @@
    "warnings": false,
    "rights": {
     "action": "people.office",
-    "row": "People list, manual entry, local corrections",
+    "row": "People list, manual entry, changing the data of a person",
     "roles": [
      "SECRETARY",
      "SCHOOL_ADMIN"
@@ -21632,92 +21504,6 @@
   {
    "service": "MasterDataService",
    "package": "schulkern.core.v1",
-   "name": "UndoCoachMove",
-   "path": "/api/v1/schulkern.core.v1.MasterDataService/UndoCoachMove",
-   "summary": "Restores the coach a student had before an undoable move: one audit row, and nobody is told of either; what an earlier change of the same minute left untold is told a minute from now.",
-   "description": "Restores the coach a student had before an undoable move: one audit row, and nobody is told of either; what an earlier change of the same minute left untold is told a minute from now. INVALID_ARGUMENT \"move_id\" for an ID that is no UUID; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"moved_again\" when she has got another coach since, \"undo_over\" when the minute is over.",
-   "command": true,
-   "template": true,
-   "notes": [],
-   "overridable": false,
-   "warnings": false,
-   "rights": {
-    "action": "people.office",
-    "row": "People list, manual entry, local corrections",
-    "roles": [
-     "SECRETARY",
-     "SCHOOL_ADMIN"
-    ],
-    "readOnly": false,
-    "browserOnly": false,
-    "stepUp": false
-   },
-   "codes": [
-    "INVALID_ARGUMENT",
-    "NOT_FOUND",
-    "FAILED_PRECONDITION"
-   ],
-   "reasons": [
-    "move_id",
-    "moved_again",
-    "undo_over"
-   ],
-   "warningCodes": [],
-   "request": {
-    "name": "UndoCoachMoveRequest",
-    "fullName": "schulkern.core.v1.UndoCoachMoveRequest",
-    "description": "Asks to undo a move.",
-    "fields": [
-     {
-      "name": "idempotency_key",
-      "json": "idempotencyKey",
-      "type": "string",
-      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
-     },
-     {
-      "name": "student_id",
-      "json": "studentId",
-      "type": "string",
-      "description": "The ID of the student."
-     },
-     {
-      "name": "move_id",
-      "json": "moveId",
-      "type": "string",
-      "description": "The ID of the move (MoveCoacheesResponse)."
-     },
-     {
-      "name": "coach_user_id",
-      "json": "coachUserId",
-      "type": "string",
-      "description": "The coach the move gave her."
-     }
-    ]
-   },
-   "response": {
-    "name": "UndoCoachMoveResponse",
-    "fullName": "schulkern.core.v1.UndoCoachMoveResponse",
-    "description": "The move is undone.",
-    "fields": [
-     {
-      "name": "pending",
-      "json": "pending",
-      "type": "bool",
-      "description": "An earlier change of the same minute stands again: its notices leave a minute from now. False: nobody is told of anything."
-     }
-    ]
-   },
-   "example": {
-    "idempotencyKey": "\u003cnew UUID per change\u003e",
-    "studentId": "\u003cid from a List... answer\u003e",
-    "moveId": "\u003cid from a List... answer\u003e",
-    "coachUserId": "\u003cid from a List... answer\u003e"
-   },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"moveId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/UndoCoachMove"
-  },
-  {
-   "service": "MasterDataService",
-   "package": "schulkern.core.v1",
    "name": "UnlinkGuardian",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/UnlinkGuardian",
    "summary": "Ends a guardian's link to a student from today on; the history keeps it.",
@@ -21859,7 +21645,7 @@
    "warnings": false,
    "rights": {
     "action": "people.office",
-    "row": "People list, manual entry, local corrections",
+    "row": "People list, manual entry, changing the data of a person",
     "roles": [
      "SECRETARY",
      "SCHOOL_ADMIN"
@@ -21951,7 +21737,7 @@
    "warnings": false,
    "rights": {
     "action": "people.office",
-    "row": "People list, manual entry, local corrections",
+    "row": "People list, manual entry, changing the data of a person",
     "roles": [
      "SECRETARY",
      "SCHOOL_ADMIN"
@@ -25214,7 +25000,7 @@
    "warnings": false,
    "rights": {
     "action": "year.decide",
-    "row": "School year: create, reset or remove the preparation",
+    "row": "School year: create, remove the preparation while it is empty",
     "roles": [
      "SCHOOL_ADMIN"
     ],
@@ -25370,7 +25156,7 @@
    "warnings": false,
    "rights": {
     "action": "year.decide",
-    "row": "School year: create, reset or remove the preparation",
+    "row": "School year: create, remove the preparation while it is empty",
     "roles": [
      "SCHOOL_ADMIN"
     ],
@@ -25447,7 +25233,7 @@
    "warnings": false,
    "rights": {
     "action": "year.decide",
-    "row": "School year: create, reset or remove the preparation",
+    "row": "School year: create, remove the preparation while it is empty",
     "roles": [
      "SCHOOL_ADMIN"
     ],
@@ -25683,7 +25469,7 @@
    "warnings": false,
    "rights": {
     "action": "year.decide",
-    "row": "School year: create, reset or remove the preparation",
+    "row": "School year: create, remove the preparation while it is empty",
     "roles": [
      "SCHOOL_ADMIN"
     ],

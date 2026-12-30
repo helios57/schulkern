@@ -45,19 +45,10 @@ const MaxInvite = 500
 // Skipped is a person who got no invitation.
 type Skipped struct{ ID, Reason string }
 
-// Wave is a sent invitation wave (slice 1A.7): its number and how many invitations left with it.
-// Number is 0 when nobody was invited (no wave is made then).
-type Wave struct{ Number, Sent int }
-
-// Invite sends the people with these IDs their invitation, as one new wave (slice 1A.7, UJ-17.S14,
-// E11). It returns the wave and who was skipped; ErrNotFound for an ID that is no person. now is the
-// instant of the injected clock, today the school's date.
-func Invite(ctx context.Context, db TxDB, now, today time.Time, actor Actor, ids []string) (Wave, []Skipped, error) {
-	var wave Wave
-	var waveID string
-	var skipped []Skipped
-	groups := map[Group]bool{}
-	// The invitees' accounts are locked first, in key order (the lock order of the auth tables): two waves
+// Invite sends the people with these IDs their invitation, or a new link to who was invited already (UJ-17.S14, S15, E11). It returns how many
+// left and who was skipped; ErrNotFound for an ID that is no person. now is the instant of the injected clock, today the school's date.
+func Invite(ctx context.Context, db TxDB, now, today time.Time, actor Actor, ids []string) (sent int, skipped []Skipped, err error) {
+	// The invitees' accounts are locked first, in key order (the lock order of the auth tables): two commands
 	// that share people then cannot each hold one of them and wait for the other.
 	var valid []string
 	for _, id := range ids {
@@ -66,9 +57,9 @@ func Invite(ctx context.Context, db TxDB, now, today time.Time, actor Actor, ids
 		}
 	}
 	// Students first (key order), then users (the lock order, lockAccount): a roster commit takes them in
-	// the same order, so a wave and a commit that share people cannot each hold one and want the other.
+	// the same order, so an invitation and a commit that share people cannot each hold one and want the other.
 	if _, err := db.Exec(ctx, `SELECT 1 FROM students WHERE student_id = ANY($1::uuid[]) ORDER BY student_id FOR NO KEY UPDATE`, valid); err != nil {
-		return Wave{}, nil, fmt.Errorf("people: locking the invitees: %w", err)
+		return 0, nil, fmt.Errorf("people: locking the invitees: %w", err)
 	}
 	if _, err := db.Exec(ctx, `
 		SELECT 1 FROM users WHERE user_id IN (
@@ -76,7 +67,7 @@ func Invite(ctx context.Context, db TxDB, now, today time.Time, actor Actor, ids
 			UNION SELECT user_id FROM guardians WHERE guardian_id = ANY($1::uuid[]) AND user_id IS NOT NULL
 			UNION SELECT user_id FROM users WHERE user_id = ANY($1::uuid[]))
 		ORDER BY user_id FOR NO KEY UPDATE`, valid); err != nil {
-		return Wave{}, nil, fmt.Errorf("people: locking the invitees: %w", err)
+		return 0, nil, fmt.Errorf("people: locking the invitees: %w", err)
 	}
 	seen := map[string]bool{}
 	for _, id := range ids {
@@ -84,65 +75,43 @@ func Invite(ctx context.Context, db TxDB, now, today time.Time, actor Actor, ids
 			continue
 		}
 		seen[id] = true
-		reason, userID, group, err := inviteOne(ctx, db, now, today, actor, id)
+		reason, err := inviteOne(ctx, db, now, today, actor, id)
 		if err != nil {
-			return Wave{}, nil, err
+			return 0, nil, err
 		}
 		if reason != "" {
 			skipped = append(skipped, Skipped{ID: id, Reason: reason})
 			continue
 		}
-		if waveID == "" {
-			if waveID, wave.Number, err = newWave(ctx, db, now, actor.UserID); err != nil {
-				return Wave{}, nil, err
-			}
-		}
-		if err := joinWave(ctx, db, now, waveID, userID); err != nil {
-			return Wave{}, nil, err
-		}
-		groups[group] = true
-		wave.Sent++
+		sent++
 	}
-	if waveID != "" {
-		var names []string
-		for _, g := range allGroups {
-			if groups[g] {
-				names = append(names, string(g))
-			}
-		}
-		if _, err := db.Exec(ctx, `UPDATE invitation_waves SET sent = $2, groups = $3 WHERE wave_id = $1::uuid`, waveID, wave.Sent, names); err != nil {
-			return Wave{}, nil, fmt.Errorf("people: counting a wave: %w", err)
-		}
-	}
-	return wave, skipped, nil
+	return sent, skipped, nil
 }
 
-// inviteOne invites one person, or returns why not. It returns the account and the person's group.
-func inviteOne(ctx context.Context, db TxDB, now, today time.Time, actor Actor, id string) (string, string, Group, error) {
+// inviteOne invites one person, or returns why not.
+func inviteOne(ctx context.Context, db TxDB, now, today time.Time, actor Actor, id string) (string, error) {
 	if !isUUID(id) {
-		return "", "", "", ErrNotFound
+		return "", ErrNotFound
 	}
 	var kind string
-	var roles int32
 	var userID, email *string
 	err := db.QueryRow(ctx, `
-		SELECT 'STUDENT', user_id::text, email::text, 0 FROM students WHERE student_id = $1::uuid
-		UNION ALL SELECT 'GUARDIAN', user_id::text, NULL, 0 FROM guardians WHERE guardian_id = $1::uuid
-		UNION ALL SELECT 'STAFF', user_id::text, NULL, roles FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0
-		LIMIT 1`, id, int32(staffMask)).Scan(&kind, &userID, &email, &roles)
+		SELECT 'STUDENT', user_id::text, email::text FROM students WHERE student_id = $1::uuid
+		UNION ALL SELECT 'GUARDIAN', user_id::text, NULL FROM guardians WHERE guardian_id = $1::uuid
+		UNION ALL SELECT 'STAFF', user_id::text, NULL FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0
+		LIMIT 1`, id, int32(staffMask)).Scan(&kind, &userID, &email)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", "", "", ErrNotFound
+		return "", ErrNotFound
 	}
 	if err != nil {
-		return "", "", "", fmt.Errorf("people: reading a person to invite: %w", err)
+		return "", fmt.Errorf("people: reading a person to invite: %w", err)
 	}
-	group := groupOf(Kind(kind), authz.Role(roles))
 	before := ""
 	if userID == nil {
 		// A student without an account: hers is created with the invitation.
 		created, reason, err := studentAccount(ctx, db, now, today, id, email)
 		if err != nil || reason != "" {
-			return reason, "", "", err
+			return reason, err
 		}
 		userID = &created
 	} else {
@@ -151,25 +120,25 @@ func inviteOne(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 			SELECT status, EXISTS (SELECT 1 FROM email_delivery_status d WHERE d.user_id = u.user_id AND d.status = 'REJECTED')
 			FROM users u WHERE user_id = $1::uuid FOR NO KEY UPDATE`, *userID).Scan(&before, &rejected)
 		if err != nil {
-			return "", "", "", fmt.Errorf("people: reading an account to invite: %w", err)
+			return "", fmt.Errorf("people: reading an account to invite: %w", err)
 		}
 		switch {
 		case before == "ACTIVE":
-			return SkipActive, "", "", nil
+			return SkipActive, nil
 		case before == "LOCKED":
-			return SkipLocked, "", "", nil
+			return SkipLocked, nil
 		case rejected:
-			return SkipUndeliverable, "", "", nil
+			return SkipUndeliverable, nil
 		}
 		if _, err := db.Exec(ctx, `UPDATE users SET status = 'INVITED', updated_at = $2 WHERE user_id = $1::uuid`, *userID, now); err != nil {
-			return "", "", "", fmt.Errorf("people: inviting an account: %w", err)
+			return "", fmt.Errorf("people: inviting an account: %w", err)
 		}
 	}
 	if err := audit.Append(ctx, db, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.InvitationSent,
 		SubjectKind: audit.Kind(kind), SubjectID: id, Field: "status", Before: before, After: "INVITED"}); err != nil {
-		return "", "", "", err
+		return "", err
 	}
-	return "", *userID, group, auth.EnqueueInvitation(ctx, db, now, *userID, actor.UserID)
+	return "", auth.EnqueueInvitation(ctx, db, now, *userID, actor.UserID)
 }
 
 // studentAccount creates the own account of a student who has none: from the login grade on, with
@@ -226,11 +195,11 @@ func (s *Service) InvitePeople(ctx context.Context, req *corev1.InvitePeopleRequ
 	}
 	out := &corev1.InvitePeopleResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "InvitePeople", out, func(tx pgx.Tx, now time.Time) error {
-		wave, skipped, err := Invite(ctx, tx, now, s.today(), actorOf(p), ids)
+		sent, skipped, err := Invite(ctx, tx, now, s.today(), actorOf(p), ids)
 		if err != nil {
 			return err
 		}
-		out.Sent, out.Wave = int32(wave.Sent), int32(wave.Number)
+		out.Sent = int32(sent)
 		for _, k := range skipped {
 			out.Skipped = append(out.Skipped, &corev1.InviteSkipped{Id: k.ID, Reason: k.Reason})
 		}
@@ -251,12 +220,9 @@ func (s *Service) InvitePeople(ctx context.Context, req *corev1.InvitePeopleRequ
 }
 
 // InvitationAccepted announces an accepted invitation to the office's open pages (the dashboard's
-// open invitations, the person's status) and marks it accepted in its wave: internal/core/auth runs it
+// open invitations, the person's status): internal/core/auth runs it
 // in the transaction of the acceptance (auth.Service.OnInvitationAccepted). Nobody is told personally.
 func InvitationAccepted(ctx context.Context, db jobs.DB, now time.Time, userID string) error {
-	if _, err := db.Exec(ctx, `UPDATE invitation_wave_members SET accepted_at = $2 WHERE user_id = $1::uuid`, userID, now); err != nil {
-		return fmt.Errorf("people: marking an invitation accepted: %w", err)
-	}
 	// The address works: a refusal recorded earlier is over.
 	if _, err := db.Exec(ctx, `DELETE FROM email_delivery_status WHERE user_id = $1::uuid AND status = 'REJECTED'`, userID); err != nil {
 		return fmt.Errorf("people: marking an invitation accepted: %w", err)
@@ -264,10 +230,9 @@ func InvitationAccepted(ctx context.Context, db jobs.DB, now time.Time, userID s
 	return accountChanged(ctx, db, now, userID)
 }
 
-// InvitationUndeliverable announces a hard bounce of an invitation to the office's open pages (the
-// wave's count, the person's status, the dashboard): internal/core/auth runs it in the transaction
-// that records it (auth.Service.OnInvitationUndeliverable, UJ-17.S16).
-func InvitationUndeliverable(ctx context.Context, db jobs.DB, now time.Time, userID string) error {
+// InvitationDelivery announces to the office's open pages that an invitation left, or that the mail server refused the address: internal/core/auth runs it in
+// the transaction that records it (auth.Service.OnInvitationDelivery, UJ-17.S15, S16).
+func InvitationDelivery(ctx context.Context, db jobs.DB, now time.Time, userID string) error {
 	return accountChanged(ctx, db, now, userID)
 }
 

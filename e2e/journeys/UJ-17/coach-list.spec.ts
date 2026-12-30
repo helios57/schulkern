@@ -16,7 +16,7 @@ import { seed } from '../../fixtures/seed';
 import { noticeList } from '../../fixtures/unlock';
 
 // UJ-17.S128, S129, E128, E129: the coach list with the change in the row (slice 9B.7; REQ-CUST-GOV-065, boards CoachList, CoachListPdf, Classes,
-// PersonDetail). Who is told, two changes at the same moment, the minute and the order of the file: Go tests of core/people and core/lists.
+// PersonDetail). Who is told, two changes at the same moment, and the order of the file: Go tests of core/people and core/lists.
 
 const SPIELHAUSEN = seed.grids.sites[1]!.name;
 const lists = ContactListServiceDefinition;
@@ -56,13 +56,12 @@ const move = async (rpc: RawRpc, coach: string) => {
       studentIds: [await childId(rpc, LEO)],
       coachUserId: coaches.find((c) => c.name === coach)!.userId,
       message: '',
-      undoable: false,
     }),
   );
 };
 
 test.describe('UJ-17 the coach list', () => {
-  test('a coach changed in the row, undone, changed again and told after the minute @UJ-17.S128 @phone', async ({
+  test('a coach changed in the row, told at once, and changed back @UJ-17.S128 @phone', async ({
     page,
     newPage,
     server,
@@ -92,6 +91,10 @@ test.describe('UJ-17 the coach list', () => {
     await openCoaches(lukas);
     await expect(group(lukas, 'Lukas').getByTestId('lists.coachee.name').getByText('Leo K.')).toBeVisible();
 
+    await expect(at(page, 'coaches.told')).toContainText(
+      'die Eltern, das Kind mit eigenem Konto, beide Coaches und die heutige Stellvertretung des bisherigen Coachs',
+    );
+    await at(page, 'coaches.message').fill('Ab heute bei Miriam.');
     await pick(page, 'Leo K.').selectOption({ label: MIRIAM.name });
     const under = (p: Page, heading: string) => group(p, heading).getByTestId('lists.coachee.name').getByText('Leo K.');
     await expect(under(page, 'Miriam')).toBeVisible();
@@ -100,24 +103,8 @@ test.describe('UJ-17 the coach list', () => {
     if (lukasHad > 1) expect(await count(page, 'Lukas')).toBe(lukasHad - 1);
     await expect(at(page, 'coaches.note')).toHaveText(`Leo K.: ${LUKAS} → ${MIRIAM.name}`);
     await shot('UJ-17.S128', 'CoachList');
-    await at(page, 'coaches.undo').click();
-    await expect(under(page, 'Lukas')).toBeVisible();
-    await expect(at(page, 'coaches.note')).toHaveText(`Leo K. hat wieder den Coach ${LUKAS}. Niemand wird informiert.`);
-    expect(await count(page, 'Lukas')).toBe(lukasHad);
-
-    await expect(at(page, 'coaches.told')).toContainText(
-      'die Eltern, das Kind mit eigenem Konto, beide Coaches und die heutige Stellvertretung des bisherigen Coachs',
-    );
-    await at(page, 'coaches.message').fill('Ab heute bei Miriam.');
-    await pick(page, 'Leo K.').selectOption({ label: MIRIAM.name });
-    await expect(under(page, 'Miriam')).toBeVisible();
-    // Within the minute nobody has a notice; after it everybody concerned has one.
-    await server.clock.advance('50s');
-    await server.quiesce();
+    // Everybody concerned has the notice at once.
     const told = (list: string[]) => list.filter((t) => t.includes(MIRIAM.name));
-    expect(told(await noticeList(mirjam))).toEqual([]);
-    await server.clock.advance('10s');
-    await server.quiesce();
     const miriam = await newPage();
     await signIn(miriam, server, mail, MIRIAM.email);
     for (const who of [mirjam, lukas, miriam]) expect(told(await noticeList(who))).toHaveLength(1);
@@ -135,6 +122,13 @@ test.describe('UJ-17 the coach list', () => {
       `zuerst ${LUKAS}`,
     ]);
     await shot('UJ-17.S128', 'PersonDetail', admin);
+
+    // A wrong choice is put right by choosing again, and that is told too.
+    await pick(page, 'Leo K.').selectOption({ label: LUKAS });
+    await expect(under(page, 'Lukas')).toBeVisible();
+    await expect(at(page, 'coaches.note')).toHaveText(`Leo K.: ${MIRIAM.name} → ${LUKAS}`);
+    expect(await count(page, 'Lukas')).toBe(lukasHad);
+    expect(told(await noticeList(mirjam))).toHaveLength(2);
   });
 
   test('the list on the wall, each coach on a page of her own @UJ-17.S129', async ({ page, newPage, server, shot }) => {
@@ -271,9 +265,8 @@ test.describe('UJ-17 the coach list', () => {
     const admin = await newPage();
     await useSession(admin, 'karin');
     const { mirjam, nora, elena, claudia, thomas, marc } = seed.people;
-    const leo = await withRpc(admin, server, async (rpc) => {
+    await withRpc(admin, server, async (rpc) => {
       await invite(rpc, [await childId(rpc, NORAH.name)]);
-      return childId(rpc, LEO);
     });
     const read = (rpc: RawRpc) =>
       refusal(firstValueFrom(rpc.transport.request(lists, lists.methods.getCoachList, { yearId: '' }).pipe(toArray())));
@@ -306,40 +299,16 @@ test.describe('UJ-17 the coach list', () => {
     await expect(care.locator('[data-e2e^="people.tab."]')).toHaveText(['Coaches', 'Was ist erlaubt', 'Eigene Listen']);
     await shot('UJ-17.E129', 'CoachList', care);
     for (const who of [lukas, care]) {
-      const answers = await withRpc(who, server, async (rpc) => [
-        await read(rpc),
-        await change(rpc),
-        await refusal(
-          firstValueFrom(
-            rpc.transport.request(master, master.methods.undoCoachMove, {
-              idempotencyKey: crypto.randomUUID(),
-              studentId: leo,
-              moveId: crypto.randomUUID(),
-              coachUserId: leo,
-            }),
-          ),
-        ),
-      ]);
-      expect(answers).toEqual(['answered', 'PERMISSION_DENIED', 'PERMISSION_DENIED']);
+      const answers = await withRpc(who, server, async (rpc) => [await read(rpc), await change(rpc)]);
+      expect(answers).toEqual(['answered', 'PERMISSION_DENIED']);
     }
 
     await useSession(page, 'andrea');
     await openCoaches(page);
-    // The second of two changes is undone: the first one stands and is still to be told.
+    // Two changes of one child: the open list follows the change somebody else made.
     await pick(page, 'Leo K.').selectOption({ label: MIRIAM.name });
     await expect(at(page, 'coaches.note')).toHaveText(`Leo K.: ${LUKAS} → ${MIRIAM.name}`);
-    await pick(page, 'Leo K.').selectOption({ label: PETRA.name });
-    await expect(at(page, 'coaches.note')).toHaveText(`Leo K.: ${MIRIAM.name} → ${PETRA.name}`);
-    await at(page, 'coaches.undo').click();
-    await expect(at(page, 'coaches.note')).toHaveText(
-      `Leo K. hat wieder den Coach ${MIRIAM.name}. Der Wechsel zu diesem Coach gilt weiter, in einer Minute werden alle darüber informiert.`,
-    );
-    await pick(page, 'Leo K.').selectOption({ label: LUKAS });
-    await expect(at(page, 'coaches.undo')).toBeVisible();
     await withRpc(admin, server, (rpc) => move(rpc, PETRA.name));
-    await expect(group(page, 'Petra').getByTestId('lists.coachee.name').getByText('Leo K.')).toBeVisible();
-    await at(page, 'coaches.undo').click();
-    await expect(at(page, 'coaches.failed')).toHaveText('Der Coach wurde inzwischen nochmals gewechselt.');
     await expect(group(page, 'Petra').getByTestId('lists.coachee.name').getByText('Leo K.')).toBeVisible();
     await shot('UJ-17.E129', 'CoachList');
   });

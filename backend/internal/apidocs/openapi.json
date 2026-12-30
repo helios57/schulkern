@@ -7941,17 +7941,13 @@
       "schulkern.core.v1.Account": {
         "description": "The account behind a person.",
         "properties": {
-          "acceptedAt": {
-            "$ref": "#/components/schemas/google.protobuf.Timestamp",
-            "description": "When the person accepted the invitation; unset when not accepted."
-          },
           "hasAccount": {
             "description": "The person has an account that can be locked (a student below the login grade or before her invitation has none).",
             "type": "boolean"
           },
           "invitedAt": {
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
-            "description": "When the link of the last invitation was sent; unset when not invited."
+            "description": "When the link of her open invitation was sent; unset without one."
           },
           "lastSignInAt": {
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
@@ -7990,11 +7986,6 @@
               "PERSON_STATUS_LEFT"
             ],
             "type": "string"
-          },
-          "wave": {
-            "description": "The wave that last invited the person (0 for none), when its link last left and when she accepted it.",
-            "format": "int32",
-            "type": "integer"
           }
         },
         "type": "object"
@@ -10141,17 +10132,6 @@
           },
           "studentIds": {
             "description": "Only these coachees; empty for all of them.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "tellFamilies": {
-            "description": "Their families were told and see who stands in.",
-            "type": "boolean"
-          },
-          "toldStudentIds": {
-            "description": "The coachees whose families were told that somebody stands in, by this appointment or the one it follows: they hear of the end.",
             "items": {
               "type": "string"
             },
@@ -13380,31 +13360,12 @@
         "type": "object"
       },
       "schulkern.core.v1.GetInvitationsResponse": {
-        "description": "Who waits for an invitation, the sent waves and the email previews.",
+        "description": "Everybody who has no account yet.",
         "properties": {
-          "nextWave": {
-            "description": "The number the next wave gets.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "previews": {
-            "description": "The invitation email in each language of the people waiting (the link's secret left out).",
+          "people": {
+            "description": "The people, by group and last name.",
             "items": {
-              "$ref": "#/components/schemas/schulkern.core.v1.InvitationPreview"
-            },
-            "type": "array"
-          },
-          "waiting": {
-            "description": "Who waits for an invitation, by group and last name.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.core.v1.WaitingPerson"
-            },
-            "type": "array"
-          },
-          "waves": {
-            "description": "The sent waves, newest first.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.core.v1.InvitationWave"
+              "$ref": "#/components/schemas/schulkern.core.v1.PersonWithoutAccount"
             },
             "type": "array"
           }
@@ -14427,84 +14388,8 @@
         },
         "type": "object"
       },
-      "schulkern.core.v1.InvitationPreview": {
-        "description": "The invitation email in one language.",
-        "properties": {
-          "locale": {
-            "description": "The language: de-CH, fr-CH, it-CH or en.",
-            "type": "string"
-          },
-          "subject": {
-            "description": "The subject line of the email.",
-            "type": "string"
-          },
-          "text": {
-            "description": "The body text of the email, with the link's secret left out.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.InvitationWave": {
-        "description": "A sent invitation wave and what became of it.",
-        "properties": {
-          "accepted": {
-            "description": "How many of its invitations are accepted now.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "groups": {
-            "description": "The groups the wave covered.",
-            "items": {
-              "description": "The groups of the invitations page.",
-              "enum": [
-                "INVITATION_GROUP_UNSPECIFIED",
-                "INVITATION_GROUP_STUDENTS",
-                "INVITATION_GROUP_GUARDIANS",
-                "INVITATION_GROUP_TEACHERS",
-                "INVITATION_GROUP_STAFF"
-              ],
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "id": {
-            "description": "The ID of the wave.",
-            "type": "string"
-          },
-          "number": {
-            "description": "The number of the wave, counted from 1.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "open": {
-            "description": "How many of its invitations are still open.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "resent": {
-            "description": "Its open invitations were sent again, less than 7 days ago.",
-            "type": "boolean"
-          },
-          "sent": {
-            "description": "How many invitations left with it.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "sentAt": {
-            "$ref": "#/components/schemas/google.protobuf.Timestamp",
-            "description": "When the wave was sent."
-          },
-          "undeliverable": {
-            "description": "Refused by the mail server.",
-            "format": "int32",
-            "type": "integer"
-          }
-        },
-        "type": "object"
-      },
       "schulkern.core.v1.InvitePeopleRequest": {
-        "description": "Asks to send invitations to the given people as one new wave.",
+        "description": "Asks to send invitations to the given people.",
         "properties": {
           "idempotencyKey": {
             "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
@@ -14534,11 +14419,6 @@
               "$ref": "#/components/schemas/schulkern.core.v1.InviteSkipped"
             },
             "type": "array"
-          },
-          "wave": {
-            "description": "The number of the wave they went out with; 0 when none was sent.",
-            "format": "int32",
-            "type": "integer"
           }
         },
         "type": "object"
@@ -16228,10 +16108,6 @@
               "type": "string"
             },
             "type": "array"
-          },
-          "undoable": {
-            "description": "The change can be undone for a minute, and the notices wait for it; for one student alone.",
-            "type": "boolean"
           }
         },
         "type": "object"
@@ -16239,18 +16115,10 @@
       "schulkern.core.v1.MoveCoacheesResponse": {
         "description": "The result of the move.",
         "properties": {
-          "moveId": {
-            "description": "An undoable move: the ID to undo it with.",
-            "type": "string"
-          },
           "moved": {
             "description": "How many students got the new coach (one that had her already is left as it is).",
             "format": "int32",
             "type": "integer"
-          },
-          "undoUntil": {
-            "$ref": "#/components/schemas/google.protobuf.Timestamp",
-            "description": "An undoable move: until when it can be undone."
           }
         },
         "type": "object"
@@ -17243,6 +17111,51 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.PersonWithoutAccount": {
+        "description": "A person who has no account yet.",
+        "properties": {
+          "email": {
+            "description": "The address the invitation goes to.",
+            "type": "string"
+          },
+          "group": {
+            "description": "The group of the invitations page the person belongs to.",
+            "enum": [
+              "INVITATION_GROUP_UNSPECIFIED",
+              "INVITATION_GROUP_STUDENTS",
+              "INVITATION_GROUP_GUARDIANS",
+              "INVITATION_GROUP_TEACHERS",
+              "INVITATION_GROUP_STAFF"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "description": "The student's, guardian's or staff member's ID.",
+            "type": "string"
+          },
+          "invited": {
+            "description": "She is invited and has not signed in yet.",
+            "type": "boolean"
+          },
+          "invitedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the link of her invitation was sent."
+          },
+          "name": {
+            "description": "The person's name.",
+            "type": "string"
+          },
+          "noOwnAddress": {
+            "description": "A student whose address another account uses, or who has none: she gets no invitation.",
+            "type": "boolean"
+          },
+          "undeliverable": {
+            "description": "The mail server refused the address: no invitation until it is corrected.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.Phone": {
         "description": "A phone number: E.164 in answers (\"+41790001122\"); on input also the Swiss national form (\"079 000 11 22\").",
         "properties": {
@@ -18082,40 +17995,6 @@
           "noEnteredOn": {
             "description": "The day is not known: takes a stored one away.",
             "type": "boolean"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.ResendInvitationsRequest": {
-        "description": "Asks to send the open invitations of a wave, or one person's, again.",
-        "properties": {
-          "idempotencyKey": {
-            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
-            "type": "string"
-          },
-          "personId": {
-            "description": "The person whose invitation is sent again; empty when wave_id is set.",
-            "type": "string"
-          },
-          "waveId": {
-            "description": "One of them: a wave, or a person (a student's, guardian's or staff member's ID).",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.ResendInvitationsResponse": {
-        "description": "How many invitations were sent again.",
-        "properties": {
-          "sent": {
-            "description": "How many invitations were sent again with a new link.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "undeliverable": {
-            "description": "Open invitations left out because the mail server refused their address.",
-            "format": "int32",
-            "type": "integer"
           }
         },
         "type": "object"
@@ -22272,38 +22151,6 @@
         },
         "type": "object"
       },
-      "schulkern.core.v1.UndoCoachMoveRequest": {
-        "description": "Asks to undo a move.",
-        "properties": {
-          "coachUserId": {
-            "description": "The coach the move gave her.",
-            "type": "string"
-          },
-          "idempotencyKey": {
-            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
-            "type": "string"
-          },
-          "moveId": {
-            "description": "The ID of the move (MoveCoacheesResponse).",
-            "type": "string"
-          },
-          "studentId": {
-            "description": "The ID of the student.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.UndoCoachMoveResponse": {
-        "description": "The move is undone.",
-        "properties": {
-          "pending": {
-            "description": "An earlier change of the same minute stands again: its notices leave a minute from now. False: nobody is told of anything.",
-            "type": "boolean"
-          }
-        },
-        "type": "object"
-      },
       "schulkern.core.v1.UnlinkGuardianRequest": {
         "description": "Asks to end a guardian's link to a student from today on.",
         "properties": {
@@ -22504,43 +22351,6 @@
           },
           "removed": {
             "description": "Only visits that have it still show it.",
-            "type": "boolean"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.core.v1.WaitingPerson": {
-        "description": "A person without an invitation.",
-        "properties": {
-          "email": {
-            "description": "The address the invitation would go to.",
-            "type": "string"
-          },
-          "group": {
-            "description": "The group of the invitations page the person belongs to.",
-            "enum": [
-              "INVITATION_GROUP_UNSPECIFIED",
-              "INVITATION_GROUP_STUDENTS",
-              "INVITATION_GROUP_GUARDIANS",
-              "INVITATION_GROUP_TEACHERS",
-              "INVITATION_GROUP_STAFF"
-            ],
-            "type": "string"
-          },
-          "id": {
-            "description": "The student's, guardian's or staff member's ID.",
-            "type": "string"
-          },
-          "locale": {
-            "description": "de-CH, fr-CH, it-CH or en: the language of her email.",
-            "type": "string"
-          },
-          "name": {
-            "description": "The person's name.",
-            "type": "string"
-          },
-          "noOwnAddress": {
-            "description": "A student whose address another account uses, or who has none: \"Keine eigene Anmeldeadresse\", she gets no invitation.",
             "type": "boolean"
           }
         },
@@ -68364,7 +68174,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/CorrectEmail": {
       "post": {
-        "description": "Corrects an address the mail server refused: the person is \"Noch nicht eingeladen\" again and the next wave reaches her. One audit row; nobody is told. FAILED_PRECONDITION \"deliverable\" when the address was not refused, \"no_account\" for a person without an account, ALREADY_EXISTS \"email\" when another account has it, INVALID_ARGUMENT \"email\" for a bad address, NOT_FOUND \"not found\" for an unknown person.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
+        "description": "Corrects an address the mail server refused: the person is \"Noch nicht eingeladen\" again and the next invitation reaches her. One audit row; nobody is told. FAILED_PRECONDITION \"deliverable\" when the address was not refused, \"no_account\" for a person without an account, ALREADY_EXISTS \"email\" when another account has it, INVALID_ARGUMENT \"email\" for a bad address, NOT_FOUND \"not found\" for an unknown person.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, changing the data of a person\" of PROFILES §3).",
         "operationId": "MasterDataService_CorrectEmail",
         "parameters": [
           {
@@ -68419,7 +68229,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Corrects an address the mail server refused: the person is \"Noch nicht eingeladen\" again and the next wave reaches her.",
+        "summary": "Corrects an address the mail server refused: the person is \"Noch nicht eingeladen\" again and the next invitation reaches her.",
         "tags": [
           "MasterDataService"
         ],
@@ -68432,7 +68242,7 @@
           "NOT_FOUND"
         ],
         "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "People list, manual entry, local corrections",
+        "x-schulkern-profiles-row": "People list, manual entry, changing the data of a person",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "deliverable",
@@ -68539,7 +68349,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/CreateStudent": {
       "post": {
-        "description": "Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never duplicated. No invitation is sent. INVALID_ARGUMENT names the field: \"first_name\" or \"last_name\" (empty), \"grade\" (not 0 to 12), \"class_id\" (no UUID, unknown or not of the current school year), \"locale\" (not one of the four), \"email\" or \"birth_date\" (not valid), \"coach_user_id\" (not a teacher), \"guardians\" (more than 4), \"guardian_email\" (not valid), \"guardian_name\" (a new guardian needs both names); FAILED_PRECONDITION \"class_archived\" and \"mail_domain:\u003cdomain\u003e\" (on a demo instance, for an address outside its domain); PERMISSION_DENIED for a secretary who adds guardians; ALREADY_EXISTS \"email\" when a guardian's email is the address of a student's own sign-in account (a student's email may be shared with others: it is a contact address); NOT_FOUND \"trial_child\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
+        "description": "Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never duplicated. No invitation is sent. INVALID_ARGUMENT names the field: \"first_name\" or \"last_name\" (empty), \"grade\" (not 0 to 12), \"class_id\" (no UUID, unknown or not of the current school year), \"locale\" (not one of the four), \"email\" or \"birth_date\" (not valid), \"coach_user_id\" (not a teacher), \"guardians\" (more than 4), \"guardian_email\" (not valid), \"guardian_name\" (a new guardian needs both names); FAILED_PRECONDITION \"class_archived\" and \"mail_domain:\u003cdomain\u003e\" (on a demo instance, for an address outside its domain); PERMISSION_DENIED for a secretary who adds guardians; ALREADY_EXISTS \"email\" when a guardian's email is the address of a student's own sign-in account (a student's email may be shared with others: it is a contact address); NOT_FOUND \"trial_child\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, changing the data of a person\" of PROFILES §3).",
         "operationId": "MasterDataService_CreateStudent",
         "parameters": [
           {
@@ -68632,7 +68442,7 @@
           "NOT_FOUND"
         ],
         "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "People list, manual entry, local corrections",
+        "x-schulkern-profiles-row": "People list, manual entry, changing the data of a person",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "first_name",
@@ -68661,7 +68471,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/ExportClassList": {
       "post": {
-        "description": "The class list of the students the filter selects, sorted by last name, with each guardian's rights, address, phone numbers and email; never the AHV number or the statistics data. One audit row with the filter and the number of rows; the page writes the CSV file. INVALID_ARGUMENT \"class_id\" or \"site_id\" (no UUID); an unknown ID selects nobody.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
+        "description": "The class list of the students the filter selects, sorted by last name, with each guardian's rights, address, phone numbers and email; never the AHV number or the statistics data. One audit row with the filter and the number of rows; the page writes the CSV file. INVALID_ARGUMENT \"class_id\" or \"site_id\" (no UUID); an unknown ID selects nobody.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, changing the data of a person\" of PROFILES §3).",
         "operationId": "MasterDataService_ExportClassList",
         "requestBody": {
           "content": {
@@ -68716,7 +68526,7 @@
           "INVALID_ARGUMENT"
         ],
         "x-schulkern-command": false,
-        "x-schulkern-profiles-row": "People list, manual entry, local corrections",
+        "x-schulkern-profiles-row": "People list, manual entry, changing the data of a person",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "class_id",
@@ -68733,7 +68543,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/GetCoaching": {
       "post": {
-        "description": "Klassen und Coaches: the classes of the current year with grades, class teacher and size, every teacher with the number of coachees, the students with their coach, and the newest coach changes. site_id narrows classes and students to one site (from two sites on); a site_id that is no UUID is INVALID_ARGUMENT \"site_id\", an unknown one narrows to nothing.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3); a read-only key may call it.",
+        "description": "Klassen und Coaches: the classes of the current year with grades, class teacher and size, every teacher with the number of coachees, the students with their coach, and the newest coach changes. site_id narrows classes and students to one site (from two sites on); a site_id that is no UUID is INVALID_ARGUMENT \"site_id\", an unknown one narrows to nothing.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, changing the data of a person\" of PROFILES §3); a read-only key may call it.",
         "operationId": "MasterDataService_GetCoaching",
         "requestBody": {
           "content": {
@@ -68785,7 +68595,7 @@
           "INVALID_ARGUMENT"
         ],
         "x-schulkern-command": false,
-        "x-schulkern-profiles-row": "People list, manual entry, local corrections",
+        "x-schulkern-profiles-row": "People list, manual entry, changing the data of a person",
         "x-schulkern-read-only": true,
         "x-schulkern-reasons": [
           "site_id"
@@ -68801,7 +68611,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/GetDashboard": {
       "post": {
-        "description": "What needs attention (open and missing invitations, refused addresses, the enrolment card, the open requests to the owners of soft rules) and the newest 5 entries of the audit trail. It has no error of its own beyond authorization: the office reads it, and the audit entries and the open requests only go to the school admin.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3); a read-only key may call it.",
+        "description": "What needs attention (open and missing invitations, refused addresses, the enrolment card, the open requests to the owners of soft rules) and the newest 5 entries of the audit trail. It has no error of its own beyond authorization: the office reads it, and the audit entries and the open requests only go to the school admin.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, changing the data of a person\" of PROFILES §3); a read-only key may call it.",
         "operationId": "MasterDataService_GetDashboard",
         "requestBody": {
           "content": {
@@ -68849,7 +68659,7 @@
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [],
         "x-schulkern-command": false,
-        "x-schulkern-profiles-row": "People list, manual entry, local corrections",
+        "x-schulkern-profiles-row": "People list, manual entry, changing the data of a person",
         "x-schulkern-read-only": true,
         "x-schulkern-reasons": [],
         "x-schulkern-roles": [
@@ -68926,7 +68736,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/GetInvitations": {
       "post": {
-        "description": "The invitations page: who waits for an invitation, by group, the invitation email in each language of them, and the sent waves with what became of them. It has no error of its own beyond authorization.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3); a read-only key may call it.",
+        "description": "Everybody who has no account yet: who is not invited, and whose invitation is open. It has no error of its own beyond authorization.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, changing the data of a person\" of PROFILES §3); a read-only key may call it.",
         "operationId": "MasterDataService_GetInvitations",
         "requestBody": {
           "content": {
@@ -68966,7 +68776,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "The invitations page: who waits for an invitation, by group, the invitation email in each language of them, and the sent waves with what became of them.",
+        "summary": "Everybody who has no account yet: who is not invited, and whose invitation is open.",
         "tags": [
           "MasterDataService"
         ],
@@ -68974,7 +68784,7 @@
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [],
         "x-schulkern-command": false,
-        "x-schulkern-profiles-row": "People list, manual entry, local corrections",
+        "x-schulkern-profiles-row": "People list, manual entry, changing the data of a person",
         "x-schulkern-read-only": true,
         "x-schulkern-reasons": [],
         "x-schulkern-roles": [
@@ -69121,7 +68931,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/InvitePeople": {
       "post": {
-        "description": "Sends each person her invitation: an account that is not yet invited or invited becomes INVITED, and a job mails a new link valid for 7 days (an earlier link stops working). A student from the login grade on gets her own account here, only with an address no other account uses. A person who cannot be invited is skipped with the reason; the others are sent. Every invitation is audited; the office's pages follow live. INVALID_ARGUMENT \"ids\" for none or more than 500; NOT_FOUND \"not found\" for an ID that is no person (nothing is sent then). The reasons of the skipped are active, locked, no_login, no_email, shared_email and undeliverable; wave is 0 when nobody was invited. The invited go out as one new invitation wave, from the invitations page or from the people list; a person whose address the mail server refused is skipped (\"undeliverable\") until the address is corrected.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
+        "description": "Sends each person her invitation: an account that is not yet invited or invited becomes INVITED, and a job mails a new link valid for 7 days (an earlier link stops working). A student from the login grade on gets her own account here, only with an address no other account uses. A person who cannot be invited is skipped with the reason; the others are sent. Every invitation is audited; the office's pages follow live. INVALID_ARGUMENT \"ids\" for none or more than 500; NOT_FOUND \"not found\" for an ID that is no person (nothing is sent then). The reasons of the skipped are active, locked, no_login, no_email, shared_email and undeliverable (the mail server refused the address, until it is corrected).\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, changing the data of a person\" of PROFILES §3).",
         "operationId": "MasterDataService_InvitePeople",
         "parameters": [
           {
@@ -69188,11 +68998,10 @@
           "NOT_FOUND"
         ],
         "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "People list, manual entry, local corrections",
+        "x-schulkern-profiles-row": "People list, manual entry, changing the data of a person",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
-          "ids",
-          "undeliverable"
+          "ids"
         ],
         "x-schulkern-roles": [
           "SECRETARY",
@@ -69313,7 +69122,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/ListClasses": {
       "post": {
-        "description": "The classes of the current school year (active and archived), the teachers who can be coaches (not locked) and the sites (form choices). It has no error of its own beyond authorization.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3); a read-only key may call it.",
+        "description": "The classes of the current school year (active and archived), the teachers who can be coaches (not locked) and the sites (form choices). It has no error of its own beyond authorization.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, changing the data of a person\" of PROFILES §3); a read-only key may call it.",
         "operationId": "MasterDataService_ListClasses",
         "requestBody": {
           "content": {
@@ -69361,7 +69170,7 @@
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [],
         "x-schulkern-command": false,
-        "x-schulkern-profiles-row": "People list, manual entry, local corrections",
+        "x-schulkern-profiles-row": "People list, manual entry, changing the data of a person",
         "x-schulkern-read-only": true,
         "x-schulkern-reasons": [],
         "x-schulkern-roles": [
@@ -69375,7 +69184,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/ListPeople": {
       "post": {
-        "description": "One group of people, filtered, sorted by last name, at most limit rows (0, a negative value or more than 500 means 500). INVALID_ARGUMENT \"kind\" for a group other than students, guardians or staff, \"class_id\" or \"site_id\" (no UUID), \"query\" (too long). class_id and site_id narrow students only; an unknown ID matches nobody.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3); a read-only key may call it.",
+        "description": "One group of people, filtered, sorted by last name, at most limit rows (0, a negative value or more than 500 means 500). INVALID_ARGUMENT \"kind\" for a group other than students, guardians or staff, \"class_id\" or \"site_id\" (no UUID), \"query\" (too long). class_id and site_id narrow students only; an unknown ID matches nobody.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, changing the data of a person\" of PROFILES §3); a read-only key may call it.",
         "operationId": "MasterDataService_ListPeople",
         "requestBody": {
           "content": {
@@ -69431,7 +69240,7 @@
           "INVALID_ARGUMENT"
         ],
         "x-schulkern-command": false,
-        "x-schulkern-profiles-row": "People list, manual entry, local corrections",
+        "x-schulkern-profiles-row": "People list, manual entry, changing the data of a person",
         "x-schulkern-read-only": true,
         "x-schulkern-reasons": [
           "kind",
@@ -69534,7 +69343,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/MoveCoachees": {
       "post": {
-        "description": "Moves students to another coach: one audit row per student, and a notice for each student with an own login, her guardians with custody or academic view (never an info-only one), the old and the new coach, with the optional message, in the same transaction (PROFILES §3). INVALID_ARGUMENT \"students\" without a student (or more than 100, or an ID that is no UUID), \"coach\" without a teacher who is not locked, \"message\" over 200 characters or with a line break; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"same_coach\" when every student has that coach already (nothing changes; a student who has her already is left out of a larger move). With undoable, for one student alone (else INVALID_ARGUMENT \"students\"), the change can be undone for a minute, and the notices leave after it: one notice for all changes of the minute, from the first coach to the last.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
+        "description": "Moves students to another coach: one audit row per student, and a notice for each student with an own login, her guardians with custody or academic view (never an info-only one), the old and the new coach, with the optional message, in the same transaction (PROFILES §3). INVALID_ARGUMENT \"students\" without a student (or more than 100, or an ID that is no UUID), \"coach\" without a teacher who is not locked, \"message\" over 200 characters or with a line break; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"same_coach\" when every student has that coach already (nothing changes; a student who has her already is left out of a larger move).\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, changing the data of a person\" of PROFILES §3).",
         "operationId": "MasterDataService_MoveCoachees",
         "parameters": [
           {
@@ -69556,8 +69365,7 @@
                   "\u003cid from a List... answer\u003e"
                 ],
                 "coachUserId": "\u003cid from a List... answer\u003e",
-                "message": "\u003cfree text from the person\u003e",
-                "undoable": "\u003ctrue or false: ask the person\u003e"
+                "message": "\u003cfree text from the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.MoveCoacheesRequest"
@@ -69605,7 +69413,7 @@
           "FAILED_PRECONDITION"
         ],
         "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "People list, manual entry, local corrections",
+        "x-schulkern-profiles-row": "People list, manual entry, changing the data of a person",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "students",
@@ -69693,90 +69501,6 @@
         "x-schulkern-reasons": [],
         "x-schulkern-roles": [
           "TEACHER",
-          "SECRETARY",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.core.v1.MasterDataService/ResendInvitations": {
-      "post": {
-        "description": "Sends the open invitations of a wave again, or one person's: a new link valid 7 days, the old one stops working; accepted invitations and addresses the mail server refused are left out. INVALID_ARGUMENT \"wave_id\" unless exactly one of wave_id and person_id is set; NOT_FOUND \"not found\" for an unknown wave or person; FAILED_PRECONDITION \"not_invited\" when the person's invitation is not open.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
-        "operationId": "MasterDataService_ResendInvitations",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "waveId": "\u003cid from a List... answer\u003e",
-                "personId": "\u003cid from a List... answer\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.core.v1.ResendInvitationsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.core.v1.ResendInvitationsResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Sends the open invitations of a wave again, or one person's: a new link valid 7 days, the old one stops working; accepted invitations and addresses the mail server refused are left out.",
-        "tags": [
-          "MasterDataService"
-        ],
-        "x-schulkern-action": "people.office",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "INVALID_ARGUMENT",
-          "NOT_FOUND",
-          "FAILED_PRECONDITION"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "People list, manual entry, local corrections",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "wave_id",
-          "not_invited"
-        ],
-        "x-schulkern-roles": [
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
@@ -70146,7 +69870,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/SetCoachDeputy": {
       "post": {
-        "description": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day, or on those of student_ids. The office does it for every coach, a teacher for herself alone (PERMISSION_DENIED \"coach\" for another one). One audit row; the deputy (the old and the new one when it changes) and the coach are told, the school admins when the coach did it, and the family of each coachee it holds for only with tell_families, one notice per child; a family that was told hears of the end once nobody stands in for its child any more. INVALID_ARGUMENT \"student_ids\" for one who is none of her coachees on the first day (today, once it has started), \"coach\" for an unknown coach, \"deputy_invalid\" for the coach herself or someone without the teacher role, \"period\" for a last day before the first or before today, or a change that moves the first day into the past (a started period keeps its first day), \"deputy_overlap:\u003cdeputy_id\u003e|\u003cname\u003e|\u003cfirst day\u003e|\u003clast day\u003e\" when the coach has another deputy on one of the days (that one, the days as YYYY-MM-DD); FAILED_PRECONDITION \"teacher_locked\" for a locked deputy; NOT_FOUND for an unknown or ended deputy_id. Another deputy on a started period takes over on the first day entered, at the earliest today: the old deputy's period ends the day before, so the days until then stay hers.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Appoint a deputy for a coach for a date range\" of PROFILES §3).",
+        "description": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day, or on those of student_ids. The office does it for every coach, a teacher for herself alone (PERMISSION_DENIED \"coach\" for another one). One audit row; the deputy (the old and the new one when it changes) and the coach are told, the school admins when the coach did it, and the family of each coachee it holds for only with tell_families, one notice per child and command. A family that was told once sees who stands in for as long as the appointment lasts. INVALID_ARGUMENT \"student_ids\" for one who is none of her coachees on the first day (today, once it has started), \"coach\" for an unknown coach, \"deputy_invalid\" for the coach herself or someone without the teacher role, \"period\" for a last day before the first or before today, or a change that moves the first day into the past (a started period keeps its first day), \"deputy_overlap:\u003cdeputy_id\u003e|\u003cname\u003e|\u003cfirst day\u003e|\u003clast day\u003e\" when the coach has another deputy on one of the days (that one, the days as YYYY-MM-DD); FAILED_PRECONDITION \"teacher_locked\" for a locked deputy; NOT_FOUND for an unknown or ended deputy_id. Another deputy on a started period takes over on the first day entered, at the earliest today: the old deputy's period ends the day before, so the days until then stay hers.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Appoint a deputy for a coach for a date range\" of PROFILES §3).",
         "operationId": "MasterDataService_SetCoachDeputy",
         "parameters": [
           {
@@ -70548,7 +70272,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/SetStudentClass": {
       "post": {
-        "description": "Changes the real grade and class of a student from today on: her enrolment of today ends yesterday and one with the new grade and class runs to its end, as after an import, so her level, her time grid and a coach who is the class teacher follow; a level set by hand, her epoch plans and enrolments stay. INVALID_ARGUMENT \"grade\" outside 0 to 12, \"class_id\" for no class of her school year; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"same_class\" when nothing would change and \"class_archived\". One audit row for the grade and one for the class, each when it changes; her family, she herself with a login, her coach and the class teachers, before and after, are told. Only the office.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
+        "description": "Changes the real grade and class of a student from today on: her enrolment of today ends yesterday and one with the new grade and class runs to its end, as after an import, so her level, her time grid and a coach who is the class teacher follow; a level set by hand, her epoch plans and enrolments stay. INVALID_ARGUMENT \"grade\" outside 0 to 12, \"class_id\" for no class of her school year; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"same_class\" when nothing would change and \"class_archived\". One audit row for the grade and one for the class, each when it changes; her family, she herself with a login, her coach and the class teachers, before and after, are told. Only the office.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, changing the data of a person\" of PROFILES §3).",
         "operationId": "MasterDataService_SetStudentClass",
         "parameters": [
           {
@@ -70616,7 +70340,7 @@
           "FAILED_PRECONDITION"
         ],
         "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "People list, manual entry, local corrections",
+        "x-schulkern-profiles-row": "People list, manual entry, changing the data of a person",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "grade",
@@ -70718,92 +70442,6 @@
         ],
         "x-schulkern-roles": [
           "TEACHER",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.core.v1.MasterDataService/UndoCoachMove": {
-      "post": {
-        "description": "Restores the coach a student had before an undoable move: one audit row, and nobody is told of either; what an earlier change of the same minute left untold is told a minute from now. INVALID_ARGUMENT \"move_id\" for an ID that is no UUID; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"moved_again\" when she has got another coach since, \"undo_over\" when the minute is over.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
-        "operationId": "MasterDataService_UndoCoachMove",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "studentId": "\u003cid from a List... answer\u003e",
-                "moveId": "\u003cid from a List... answer\u003e",
-                "coachUserId": "\u003cid from a List... answer\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.core.v1.UndoCoachMoveRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.core.v1.UndoCoachMoveResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Restores the coach a student had before an undoable move: one audit row, and nobody is told of either; what an earlier change of the same minute left untold is told a minute from now.",
-        "tags": [
-          "MasterDataService"
-        ],
-        "x-schulkern-action": "people.office",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "INVALID_ARGUMENT",
-          "NOT_FOUND",
-          "FAILED_PRECONDITION"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "People list, manual entry, local corrections",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "move_id",
-          "moved_again",
-          "undo_over"
-        ],
-        "x-schulkern-roles": [
-          "SECRETARY",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -70975,7 +70613,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/UpdateGuardianContact": {
       "post": {
-        "description": "Sets a guardian's household address and phone numbers: the address of her household (when another guardian shares the household, she gets one of her own and the other keeps the old address), Type S (postal code, town and country required, street and building number optional; absent removes it), and at most one number per kind in E.164. INVALID_ARGUMENT names the field (\"postal_code\", \"town\", \"country_code\", \"street\", \"building_number\", \"phone:MOBILE\", …, \"phone_kind\" for an unspecified or repeated kind); NOT_FOUND \"not found\" for anyone but a guardian. One audit row (before, after); nobody is notified (PROFILES §3).\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
+        "description": "Sets a guardian's household address and phone numbers: the address of her household (when another guardian shares the household, she gets one of her own and the other keeps the old address), Type S (postal code, town and country required, street and building number optional; absent removes it), and at most one number per kind in E.164. INVALID_ARGUMENT names the field (\"postal_code\", \"town\", \"country_code\", \"street\", \"building_number\", \"phone:MOBILE\", …, \"phone_kind\" for an unspecified or repeated kind); NOT_FOUND \"not found\" for anyone but a guardian. One audit row (before, after); nobody is notified (PROFILES §3).\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, changing the data of a person\" of PROFILES §3).",
         "operationId": "MasterDataService_UpdateGuardianContact",
         "parameters": [
           {
@@ -71053,7 +70691,7 @@
           "NOT_FOUND"
         ],
         "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "People list, manual entry, local corrections",
+        "x-schulkern-profiles-row": "People list, manual entry, changing the data of a person",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "postal_code",
@@ -71074,7 +70712,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/UpdateStudent": {
       "post": {
-        "description": "Changes a student's master data. Every change is audited; nobody is notified personally (PROFILES §3), the open pages follow live. INVALID_ARGUMENT \"first_name\", \"last_name\" (empty), \"locale\", \"email\", \"birth_date\" (not valid), or the field of the statistics (see UpdateStudentRequest); NOT_FOUND \"not found\" for an unknown student; FAILED_PRECONDITION \"no_field_keys\" for an AHV number on an installation without field keys. Through an API key the AHV number is neither read nor changed: the stored one stays, whatever the request says.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
+        "description": "Changes a student's master data. Every change is audited; nobody is notified personally (PROFILES §3), the open pages follow live. INVALID_ARGUMENT \"first_name\", \"last_name\" (empty), \"locale\", \"email\", \"birth_date\" (not valid), or the field of the statistics (see UpdateStudentRequest); NOT_FOUND \"not found\" for an unknown student; FAILED_PRECONDITION \"no_field_keys\" for an AHV number on an installation without field keys. Through an API key the AHV number is neither read nor changed: the stored one stays, whatever the request says.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, changing the data of a person\" of PROFILES §3).",
         "operationId": "MasterDataService_UpdateStudent",
         "parameters": [
           {
@@ -71166,7 +70804,7 @@
           "FAILED_PRECONDITION"
         ],
         "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "People list, manual entry, local corrections",
+        "x-schulkern-profiles-row": "People list, manual entry, changing the data of a person",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "first_name",
@@ -74109,7 +73747,7 @@
     },
     "/api/v1/schulkern.core.v1.SchoolYearService/GetYearSettings": {
       "post": {
-        "description": "Reads the settings of the preparation and what each last grade would mean, for the school admin (PERMISSION_DENIED for the secretary).\n\nRights: roles SCHOOL_ADMIN (row \"School year: create, reset or remove the preparation\" of PROFILES §3); a read-only key may call it.",
+        "description": "Reads the settings of the preparation and what each last grade would mean, for the school admin (PERMISSION_DENIED for the secretary).\n\nRights: roles SCHOOL_ADMIN (row \"School year: create, remove the preparation while it is empty\" of PROFILES §3); a read-only key may call it.",
         "operationId": "SchoolYearService_GetYearSettings",
         "requestBody": {
           "content": {
@@ -74159,7 +73797,7 @@
           "PERMISSION_DENIED"
         ],
         "x-schulkern-command": false,
-        "x-schulkern-profiles-row": "School year: create, reset or remove the preparation",
+        "x-schulkern-profiles-row": "School year: create, remove the preparation while it is empty",
         "x-schulkern-read-only": true,
         "x-schulkern-reasons": [],
         "x-schulkern-roles": [
@@ -74238,7 +73876,7 @@
     },
     "/api/v1/schulkern.core.v1.SchoolYearService/PreviewYearRemoval": {
       "post": {
-        "description": "Says whether the year in preparation can be removed and what goes with it, for the school admin (PERMISSION_DENIED for the secretary). NOT_FOUND for a year that is not in preparation.\n\nRights: roles SCHOOL_ADMIN (row \"School year: create, reset or remove the preparation\" of PROFILES §3); a read-only key may call it.",
+        "description": "Says whether the year in preparation can be removed and what goes with it, for the school admin (PERMISSION_DENIED for the secretary). NOT_FOUND for a year that is not in preparation.\n\nRights: roles SCHOOL_ADMIN (row \"School year: create, remove the preparation while it is empty\" of PROFILES §3); a read-only key may call it.",
         "operationId": "SchoolYearService_PreviewYearRemoval",
         "requestBody": {
           "content": {
@@ -74291,7 +73929,7 @@
           "NOT_FOUND"
         ],
         "x-schulkern-command": false,
-        "x-schulkern-profiles-row": "School year: create, reset or remove the preparation",
+        "x-schulkern-profiles-row": "School year: create, remove the preparation while it is empty",
         "x-schulkern-read-only": true,
         "x-schulkern-reasons": [],
         "x-schulkern-roles": [
@@ -74304,7 +73942,7 @@
     },
     "/api/v1/schulkern.core.v1.SchoolYearService/RemoveSchoolYear": {
       "post": {
-        "description": "Removes a year in preparation that nobody has planned anything in, for the school admin (PERMISSION_DENIED for the secretary). NOT_FOUND for a year that is none; FAILED_PRECONDITION year_not_empty (an epoch or a child who enters), year_released; INVALID_ARGUMENT idempotency_key.\n\nRights: roles SCHOOL_ADMIN (row \"School year: create, reset or remove the preparation\" of PROFILES §3).",
+        "description": "Removes a year in preparation that nobody has planned anything in, for the school admin (PERMISSION_DENIED for the secretary). NOT_FOUND for a year that is none; FAILED_PRECONDITION year_not_empty (an epoch or a child who enters), year_released; INVALID_ARGUMENT idempotency_key.\n\nRights: roles SCHOOL_ADMIN (row \"School year: create, remove the preparation while it is empty\" of PROFILES §3).",
         "operationId": "SchoolYearService_RemoveSchoolYear",
         "parameters": [
           {
@@ -74372,7 +74010,7 @@
           "INVALID_ARGUMENT"
         ],
         "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "School year: create, reset or remove the preparation",
+        "x-schulkern-profiles-row": "School year: create, remove the preparation while it is empty",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [],
         "x-schulkern-roles": [
@@ -74560,7 +74198,7 @@
     },
     "/api/v1/schulkern.core.v1.SchoolYearService/SaveYearSettings": {
       "post": {
-        "description": "Saves the settings of the preparation, for the school admin (PERMISSION_DENIED for the secretary); one audit row per setting that changes, and nobody is told. ABORTED stale; INVALID_ARGUMENT last_grade, coach_on_level_change, release_wait_minutes, idempotency_key.\n\nRights: roles SCHOOL_ADMIN (row \"School year: create, reset or remove the preparation\" of PROFILES §3).",
+        "description": "Saves the settings of the preparation, for the school admin (PERMISSION_DENIED for the secretary); one audit row per setting that changes, and nobody is told. ABORTED stale; INVALID_ARGUMENT last_grade, coach_on_level_change, release_wait_minutes, idempotency_key.\n\nRights: roles SCHOOL_ADMIN (row \"School year: create, remove the preparation while it is empty\" of PROFILES §3).",
         "operationId": "SchoolYearService_SaveYearSettings",
         "parameters": [
           {
@@ -74637,7 +74275,7 @@
           "INVALID_ARGUMENT"
         ],
         "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "School year: create, reset or remove the preparation",
+        "x-schulkern-profiles-row": "School year: create, remove the preparation while it is empty",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [],
         "x-schulkern-roles": [

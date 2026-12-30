@@ -155,7 +155,7 @@ func renderRecovery(l i18n.Locale, v View) Text {
 
 // renderDeputy: "Petra Lang vertritt Lukas Meier im Coaching vom 02.11. bis 13.11.2026." to the deputy and the coach; the
 // family reads "Vom 02.11. bis 13.11.2026 vertritt Petra Lang Lukas Meier als Coach von Nora.", the coachee "… als deinen
-// Coach." A change names the old dates, a removal says the coach is the only one again (slice 2D.19).
+// Coach." To the staff a change names the old dates, and a removal says the coach is the only one again.
 func renderDeputy(l i18n.Locale, v View) Text {
 	p := v.Params
 	t := Text{Topic: i18n.T(l, i18n.NoticeTopicDeputy, nil), Link: "/"}
@@ -167,26 +167,22 @@ func renderDeputy(l i18n.Locale, v View) Text {
 	}
 	from, to := DeputyDays(p.After)
 	args := map[string]string{"deputy": p.Subject, "coach": p.Message, "from": from, "to": to}
-	set, changed := i18n.NoticeDeputySet, i18n.NoticeDeputyChanged
+	set := i18n.NoticeDeputySet
 	if v.Kind == KindCoachDeputyFamily && v.Student != nil {
 		args["student"] = v.Student.FirstName
-		set, changed = i18n.NoticeDeputySetFamily, i18n.NoticeDeputyChangedFamily
+		set = i18n.NoticeDeputySetFamily
 		if v.Student.Sight.Own {
-			set, changed = i18n.NoticeDeputySetOwn, i18n.NoticeDeputyChangedOwn
+			set = i18n.NoticeDeputySetOwn
 		}
 	}
 	switch {
-	case p.After == "" && p.Before != "":
-		args["from"], args["to"] = DeputyDays(p.Before)
-		t.What = i18n.T(l, i18n.NoticeDeputyOff, args)
 	case p.After == "":
 		t.What = i18n.T(l, i18n.NoticeDeputyRemoved, args)
-	case p.Before == "":
+	case p.Before == "" || v.Kind == KindCoachDeputyFamily:
 		t.What = i18n.T(l, set, args)
 	default:
-		was := deputyWas(l, p.Before, p.After)
-		args["before"] = was
-		t.What = i18n.T(l, changed, args)
+		args["before"] = deputyWas(l, p.Before, p.After)
+		t.What = i18n.T(l, i18n.NoticeDeputyChanged, args)
 	}
 	if n := p.From; n != "" {
 		key := i18n.NoticeDeputySome

@@ -54,17 +54,6 @@ export interface RosterGuardian {
   status: 'NOT_INVITED' | 'INVITED' | 'ACTIVE' | 'UNDELIVERABLE';
 }
 
-/** A sent invitation wave as the invitations page shows it (slice 1A.7). */
-export interface SeedWave {
-  number: number;
-  /** "15.09.2026, 10:30" */
-  sentAt: string;
-  sent: number;
-  accepted: number;
-  open: number;
-  undeliverable: number;
-}
-
 /** A difference of the second roster export. */
 export interface RosterChange {
   name: string;
@@ -163,8 +152,6 @@ export interface Seed {
       /** The student no longer in the file, and his row as the next upload has it again. */
       missing: RosterStudent;
     };
-    /** The sent invitation waves, newest first (UJ-17 preconditions, slice 1A.7). */
-    waves: SeedWave[];
   };
   /** The module catalog (seed v4, slice 2A.2), in the order of creation; the owner by full name, the
    * kind as the proto names it (MODULE_KIND_GUIDED), the weekly hours in tenths. */

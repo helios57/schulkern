@@ -183,11 +183,30 @@ type Move struct {
 	// show the coach), Coaches the old and the new coach.
 	Guardians []string
 	Coaches   []string
-	// From is the old coach of each moved student ("" for none), To the new one of each. Left are the coaches of an open change that this one closed.
-	From, To map[string]string
-	Left     map[string][]string
-	// Open: the change can still be undone, or an earlier one waits to be told; the students leave nobody for good yet.
-	Open bool
+	// From is the old coach of each moved student ("" for none).
+	From map[string]string
+}
+
+// coachRef is a coach by her account and her name, both "" for none.
+type coachRef struct{ id, name string }
+
+// tellCoach writes the notices of a changed coach into batch: the student with a login, her family, the old and the new coach and the old one's deputy
+// of today, who loses the student too (owner, 2026-12-18; PROFILES §3). The same coach again is no change.
+func tellCoach(ctx context.Context, db TxDB, today time.Time, batch *notify.Batch, studentID, studentUser string, before, after coachRef, message string) error {
+	if before.id == after.id {
+		return nil
+	}
+	family, _, err := familyOf(ctx, db, today, studentID)
+	if err != nil {
+		return err
+	}
+	deputy, err := DeputyFor(ctx, db, today, before.id, studentID)
+	if err != nil {
+		return err
+	}
+	_, err = batch.Add(ctx, db, notify.Notice{Kind: notify.KindCoachChanged, SubjectKind: notify.SubjectStudent, SubjectID: studentID,
+		Params: notify.Params{Before: before.name, After: after.name, Message: message}}, without(append([]string{studentUser, before.id, deputy, after.id}, family...))...)
+	return err
 }
 
 type moving struct {
@@ -200,24 +219,6 @@ type moving struct {
 // ErrNotFound for a student not enrolled today, ErrSameCoach when nothing would change.
 func MoveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Actor, studentIDs []string, target, message string,
 	batch *notify.Batch) (Move, error) {
-	left := map[string][]string{}
-	move, err := moveCoachees(ctx, db, now, today, actor, studentIDs, target, message, func(m moving, name, text string) error {
-		// Whoever was not told yet of a change a moment ago (MoveCoach) hears of both as one.
-		before := coachRef{m.coachID, m.coachName}
-		if open, err := takeMove(ctx, db, m.studentID); err != nil {
-			return err
-		} else if open != nil {
-			before, left[m.studentID] = open.before, open.coaches
-		}
-		return tellCoach(ctx, db, today, batch, m.studentID, m.userID, before, coachRef{target, name}, text)
-	})
-	move.Left = left
-	return move, err
-}
-
-// moveCoachees gives the students the coach; tell is called for each of them after the change.
-func moveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Actor, studentIDs []string, target, message string,
-	tell func(m moving, targetName, message string) error) (Move, error) {
 	ids := slices.Clone(studentIDs)
 	slices.Sort(ids)
 	ids = slices.Compact(ids)
@@ -279,15 +280,7 @@ func moveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 	if len(found) != len(ids) {
 		return Move{}, ErrNotFound
 	}
-	// The deputies of every coach concerned at once, before anything of them is read.
-	coaches := []string{target}
-	for _, m := range found {
-		coaches = append(coaches, m.coachID)
-	}
-	if err := holdDeputies(ctx, db, coaches, ids...); err != nil {
-		return Move{}, err
-	}
-	out := Move{From: map[string]string{}, To: map[string]string{}}
+	out := Move{From: map[string]string{}}
 	for _, m := range found {
 		if m.coachID == target {
 			continue
@@ -310,11 +303,11 @@ func moveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 		if err != nil {
 			return Move{}, err
 		}
-		if err := tell(m, targetName, message); err != nil {
+		if err := tellCoach(ctx, db, today, batch, m.studentID, m.userID, coachRef{m.coachID, m.coachName}, coachRef{target, targetName}, message); err != nil {
 			return Move{}, err
 		}
 		out.Moved = append(out.Moved, m.studentID)
-		out.From[m.studentID], out.To[m.studentID] = m.coachID, target
+		out.From[m.studentID] = m.coachID
 		out.Guardians = append(out.Guardians, guardians...)
 		if m.coachID != "" && !slices.Contains(out.Coaches, m.coachID) {
 			out.Coaches = append(out.Coaches, m.coachID)

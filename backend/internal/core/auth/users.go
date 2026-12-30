@@ -25,7 +25,7 @@ type dbtx interface {
 type Status string
 
 // The states of an account (AUTH-AND-SECURITY §1). NOT_INVITED is a person the school knows before
-// an invitation wave reaches her (staff added by hand, every guardian; slice 1A.1).
+// an invitation reaches her (staff added by hand, every guardian; slice 1A.1).
 const (
 	StatusNotInvited Status = "NOT_INVITED"
 	StatusInvited    Status = "INVITED"

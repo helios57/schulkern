@@ -56,8 +56,6 @@ type Service struct {
 	// factsChanged tells the live streams of these accounts that their authorization facts changed
 	// (AuthzFactsChanged, REALTIME-AND-TRANSPORT §3), after a commit (OnFactsChanged).
 	factsChanged func(userIDs []string)
-	// preview renders the email preview of the invitations page (OnInvitationPreview).
-	preview Preview
 	// keys seal and open the students' AHV numbers (SCHULKERN_FIELD_KEYS; WithFieldKeys).
 	keys *crypto.Keys
 	// hooks are what the enabled features add to the dashboard and the person page (WithHooks).
@@ -739,10 +737,6 @@ func (s *Service) commandError(err error, what string) error {
 		return status.Error(codes.FailedPrecondition, "student_waits")
 	case errors.Is(err, ErrEmailTaken):
 		return status.Error(codes.AlreadyExists, "email")
-	case errors.Is(err, ErrUndoOver):
-		return status.Error(codes.FailedPrecondition, "undo_over")
-	case errors.Is(err, ErrMovedAgain):
-		return status.Error(codes.FailedPrecondition, "moved_again")
 	case errors.Is(err, settings.ErrStale):
 		return status.Error(codes.Aborted, "stale")
 	case errors.Is(err, ErrConflict):

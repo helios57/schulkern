@@ -676,7 +676,7 @@ func Classes(ctx context.Context, db Querier, today time.Time) (active, archived
 type Attention struct {
 	// InvitationsOpen: accounts invited that have not signed in yet.
 	InvitationsOpen int
-	// NotInvited: people who will get a login and have no invitation yet, each once (waitingSQL).
+	// NotInvited: people who will get a login and have no invitation yet (withoutAccountSQL).
 	NotInvited int
 	// Undeliverable: invited accounts whose address the mail server refused (slice 1A.7, UJ-17.S16).
 	Undeliverable int
@@ -687,7 +687,7 @@ func CountAttention(ctx context.Context, db Querier, today time.Time) (Attention
 	var a Attention
 	err := db.QueryRow(ctx, `
 		SELECT (SELECT count(*) FROM users WHERE status = 'INVITED'),
-		       (SELECT count(DISTINCT coalesce(w.account::text, w.id)) FROM (`+waitingSQL+`) w),
+		       (SELECT count(*) FROM (`+withoutAccountSQL+`) w WHERE NOT w.invited),
 		       (SELECT count(*) FROM users u JOIN email_delivery_status d ON d.user_id = u.user_id AND d.status = 'REJECTED'
 		        WHERE u.status = 'INVITED')`,
 		today.Format(time.DateOnly), LoginGrade, int32(authz.RoleTeacher), int32(staffMask)).Scan(&a.InvitationsOpen, &a.NotInvited, &a.Undeliverable)

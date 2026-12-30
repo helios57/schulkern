@@ -9,19 +9,16 @@ import (
 	"time"
 	"uuid"
 
-	"google.golang.org/grpc/codes"
-
-	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
-// A coach changed in the row of the coach list (REQ-CUST-GOV-065; UJ-17.S128, E129): undone within a minute, told after it.
+// A coach changed in the row of the coach list (REQ-CUST-GOV-065; UJ-17.S128): it holds and is told at once.
 
 type rowSite struct {
 	*site
-	runner                       *jobs.Runner
 	leo, lukas, petra, miriam    string
 	office, admin                context.Context
 	lukasName, petraName, miName string
@@ -32,8 +29,6 @@ func newKey() string { return uuid.New().String() }
 func newRowSite(t *testing.T) *rowSite {
 	t.Helper()
 	s := &rowSite{site: newSite(t), lukasName: "Lukas Meier", petraName: "Petra Lang", miName: "Miriam Hofer"}
-	s.runner = jobs.NewRunner(s.pool, s.clock, quietLog())
-	s.svc.Attach(nil, s.runner, nil)
 	s.leo = s.student("Leo", "Keller")
 	s.lukas, s.petra, s.miriam = s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Miriam", "Hofer")
 	s.office, s.admin = s.as("UP-12"), s.as("UP-09")
@@ -41,26 +36,11 @@ func newRowSite(t *testing.T) *rowSite {
 }
 
 // move changes Leo's coach in his row.
-func (s *rowSite) move(ctx context.Context, coach, message string) *corev1.MoveCoacheesResponse {
+func (s *rowSite) move(ctx context.Context, coach, message string) {
 	s.t.Helper()
-	got, err := s.svc.MoveCoachees(ctx, &corev1.MoveCoacheesRequest{IdempotencyKey: newKey(), StudentIds: []string{s.leo}, CoachUserId: coach, Message: message, Undoable: true})
-	if err != nil || got.MoveId == "" || !got.UndoUntil.AsTime().Equal(s.clock.Now().Add(people.CoachUndo)) {
+	got, err := s.svc.MoveCoachees(ctx, &corev1.MoveCoacheesRequest{IdempotencyKey: newKey(), StudentIds: []string{s.leo}, CoachUserId: coach, Message: message})
+	if err != nil || got.Moved != 1 {
 		s.t.Fatalf("the change in the row: %v %v", got, err)
-	}
-	return got
-}
-
-func (s *rowSite) undo(ctx context.Context, move, coach string) error {
-	_, err := s.svc.UndoCoachMove(ctx, &corev1.UndoCoachMoveRequest{IdempotencyKey: newKey(), StudentId: s.leo, MoveId: move, CoachUserId: coach})
-	return err
-}
-
-// later lets the time pass and runs the jobs that are due.
-func (s *rowSite) later(d time.Duration) {
-	s.t.Helper()
-	s.clock.Advance(d)
-	if _, err := s.runner.RunDue(context.Background()); err != nil {
-		s.t.Fatal(err)
 	}
 }
 
@@ -90,182 +70,54 @@ func (s *rowSite) told() []string {
 
 func (s *rowSite) coach() string { return s.person(s.leo).GetCoachName() }
 
-func (s *rowSite) jobsLeft() int {
-	return s.count(`SELECT count(*) FROM background_jobs WHERE kind = $1 AND status NOT IN ('DONE', 'DEAD')`, people.JobCoachNotices)
-}
-
-func TestMoveCoach_undone(t *testing.T) {
+func TestMoveCoach_toldAtOnce(t *testing.T) {
 	s := newRowSite(t)
-	first := s.move(s.office, s.miriam, "ein Versehen")
-	if s.coach() != s.miName || len(s.told()) != 0 {
-		t.Fatalf("after the change: %s, %v", s.coach(), s.told())
+	s.move(s.office, s.miriam, "Ab heute bei Miriam.")
+	if got := s.told(); s.coach() != s.miName || !slices.Equal(got, []string{"Lukas Meier → Miriam Hofer: Ab heute bei Miriam."}) {
+		t.Fatalf("%s is the coach, told: %v", s.coach(), got)
 	}
-	if err := s.undo(s.office, first.MoveId, s.miriam); err != nil {
-		t.Fatal(err)
+	// The family and both coaches.
+	who := s.notices(notify.KindCoachChanged)
+	for i, x := range who {
+		who[i] = strings.TrimSuffix(x, ": "+notify.KindCoachChanged)
 	}
-	// As she was: her class teacher again, not an assignment of her own to the same person.
-	if p := s.person(s.leo); p.GetCoachName() != s.lukasName || !p.GetCoachIsClassTeacher() ||
-		s.count(`SELECT count(*) FROM student_enrollments WHERE student_id = $1::uuid AND coach_user_id IS NOT NULL`, s.leo) != 0 {
-		t.Fatalf("undone: %v", p)
+	if !slices.Contains(who, s.miName) || !slices.Contains(who, s.lukasName) || !slices.Contains(who, "Mirjam Keller") {
+		t.Errorf("who is told: %v", who)
 	}
-	s.later(2 * people.CoachUndo)
-	if got := s.told(); len(got) != 0 {
-		t.Errorf("told of a change that was undone: %v", got)
+	// Back to the first one is a change like any other. The child's page has both, and who changed it.
+	s.clock.Advance(24 * time.Hour)
+	s.move(s.admin, s.lukas, "")
+	if got := s.told(); len(got) != 2 || got[1] != "Miriam Hofer → Lukas Meier: " {
+		t.Errorf("told: %v", got)
 	}
-	// Both are in the trail; the child's page has no history, because nobody else was her coach at the end of the day.
-	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'COACH_CHANGED' AND subject_id = $1::uuid`, s.leo); n != 2 {
-		t.Errorf("%d audit rows", n)
-	}
-	if h := s.person(s.leo).GetCoachHistory(); len(h) != 0 {
-		t.Errorf("the history: %v", h)
-	}
-	if err := s.undo(s.office, first.MoveId, s.miriam); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "moved_again") {
-		t.Errorf("undone twice: %v", err)
-	}
-}
-
-func TestMoveCoach_toldOnceAfterTheMinute(t *testing.T) {
-	s := newRowSite(t)
-	s.move(s.office, s.miriam, "")
-	s.later(30 * time.Second)
-	second := s.move(s.office, s.petra, "Ab heute bei Petra.")
-	s.later(59 * time.Second)
-	if got := s.told(); len(got) != 0 {
-		t.Fatalf("told within the minute: %v", got)
-	}
-	s.later(time.Second)
-	if got := s.told(); !slices.Equal(got, []string{"Lukas Meier → Petra Lang: Ab heute bei Petra."}) {
-		t.Fatalf("told: %v", got)
-	}
-	// The same people as from the person page: the family, both coaches; nobody who was a coach for half a minute.
-	got := s.notices(notify.KindCoachChanged)
-	for i, x := range got {
-		got[i] = strings.TrimSuffix(x, ": "+notify.KindCoachChanged)
-	}
-	if slices.Contains(got, s.miName) || !slices.Contains(got, s.lukasName) || !slices.Contains(got, s.petraName) || !slices.Contains(got, "Mirjam Keller") {
-		t.Errorf("who is told: %v", got)
-	}
-	if n := s.jobsLeft(); n != 0 || s.count(`SELECT count(*) FROM coach_moves`) != 0 {
-		t.Errorf("%d jobs are left", n)
-	}
-	if err := s.undo(s.office, second.MoveId, s.petra); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "undo_over") {
-		t.Errorf("undone too late: %v", err)
-	}
-	// The child's page: Lukas first, then Petra from today on, and who changed it.
 	h := s.person(s.leo).GetCoachHistory()
-	if len(h) != 2 || h[0].Name != s.petraName || h[0].ActorName != "Andrea Brunner" || h[0].From.GetDay() != 11 || h[1].Name != s.lukasName || h[1].From != nil {
+	if len(h) != 3 || h[0].Name != s.lukasName || h[1].Name != s.miName || h[1].ActorName != "Andrea Brunner" || h[1].From.GetDay() != 11 || h[2].From != nil {
 		t.Errorf("the history: %v", h)
 	}
 }
 
-func TestMoveCoach_backToTheFirst(t *testing.T) {
-	s := newRowSite(t)
-	s.move(s.office, s.miriam, "")
-	s.move(s.office, s.lukas, "")
-	s.later(2 * people.CoachUndo)
-	if got := s.told(); len(got) != 0 {
-		t.Errorf("the first coach again is no change: %v", got)
-	}
-	// An undo of the second change leaves the first one, which is told a minute later.
-	s.move(s.office, s.miriam, "")
-	last := s.move(s.office, s.petra, "")
-	if err := s.undo(s.office, last.MoveId, s.petra); err != nil || s.coach() != s.miName {
-		t.Fatalf("%v, %s", err, s.coach())
-	}
-	s.later(2 * people.CoachUndo)
-	if got := s.told(); !slices.Equal(got, []string{"Lukas Meier → Miriam Hofer: "}) {
-		t.Errorf("told: %v", got)
-	}
-}
-
-func TestMoveCoach_bySomebodyElse(t *testing.T) {
-	s := newRowSite(t)
-	first := s.move(s.office, s.miriam, "")
-	// On the person page the notices go at once, from the coach the family knows of.
-	if _, err := s.svc.MoveCoachees(s.admin, &corev1.MoveCoacheesRequest{IdempotencyKey: newKey(), StudentIds: []string{s.leo}, CoachUserId: s.petra}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.undo(s.office, first.MoveId, s.miriam); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "moved_again") || s.coach() != s.petraName {
-		t.Errorf("undone after another change: %v, %s", err, s.coach())
-	}
-	s.later(2 * people.CoachUndo)
-	if got := s.told(); !slices.Equal(got, []string{"Lukas Meier → Petra Lang: "}) {
-		t.Errorf("told: %v", got)
-	}
-}
-
-// Leo leaves within the minute: nobody is told of a coach he does not have any more.
-func TestMoveCoach_leftWithinTheMinute(t *testing.T) {
-	s := newRowSite(t)
-	m := s.move(s.office, s.miriam, "")
-	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-01-11') WHERE student_id = $1::uuid`, s.leo)
-	if err := s.undo(s.office, m.MoveId, s.miriam); code(err) != codes.NotFound {
-		t.Errorf("undone for somebody who left: %v", err)
-	}
-	s.later(2 * people.CoachUndo)
-	if got := s.told(); len(got) != 0 || s.jobsLeft() != 0 {
-		t.Errorf("told: %v, %d jobs", got, s.jobsLeft())
-	}
-}
-
-func TestMoveCoach_refusals(t *testing.T) {
-	s := newRowSite(t)
-	_, err := s.svc.MoveCoachees(s.office, &corev1.MoveCoacheesRequest{IdempotencyKey: newKey(), StudentIds: []string{s.leo, s.student("Tim", "Aebi")}, CoachUserId: s.petra, Undoable: true})
-	if code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), "students") {
-		t.Errorf("two students: %v", err)
-	}
-	for _, id := range []string{"", "x"} {
-		if err := s.undo(s.office, id, s.petra); code(err) != codes.InvalidArgument {
-			t.Errorf("move %q: %v", id, err)
-		}
-	}
-	if err := s.undo(s.office, newKey(), s.lukas); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "undo_over") {
-		t.Errorf("no such change: %v", err)
-	}
-	if err := s.undo(context.Background(), newKey(), s.lukas); code(err) != codes.Unauthenticated {
-		t.Errorf("without a session: %v", err)
-	}
-}
-
-// UJ-17.E129 (Go): two changes and an undo at the same moment leave one coach, and everybody is told at most once.
+// Changes at the same moment leave one coach, and the notices tell the way to her without a gap.
 func TestMoveCoach_atTheSameMoment(t *testing.T) {
 	s := newRowSite(t)
-	for range 5 {
-		s.exec(`DELETE FROM notifications`)
-		s.exec(`DELETE FROM coach_moves`)
-		s.exec(`UPDATE student_enrollments SET coach_user_id = NULL WHERE student_id = $1::uuid`, s.leo)
-		first := s.move(s.office, s.miriam, "")
-		var wg sync.WaitGroup
-		for _, f := range []func(){
-			func() { _ = s.undo(s.office, first.MoveId, s.miriam) },
-			func() {
-				_, _ = s.svc.MoveCoachees(s.admin, &corev1.MoveCoacheesRequest{IdempotencyKey: newKey(), StudentIds: []string{s.leo}, CoachUserId: s.petra, Undoable: true})
-			},
-			func() {
-				_, _ = s.svc.MoveCoachees(s.office, &corev1.MoveCoacheesRequest{IdempotencyKey: newKey(), StudentIds: []string{s.leo}, CoachUserId: s.user("Simon", "Hunziker"), Undoable: true})
-			},
-		} {
-			wg.Go(f)
-		}
-		wg.Wait()
-		s.later(2 * people.CoachUndo)
-		got := s.told()
-		if is := s.coach(); len(got) != 1 || got[0] != "Lukas Meier → "+is+": " {
-			t.Fatalf("%s is the coach, told: %v", is, got)
-		}
+	var wg sync.WaitGroup
+	for i, coach := range []string{s.miriam, s.petra, s.user("Simon", "Hunziker")} {
+		ctx := []context.Context{s.office, s.admin, s.office}[i]
+		wg.Go(func() {
+			_, _ = s.svc.MoveCoachees(ctx, &corev1.MoveCoacheesRequest{IdempotencyKey: newKey(), StudentIds: []string{s.leo}, CoachUserId: coach})
+		})
 	}
-}
-
-// A job that comes twice, late or with nonsense changes nothing.
-func TestCoachNotices_nothingToTell(t *testing.T) {
-	s := newRowSite(t)
-	for i, payload := range [][]byte{nil, {0xff}, []byte("\x0a\x02xx"), []byte("\x0a\x24" + s.leo)} {
-		s.exec(`INSERT INTO background_jobs (feature, kind, payload, status, run_at, idempotency_key, created_at)
-			VALUES ('core', $1, coalesce($2, ''::bytea), 'QUEUED', $3, $4, $3)`, people.JobCoachNotices, payload, s.clock.Now(), "x"+string(rune('a'+i)))
+	wg.Wait()
+	next := map[string]string{}
+	for _, line := range s.told() {
+		from, to, _ := strings.Cut(strings.TrimSuffix(line, ": "), " → ")
+		next[from] = to
 	}
-	s.later(0)
-	if s.jobsLeft() != 0 || len(s.told()) != 0 {
-		t.Errorf("%d jobs left, told %v", s.jobsLeft(), s.told())
+	at := s.lukasName
+	for range 3 {
+		at = next[at]
+	}
+	if len(next) != 3 || at != s.coach() {
+		t.Errorf("%s is the coach, told: %v", s.coach(), next)
 	}
 }
 
@@ -275,17 +127,9 @@ func TestCoach_everyFailedStatementStopsIt(t *testing.T) {
 	ctx := context.Background()
 	actor := people.Actor{UserID: s.user("Karin", "Tobler")}
 	now := s.clock.Now()
-	first := s.move(s.office, s.miriam, "")
-	everyContactStatementFails(t, "MoveCoach", s.pool, func(f *contactFailing) error {
-		_, _, err := people.MoveCoach(ctx, f, now, today, actor, s.leo, s.petra, "")
-		return err
-	})
+	s.move(s.office, s.miriam, "")
 	everyContactStatementFails(t, "MoveCoachees", s.pool, func(f *contactFailing) error {
 		_, err := people.MoveCoachees(ctx, f, now, today, actor, []string{s.leo}, s.petra, "", notify.NewBatch(actor.UserID, now))
-		return err
-	})
-	everyContactStatementFails(t, "UndoMoveCoach", s.pool, func(f *contactFailing) error {
-		_, err := people.UndoMoveCoach(ctx, f, now, today, actor, s.leo, first.MoveId, s.miriam)
 		return err
 	})
 	everyContactStatementFails(t, "SaveCoachSettings", s.pool, func(f *contactFailing) error {
@@ -293,6 +137,36 @@ func TestCoach_everyFailedStatementStopsIt(t *testing.T) {
 	})
 	everyContactStatementFails(t, "SetCoachRole", s.pool, func(f *contactFailing) error {
 		return people.SetCoachRole(ctx, f, now, actor, s.petra, true)
+	})
+	in := people.DeputyInput{CoachUserID: s.miriam, DeputyUserID: s.petra, First: today, Last: today.AddDate(0, 0, 4), Tell: true}
+	everyContactStatementFails(t, "SetCoachDeputy", s.pool, func(f *contactFailing) error {
+		batch := notify.NewBatch(actor.UserID, now)
+		set, err := people.SetCoachDeputy(ctx, f, now, today, actor, in, batch)
+		if err != nil {
+			return err
+		}
+		change := in
+		change.ID, change.Last, change.Selected, change.Students = set.Deputy.ID, today.AddDate(0, 0, 7), true, []string{s.leo}
+		if _, err = people.SetCoachDeputy(ctx, f, now, today, actor, change, batch); err != nil {
+			return err
+		}
+		_, err = people.RemoveCoachDeputy(ctx, f, now, today, actor, set.Deputy.ID, batch)
+		return err
+	})
+	class := s.id(`SELECT class_id::text FROM student_enrollments WHERE student_id = $1::uuid AND active_period @> $2::date`, s.leo, today)
+	everyContactStatementFails(t, "SaveClass", s.pool, func(f *contactFailing) error {
+		saved, err := people.SaveClass(ctx, f, now, today, actor, people.ClassSave{ClassFields: people.ClassFields{Name: "Neue Klasse", TeacherID: s.petra}}, notify.NewBatch(actor.UserID, now))
+		if err != nil {
+			return err
+		}
+		if err := people.ArchiveClass(ctx, f, now, today, actor, saved.ID); err != nil {
+			return err
+		}
+		if err := people.RestoreClass(ctx, f, now, actor, saved.ID); err != nil {
+			return err
+		}
+		_, err = people.SaveClass(ctx, f, now, today, actor, people.ClassSave{ID: class, ClassFields: people.ClassFields{Name: "Umbenannt", TeacherID: s.petra}}, notify.NewBatch(actor.UserID, now))
+		return err
 	})
 	everyContactStatementFails(t, "the reads", s.pool, func(f *contactFailing) error {
 		if _, err := people.CoachHistory(ctx, f, today, s.leo); err != nil {
@@ -306,5 +180,69 @@ func TestCoach_everyFailedStatementStopsIt(t *testing.T) {
 	})
 	if s.coach() != s.miName || s.roles() != 0 {
 		t.Errorf("a failed change left something: %s, %d roles", s.coach(), s.roles())
+	}
+}
+
+// A coach changed by the import stands on the child's page like every other change, and a new school year brings its coach without anybody changing one.
+func TestCoachHistory_importAndNewYear(t *testing.T) {
+	s := newRowSite(t)
+	ctx := context.Background()
+	before, err := people.CoachesOf(ctx, s.pool, today)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid`, s.leo, s.miriam)
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := people.AuditCoaches(ctx, tx, s.clock.Now(), today, people.Actor{UserID: s.user("Karin", "Tobler"), Roles: authz.RoleSchoolAdmin}, before); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'COACH_CHANGED'`); n != 1 {
+		t.Errorf("%d rows for one changed coach", n)
+	}
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-08-01') WHERE student_id = $1::uuid`, s.leo)
+	s.exec(`WITH y AS (INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', daterange('2027-08-01', '2028-08-01'), '2026-08-17') RETURNING academic_year_id),
+		c AS (INSERT INTO classes (academic_year_id, name, class_teacher_user_id) SELECT academic_year_id, 'Neu', $2::uuid FROM y RETURNING class_id)
+		INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, daterange('2027-08-01', NULL), 5, class_id FROM c`, s.leo, s.petra)
+	history := func() []string {
+		var out []string
+		for _, h := range s.person(s.leo).GetCoachHistory() {
+			from := "zuerst"
+			if h.From != nil {
+				from = time.Date(int(h.From.Year), time.Month(h.From.Month), int(h.From.Day), 0, 0, 0, 0, time.UTC).Format(time.DateOnly)
+			}
+			out = append(out, from+" "+h.Name+" ("+h.ActorName+")")
+		}
+		return out
+	}
+	want := []string{"2027-01-11 Miriam Hofer (Karin Tobler)", "zuerst Lukas Meier ()"}
+	if got := history(); !slices.Equal(got, want) {
+		t.Errorf("before the new year: %v", got)
+	}
+	s.clock.Set(time.Date(2027, 8, 20, 8, 0, 0, 0, time.UTC))
+	if got := history(); !slices.Equal(got, append([]string{"2027-08-01 Petra Lang ()"}, want...)) {
+		t.Errorf("in the new year: %v", got)
+	}
+}
+
+// The choice of a coach for a new child asks the same setting as the coach list.
+func TestListClasses_whoCanBeACoach(t *testing.T) {
+	s := newRowSite(t)
+	s.exec(`UPDATE coach_settings SET role_required = true`)
+	s.exec(`INSERT INTO coach_roles (user_id, given_at) VALUES ($1::uuid, $2)`, s.petra, s.clock.Now())
+	out, err := s.svc.ListClasses(s.office, &corev1.ListClassesRequest{})
+	if err != nil || len(out.Teachers) < 2 {
+		t.Fatalf("%v %v", out, err)
+	}
+	for _, x := range out.Teachers {
+		if x.MayCoach != (x.Id == s.petra) {
+			t.Errorf("%s may be a coach: %v", x.Name, x.MayCoach)
+		}
 	}
 }

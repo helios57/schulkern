@@ -154,24 +154,11 @@ export class ListsApi {
     return pdfOf(pieces.map((p) => p.file!));
   }
 
-  /** Changes the coach of a child in her row; the answer names the change for the undo of the next minute. */
-  async moveCoach(studentId: string, coachUserId: string, message: string): Promise<string> {
+  /** Changes the coach of a child in her row. */
+  async moveCoach(studentId: string, coachUserId: string, message: string): Promise<void> {
     const people = MasterDataServiceDefinition;
-    const request = {
-      idempotencyKey: crypto.randomUUID(),
-      studentIds: [studentId],
-      coachUserId,
-      message,
-      undoable: true,
-    };
-    return (await firstValueFrom(this.transport.request(people, people.methods.moveCoachees, request))).moveId;
-  }
-
-  /** Whether an earlier change of the same minute stands again and is still to be told. */
-  async undoCoach(studentId: string, moveId: string, coachUserId: string): Promise<boolean> {
-    const people = MasterDataServiceDefinition;
-    const request = { idempotencyKey: crypto.randomUUID(), studentId, moveId, coachUserId };
-    return (await firstValueFrom(this.transport.request(people, people.methods.undoCoachMove, request))).pending;
+    const request = { idempotencyKey: crypto.randomUUID(), studentIds: [studentId], coachUserId, message };
+    await firstValueFrom(this.transport.request(people, people.methods.moveCoachees, request));
   }
 
   /** Keeps the choice of the site and the level for this person and this list. */

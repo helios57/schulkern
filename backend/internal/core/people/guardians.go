@@ -420,7 +420,7 @@ func MyChildren(ctx context.Context, db Querier, today time.Time, userID string)
 		`+coachJoin+`
 		LEFT JOIN LATERAL (SELECT u.first_name || ' ' || u.last_name AS name, upper(d.period) - 1 AS until
 			FROM coach_deputies d JOIN users u ON u.user_id = d.deputy_user_id
-			WHERE d.coach_user_id = co.user_id AND d.period @> $2::date AND d.tell_families
+			WHERE d.coach_user_id = co.user_id AND d.period @> $2::date AND d.families_told
 			  AND d.deputy_user_id = coach_deputy_for(co.user_id, s.student_id, $2::date)) dep ON true
 		WHERE g.user_id = $1::uuid
 		ORDER BY s.first_name COLLATE "und-x-icu", s.last_name COLLATE "und-x-icu", s.student_id`, userID, today.Format(time.DateOnly), CoachNews, RightsNews)

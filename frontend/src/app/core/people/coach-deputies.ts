@@ -24,7 +24,6 @@ import { DateDots } from '../../ui/date-input';
 import { EffectLine } from '../../ui/effect-line';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { Commands } from '../rpc/attempt';
-import { SessionStore } from '../rpc/session.store';
 import { deputyDays } from './deputy-days';
 import { numericDate, parseDate, value } from './labels';
 
@@ -52,20 +51,10 @@ export class DeputiesApi {
   }
 }
 
-/** Who hears of a saved form, by who fills it in and what it means for the families. */
-const TELLS: Record<'own' | 'office', Record<'told' | 'changed' | 'ended' | 'staff', I18nKey>> = {
-  own: {
-    told: 'people.classes.deputy.tell.own',
-    changed: 'people.classes.deputy.tell.own.changed',
-    ended: 'people.classes.deputy.tell.own.ended',
-    staff: 'people.classes.deputy.tell.own.staff',
-  },
-  office: {
-    told: 'people.classes.deputy.tell',
-    changed: 'people.classes.deputy.tell.changed',
-    ended: 'people.classes.deputy.tell.ended',
-    staff: 'people.classes.deputy.tell.staff',
-  },
+/** Who hears of a saved form, by who fills it in and whether she ticked the families. */
+const TELLS: Record<'own' | 'office', Record<'families' | 'staff', I18nKey>> = {
+  own: { families: 'people.classes.deputy.tell.own', staff: 'people.classes.deputy.tell.own.staff' },
+  office: { families: 'people.classes.deputy.tell', staff: 'people.classes.deputy.tell.staff' },
 };
 
 const order = (d: LocalDate) => d.year * 10000 + d.month * 100 + d.day;
@@ -110,7 +99,6 @@ export function deputyLine(i18n: I18n, d: CoachDeputy): string {
 export class CoachDeputies {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(DeputiesApi);
-  private readonly session = inject(SessionStore);
   readonly coach = input.required<Choice>();
   readonly deputies = input.required<readonly CoachDeputy[]>();
   /** Who can stand in. */
@@ -128,26 +116,12 @@ export class CoachDeputies {
   protected readonly done = signal('');
   /** The deputy whose *Entfernen* waits for the confirmation. */
   protected readonly removing = signal('');
-  /**
-   * Who will be told, before anyone saves, by the rule of the server (people.familyNews): without the tick a family that knows of a deputy hears of it when
-   * nobody stands in for its child on one of the days it knows. Before a later first day whoever has begun goes on.
-   */
-  protected readonly tells = computed(() => {
-    const f = this.form();
-    const was = this.deputies().find((d) => d.id === f?.id);
-    const known = was?.toldStudentIds ?? [];
-    const [first, last] = [parseDate(f?.first ?? ''), parseDate(f?.last ?? '')];
-    const today = this.session.me()?.today;
-    const begun = !!was && !!today && order(was.firstDay!) < order(today);
-    const fewer =
-      known.length > 0 &&
-      ((!!last && order(last) < order(was!.lastDay!)) || (!begun && !!first && order(first) > order(was!.firstDay!)));
-    const ends = fewer || (f?.only ? known.some((id) => !f.only!.has(id)) : false);
-    const families = f?.tell ? (f.id ? 'changed' : 'told') : ends ? 'ended' : 'staff';
-    return this.i18n.t(TELLS[this.own() ? 'own' : 'office'][families], {
+  /** Who will be told, before anyone saves: the families only with the tick, each time anew. */
+  protected readonly tells = computed(() =>
+    this.i18n.t(TELLS[this.own() ? 'own' : 'office'][this.form()?.tell ? 'families' : 'staff'], {
       coach: this.coach().name,
-    });
-  });
+    }),
+  );
 
   constructor() {
     // Another coach: nothing of the one before stays open.
@@ -173,7 +147,7 @@ export class CoachDeputies {
       first: d ? numericDate(d.firstDay) : '',
       last: d ? numericDate(d.lastDay) : '',
       only: d?.selected ? new Set(d.studentIds) : null,
-      tell: d?.tellFamilies ?? false,
+      tell: false,
     });
     this.error.set('');
     this.done.set('');
@@ -249,12 +223,6 @@ export class CoachDeputies {
     if (message.includes('teacher_locked')) return this.i18n.t('people.classes.deputy.error.locked');
     console.warn('the deputy was not saved', message);
     return this.i18n.t('people.classes.deputy.error.failed');
-  }
-
-  protected removeAsk(d: CoachDeputy): I18nKey {
-    if (this.own())
-      return `people.classes.deputy.${d.toldStudentIds.length > 0 ? 'removeAskOwnFamilies' : 'removeAskOwn'}`;
-    return `people.classes.deputy.${d.toldStudentIds.length > 0 ? 'removeAsk' : 'removeAskStaff'}`;
   }
 
   /** *Entfernen*, after the confirmation. */

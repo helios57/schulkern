@@ -32,7 +32,6 @@ test('UJ-02 the parts of a missing coach are with the school admin, who finds th
         studentIds: others.map((r) => r.studentId),
         coachUserId: await staffId(rpc, 'Petra Lang'),
         message: '',
-        undoable: false,
       }),
     );
     const { classes } = await firstValueFrom(rpc.transport.request(people, people.methods.listClasses, {}));

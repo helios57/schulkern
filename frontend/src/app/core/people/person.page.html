@@ -328,8 +328,10 @@
           }
           <dt>{{ i18n.t('people.account.lastSignIn') }}</dt>
           <dd class="sk-num" data-e2e="people.person.account.lastSignIn">{{ lastSignIn(p) }}</dd>
-          <dt>{{ i18n.t('people.account.wave') }}</dt>
-          <dd class="sk-num" data-e2e="people.person.account.wave">{{ waveText(p) }}</dd>
+          @if (invitedText(p); as sentOn) {
+            <dt>{{ i18n.t('people.account.invitation') }}</dt>
+            <dd class="sk-num" data-e2e="people.person.account.invitation">{{ sentOn }}</dd>
+          }
         </dl>
         @if (invited()) {
           <div class="sk-vstack sk-vstack--tight">

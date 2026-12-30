@@ -29,7 +29,6 @@ test.describe('UJ-07 the settings of the preparation', () => {
           studentIds: [(await inYear(rpc, 'Emma Vogel')).studentId],
           coachUserId: simon,
           message: '',
-          undoable: false,
         }),
       );
       await choose(rpc, 'Laura Dubach', { coachUserId: simon });

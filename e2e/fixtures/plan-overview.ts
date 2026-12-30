@@ -80,7 +80,6 @@ export async function coachOf(admin: RawRpc, studentId: string, coach: string): 
       studentIds: [studentId],
       coachUserId: coaches.find((c) => c.name === coach)!.userId,
       message: '',
-      undoable: false,
     }),
   );
 }

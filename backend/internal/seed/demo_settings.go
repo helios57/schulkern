@@ -184,7 +184,7 @@ func (y *year) coaching(grids map[string]string) error {
 	// The coaches entered them in the first week of the school year (never after the reset), so the students are enrolled that day
 	// also when the reset runs in the summer break.
 	from, _, _ := SchoolYear(y.now)
-	entered := waveAt(from, 2, 16, 0, y.now)
+	entered := schoolDay(from, 2, 16, 0, y.now)
 	svc := plans.NewCoachingService(plans.NewServiceOn(y.tx, y.at(entered), y.log))
 	for _, a := range DemoAppointments {
 		first := from.AddDate(0, 0, (a.Day-int(from.Weekday())+7)%7+7*a.Week)

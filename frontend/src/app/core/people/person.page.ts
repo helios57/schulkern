@@ -340,11 +340,11 @@ export class PersonPage {
   /** Erneut einladen: a new link valid 7 days; the old one stops working (UJ-17.S15). */
   protected async reinvite(p: Person): Promise<void> {
     this.reinvited.set(false);
-    await this.run(() => this.api.resend({ personId: p.id }).then(() => undefined));
+    await this.run(() => this.api.invite([p.id]).then(() => undefined));
     if (!this.failed()) this.reinvited.set(true);
   }
 
-  /** Adresse korrigieren: the person is not yet invited again; the next wave reaches her (UJ-17.S16). */
+  /** Adresse korrigieren: the person is not yet invited again; the next invitation reaches her (UJ-17.S16). */
   protected async correctEmail(p: Person): Promise<void> {
     const email = this.newEmail().trim();
     if (!plausibleEmail(email)) {
@@ -365,12 +365,10 @@ export class PersonPage {
     }
   }
 
-  /** The invitation's wave with its dates (UJ-17.S15). */
-  protected waveText(p: Person): string {
-    const a = p.account;
-    if (!a || a.wave === 0) return this.i18n.t('people.account.noWave');
-    const params = { n: a.wave, sent: zurichDay(a.invitedAt), accepted: zurichDay(a.acceptedAt) };
-    return this.i18n.t(a.acceptedAt ? 'people.account.waveAccepted' : 'people.account.waveSent', params);
+  /** When her open invitation left (UJ-17.S15). */
+  protected invitedText(p: Person): string {
+    const at = p.account?.invitedAt;
+    return at ? this.i18n.t('people.invitations.sentOn', { date: zurichDay(at) }) : '';
   }
 
   protected typed(event: Event): string {
