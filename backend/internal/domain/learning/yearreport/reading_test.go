@@ -124,7 +124,6 @@ func TestReading(t *testing.T) {
 	if care := s.mustReport("Claudia Schmid", s.julia); care.Reading != nil || care.Stage != nil {
 		t.Errorf("care staff with a field of their own see %v", care.Reading)
 	}
-	want(t, s.switchTo(coach, s.julia, id), codes.FailedPrecondition, "reading")
 
 	want(t, s.closeReading(coach, s.julia), codes.PermissionDenied, "year_report")
 	want(t, s.closeReading(petra, s.julia), codes.OK, "")

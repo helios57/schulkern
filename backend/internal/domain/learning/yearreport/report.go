@@ -27,9 +27,9 @@ type child struct {
 	siteID               string
 	coach, classTeacher  person
 	leftOn               *time.Time
-	// templateID is the template of her report, natural the one of her level and site now.
-	templateID, natural string
-	report              *report
+	// templateID is the template of her report: the one it was begun with, else that of her level and site now.
+	templateID string
+	report     *report
 	// day is her reference day; closed: the school year is over or she left, so whoever answers for the report writes all of it.
 	day    time.Time
 	closed bool
@@ -56,8 +56,6 @@ type report struct {
 	id, state     string
 	version       int64
 	changed, seen *time.Time
-	// previous is the template it had before somebody chose another one.
-	previous string
 	// reader has it for the second reading, or read it on readAt.
 	reader person
 	readAt *time.Time
@@ -71,6 +69,14 @@ type report struct {
 	extras   []extra
 	fields   map[fieldKey]stored1
 	versions []version
+}
+
+// versionsOf are the finished versions; none of a report that nobody began.
+func (r *report) versionsOf() []version {
+	if r == nil {
+		return nil
+	}
+	return r.versions
 }
 
 // fieldKey names a field of a report: the block, the module of a field that a block has several of, and which part of it.
@@ -107,7 +113,7 @@ func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids 
 		       coalesce(en.site_id::text, ''), coalesce(en.coach::text, ''), coalesce(co.first_name || ' ' || co.last_name, ''), coalesce(co.status = 'ACTIVE' AND roles_at(co.user_id, co.roles, $2::date::timestamp AT TIME ZONE 'Europe/Zurich') & $6 <> 0, false),
 		       coalesce(en.class_teacher::text, ''), coalesce(ct.first_name || ' ' || ct.last_name, ''), coalesce(ct.status = 'ACTIVE' AND roles_at(ct.user_id, ct.roles, $2::date::timestamp AT TIME ZONE 'Europe/Zurich') & $6 <> 0, false), en.left_on,
 		       coalesce(r.template_id, t.template_id)::text, r.report_id::text, r.state, r.row_version, r.facts_changed_at, r.facts_seen_at,
-		       coalesce(t.template_id::text, ''), coalesce(r.previous_template_id::text, ''), en.day,
+		       en.day,
 		       coalesce(r.reader_user_id::text, ''), coalesce(rd.first_name || ' ' || rd.last_name, ''), r.read_at, coalesce(r.changed_since_read, false), coalesce(r.withdraws_earlier, false)
 		FROM en JOIN students s USING (student_id)
 		LEFT JOIN users co ON co.user_id = en.coach LEFT JOIN users ct ON ct.user_id = en.class_teacher
@@ -128,12 +134,11 @@ func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids 
 		var templateID, reportID, state *string
 		var version *int64
 		var changed, seen *time.Time
-		var previous string
 		var reader person
 		var readAt *time.Time
 		var changedSince, withdraws bool
 		if err := rows.Scan(&c.id, &c.first, &c.last, &c.sex, &c.firstName, &c.birth, &c.entered, &c.grade, &c.classID, &c.class, &c.siteID, &c.coach.id, &c.coach.name,
-			&c.coachActive, &c.classTeacher.id, &c.classTeacher.name, &c.ctActive, &c.leftOn, &templateID, &reportID, &state, &version, &changed, &seen, &c.natural, &previous, &c.day, &reader.id, &reader.name, &readAt, &changedSince, &withdraws); err != nil {
+			&c.coachActive, &c.classTeacher.id, &c.classTeacher.name, &c.ctActive, &c.leftOn, &templateID, &reportID, &state, &version, &changed, &seen, &c.day, &reader.id, &reader.name, &readAt, &changedSince, &withdraws); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -142,7 +147,7 @@ func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids 
 			c.templateID = *templateID
 		}
 		if reportID != nil {
-			c.report = &report{id: *reportID, state: *state, version: *version, changed: changed, seen: seen, previous: previous, reader: reader, readAt: readAt, changedSince: changedSince, withdraws: withdraws, fields: map[fieldKey]stored1{}}
+			c.report = &report{id: *reportID, state: *state, version: *version, changed: changed, seen: seen, reader: reader, readAt: readAt, changedSince: changedSince, withdraws: withdraws, fields: map[fieldKey]stored1{}}
 			begun[*reportID] = c.report
 		}
 		out = append(out, c)

@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-30: the check-in is always ticked, and a begun year report keeps its template (issue 586)
+
+At the check-in every level ticks who is there; the choice *Am Anfang sind alle da* is gone. *Anwesenheitsübersicht* with its counts per child, the mark for frequent late arrivals and the file without names is gone too (`REQ-CUST-SAFE-006`, migration 0736); the week of the absences and the results of the half-days stay.
+
+A year report that is begun keeps its template when the child changes the level, without *Vorlage wechseln* and *Nicht im Bericht*; one that nobody has begun follows the new level. *Erinnern* at a single field of a report is gone; the reminders before the end of each stage stay (migration 0737).
+
 ## 2026-12-30: two questions about photos, and everybody makes her own calendar link (issue 586)
 
 About photos the school asks two questions, *Schulintern* and *Öffentlich*, and they stand with everything else it asks: the families answer under *Konto → Einwilligungen*, the school admin sets their words under *Einstellungen → Einwilligungen*. The question for the own class is gone, and with it what an announcement worked out about how far a photo goes and the page of the consents for families; a consent form is answered where it was sent. Migration 0734 takes the answers over: a no to the class is a no inside the school, a yes to the class alone leaves the question open.

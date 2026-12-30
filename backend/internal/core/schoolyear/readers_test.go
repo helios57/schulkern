@@ -149,7 +149,7 @@ func TestWhatHangsOnAYear(t *testing.T) {
 		"school_dates": keeps, "date_letter_receipts": keeps,
 		"school_date_years":     "a text of the letter keeps the year (dates.HasDates); that the dates are released goes with it",
 		"school_date_imports":   "goes with the holidays it is about",
-		"year_report_templates": keeps, "year_reports": keeps, "year_report_prints": keeps, "year_report_reminders": keeps,
+		"year_report_templates": keeps, "year_reports": keeps, "year_report_prints": keeps,
 		"chores": database, "commune_confirmations": database,
 		"commune_preparations": "on which day its confirmations were prepared: says nothing without the year",
 	}

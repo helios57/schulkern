@@ -3,7 +3,7 @@ import { expect, test } from '../../fixtures';
 import { signInByLink, useSession } from '../../fixtures/login';
 import { finishWithout, level, mondayAt, setRules } from '../../fixtures/roll-call';
 
-// UJ-09.S31, E42: what the school sets for the check-in, and a guardian who may only know (slice 7A.3; REQ-CUST-SAFE-001, -002, -006, boards SettingsDaily,
+// UJ-09.S31, E42: what the school sets for the check-in, and a guardian who may only know (slice 7A.3; REQ-CUST-SAFE-001, -002, boards SettingsDaily,
 // MissingCase). It needs the feature safety. The day is Monday 2027-01-11.
 
 const ROLF = 'rolf.suter@example.ch';
@@ -22,7 +22,6 @@ test.describe('UJ-09 the settings of the check-in', () => {
     await karin.goto('/settings');
     await karin.getByTestId('settings.checkIn').click();
     const school = karin.getByTestId('roll.settings.school');
-    await expect(school.getByTestId('roll.settings.present')).toBeChecked();
     await expect(school.getByTestId('roll.settings.now')).toBeChecked();
     await school.getByTestId('roll.settings.morning').fill('8.30h');
     await karin.getByTestId('roll.settings.minutes').fill('45');
@@ -35,11 +34,9 @@ test.describe('UJ-09 the settings of the check-in', () => {
     await school.getByTestId('roll.settings.afternoon').fill('14:00');
     await karin.getByTestId('roll.settings.minutes').fill('20');
     await karin.getByTestId('roll.settings.infoOnly').check();
-    await karin.getByTestId('roll.settings.count').fill('4');
-    // The upper school ticks everybody, and its team decides when the parents hear of it.
+    // The team of the upper school decides when the parents hear of it.
     const upper = karin.getByTestId('roll.settings.level').filter({ hasText: 'Orientierungsschule' });
     await upper.getByTestId('roll.settings.own').check();
-    await upper.getByTestId('roll.settings.ticking').check();
     await upper.getByTestId('roll.settings.wait').check();
     await expect(upper.getByTestId('roll.settings.risk')).toContainText(
       'Die Eltern wissen dann noch nicht, dass ihr Kind fehlt',
@@ -49,9 +46,9 @@ test.describe('UJ-09 the settings of the check-in', () => {
     await expect(karin.getByTestId('roll.settings.saved')).toHaveText('Gespeichert.');
     await karin.reload();
     await expect(school.getByTestId('roll.settings.morning')).toHaveValue('08:45');
-    await expect(upper.getByTestId('roll.settings.ticking')).toBeChecked();
+    await expect(upper.getByTestId('roll.settings.wait')).toBeChecked();
 
-    // The deadlines are the new ones, and each level checks in in its own way.
+    // The deadlines are the new ones.
     await server.clock.set(mondayAt('08:30'));
     await server.quiesce();
     await lukas.goto('/attendance');

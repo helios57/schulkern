@@ -55,10 +55,10 @@ a{color:inherit}
 <header class="sk-pagehead"><div><div class="sk-over">Wer ist da · {{when}}</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">{{cls}}</h1><div class="sk-cluster"><span class="sk-chip sk-num">{{sum}}</span><sc-if value="{{sent}}" hint-placeholder-val="{{ true }}">
 <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Fertig um 08:10, {{who}}</span>
 </sc-if></div></div></header><sc-if value="{{asTeacher}}" hint-placeholder-val="{{ true }}">
-<nav class="sk-chiprow" aria-label="Bereich"><a class="sk-btn sk-btn--soft" href="#rollcall" aria-current="page">Wer ist da</a><a class="sk-btn sk-btn--ghost" href="Absences.dc.html">Absenzen</a><a class="sk-btn sk-btn--ghost" href="AttendanceOverview.dc.html">Übersicht</a><a class="sk-btn sk-btn--ghost" href="Excursion.dc.html">Ausflug</a><a class="sk-btn sk-btn--ghost" href="IncidentReport.dc.html">Unfall</a><a class="sk-btn sk-btn--ghost" href="Evacuation.dc.html">Evakuation</a></nav>
+<nav class="sk-chiprow" aria-label="Bereich"><a class="sk-btn sk-btn--soft" href="#rollcall" aria-current="page">Wer ist da</a><a class="sk-btn sk-btn--ghost" href="Absences.dc.html">Absenzen</a><a class="sk-btn sk-btn--ghost" href="Excursion.dc.html">Ausflug</a><a class="sk-btn sk-btn--ghost" href="IncidentReport.dc.html">Unfall</a><a class="sk-btn sk-btn--ghost" href="Evacuation.dc.html">Evakuation</a></nav>
 </sc-if><sc-if value="{{asMiriam}}" hint-placeholder-val="{{ true }}">
-<nav class="sk-chiprow" aria-label="Bereich"><a class="sk-btn sk-btn--soft" href="#rollcall" aria-current="page">Wer ist da</a><a class="sk-btn sk-btn--ghost" href="Absences.dc.html">Absenzen</a><a class="sk-btn sk-btn--ghost" href="AttendanceOverview.dc.html">Übersicht</a><a class="sk-btn sk-btn--ghost" href="Excursion.dc.html">Ausflug</a><a class="sk-btn sk-btn--ghost" href="IncidentReport.dc.html">Unfall</a><a class="sk-btn sk-btn--ghost" href="Evacuation.dc.html">Evakuation</a></nav>
-</sc-if><a class="sk-btn sk-btn--danger" href="EmergencyCard.dc.html" style="min-height: 56px; align-self: flex-start; min-width: min(100%, 220px)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"/></svg>Notfall</a><sc-if value="{{onErfassen}}" hint-placeholder-val="{{ true }}">
+<nav class="sk-chiprow" aria-label="Bereich"><a class="sk-btn sk-btn--soft" href="#rollcall" aria-current="page">Wer ist da</a><a class="sk-btn sk-btn--ghost" href="Absences.dc.html">Absenzen</a><a class="sk-btn sk-btn--ghost" href="Excursion.dc.html">Ausflug</a><a class="sk-btn sk-btn--ghost" href="IncidentReport.dc.html">Unfall</a><a class="sk-btn sk-btn--ghost" href="Evacuation.dc.html">Evakuation</a></nav>
+</sc-if><a class="sk-btn sk-btn--danger" href="EmergencyCard.dc.html" style="min-height: 56px; align-self: flex-start; min-width: min(100%, 220px)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"/></svg>Notfall</a><sc-if value="{{onAbhaken}}" hint-placeholder-val="{{ true }}">
 <p class="sk-sm sk-muted" style="margin: 0">{{hint}} «e» heisst entschuldigt. Ein Tipp auf den Namen zeigt Telefonnummern, wichtige Infos und wer abholen darf.</p>
 </sc-if><sc-if value="{{onFristVorbei}}" hint-placeholder-val="{{ true }}">
 <section class="sk-card" role="status" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger); overflow-wrap: anywhere">Noch nicht fertig, Frist war 08:30</h2><p style="margin: 4px 0 0">Das Team der Stufe und das Sekretariat sind erinnert, ab 08:35 auch die Schulleitung. Eltern erfahren davon nichts.</p></div></div></section>
@@ -130,32 +130,32 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Erfassen","options":["Erfassen","Abhaken","Fertig: Leo fehlt","Eltern warten","Kind-Fenster","Leo fehlt","Abgeschickt","Kind fehlt seither","Vermisst gemeldet","Kind fehlt: ohne Netz","Mittags nicht abgeholt","Nicht abgeholt: ohne Netz","Niemand im Büro","Verspätet","Verspätung erfasst","Frühe Abholung","Nicht auf der Liste","Abgeholt","Ohne Netz","Zwei Einträge","Frist vorbei","Nicht übergeben an"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1160}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Abhaken","options":["Abhaken","Fertig: Leo fehlt","Eltern warten","Kind-Fenster","Abgeschickt","Kind fehlt seither","Vermisst gemeldet","Kind fehlt: ohne Netz","Mittags nicht abgeholt","Nicht abgeholt: ohne Netz","Niemand im Büro","Verspätet","Verspätung erfasst","Frühe Abholung","Nicht auf der Liste","Abgeholt","Ohne Netz","Zwei Einträge","Frist vorbei","Nicht übergeben an"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1160}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const st = this.state;
-    const wanted = this.props.ansicht ?? "Erfassen";
+    const wanted = this.props.ansicht ?? "Abhaken";
     if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted, out: {} }); }
     const V = st.view;
     const is = (...v) => v.includes(V);
     const go = (v) => () => this.setState({ view: v });
-    const role = ({"Abhaken":"teacher","Fertig: Leo fehlt":"teacher","Eltern warten":"teacher","Kind-Fenster":"teacher","Erfassen":"teacher","Leo fehlt":"teacher","Abgeschickt":"teacher","Niemand im Büro":"teacher","Kind fehlt seither":"teacher","Vermisst gemeldet":"teacher","Kind fehlt: ohne Netz":"teacher","Mittags nicht abgeholt":"miriam","Nicht abgeholt: ohne Netz":"miriam","Verspätet":"teacher","Verspätung erfasst":"teacher","Frühe Abholung":"teacher","Nicht auf der Liste":"teacher","Abgeholt":"teacher","Ohne Netz":"teacher","Zwei Einträge":"teacher","Frist vorbei":"teacher","Nicht übergeben an":"miriam"})[V];
+    const role = ({"Abhaken":"teacher","Fertig: Leo fehlt":"teacher","Eltern warten":"teacher","Kind-Fenster":"teacher","Abgeschickt":"teacher","Niemand im Büro":"teacher","Kind fehlt seither":"teacher","Vermisst gemeldet":"teacher","Kind fehlt: ohne Netz":"teacher","Mittags nicht abgeholt":"miriam","Nicht abgeholt: ohne Netz":"miriam","Verspätet":"teacher","Verspätung erfasst":"teacher","Frühe Abholung":"teacher","Nicht auf der Liste":"teacher","Abgeholt":"teacher","Ohne Netz":"teacher","Zwei Einträge":"teacher","Frist vorbei":"teacher","Nicht übergeben an":"miriam"})[V];
     const basis = is('Nicht übergeben an', 'Mittags nicht abgeholt', 'Nicht abgeholt: ohne Netz');
     const names = basis ? ['Ben Aeschlimann', 'Lia Bachmann', 'Noel Christen', 'Mara Egli', 'Jan Fischer', 'Lina Graf', 'Zoe Hug', 'Nils Jost', 'Ida Kälin', 'Max Lauber', 'Ella Mathys'] : ['Leo Keller', 'Anna Nussbaum', 'Rafael Oberli', 'Lea Pfister', 'Samuel Rüegg', 'Nina Schär', 'Tobias Suter', 'Alina Tanner', 'Mael Wyss'];
-    const start = { 'Leo Keller': is('Eltern warten', 'Leo fehlt', 'Abgeschickt', 'Niemand im Büro'), 'Samuel Rüegg': is('Verspätet'), 'Alina Tanner': is('Ohne Netz', 'Zwei Einträge') };
-    const ticks = is('Abhaken', 'Fertig: Leo fehlt', 'Kind-Fenster');
-    const open = is('Abhaken', 'Erfassen', 'Leo fehlt', 'Ohne Netz', 'Frist vorbei');
+    const start = { 'Leo Keller': is('Eltern warten', 'Abgeschickt', 'Niemand im Büro'), 'Samuel Rüegg': is('Verspätet'), 'Alina Tanner': is('Ohne Netz', 'Zwei Einträge') };
+    const open = is('Abhaken', 'Ohne Netz', 'Frist vorbei');
+    const ticks = open || is('Fertig: Leo fehlt', 'Kind-Fenster');
     const pickup = is('Frühe Abholung', 'Nicht auf der Liste', 'Abgeholt');
     const rows = names.map((n) => {
       const excused = n === 'Nina Schär' && !pickup, late = n === 'Samuel Rüegg' && V === 'Verspätung erfasst', left = n === 'Leo Keller' && V === 'Abgeholt';
-      const out = (['Vermisst gemeldet', 'Kind fehlt: ohne Netz'].includes(V) && n === 'Lea Pfister') || !excused && !late && !left && (n in st.out ? st.out[n] : !!start[n]);
-      const later = V === 'Abhaken' && ['Tobias Suter', 'Alina Tanner', 'Mael Wyss'].includes(n) && !(n in st.out);
-      const none = ticks && (later || n === 'Leo Keller' && !(n in st.out));
-      const sub = excused ? 'entschuldigt' : left ? '11:02, Ruth Keller' : n === 'Leo Keller' && is('Frühe Abholung') ? 'wird um 11:00 abgeholt' : out ? (V === 'Eltern warten' ? 'Die Eltern wissen es noch nicht.' : 'Lukas Meier, 08:10') : ticks && !later && n !== 'Leo Keller' && !excused ? (n === 'Lea Pfister' ? 'Claudia Schmid, 08:09' : 'Lukas Meier, 08:10') : '';
-      return { name: n, excused: excused, late: late, lateAt: 'Verspätet, 08:35', left: left, out: out, here: !excused && !left && !out && !none, box: !excused && !left, ban: n === 'Lina Graf' && V === 'Nicht übergeben an', two: n === 'Alina Tanner' && V === 'Zwei Einträge', sub: sub, hasSub: !!sub, flip: () => this.setState(open ? { out: { ...st.out, [n]: !out } } : V === 'Abgeschickt' && out ? { view: 'Verspätet' } : {}) };
+      const out = (['Vermisst gemeldet', 'Kind fehlt: ohne Netz'].includes(V) && n === 'Lea Pfister') || !excused && !late && !left && !(n in st.out) && !!start[n];
+      const later = V === 'Abhaken' && ['Tobias Suter', 'Alina Tanner', 'Mael Wyss'].includes(n);
+      const none = ticks && !out && !excused && (n in st.out ? st.out[n] : later || n === 'Leo Keller');
+      const sub = excused ? 'entschuldigt' : left ? '11:02, Ruth Keller' : n === 'Leo Keller' && is('Frühe Abholung') ? 'wird um 11:00 abgeholt' : out ? (V === 'Eltern warten' ? 'Die Eltern wissen es noch nicht.' : 'Lukas Meier, 08:10') : ticks && !none ? (n === 'Lea Pfister' ? 'Claudia Schmid, 08:09' : 'Lukas Meier, 08:10') : '';
+      return { name: n, excused: excused, late: late, lateAt: 'Verspätet, 08:35', left: left, out: out, here: !excused && !left && !out && !none, box: !excused && !left, ban: n === 'Lina Graf' && V === 'Nicht übergeben an', two: n === 'Alina Tanner' && V === 'Zwei Einträge', sub: sub, hasSub: !!sub, flip: () => this.setState(open ? { out: { ...st.out, [n]: !none && !out } } : V === 'Abgeschickt' && out ? { view: 'Verspätet' } : {}) };
     });
     const miss = rows.filter((r) => r.out).length;
     return {
@@ -163,7 +163,7 @@ class Component extends DCLogic {
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1160px',
-      onErfassen: is("Erfassen"),
+      onAbhaken: is("Abhaken"),
       onFristVorbei: is("Frist vorbei"),
       onOhneNetz: is("Ohne Netz"),
       onZweiEintrage: is("Zwei Einträge"),
@@ -181,7 +181,7 @@ class Component extends DCLogic {
       asMiriam: role === 'miriam',
       cls: basis ? 'Unterstufe' : 'Mittelstufe', when: pickup ? 'Dienstag, 17.11.2026' : 'Mittwoch, 18.11.2026, Vormittag',
       sum: rows.filter((r) => r.here || r.late).length + ' da · ' + miss + (miss === 1 ? ' fehlt' : ' fehlen') + ' · ' + rows.filter((r) => r.excused).length + ' entschuldigt',
-      sent: is('Kind fehlt: ohne Netz', 'Mittags nicht abgeholt', 'Nicht abgeholt: ohne Netz', 'Kind fehlt seither', 'Vermisst gemeldet', 'Abgeschickt', 'Niemand im Büro', 'Verspätet', 'Verspätung erfasst', 'Zwei Einträge'), open: open, kids: rows, who: basis ? 'Miriam Hofer' : 'Lukas Meier', hint: ticks ? 'Hake ab, wer da ist.' : 'Alle gelten als da. Tippe nur an, wer fehlt.', onFertig: is('Fertig: Leo fehlt'), onEltern: is('Eltern warten'), onFenster: is('Kind-Fenster'), goAbhaken: go('Abhaken'), goEltern: go('Eltern warten'), goFenster: go('Kind-Fenster'), send: go(ticks ? 'Fertig: Leo fehlt' : 'Abgeschickt'),
+      sent: is('Kind fehlt: ohne Netz', 'Mittags nicht abgeholt', 'Nicht abgeholt: ohne Netz', 'Kind fehlt seither', 'Vermisst gemeldet', 'Abgeschickt', 'Niemand im Büro', 'Verspätet', 'Verspätung erfasst', 'Zwei Einträge'), open: open, kids: rows, who: basis ? 'Miriam Hofer' : 'Lukas Meier', hint: 'Hake ab, wer da ist.', onFertig: is('Fertig: Leo fehlt'), onEltern: is('Eltern warten'), onFenster: is('Kind-Fenster'), goAbhaken: go('Abhaken'), goEltern: go('Eltern warten'), goFenster: go('Kind-Fenster'), send: go('Fertig: Leo fehlt'),
       sendLabel: 'Fertig'
     };
   }

@@ -62,11 +62,6 @@ func missingPart(t *testing.T, c *learningv1.YearReportCoachee, name string) *le
 	return nil
 }
 
-func (s *site) remind(who, student string, k *learningv1.YearReportFieldKey) error {
-	_, err := s.reports.RemindYearReportField(s.as(who), &learningv1.RemindYearReportFieldRequest{IdempotencyKey: key(), StudentId: student, Key: k})
-	return err
-}
-
 // The template names Claudia Schmid for the observations.
 func (s *site) nameClaudia(id string) {
 	s.t.Helper()
@@ -117,22 +112,6 @@ func TestOpen_everybody(t *testing.T) {
 	if m := coacheeOf(t, s.open(coach), "Julia Widmer"); !m.Overdue || !missingPart(t, m, "Theater").Overdue || missingPart(t, m, "Ziele").Overdue {
 		t.Errorf("after the 31.05.: %v", m)
 	}
-
-	// Once a day, only whoever is responsible, without a child.
-	k := missingPart(t, julia, "Theater").Key
-	want(t, s.remind("Petra Lang", s.julia, k), codes.PermissionDenied, "year_report")
-	want(t, s.remind(coach, s.julia, missingPart(t, julia, "Ziele").Key), codes.InvalidArgument, "field")
-	want(t, s.remind(coach, s.julia, k), codes.OK, "")
-	want(t, s.remind(coach, s.julia, k), codes.FailedPrecondition, "already_reminded")
-	if !missingPart(t, coacheeOf(t, s.open(coach), "Julia Widmer"), "Theater").Reminded {
-		t.Error("the page does not say so")
-	}
-	equal(t, "Simon Hunziker", s.notices("Simon Hunziker"), "reminded")
-	if n := s.number(`SELECT count(*) FROM notifications WHERE kind = $1 AND (user_id <> $2::uuid OR subject_id <> $2::uuid OR encode(payload, 'escape') LIKE '%Julia%')`, yearreport.KindReminded, s.user("Simon Hunziker")); n != 0 {
-		t.Errorf("%d notices too many, or with the child", n)
-	}
-	s.clock.Advance(24 * time.Hour)
-	want(t, s.remind(coach, s.julia, k), codes.OK, "")
 }
 
 func iso(d *commonv1.LocalDate) string {
@@ -252,62 +231,6 @@ func TestTimeline(t *testing.T) {
 	}
 }
 
-// She changes her level after Daniel Ryser wrote her goals: the report keeps its template until he chooses the other one, and no text goes.
-func TestSwitchTemplate(t *testing.T) {
-	s := newSite(t)
-	middle := s.template()
-	upper := s.create(s.text(`SELECT level_id::text FROM school_levels WHERE name = 'Oberstufe'`), "", subjects, "de-CH")
-	s.exec(`UPDATE year_report_templates SET opens_on = '2027-05-03'`)
-	move := func(student string) {
-		s.exec(`INSERT INTO student_levels (student_id, academic_year_id, level_id, from_day, set_at) SELECT $1::uuid, $2::uuid, level_id, '2027-05-10', now() FROM school_levels WHERE name = 'Oberstufe'`, student, s.year())
-	}
-	s.saved(coach, s.julia, "Ziele", func(f *learningv1.YearReportField) func(*learningv1.SaveYearReportFieldRequest) { return pick(f, 0) })
-	s.saved(coach, s.julia, "Verstehen", always(write("Sie fragte nach.")))
-	want(t, s.switchTo(coach, s.julia, upper), codes.InvalidArgument, "template_id")
-	move(s.julia)
-	move(s.levin)
-	if r := s.mustReport(coach, s.levin); r.LevelName != "Oberstufe" || r.OtherTemplate != nil {
-		t.Errorf("a report nobody began follows the level: %s, %v", r.LevelName, r.OtherTemplate)
-	}
-	r := s.mustReport(coach, s.julia)
-	if o := r.OtherTemplate; r.LevelName != "Mittelstufe" || o.GetTemplateId() != upper || o.Back || o.NewLevel != "Oberstufe" || iso(o.Since) != "2027-05-10" || len(r.Outside) != 0 {
-		t.Fatalf("after the change: %s, %v", r.LevelName, o)
-	}
-	if other := s.mustReport("Petra Lang", s.julia); other.OtherTemplate != nil {
-		t.Error("the team is offered the other template")
-	}
-	want(t, s.switchTo("Petra Lang", s.julia, upper), codes.PermissionDenied, "year_report")
-	want(t, s.switchTo(coach, s.julia, s.year()), codes.InvalidArgument, "template_id")
-	want(t, s.switchTo(coach, s.julia, upper), codes.OK, "")
-	r = s.mustReport(coach, s.julia)
-	texts := []string{}
-	for _, x := range r.Outside {
-		texts = append(texts, x.Name+": "+x.Text)
-	}
-	equal(t, "outside", texts, "Verstehen: Sie fragte nach.", "Ziele: Sie setzte sich eigene Ziele und erreichte sie meistens ohne Hilfe.")
-	if o := r.OtherTemplate; r.LevelName != "Oberstufe" || o.GetTemplateId() != middle || !o.Back {
-		t.Fatalf("on the other template: %s, %v", r.LevelName, o)
-	}
-	s.saved(coach, s.julia, "Das Schuljahr im Überblick", always(write("Ein gutes Jahr.")))
-	// The template she had cannot go: it holds texts of hers.
-	_, err := s.templates.DeleteYearReportTemplate(s.as(admin), &learningv1.DeleteYearReportTemplateRequest{IdempotencyKey: key(), TemplateId: middle})
-	want(t, err, codes.FailedPrecondition, "reports:1")
-	want(t, s.switchTo(coach, s.julia, middle), codes.OK, "")
-	r = s.mustReport(coach, s.julia)
-	if f := find(t, r, "Verstehen"); words(f) != "Sie fragte nach." || len(r.Outside) != 1 || r.Outside[0].Text != "Ein gutes Jahr." || r.OtherTemplate.GetTemplateId() != upper {
-		t.Errorf("back again: %q, %v, %v", words(f), r.Outside, r.OtherTemplate)
-	}
-	want(t, s.finish(coach, s.julia, "Fertig."), codes.OK, "")
-	want(t, s.switchTo(coach, s.julia, upper), codes.FailedPrecondition, "finished")
-	want(t, s.correct(coach, s.julia), codes.OK, "")
-	want(t, s.switchTo(coach, s.julia, upper), codes.FailedPrecondition, "correcting")
-}
-
-func (s *site) switchTo(who, student, template string) error {
-	_, err := s.reports.SwitchYearReportTemplate(s.as(who), &learningv1.SwitchYearReportTemplateRequest{IdempotencyKey: key(), StudentId: student, TemplateId: template})
-	return err
-}
-
 // Words typed before the report was finished never match the version of the correction, also when the text was the year summary.
 func TestCorrect_afterASummary(t *testing.T) {
 	s := newSite(t)
@@ -323,4 +246,32 @@ func TestCorrect_afterASummary(t *testing.T) {
 		t.Errorf("version %d after %d", now.RowVersion, was.RowVersion)
 	}
 	want(t, s.save(coach, s.julia, was, write("Spät.")), codes.Aborted, "stale")
+}
+
+// She changes her level after Daniel Ryser wrote her goals: the report keeps its template, also when it is finished; one that nobody has begun follows her level.
+func TestBegun_keepsItsTemplate(t *testing.T) {
+	s := newSite(t)
+	middle := s.template()
+	upper := s.create(s.text(`SELECT level_id::text FROM school_levels WHERE name = 'Oberstufe'`), "", subjects, "de-CH")
+	s.exec(`UPDATE year_report_templates SET opens_on = '2027-05-03'`)
+	s.saved(coach, s.julia, "Verstehen", always(write("Sie fragte nach.")))
+	for _, student := range []string{s.julia, s.levin} {
+		s.exec(`INSERT INTO student_levels (student_id, academic_year_id, level_id, from_day, set_at) SELECT $1::uuid, $2::uuid, level_id, '2027-05-10', now() FROM school_levels WHERE name = 'Oberstufe'`, student, s.year())
+	}
+	if r := s.mustReport(coach, s.levin); r.LevelName != "Oberstufe" {
+		t.Errorf("a report nobody began: %s", r.LevelName)
+	}
+	if r := s.mustReport(coach, s.julia); r.LevelName != "Mittelstufe" || words(find(t, r, "Verstehen")) != "Sie fragte nach." {
+		t.Errorf("a begun report: %s", r.LevelName)
+	}
+	s.saved(coach, s.julia, "Verstehen", always(write("Sie fragte viel.")))
+	s.saved(coach, s.levin, "Das Schuljahr im Überblick", always(write("Ein gutes Jahr.")))
+	want(t, s.finish(coach, s.julia, "Fertig."), codes.OK, "")
+	if r := s.mustReport(coach, s.julia); r.LevelName != "Mittelstufe" {
+		t.Errorf("finished: %s", r.LevelName)
+	}
+	for _, id := range []string{middle, upper} {
+		_, err := s.templates.DeleteYearReportTemplate(s.as(admin), &learningv1.DeleteYearReportTemplateRequest{IdempotencyKey: key(), TemplateId: id})
+		want(t, err, codes.FailedPrecondition, "reports:1")
+	}
 }

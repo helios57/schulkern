@@ -56,16 +56,16 @@ func words(t *testing.T, text string) (out []safety.Word) {
 	return out
 }
 
-// The rules of rollcall_verdict.go (REQ-CUST-SAFE-001, -002), row by row and written from them by hand. OPEN beside Fertig: she was awaited and not ticked; HERE:
-// everybody is there by default; EXCUSED or nothing: nobody waits for her.
+// The rules of rollcall_verdict.go (REQ-CUST-SAFE-001, -002), row by row and written from them by hand. OPEN beside Fertig: she was awaited and not ticked;
+// EXCUSED or nothing: nobody waits for her. A child in doubt is asked for in the reminders.
 func TestVerdict(t *testing.T) {
 	const (
 		here, missing, open, excused, away = isHere, isMissing, isOpen, isExcused, safetyv1.RollCallState_ROLL_CALL_STATE_AWAY
 
 		roll, gone, alarm, none = "ROLL_CALL", "GONE", "EVACUATION", ""
 	)
-	ticks, byDefault, noon := safety.Known{Ticking: true, Rest: "OPEN"}, safety.Known{Rest: "HERE"}, safety.Known{Ticking: true, Rest: "OPEN", Noon: true}
-	excusedNow := safety.Known{Ticking: true, Excused: true}
+	ticks, noon, yesterday := safety.Known{Morning: true}, safety.Known{Morning: true, Noon: true}, safety.Known{Morning: true, Doubt: true}
+	excusedNow := safety.Known{Excused: true}
 	for _, c := range []struct {
 		rule, words string
 		k           safety.Known
@@ -76,10 +76,9 @@ func TestVerdict(t *testing.T) {
 		since       string
 		differ      string
 	}{
-		{"R1 nobody has said anything, everybody is ticked", "", ticks, 1, open, "", none, "", ""},
-		{"R1 nobody has said anything, everybody is there", "", byDefault, 1, here, "", none, "", ""},
+		{"R1 nobody has said anything", "", ticks, 1, open, "", none, "", ""},
 		{"R1 one is there", "08:05 da Daniel", ticks, 1, here, "", none, "", ""},
-		{"R1 one is marked missing", "08:05 fehlt Daniel", byDefault, 1, missing, "", none, "", ""},
+		{"R1 one is marked missing", "08:05 fehlt Daniel", ticks, 1, missing, "", none, "", ""},
 		{"R1 the last word of one person", "08:05 da Daniel | 08:06 fehlt Daniel", ticks, 1, missing, "", none, "", ""},
 		{"R1 corrected twice", "08:05 fehlt Daniel | 08:06 da Daniel", ticks, 1, here, "", none, "", ""},
 		{"R1 the morning is before the afternoon", "am 14:10 da Petra | 13:45 Fertig OPEN", ticks, 3, missing, "UNREPORTED", roll, "13:45", ""},
@@ -87,26 +86,21 @@ func TestVerdict(t *testing.T) {
 		{"R2 the last statement holds, whoever says it", "08:02 fehlt Petra | 08:06 da Daniel", ticks, 1, here, "", none, "", ""},
 		{"R2 taken back", "08:02 da Petra | 08:06 offen Petra", ticks, 1, open, "", none, "", ""},
 		{"R2 nobody has seen her by the end", "08:12 Fertig OPEN", ticks, 1, missing, "UNREPORTED", roll, "08:12", ""},
-		{"R2 there by default at the end", "08:12 Fertig HERE", byDefault, 1, here, "PRESENT", none, "", ""},
 		{"R2 seen before the end, arrived after it", "08:05 da Lukas | 08:12 Fertig OPEN", ticks, 1, here, "PRESENT", none, "", ""},
-		{"R2 marked missing before the end", "08:05 fehlt Daniel | 08:12 Fertig HERE", byDefault, 1, missing, "UNREPORTED", roll, "08:12", ""},
+		{"R2 marked missing before the end", "08:05 fehlt Daniel | 08:12 Fertig OPEN", ticks, 1, missing, "UNREPORTED", roll, "08:12", ""},
 		{"R2 marked missing before the end, and excused", "08:05 fehlt Petra | 08:12 Fertig EXCUSED", excusedNow, 1, excused, "REPORTED", none, "", ""},
 		{"R2 excused, and marked before the end", "08:05 fehlt Petra", excusedNow, 1, excused, "", none, "", ""},
 		{"R2 a report after the end about an excused child", "08:12 Fertig EXCUSED | 09:00 fehlt Petra", excusedNow, 1, missing, "UNREPORTED", roll, "09:00", ""},
 		{"R2 excused, and there all the same", "08:05 da Petra | 08:12 Fertig EXCUSED", excusedNow, 1, here, "PRESENT", none, "", ""},
 		{"R2 answered in the same half-day, and then the end", "13:32 Alarm | 13:40 zu WITH_PARENT | 13:45 Fertig OPEN", ticks, 3, open, "UNREPORTED", none, "", ""},
-		{"R2 nobody waits for her at the end", "08:05 fehlt Petra | 08:12 Fertig", safety.Known{Ticking: true, Await: onsite.Coming}, 1, open, "", none, "", ""},
-
-		{"R2 marked missing before the end, and away for an hour just now", "08:05 fehlt Petra | 08:12 Fertig BEEN", safety.Known{Been: true, Await: onsite.Coming}, 1, open, "", none, "", ""},
-		{"R2 there by default, and away for an hour just now", "08:12 Fertig BEEN", safety.Known{Been: true, Await: onsite.Coming}, 1, here, "PRESENT", none, "", ""},
+		{"R2 nobody waits for her at the end", "08:05 fehlt Petra | 08:12 Fertig", safety.Known{Await: onsite.Coming}, 1, open, "", none, "", ""},
 		{"R2 her absence was entered, and withdrawn", "08:12 Fertig OPEN | 08:20 zu REPORTED", ticks, 1, open, "UNREPORTED", none, "", ""},
-		{"R8 her absence was entered, and withdrawn", "08:12 Fertig OPEN | 08:20 zu REPORTED", byDefault, 3, open, "", none, "", ""},
+		{"R8 her absence was entered, and withdrawn", "08:12 Fertig OPEN | 08:20 zu REPORTED", ticks, 3, open, "", none, "", ""},
 
 		{"R3 before the end", "08:03 da Daniel | 08:05 fehlt Petra", ticks, 1, missing, "", none, "", "Daniel Petra"},
 		{"R3 fifteen minutes are a contradiction", "08:03 da Daniel | 08:18 fehlt Petra", ticks, 1, missing, "", none, "", "Daniel Petra"},
 		{"R3 sixteen are none", "08:03 da Daniel | 08:19 fehlt Petra", ticks, 1, missing, "", none, "", ""},
 		{"R3 the end is no statement about her", "08:03 da Daniel | 08:12 Fertig OPEN | 08:15 fehlt Petra", ticks, 1, missing, "UNREPORTED", roll, "08:12", "Daniel Petra"},
-		{"R3 the end where everybody is there by default", "08:03 da Daniel | 08:12 Fertig HERE | 08:15 fehlt Petra", byDefault, 1, missing, "PRESENT", gone, "08:15", "Daniel Petra"},
 		{"R3 on an open case", "08:12 Fertig OPEN | 08:20 da Daniel | 08:25 fehlt Petra", ticks, 1, missing, "UNREPORTED", roll, "08:12", "Daniel Petra"},
 		{"R3 decided as there, before the end", "08:03 da Daniel | 08:05 fehlt Petra | 08:06 da Karin! | 08:12 Fertig OPEN", ticks, 1, here, "PRESENT", none, "", ""},
 		{"R3 decided as missing, before the end", "08:03 da Daniel | 08:05 fehlt Petra | 08:06 fehlt Karin! | 08:12 Fertig OPEN", ticks, 1, missing, "UNREPORTED", roll, "08:12", ""},
@@ -119,7 +113,7 @@ func TestVerdict(t *testing.T) {
 		{"R3 closed by the office", "08:12 Fertig OPEN | 08:20 da Daniel | 08:25 fehlt Petra | 08:30 zu EXCUSED", ticks, 1, open, "UNREPORTED", none, "", ""},
 
 		{"R4 seen after the end", "08:12 Fertig OPEN | 08:20 da Daniel", ticks, 1, here, "LATE", none, "", ""},
-		{"R4 seen before the report on which the case stands", "08:12 Fertig HERE | 10:10 da Daniel | 10:40 fehlt Petra", byDefault, 1, missing, "PRESENT", gone, "10:40", ""},
+		{"R4 seen before the report on which the case stands", "08:05 da Lukas | 08:12 Fertig OPEN | 10:10 da Daniel | 10:40 fehlt Petra", ticks, 1, missing, "PRESENT", gone, "10:40", ""},
 		{"R4 taken back at once", "08:12 Fertig OPEN | 08:20 da Daniel | 08:21 offen Daniel", ticks, 1, missing, "UNREPORTED", roll, "08:12", ""},
 		{"R4 confirmed by a later sighting", "08:12 Fertig OPEN | 08:20 da Daniel | 08:25 fehlt Petra | 09:10 da Karin", ticks, 1, here, "LATE", none, "", ""},
 		{"R4 missing in the morning, seen in the afternoon", "08:12 Fertig OPEN | 13:40 da Daniel", ticks, 3, here, "", none, "", ""},
@@ -127,8 +121,8 @@ func TestVerdict(t *testing.T) {
 		{"R4 after an alarm", "09:00 Alarm | 09:20 da Daniel", ticks, 1, here, "", none, "", ""},
 		{"R4 the list of the morning finds nobody of the afternoon", "13:45 Fertig OPEN | am 14:10 da Petra", ticks, 3, missing, "UNREPORTED", roll, "13:45", ""},
 
-		{"R5 a report from before the closing", "08:12 Fertig HERE | 10:20 fehlt Daniel | 10:25 fehlt Petra | 10:30 zu EXCUSED", byDefault, 1, open, "PRESENT", none, "", ""},
-		{"R5 a report from after the closing", "08:12 Fertig HERE | 10:20 fehlt Daniel | 10:30 zu EXCUSED | 10:40 fehlt Petra", byDefault, 1, missing, "PRESENT", gone, "10:40", ""},
+		{"R5 a report from before the closing", "08:05 da Lukas | 08:12 Fertig OPEN | 10:20 fehlt Daniel | 10:25 fehlt Petra | 10:30 zu EXCUSED", ticks, 1, open, "PRESENT", none, "", ""},
+		{"R5 a report from after the closing", "08:05 da Lukas | 08:12 Fertig OPEN | 10:20 fehlt Daniel | 10:30 zu EXCUSED | 10:40 fehlt Petra", ticks, 1, missing, "PRESENT", gone, "10:40", ""},
 		{"R5 found by the office", "08:12 Fertig OPEN | 10:30 zu FOUND", ticks, 1, here, "UNREPORTED", none, "", ""},
 		{"R5 found by the office before the end", "13:32 Alarm | 13:40 zu FOUND | 13:45 Fertig OPEN", ticks, 3, here, "PRESENT", none, "", ""},
 		{"R5 the end of the afternoon after an answer of the morning", "08:12 Fertig OPEN | 10:30 zu EXCUSED | 13:45 Fertig OPEN", ticks, 3, missing, "UNREPORTED", roll, "13:45", ""},
@@ -148,14 +142,12 @@ func TestVerdict(t *testing.T) {
 		{"R6 seen in the afternoon already", "13:35 da Daniel | 13:45 Fertig OPEN | 14:30 fehlt Petra", ticks, 3, missing, "PRESENT", gone, "14:30", ""},
 
 		{"R8 missing since the morning: the afternoon does not move the case", "08:12 Fertig OPEN | 13:45 Fertig OPEN", ticks, 3, missing, "UNREPORTED", roll, "08:12", ""},
-		{"R8 marked in the morning, and nobody finished it", "08:05 fehlt Daniel", byDefault, 3, open, "", none, "", ""},
-		{"R8 nobody ticked her in the morning", "", safety.Known{Rest: "OPEN"}, 3, open, "", none, "", ""},
-		{"R8 a contradiction of the morning is a doubt", "08:03 da Daniel | 08:05 fehlt Petra", byDefault, 3, open, "", none, "", ""},
-		{"R8 doubt at the end of the afternoon", "08:05 fehlt Daniel | 13:45 Fertig HERE", byDefault, 3, missing, "UNREPORTED", roll, "13:45", ""},
+		{"R8 marked in the morning, and nobody finished it", "08:05 fehlt Daniel", ticks, 3, open, "", none, "", ""},
+		{"R8 a contradiction of the morning is a doubt", "08:03 da Daniel | 08:05 fehlt Petra", ticks, 3, open, "", none, "", ""},
+		{"R8 doubt at the end of the afternoon", "08:05 fehlt Daniel | 13:45 Fertig OPEN", ticks, 3, missing, "UNREPORTED", roll, "13:45", ""},
 		{"R8 a contradiction on an open case goes on", "08:12 Fertig OPEN | 08:20 da Daniel | 08:25 fehlt Petra", ticks, 3, missing, "", roll, "08:12", "Daniel Petra"},
-		{"R8 the case of yesterday", "", safety.Known{Rest: "HERE", Doubt: true}, 1, open, "", none, "", ""},
-		{"R8 the case of yesterday, seen today", "08:05 da Daniel", safety.Known{Rest: "HERE", Doubt: true}, 3, here, "", none, "", ""},
-		{"R8 away with the school in the morning", "", safety.Known{Rest: ""}, 3, here, "", none, "", ""},
+		{"R8 the case of yesterday", "", yesterday, 1, open, "", none, "", ""},
+		{"R8 the case of yesterday, seen today", "08:05 da Daniel", yesterday, 3, open, "", none, "", ""},
 		{"away with the school", "", safety.Known{Trip: true, Await: onsite.Away}, 1, away, "", none, "", ""},
 		{"an alarm after the check-in", "08:05 da Daniel | 08:12 Fertig OPEN | 09:00 Alarm", ticks, 1, missing, "PRESENT", alarm, "09:00", ""},
 	} {
@@ -169,6 +161,30 @@ func TestVerdict(t *testing.T) {
 		slices.Reverse(list)
 		if back := safety.Judge(c.k, list, c.half); back != got {
 			t.Errorf("%s: %+v when it arrives the other way round, not %+v", c.rule, back, got)
+		}
+	}
+}
+
+// Whom nobody knows of when the afternoon begins (R8).
+func TestVerdict_doubt(t *testing.T) {
+	expected := safety.Known{Morning: true}
+	for _, c := range []struct {
+		what, words string
+		k           safety.Known
+		half        settings.Part
+		doubt       bool
+	}{
+		{"nobody ticked her in the morning", "", expected, 3, true},
+		{"ticked in the morning", "08:05 da Daniel", expected, 3, false},
+		{"marked missing on a list that nobody finished", "08:05 fehlt Daniel", expected, 3, true},
+		{"nobody expected her in the morning", "", safety.Known{}, 3, false},
+		{"the case of yesterday", "", safety.Known{Doubt: true}, 1, true},
+		{"the case of yesterday, seen today", "08:05 da Daniel", safety.Known{Doubt: true}, 3, false},
+		{"her case of the morning ended with her absence, which was withdrawn", "08:12 Fertig OPEN | 08:20 zu REPORTED", safety.Known{}, 3, true},
+		{"seen in the afternoon", "13:35 da Daniel", expected, 3, false},
+	} {
+		if got := safety.Judge(c.k, words(t, c.words), c.half); got.Doubt != c.doubt {
+			t.Errorf("%s: in doubt %t", c.what, got.Doubt)
 		}
 	}
 }
@@ -240,13 +256,11 @@ func (o oracle) counts(i int) bool {
 	}) >= 0
 }
 
-// word is what the last statement of the half-day before place n says: 0 for none, 'h' when the end of the list found her there by default, 'R' when her absence ended
+// word is what the last statement of the half-day before place n says: 0 for none, 'R' when her absence ended
 // the case, which says nothing about her once it is withdrawn.
 func (o oracle) word(n int, half settings.Part) byte {
 	for i := n - 1; i >= 0 && o.list[i].Half == half; i-- {
 		switch w := o.list[i]; {
-		case w.What == 'D' && o.byDefault(i):
-			return 'h'
 		case w.What == 'D' || w.What == 'P' && !o.counts(i):
 			continue
 		case w.What == 'O' && o.open(i):
@@ -260,11 +274,6 @@ func (o oracle) word(n int, half settings.Part) byte {
 		}
 	}
 	return 0
-}
-
-func (o oracle) byDefault(i int) bool {
-	w := o.list[i]
-	return w.What == 'D' && (w.Held == "HERE" || w.Held == "BEEN") && o.word(i, w.Half) == 0 && !o.open(i-1) && !o.doubt(w.Half)
 }
 
 // doubt: nobody knows of her at the beginning of the half-day.
@@ -287,13 +296,7 @@ func (o oracle) doubt(half settings.Part) bool {
 		}
 	}
 	old := last > seen || o.k.Doubt && seen < 0
-	switch o.word(noon, settings.Morning) {
-	case 'P', 'h':
-		return false
-	case 0:
-		return old || o.k.Rest == "OPEN"
-	}
-	return old || o.k.Rest != ""
+	return o.word(noon, settings.Morning) != 'P' && (old || o.k.Morning)
 }
 
 // open reports whether a case is open after the statement n.
@@ -318,13 +321,13 @@ func (o oracle) open(n int) bool {
 		return true
 	}
 	last := o.word(n, w.Half)
-	return w.Held == "OPEN" && last != 'P' && last != 'C' || w.Held == "HERE" && (last == 'M' || last == 'O' || last == 'R' || last == 0 && o.doubt(w.Half))
+	return w.Held == "OPEN" && last != 'P' && last != 'C'
 }
 
 // seen reports whether somebody had seen her before the statement n: in the same half-day, or in the morning when she stays over noon.
 func (o oracle) seen(n int) bool {
 	return o.find(0, n, func(i int, w safety.Word) bool {
-		return (w.Half == o.list[n].Half || o.k.Noon) && (w.What == 'P' && o.counts(i) || w.What == 'C' && w.Outcome == "FOUND" || o.byDefault(i))
+		return (w.Half == o.list[n].Half || o.k.Noon) && (w.What == 'P' && o.counts(i) || w.What == 'C' && w.Outcome == "FOUND")
 	}) >= 0
 }
 
@@ -390,6 +393,7 @@ func (o oracle) judge(half settings.Part) (out safety.Verdict) {
 		}
 	}
 	last := o.word(stop, half)
+	out.Doubt = last == 0 && !open && o.doubt(half) // while nobody has said anything
 	if (o.open(stop-1) || last == 'M') && !(stop < len(o.list) && o.settled(stop-1, len(o.list))) {
 		out.Had, out.Lacks = o.differ(half, stop)
 	}
@@ -397,7 +401,7 @@ func (o oracle) judge(half settings.Part) (out safety.Verdict) {
 	switch {
 	case open:
 		out.State = isMissing
-	case back || last == 'P' || last == 'h' || last == 0 && end < 0 && !o.k.Ticking && !o.doubt(half):
+	case back || last == 'P':
 		out.State = isHere
 	case (last == 'M' || last == 'E') && end < 0:
 		out.State = isMissing
@@ -408,16 +412,16 @@ func (o oracle) judge(half settings.Part) (out safety.Verdict) {
 		return out
 	}
 	first := o.find(0, len(o.list), func(i int, w safety.Word) bool {
-		return w.Half == half && (w.What == 'P' && o.counts(i) || o.byDefault(i))
+		return w.Half == half && w.What == 'P' && o.counts(i)
 	})
 	switch {
 	case o.word(end, half) == 'P': // also when the office found her
 		out.Result = "PRESENT"
-	case first >= 0 && o.list[first].At > o.list[end].At && o.list[first].What == 'P':
+	case first >= 0 && o.list[first].At > o.list[end].At:
 		out.Result = "LATE"
 	case first >= 0:
 		out.Result = "PRESENT"
-	case o.list[end].Held == "HERE" || o.list[end].Held == "OPEN" || o.find(end+1, stop, func(i int, _ safety.Word) bool { return o.open(i) && !o.open(i-1) }) >= 0:
+	case o.list[end].Held == "OPEN" || o.find(end+1, stop, func(i int, _ safety.Word) bool { return o.open(i) && !o.open(i-1) }) >= 0:
 		out.Result = "UNREPORTED" // she was awaited at the end, or somebody has missed her since
 	case o.list[end].Held == "EXCUSED":
 		out.Result = "REPORTED"
@@ -446,11 +450,7 @@ func TestVerdict_everyOrder(t *testing.T) {
 	}
 	steps, reopened, differed, late, silent := 0, 0, 0, 0, 0
 	for range 30000 {
-		k := safety.Known{Ticking: r.IntN(2) == 0, Noon: r.IntN(2) == 0, Doubt: r.IntN(8) == 0}
-		held := map[bool]string{true: "OPEN", false: "HERE"}[k.Ticking]
-		if k.Rest = held; r.IntN(8) == 0 {
-			k.Rest = ""
-		}
+		k := safety.Known{Noon: r.IntN(2) == 0, Doubt: r.IntN(8) == 0, Morning: r.IntN(8) > 0}
 		var all []safety.Word
 		for _, half := range []settings.Part{settings.Morning, settings.Afternoon} {
 			begins := map[settings.Part]int{settings.Morning: 8 * 60, settings.Afternoon: 13*60 + 30}[half]
@@ -459,7 +459,7 @@ func TestVerdict_everyOrder(t *testing.T) {
 			next := func() string { used++; return at(begins + minutes[used-1]) }
 			if r.IntN(5) > 0 {
 				d := next()
-				all = append(all, safety.Word{What: 'D', Half: half, At: d, Comes: d, Held: []string{held, held, held, held, "EXCUSED", "BEEN"}[r.IntN(6)]})
+				all = append(all, safety.Word{What: 'D', Half: half, At: d, Comes: d, Held: []string{"OPEN", "OPEN", "OPEN", "OPEN", "EXCUSED", ""}[r.IntN(6)]})
 			}
 			if r.IntN(3) == 0 {
 				c := next()
@@ -516,6 +516,9 @@ func TestVerdict_everyOrder(t *testing.T) {
 			if got.State != want.State || got.Result != want.Result || got.Open != want.Open || got.Source != want.Source || got.Since != want.Since || gotTold != wantTold {
 				t.Fatalf("%+v\n%s\n%+v, told%s\nthe oracle: %+v, told%s", k, written(all[:i+1]), got, gotTold, want, wantTold)
 			}
+			if want.Doubt && !got.Doubt {
+				t.Fatalf("%+v\n%s\nnobody knows of her, and she is not in doubt", k, written(all[:i+1]))
+			}
 			switch {
 			case w.What == 'E':
 				cases = append(cases, safety.Case{Alarm: true, Since: w.At})
@@ -546,7 +549,7 @@ func TestVerdict_everyOrder(t *testing.T) {
 			if got.Had != "" {
 				differed++
 				// Whoever is excused, or away for an hour, when the list ends is made missing by no mark from before it (R2).
-				awaited := !slices.ContainsFunc(known, func(w safety.Word) bool { return w.What == 'D' && (w.Held == "EXCUSED" || w.Held == "BEEN") })
+				awaited := !slices.ContainsFunc(known, func(w safety.Word) bool { return w.What == 'D' && (w.Held == "EXCUSED" || w.Held == "") })
 				if awaited && got.State != isMissing {
 					t.Fatalf("%s\ntwo contradict each other, and she is not missing: %+v", written(all[:i+1]), got)
 				}
@@ -571,7 +574,7 @@ func TestVerdict_manyTicks(t *testing.T) {
 		list = append(list, safety.Word{What: "PM"[i%2], Half: settings.Morning, At: fmt.Sprintf("08:%02d", i*14/200), Who: fmt.Sprint(i % 4)})
 	}
 	start := make(chan safety.Verdict, 1)
-	go func() { start <- safety.Judge(safety.Known{Ticking: true}, list, settings.Morning) }()
+	go func() { start <- safety.Judge(safety.Known{}, list, settings.Morning) }()
 	select {
 	case got := <-start:
 		if got.State != isMissing || got.Had == "" {

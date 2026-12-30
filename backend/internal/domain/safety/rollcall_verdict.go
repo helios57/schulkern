@@ -50,8 +50,6 @@ const (
 
 // What the end of a list held of a child of whom nobody had said anything.
 const (
-	heldHere    = "HERE"
-	heldBeen    = "BEEN" // she was there by default, and nobody waits for her any more
 	heldOpen    = "OPEN"
 	heldExcused = "EXCUSED"
 	heldNone    = "" // nobody waits for her
@@ -75,10 +73,8 @@ func (w word) by(o word) bool { return w.userID != "" && w.userID == o.userID }
 // facts are everything that is known of a child on a day.
 type facts struct {
 	words []word
-	// doubt: a case of a day before is open. noon: she is at the school over noon.
-	doubt, noon bool
-	// rest is what the morning says of her when nobody has said anything: heldHere, heldOpen, or heldNone when nobody expected her.
-	rest string
+	// doubt: a case of a day before is open. noon: she is at the school over noon. morning: a list of the morning expected her.
+	doubt, noon, morning bool
 }
 
 type said int
@@ -104,8 +100,8 @@ type moment struct {
 	said  said
 	last  *word // the tick that says it; nil for none
 	case_ *spell
-	// answer closed her case, and nobody has said anything since. arrived is the sighting by which she is counted as there, or the end of a list on which
-	// everybody was; found the last sighting of the day.
+	// answer closed her case, and nobody has said anything since. arrived is the sighting by which she is counted as there, or the end of a list before
+	// which she was found; found the last sighting of the day.
 	answer, arrived, found *word
 	done                   *word
 	// seen: before a report now somebody had seen her. doubt: nobody knows whether she is there. lacked: she was awaited at the end of the list and not there.
@@ -149,7 +145,7 @@ func (m moment) overNoon(f facts) moment {
 		next.said, next.last, next.case_, next.had, next.lacks = saidMissing, m.last, m.case_, m.had, m.lacks
 		return next
 	}
-	next.doubt = m.said != saidHere && (m.doubt || f.rest == heldOpen || f.rest == heldHere && m.said != saidNothing)
+	next.doubt = m.said != saidHere && (m.doubt || f.morning)
 	return next
 }
 
@@ -178,13 +174,10 @@ func (m *moment) hear(words []word, i int, counts bool) {
 		m.said, m.last, m.answer = saidOpen, w, nil
 	case w.kind == wordDone:
 		m.done = w
-		awaited := w.held == heldHere || w.held == heldOpen
-		if m.said == saidNothing && (w.held == heldHere || w.held == heldBeen) && !m.doubt {
-			m.said, m.arrived, m.seen = saidHere, w, true
-		} else if m.said == saidHere && m.arrived == nil { // found before the end
+		if m.said == saidHere && m.arrived == nil { // found before the end
 			m.arrived = w
 		}
-		if m.lacked = awaited && m.said != saidHere; m.lacked && m.said != saidAnswered {
+		if m.lacked = w.held == heldOpen && m.said != saidHere; m.lacked && m.said != saidAnswered {
 			m.missing(w, m.source())
 		}
 	case w.kind == wordClosed:
@@ -294,14 +287,9 @@ func takenBack(words []word, i int) bool {
 
 // view is how a list looks at a child at an instant, apart from what was said of her.
 type view struct {
-	// done: the list is finished. ticking: everybody is open until she is ticked.
-	done, ticking bool
-	// excused and trip hold for the whole half-day; await is what holds at the instant, been that she should have been here before it.
-	excused, trip bool
-	await         onsite.Await
-	been          bool
-	// back: she was to come, or to come back, at a time that is over now, so nothing but a tick says that she did.
-	back bool
+	// done: the list is finished. excused and trip hold for the whole half-day; await is what holds at the instant.
+	done, excused, trip bool
+	await               onsite.Await
 }
 
 // away: nobody expects her at the instant.
@@ -314,10 +302,6 @@ func (v view) held() string {
 		return heldNone
 	case v.excused || v.await == onsite.Excused:
 		return heldExcused
-	case !v.ticking && !v.back && v.await == onsite.Now:
-		return heldHere
-	case !v.ticking && !v.back && v.been:
-		return heldBeen
 	case v.await == onsite.Now:
 		return heldOpen
 	}
@@ -331,16 +315,13 @@ func (m moment) state(v view) rollState {
 	} else if c != nil && (c.ended.kind == wordTick || c.ended.outcome == outcomeFound) || c == nil && m.said == saidHere {
 		return rollHere
 	}
-	held := v.held()
 	switch {
-	case held == heldExcused:
+	case v.held() == heldExcused:
 		return rollExcused
 	case v.trip || v.await == onsite.Away:
 		return rollAway
 	case m.said == saidMissing && !v.done && v.await == onsite.Now:
 		return rollMissing
-	case (held == heldHere || held == heldBeen) && m.said == saidNothing && !m.doubt && !v.done:
-		return rollHere
 	}
 	return rollOpen
 }

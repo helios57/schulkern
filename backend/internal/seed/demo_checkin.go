@@ -1,8 +1,7 @@
 package seed
 
-// The check-in on the demo (REQ-CUST-SAFE-001, -002, -006): every level ticks, the parents of a missing child wait until somebody of the team or a school admin
-// decides it, and the half-days of the last four weeks are finished, so the overview shows who was away and one child who is often late. The lists of today
-// are open: whoever tries it ticks them.
+// The check-in on the demo (REQ-CUST-SAFE-001, -002): the parents of a missing child wait until somebody of the team or a school admin decides it, and the
+// half-days of the last four weeks are finished, so the chore plan knows who was away. The lists of today are open: whoever tries it ticks them.
 
 import (
 	"github.com/helios57/schulkern/backend/internal/core/duty"
@@ -19,7 +18,7 @@ func (d *daily) checkIn() error {
 		return err
 	}
 	w := old.Settings
-	w.School.Ticking, w.School.ParentsWait = true, true
+	w.School.ParentsWait = true
 	if _, err := rolls.SaveRollCallSettings(d.as(Karin), &safetyv1.SaveRollCallSettingsRequest{IdempotencyKey: d.key(), Settings: w}); err != nil {
 		return err
 	}
@@ -30,7 +29,6 @@ func (d *daily) checkIn() error {
 		days AS (SELECT day::date AS day, row_number() OVER (ORDER BY day) AS k FROM school_days($1::date - 28, $1::date - 1) x (day))
 		INSERT INTO roll_call_results (student_id, day, half, result)
 		SELECT p.student_id, d.day, h.half, CASE
-			WHEN p.n = 4 AND h.half = 1 AND d.k % 3 = 0 THEN 'LATE'
 			WHEN (p.n * 7 + d.k) % 41 = 0 THEN 'REPORTED'
 			WHEN (p.n * 11 + d.k * 2 + h.half) % 97 = 0 THEN 'LATE'
 			WHEN (p.n * 5 + d.k + h.half) % 211 = 0 THEN 'UNREPORTED'

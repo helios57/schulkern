@@ -182,9 +182,7 @@ export class RollList {
 
   /** A tap on the box, while the list is open. */
   protected tap(e: RollCallEntry): void {
-    if (!this.isHere(e)) this.say(e, ROLL_CALL_STATE_HERE);
-    // Where everybody is there by default, a tap says that she is missing; where she was open before, it only takes the tick back.
-    else this.say(e, this.list().ticking || e.startsOpen ? ROLL_CALL_STATE_OPEN : ROLL_CALL_STATE_MISSING);
+    this.say(e, this.isHere(e) ? ROLL_CALL_STATE_OPEN : ROLL_CALL_STATE_HERE);
   }
 
   protected late(e: RollCallEntry, arrived: string): void {

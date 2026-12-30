@@ -7,10 +7,19 @@ import { DIABETES, writeImportant } from '../../fixtures/emergency-list';
 import { childId } from '../../fixtures/half-days';
 import { PETRA } from '../../fixtures/lists';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
-import { level, mondayAt, noticesOf, openLevel, row, setRules, visitNotices } from '../../fixtures/roll-call';
+import {
+  level,
+  mondayAt,
+  noticesOf,
+  openLevel,
+  row,
+  setRules,
+  tickOthers,
+  visitNotices,
+} from '../../fixtures/roll-call';
 import { seed } from '../../fixtures/seed';
 
-// UJ-09.S98, S99: the check-in where every child is ticked, and the window on a name (#521 with 7A.1; REQ-CUST-SAFE-001, -002, boards RollCall, Dashboard).
+// UJ-09.S98, S99: the check-in of a team, and the window on a name (#521 with 7A.1; REQ-CUST-SAFE-001, -002, boards RollCall, Dashboard).
 // They need the features safety and absences, or safety and health. The day is Monday 2027-01-11; Petra Lang works at Lernwil in the upper school, Claudia
 // Schmid of the care for the whole site.
 
@@ -28,7 +37,7 @@ test.describe('UJ-09 the check-in of a team', () => {
     const [claudia, karin, family, erika] = [await newPage(), await newPage(), await newPage(), await newPage()];
     await useSession(karin, 'karin');
     await plannedAtLernwil(karin, server);
-    await setRules(karin, server, { ticking: true, parentsWait: true });
+    await setRules(karin, server, { parentsWait: true });
     await signInByLink(erika, server, mail, 'erika.stucki@example.ch');
     await reportAbsent(erika, server, { firstName: 'Noah', first: MONDAY });
     await signInByLink(family, server, mail, 'ursula.aebi@example.ch');
@@ -57,11 +66,7 @@ test.describe('UJ-09 the check-in of a team', () => {
     }
     await shot('UJ-09.S98', 'RollCall', petra);
     // She goes down the list: everybody but Tim.
-    const open = list.locator('[role="checkbox"][aria-checked="false"]:not([aria-label="Tim A. ist da"])');
-    for (let left = await open.count(); left > 0; left--) {
-      await open.first().click();
-      await expect(open).toHaveCount(left - 1);
-    }
+    await tickOthers(petra, LEVEL, ['Tim A.']);
     await list.getByTestId('roll.finish').click();
     await expect(list.getByTestId('roll.ask.names')).toHaveText('Tim A.');
     await expect(list.getByTestId('roll.ask.told')).toContainText('Die Eltern erfahren es erst, wenn jemand');

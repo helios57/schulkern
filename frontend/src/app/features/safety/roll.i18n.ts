@@ -7,5 +7,5 @@ const loaders: Record<Locale, () => Promise<{ default: Dictionary }>> = {
   en: () => import('../../../i18n/en/roll.json'),
 };
 
-/** The texts of the check-in, its overview and its settings: one lazy chunk per locale. */
+/** The texts of the check-in and its settings: one lazy chunk per locale. */
 export const rollDictionary: DictionaryLoader = (locale) => loaders[locale]().then((m) => m.default);

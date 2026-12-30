@@ -153,10 +153,6 @@ func (s *Reports) ListOpenFields(ctx context.Context, req *learningv1.ListOpenFi
 		if err != nil {
 			return err
 		}
-		reminded, err := remindedOn(ctx, tx, y.id, today)
-		if err != nil {
-			return err
-		}
 		groups := map[string]*learningv1.YearReportFieldGroup{}
 		waiting := map[string]bool{}
 		var due *time.Time
@@ -189,7 +185,7 @@ func (s *Reports) ListOpenFields(ctx context.Context, req *learningv1.ListOpenFi
 				}
 			}
 			if answers {
-				out.Coachees = append(out.Coachees, who.coachee(w, t, c, chapters, parts, reminded))
+				out.Coachees = append(out.Coachees, who.coachee(w, t, c, chapters, parts))
 			}
 			if c.closed || c.report.correcting() {
 				continue
@@ -263,11 +259,11 @@ func (c caller) answers(k *child, admins []person) bool {
 }
 
 // coachee is the line of a child for whoever answers for her report.
-func (c caller) coachee(w *standing, t *template, k *child, chapters []*chapter, parts []part, reminded map[string]bool) *learningv1.YearReportCoachee {
+func (c caller) coachee(w *standing, t *template, k *child, chapters []*chapter, parts []part) *learningv1.YearReportCoachee {
 	done, total := progress(chapters, false)
 	out := &learningv1.YearReportCoachee{StudentId: k.id, Name: k.name(), ClassName: k.class, Done: int32(done), Total: int32(total), AcademicYearId: w.year.id, YearName: w.year.name}
 	for _, x := range parts {
-		m := &learningv1.YearReportMissingPart{Key: x.field.key.proto(), Name: x.field.name(), Feedback: x.feedback, Reminded: reminded[reminderOf(k, x.field.key).id()]}
+		m := &learningv1.YearReportMissingPart{Key: x.field.key.proto(), Name: x.field.name(), Feedback: x.feedback}
 		for _, p := range x.who {
 			m.Responsible, m.Mine = append(m.Responsible, p.name), m.Mine || p.id == c.id || c.actsFor(p.id, k.id)
 		}
@@ -304,7 +300,7 @@ func (s *Reports) unfinished(ctx context.Context, tx pgx.Tx, now time.Time, y ye
 		}
 		t := w.templates[c.templateID]
 		chapters := render(t, c, w.school, w.admins)
-		out = append(out, who.coachee(w, t, c, chapters, t.parts(c, chapters, w.admins), nil))
+		out = append(out, who.coachee(w, t, c, chapters, t.parts(c, chapters, w.admins)))
 	}
 	return out, nil
 }

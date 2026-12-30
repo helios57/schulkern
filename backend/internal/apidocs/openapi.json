@@ -39526,39 +39526,6 @@
         },
         "type": "object"
       },
-      "schulkern.learning.v1.RemindYearReportFieldRequest": {
-        "description": "Reminds the people of a field.",
-        "properties": {
-          "academicYearId": {
-            "description": "The school year of the report.",
-            "type": "string"
-          },
-          "idempotencyKey": {
-            "description": "UUID chosen by the client; a repeated request gets the first answer.",
-            "type": "string"
-          },
-          "key": {
-            "$ref": "#/components/schemas/schulkern.learning.v1.YearReportFieldKey",
-            "description": "Which field."
-          },
-          "studentId": {
-            "description": "UUID of the child.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.learning.v1.RemindYearReportFieldResponse": {
-        "description": "The people of the field were told.",
-        "properties": {
-          "people": {
-            "description": "How many people.",
-            "format": "int32",
-            "type": "integer"
-          }
-        },
-        "type": "object"
-      },
       "schulkern.learning.v1.RemoveYearReportExtraFieldRequest": {
         "description": "Takes a field of one child out.",
         "properties": {
@@ -40483,33 +40450,6 @@
         },
         "type": "object"
       },
-      "schulkern.learning.v1.SwitchYearReportTemplateRequest": {
-        "description": "Gives a report another template.",
-        "properties": {
-          "academicYearId": {
-            "description": "The school year of the report.",
-            "type": "string"
-          },
-          "idempotencyKey": {
-            "description": "UUID chosen by the client; a repeated request gets the first answer.",
-            "type": "string"
-          },
-          "studentId": {
-            "description": "UUID of the child.",
-            "type": "string"
-          },
-          "templateId": {
-            "description": "UUID of the template it gets.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.learning.v1.SwitchYearReportTemplateResponse": {
-        "description": "Empty answer: the report has the other template.",
-        "properties": {},
-        "type": "object"
-      },
       "schulkern.learning.v1.TickYearReportNoteRequest": {
         "description": "Ticks a note.",
         "properties": {
@@ -40606,17 +40546,6 @@
           "levelName": {
             "description": "The level of the template; empty for all levels.",
             "type": "string"
-          },
-          "otherTemplate": {
-            "$ref": "#/components/schemas/schulkern.learning.v1.YearReportOtherTemplate",
-            "description": "Another template it can get; absent for none. Only for whoever may finish the report, while no version is finished."
-          },
-          "outside": {
-            "description": "The texts another template has no field for; only with `whole`.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportOutsideText"
-            },
-            "type": "array"
           },
           "overview": {
             "$ref": "#/components/schemas/schulkern.learning.v1.YearReportOverview",
@@ -41574,10 +41503,6 @@
             "description": "That day has passed.",
             "type": "boolean"
           },
-          "reminded": {
-            "description": "Its people were reminded today.",
-            "type": "boolean"
-          },
           "responsible": {
             "description": "Who has to write it, by name; empty for nobody.",
             "items": {
@@ -41677,50 +41602,6 @@
           },
           "name": {
             "description": "Its name.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.learning.v1.YearReportOtherTemplate": {
-        "description": "The report follows another template than the child's level and site have now, or did before.",
-        "properties": {
-          "back": {
-            "description": "It is the one the report had before; else the one of the child's level and site now.",
-            "type": "boolean"
-          },
-          "levelName": {
-            "description": "The level of that template; empty for all levels.",
-            "type": "string"
-          },
-          "newLevel": {
-            "description": "The level the child has now, when it is another one than that of the report's template; empty else.",
-            "type": "string"
-          },
-          "since": {
-            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "The first day of that level; absent when nobody set it by hand."
-          },
-          "siteName": {
-            "description": "Its site; empty for all sites.",
-            "type": "string"
-          },
-          "templateId": {
-            "description": "UUID of the template it can get.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.learning.v1.YearReportOutsideText": {
-        "description": "A text of the report that has no place in its template.",
-        "properties": {
-          "name": {
-            "description": "The name of the field it was written in.",
-            "type": "string"
-          },
-          "text": {
-            "description": "The text.",
             "type": "string"
           }
         },
@@ -45641,67 +45522,6 @@
         "properties": {},
         "type": "object"
       },
-      "schulkern.safety.v1.AttendanceClass": {
-        "description": "A class to choose.",
-        "properties": {
-          "id": {
-            "description": "Its ID.",
-            "type": "string"
-          },
-          "name": {
-            "description": "Its name.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.safety.v1.AttendanceCount": {
-        "description": "The half-days of a child in the school year.",
-        "properties": {
-          "className": {
-            "description": "Her class.",
-            "type": "string"
-          },
-          "late": {
-            "description": "Late.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "lateNow": {
-            "description": "Late in the last weeks, as the school has set them.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "leave": {
-            "description": "On leave.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "name": {
-            "description": "First and last name.",
-            "type": "string"
-          },
-          "often": {
-            "description": "As often as the school has set or more: a talk may help.",
-            "type": "boolean"
-          },
-          "reported": {
-            "description": "Reported absent.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "studentId": {
-            "description": "The student.",
-            "type": "string"
-          },
-          "unreported": {
-            "description": "Missing without a report.",
-            "format": "int32",
-            "type": "integer"
-          }
-        },
-        "type": "object"
-      },
       "schulkern.safety.v1.AttendanceGroup": {
         "description": "The people of a level, or those without one, or the visits.",
         "properties": {
@@ -46314,26 +46134,6 @@
         },
         "type": "object"
       },
-      "schulkern.safety.v1.ExportAttendanceOverviewRequest": {
-        "description": "Asks for the file.",
-        "properties": {},
-        "type": "object"
-      },
-      "schulkern.safety.v1.ExportAttendanceOverviewResponse": {
-        "description": "The file.",
-        "properties": {
-          "data": {
-            "contentEncoding": "base64",
-            "description": "Its bytes.",
-            "type": "string"
-          },
-          "fileName": {
-            "description": "Its name.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
       "schulkern.safety.v1.FinishRollCallRequest": {
         "description": "Finishes a list.",
         "properties": {
@@ -46372,54 +46172,6 @@
       "schulkern.safety.v1.FinishRollCallResponse": {
         "description": "It is finished.",
         "properties": {},
-        "type": "object"
-      },
-      "schulkern.safety.v1.GetAttendanceOverviewRequest": {
-        "description": "Asks for the overview.",
-        "properties": {
-          "classId": {
-            "description": "A class; empty for every child the reader may see.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.safety.v1.GetAttendanceOverviewResponse": {
-        "description": "The overview.",
-        "properties": {
-          "classes": {
-            "description": "The classes of the reader.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.safety.v1.AttendanceClass"
-            },
-            "type": "array"
-          },
-          "lateCount": {
-            "description": "From how many late arrivals on a child is marked.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "lateWeeks": {
-            "description": "In how many weeks.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "mayExport": {
-            "description": "The reader may take the file.",
-            "type": "boolean"
-          },
-          "since": {
-            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "From when the counts are."
-          },
-          "students": {
-            "description": "The children by class and first name.",
-            "items": {
-              "$ref": "#/components/schemas/schulkern.safety.v1.AttendanceCount"
-            },
-            "type": "array"
-          }
-        },
         "type": "object"
       },
       "schulkern.safety.v1.GetAttendanceRequest": {
@@ -47450,10 +47202,6 @@
             "description": "Two people contradict each other about her, and nobody has decided: who saw her; empty when nobody does.",
             "type": "string"
           },
-          "startsOpen": {
-            "description": "Without a tick she is open on this list: taking a tick back makes her open again, not missing.",
-            "type": "boolean"
-          },
           "state": {
             "description": "What holds.",
             "enum": [
@@ -47529,10 +47277,6 @@
           },
           "parentsWait": {
             "description": "The parents of a missing child wait until somebody decides it.",
-            "type": "boolean"
-          },
-          "ticking": {
-            "description": "Everybody is open until she is ticked; false: everybody is there until somebody says otherwise.",
             "type": "boolean"
           }
         },
@@ -47668,10 +47412,6 @@
           "siteName": {
             "description": "Its name.",
             "type": "string"
-          },
-          "ticking": {
-            "description": "Everybody is open until she is ticked.",
-            "type": "boolean"
           }
         },
         "type": "object"
@@ -47679,16 +47419,6 @@
       "schulkern.safety.v1.RollCallSettings": {
         "description": "The settings of the check-in.",
         "properties": {
-          "lateCount": {
-            "description": "From how many late arrivals on the overview marks a child.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "lateWeeks": {
-            "description": "In how many weeks.",
-            "format": "int32",
-            "type": "integer"
-          },
           "rules": {
             "description": "Every level of every site that has children.",
             "items": {
@@ -94688,97 +94418,6 @@
         "x-schulkern-warnings": []
       }
     },
-    "/api/v1/schulkern.learning.v1.YearReportService/RemindYearReportField": {
-      "post": {
-        "description": "Reminds the people responsible for a field that nobody has written, with a notice that names no child: the child's coach (and deputy) and the school admin. INVALID_ARGUMENT \"field\" for one that is written or that only the caller writes; FAILED_PRECONDITION \"already_reminded\" on the same day; PERMISSION_DENIED \"year_report\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
-        "operationId": "YearReportService_RemindYearReportField",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "studentId": "\u003cid from a List... answer\u003e",
-                "academicYearId": "\u003cid from a List... answer\u003e",
-                "key": {
-                  "blockId": "\u003cid from a List... answer\u003e",
-                  "itemId": "\u003cid from a List... answer\u003e",
-                  "part": "\u003cone of: YEAR_REPORT_FIELD_PART_OPENING, YEAR_REPORT_FIELD_PART_GENERAL, YEAR_REPORT_FIELD_PART_PERSONAL\u003e"
-                }
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.learning.v1.RemindYearReportFieldRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.learning.v1.RemindYearReportFieldResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Reminds the people responsible for a field that nobody has written, with a notice that names no child: the child's coach (and deputy) and the school admin.",
-        "tags": [
-          "YearReportService"
-        ],
-        "x-schulkern-action": "learning.year_report.finish",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "INVALID_ARGUMENT",
-          "FAILED_PRECONDITION",
-          "PERMISSION_DENIED"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-feature": "learning",
-        "x-schulkern-profiles-row": "Year report: hand on for reading, finish, correct as a new version",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "field",
-          "already_reminded",
-          "year_report"
-        ],
-        "x-schulkern-roles": [
-          "TEACHER",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
     "/api/v1/schulkern.learning.v1.YearReportService/RemoveYearReportExtraField": {
       "post": {
         "description": "Takes such a field out with its text. FAILED_PRECONDITION \"has_text\" while it holds one and the caller did not say that she knows; else as SaveYearReportExtraField.\n\nRights: roles TEACHER, CARE_STAFF, SCHOOL_ADMIN (row \"Year report, a draft\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
@@ -95643,93 +95282,6 @@
         "x-schulkern-reasons": [
           "not_correcting",
           "nothing_to_withdraw"
-        ],
-        "x-schulkern-roles": [
-          "TEACHER",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.learning.v1.YearReportService/SwitchYearReportTemplate": {
-      "post": {
-        "description": "Gives a begun report the template of the level and site the child has now, or the one it had before. No text is lost: what has no place in the template is listed with the report and stands in its field again after the way back. The child's coach (and deputy) and the school admin; INVALID_ARGUMENT \"template_id\" for any other template; FAILED_PRECONDITION \"finished\", \"correcting\" or \"reading\" while somebody reads it.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
-        "operationId": "YearReportService_SwitchYearReportTemplate",
-        "parameters": [
-          {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "studentId": "\u003cid from a List... answer\u003e",
-                "academicYearId": "\u003cid from a List... answer\u003e",
-                "templateId": "\u003cid from a List... answer\u003e"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.learning.v1.SwitchYearReportTemplateRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.learning.v1.SwitchYearReportTemplateResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "Gives a begun report the template of the level and site the child has now, or the one it had before.",
-        "tags": [
-          "YearReportService"
-        ],
-        "x-schulkern-action": "learning.year_report.finish",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "INVALID_ARGUMENT",
-          "FAILED_PRECONDITION"
-        ],
-        "x-schulkern-command": true,
-        "x-schulkern-feature": "learning",
-        "x-schulkern-profiles-row": "Year report: hand on for reading, finish, correct as a new version",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [
-          "template_id",
-          "finished",
-          "correcting",
-          "reading"
         ],
         "x-schulkern-roles": [
           "TEACHER",
@@ -101989,71 +101541,6 @@
         "x-schulkern-warnings": []
       }
     },
-    "/api/v1/schulkern.safety.v1.RollCallService/ExportAttendanceOverview": {
-      "post": {
-        "description": "The numbers of the school year per class as a CSV, without any name. PERMISSION_DENIED for everyone but the office.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Attendance overview of a class\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
-        "operationId": "RollCallService_ExportAttendanceOverview",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {},
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.safety.v1.ExportAttendanceOverviewRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.safety.v1.ExportAttendanceOverviewResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "The numbers of the school year per class as a CSV, without any name.",
-        "tags": [
-          "RollCallService"
-        ],
-        "x-schulkern-action": "safety.roll_call.export",
-        "x-schulkern-browser-only": true,
-        "x-schulkern-codes": [
-          "PERMISSION_DENIED"
-        ],
-        "x-schulkern-command": false,
-        "x-schulkern-feature": "safety",
-        "x-schulkern-profiles-row": "Attendance overview of a class",
-        "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [],
-        "x-schulkern-roles": [
-          "SECRETARY",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
     "/api/v1/schulkern.safety.v1.RollCallService/FinishRollCall": {
       "post": {
         "description": "*Fertig*. INVALID_ARGUMENT \"part\", \"site_id\", \"level_id\"; ABORTED \"stale\" when other children are missing than the page said; FAILED_PRECONDITION \"done\", \"too_early\"; PERMISSION_DENIED \"roll_call\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Check-in of a half-day\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
@@ -102144,76 +101631,6 @@
           "TEACHER",
           "SECRETARY",
           "CARE_STAFF",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.safety.v1.RollCallService/GetAttendanceOverview": {
-      "post": {
-        "description": "How often each child was away or late in the school year, without a reason. The class teacher for her class, a coach for her coachees, the office for everybody. PERMISSION_DENIED \"overview\" for a teacher without either.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Attendance overview of a class\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
-        "operationId": "RollCallService_GetAttendanceOverview",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.safety.v1.GetAttendanceOverviewRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.safety.v1.GetAttendanceOverviewResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "How often each child was away or late in the school year, without a reason.",
-        "tags": [
-          "RollCallService"
-        ],
-        "x-schulkern-action": "safety.roll_call.counts",
-        "x-schulkern-browser-only": true,
-        "x-schulkern-codes": [
-          "PERMISSION_DENIED"
-        ],
-        "x-schulkern-command": false,
-        "x-schulkern-feature": "safety",
-        "x-schulkern-profiles-row": "Attendance overview of a class",
-        "x-schulkern-read-only": true,
-        "x-schulkern-reasons": [
-          "overview"
-        ],
-        "x-schulkern-roles": [
-          "TEACHER",
-          "SECRETARY",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -102547,7 +101964,7 @@
     },
     "/api/v1/schulkern.safety.v1.RollCallService/SaveRollCallSettings": {
       "post": {
-        "description": "Saves it; one audit row, nobody is told. INVALID_ARGUMENT \"due\", \"window_minutes\", \"late_count\", \"late_weeks\", \"rules\"; ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"Settings of absences and roll call\" of PROFILES §3). Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "description": "Saves it; one audit row, nobody is told. INVALID_ARGUMENT \"due\", \"window_minutes\", \"rules\"; ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"Settings of absences and roll call\" of PROFILES §3). Only while the feature safety is on; otherwise UNIMPLEMENTED.",
         "operationId": "RollCallService_SaveRollCallSettings",
         "parameters": [
           {
@@ -102572,7 +101989,6 @@
                     "levelId": "\u003cid from a List... answer\u003e",
                     "levelName": "\u003clevel name\u003e",
                     "own": "\u003ctrue or false: ask the person\u003e",
-                    "ticking": "\u003ctrue or false: ask the person\u003e",
                     "parentsWait": "\u003ctrue or false: ask the person\u003e",
                     "morningDue": "\u003cmorning due\u003e",
                     "afternoonDue": "\u003cafternoon due\u003e"
@@ -102584,7 +102000,6 @@
                       "levelId": "\u003cid from a List... answer\u003e",
                       "levelName": "\u003clevel name\u003e",
                       "own": "\u003ctrue or false: ask the person\u003e",
-                      "ticking": "\u003ctrue or false: ask the person\u003e",
                       "parentsWait": "\u003ctrue or false: ask the person\u003e",
                       "morningDue": "\u003cmorning due\u003e",
                       "afternoonDue": "\u003cafternoon due\u003e"
@@ -102592,8 +102007,6 @@
                   ],
                   "windowMinutes": "\u003cnumber\u003e",
                   "tellsInfoOnly": "\u003ctrue or false: ask the person\u003e",
-                  "lateCount": "\u003cnumber\u003e",
-                  "lateWeeks": "\u003cnumber\u003e",
                   "version": "\u003cnumber\u003e"
                 }
               },
@@ -102648,8 +102061,6 @@
         "x-schulkern-reasons": [
           "due",
           "window_minutes",
-          "late_count",
-          "late_weeks",
           "rules",
           "stale"
         ],

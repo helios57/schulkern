@@ -449,9 +449,6 @@ safety.v1.MissingCaseService/GetSafetySettings	Karin	0.4	4
 safety.v1.MissingCaseService/ListOpenCases	Karin	0.5	4
 safety.v1.MissingCaseService/ListOpenCases	Lukas	0.5	4
 safety.v1.MissingCaseService/ListOpenCases	Mirjam	0.5	4
-safety.v1.RollCallService/ExportAttendanceOverview	Karin	10.8	9
-safety.v1.RollCallService/GetAttendanceOverview	Karin	12.6	11
-safety.v1.RollCallService/GetAttendanceOverview	Lukas	12.2	11
 safety.v1.RollCallService/GetRollCallChild	Karin	20.3	19
 safety.v1.RollCallService/GetRollCallChild	Lukas	20.7	21
 safety.v1.RollCallService/GetRollCallSettings	Karin	8.5	9

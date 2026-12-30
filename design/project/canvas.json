@@ -1872,23 +1872,6 @@
       "title": "Missing child (phone)",
       "is_interactive": true
     },
-    "AttendanceOverview.dc.html": {
-      "x": 5850,
-      "y": 72179,
-      "w": 1280,
-      "h": 900,
-      "title": "Attendance overview",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "AttendanceOverviewPhone.dc.html": {
-      "x": 7210,
-      "y": 72179,
-      "w": 390,
-      "h": 844,
-      "title": "Attendance overview (phone)",
-      "is_interactive": true
-    },
     "PickupAnnounce.dc.html": {
       "x": 0,
       "y": 73899,
@@ -3620,8 +3603,6 @@
     "RollCallPhone.dc.html",
     "MissingCase.dc.html",
     "MissingCasePhone.dc.html",
-    "AttendanceOverview.dc.html",
-    "AttendanceOverviewPhone.dc.html",
     "PickupAnnounce.dc.html",
     "PickupAnnouncePhone.dc.html",
     "LeaveRequest.dc.html",

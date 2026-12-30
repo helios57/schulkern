@@ -120,7 +120,7 @@ var visitorSettings = [][2]string{
 	{"visit_settings", `UPDATE visit_settings SET remind_at = '07:00'`},
 	{"staff_members", `INSERT INTO staff_members (first_name, last_name, site_id, last_day, updated_at) SELECT 'Nina', 'Baumgartner', site_id, '2027-01-29', now() FROM sites LIMIT 1`},
 	{"safety_settings", `UPDATE safety_settings SET evacuation_tells_office = false, evacuation_parents_wait = true, take_over_minutes = 60`},
-	{"roll_call_settings", `UPDATE roll_call_settings SET window_minutes = 30, tells_info_only = true, late_count = 1`},
+	{"roll_call_settings", `UPDATE roll_call_settings SET window_minutes = 30, tells_info_only = true`},
 	{"roll_call_rules", `INSERT INTO roll_call_rules (level_id, morning_due) SELECT level_id, '06:00' FROM school_levels LIMIT 1`},
 	{"catalog_scopes", `INSERT INTO catalog_scopes (user_id, updated_at) SELECT user_id, now() FROM demo_personas LIMIT 1`},
 	{"contact_roles", `INSERT INTO contact_roles (name, place) VALUES ('Neue Rolle', 9)`},

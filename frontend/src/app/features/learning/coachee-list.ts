@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { YearReportCoachee, YearReportMissingPart } from '../../../gen/schulkern/learning/v1/year_report';
 import { I18n } from '../../core/i18n/i18n';
@@ -7,21 +7,15 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { fieldName, keyText, namesText } from './labels';
-import { LearningApi, refusalOf } from './learning.api';
 
 /**
  * *Meine Coachees* on *Noch offen* (board YearReportTodo; slice 6B.7; UJ-02.S89): for each child how much of her report is there and what is missing
- * from whom, with *Erinnern* for the parts of others and the way to those of the coach.
+ * from whom, with the way to the parts of the coach.
  */
 @Component({
   selector: 'sk-yr-coachees',
   imports: [Button, Chip, Icon, RouterLink],
   template: `
-    @if (error()) {
-      <p class="sk-error sk-m0" role="alert" data-e2e="yo.mine.error">
-        <sk-icon name="alert" />{{ i18n.t('learning.failed.save') }}
-      </p>
-    }
     @for (c of coachees(); track c.studentId + c.academicYearId) {
       <details class="sk-yr-coachee" [attr.data-name]="c.name" data-e2e="yo.mine">
         <summary>
@@ -55,20 +49,6 @@ import { LearningApi, refusalOf } from './learning.api';
                   data-e2e="yo.mine.write"
                   >{{ i18n.t('learning.mine.write') }}</a
                 >
-              } @else if (m.reminded) {
-                <span skChip role="status" data-e2e="yo.mine.reminded"
-                  ><sk-icon name="check" />{{ i18n.t('learning.reminded') }}</span
-                >
-              } @else if (m.responsible.length > 0) {
-                <button
-                  skButton
-                  [disabled]="busy()"
-                  [attr.aria-label]="i18n.t('learning.remind.label', { part: part(m), names: names(m) })"
-                  (click)="remind(c, m)"
-                  data-e2e="yo.mine.remind"
-                >
-                  <sk-icon name="bell" />{{ i18n.t('learning.remind') }}
-                </button>
               }
             </li>
           }
@@ -90,17 +70,11 @@ import { LearningApi, refusalOf } from './learning.api';
 })
 export class CoacheeList {
   protected readonly i18n = inject(I18n);
-  private readonly api = inject(LearningApi);
   protected readonly keyText = keyText;
 
   readonly coachees = input.required<readonly YearReportCoachee[]>();
   /** They are reports of the school year before. */
   readonly later = input(false);
-  /** Somebody was reminded: the page reads again. */
-  readonly reminded = output<void>();
-
-  protected readonly busy = signal(false);
-  protected readonly error = signal(false);
 
   protected part(m: YearReportMissingPart): string {
     if (m.feedback) return this.i18n.t('learning.mine.feedback', { name: m.name });
@@ -133,22 +107,5 @@ export class CoacheeList {
     if (own > 0) list.push(this.i18n.t(own === 1 ? 'learning.mine.own.one' : 'learning.mine.own.other', { n: own }));
     if (list.length === 0) return this.i18n.t('learning.mine.complete');
     return this.i18n.t('learning.mine.missing', { list: list.join(', ') });
-  }
-
-  protected async remind(c: YearReportCoachee, m: YearReportMissingPart): Promise<void> {
-    this.busy.set(true);
-    this.error.set(false);
-    try {
-      await this.api.remind(c.studentId, c.academicYearId, m.key!);
-    } catch (error) {
-      // Somebody else reminded them today: the page says so once it has read again.
-      if (refusalOf(error).message !== 'already_reminded') {
-        console.warn('nobody was reminded', error);
-        this.error.set(true);
-      }
-    } finally {
-      this.busy.set(false);
-      this.reminded.emit();
-    }
   }
 }

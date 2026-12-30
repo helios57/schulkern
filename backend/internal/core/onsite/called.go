@@ -73,13 +73,12 @@ const (
 	Away
 )
 
-// Awaits says what holds of a child at the instant "HH:MM", moved into the part of the day. at is when she comes for Coming, else since when she should be here;
-// been: she was to be here before the instant already.
-func (d Day) Awaits(s Somebody, siteID string, part settings.Part, clock string) (a Await, at string, been bool) {
+// Awaits says what holds of a child at the instant "HH:MM", moved into the part of the day. at is when she comes for Coming, else since when she should be here.
+func (d Day) Awaits(s Somebody, siteID string, part settings.Part, clock string) (a Await, at string) {
 	begin, end := d.Times.Window(part)
 	clock = max(begin, min(clock, shifted(end, -1)))
 	here := func(x Stay) bool { return x.State == Here && x.SiteID == siteID }
-	next := ""
+	next, been := "", false // been: she was to be here before the instant already
 	at = begin
 	for _, x := range s.Stays {
 		switch {
@@ -95,15 +94,15 @@ func (d Day) Awaits(s Somebody, siteID string, part settings.Part, clock string)
 	now, there := s.at(clock)
 	switch {
 	case there && here(now):
-		return Now, at, been
+		return Now, at
 	case next != "" && (!there || now.State != Here || !been):
-		return Coming, next, been
+		return Coming, next
 	case there && now.State == Gone:
-		return Excused, "", been
+		return Excused, ""
 	case there && now.State == Trip:
-		return Away, "", been
+		return Away, ""
 	}
-	return Now, at, been
+	return Now, at
 }
 
 // OverNoon are the children who stay at the school over noon: they are expected there at midday, and something says so (presence.KnownAtNoon). On a day without a

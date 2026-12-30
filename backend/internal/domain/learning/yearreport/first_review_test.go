@@ -1,7 +1,6 @@
 package yearreport_test
 
 import (
-	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -118,50 +117,4 @@ func TestReminder_notBeforeTheReportsOpen(t *testing.T) {
 	s.run(yearreport.JobOpens)
 	s.run(yearreport.JobReminder)
 	equal(t, "on the day", s.notices("Simon Hunziker"), "opens", "due")
-}
-
-// The description of an offering is one text for all its children: who was reminded of it at one child is not reminded again at the next.
-func TestRemind_theDescriptionOnce(t *testing.T) {
-	s := newSite(t)
-	l, _ := s.withModules()
-	for _, id := range []string{s.julia, s.levin} {
-		l.of[id] = []people.AttendedModule{s.lesson(theater, "Theater", []int{2}, inSubject("", "", s.writer("Simon Hunziker")))}
-	}
-	partOf := func(name string, p learningv1.YearReportFieldPart) *learningv1.YearReportMissingPart {
-		t.Helper()
-		all := coacheeOf(t, s.open(coach), name).Missing
-		i := slices.IndexFunc(all, func(m *learningv1.YearReportMissingPart) bool { return m.Name == "Theater" && m.Key.Part == p })
-		if i < 0 {
-			t.Fatalf("%s: %v", name, all)
-		}
-		return all[i]
-	}
-	want(t, s.remind(coach, s.julia, partOf("Julia Widmer", general).Key), codes.OK, "")
-	if !partOf("Levin Kaufmann", general).Reminded || partOf("Levin Kaufmann", personal).Reminded {
-		t.Error("Levin's page: the description was asked for, his sentences were not")
-	}
-	want(t, s.remind(coach, s.levin, partOf("Levin Kaufmann", general).Key), codes.FailedPrecondition, "already_reminded")
-	want(t, s.remind(coach, s.levin, partOf("Levin Kaufmann", personal).Key), codes.OK, "")
-}
-
-// While somebody reads the report it cannot get another template, so none is offered; and a template that holds a note of it stays.
-func TestSwitchTemplate_andTheReading(t *testing.T) {
-	s := newSite(t)
-	middle := s.template()
-	want(t, s.pair(middle, coach, petra, ""), codes.OK, "")
-	upper := s.create(s.text(`SELECT level_id::text FROM school_levels WHERE name = 'Oberstufe'`), "", subjects, "de-CH")
-	s.exec(`UPDATE year_report_templates SET opens_on = '2027-05-03'`)
-	want(t, s.handOn(coach, s.julia), codes.OK, "")
-	must(s.note(petra, s.julia, "", s.mustReport(petra, s.julia).Sections[1].SectionId, "Kürzer."))(t)
-	s.exec(`INSERT INTO student_levels (student_id, academic_year_id, level_id, from_day, set_at) SELECT $1::uuid, $2::uuid, level_id, '2027-05-10', '2027-05-10' FROM school_levels WHERE name = 'Oberstufe'`, s.julia, s.year())
-	if o := s.mustReport(coach, s.julia).OtherTemplate; o != nil {
-		t.Errorf("offered while it is being read: %v", o)
-	}
-	want(t, s.closeReading(petra, s.julia), codes.OK, "")
-	if s.mustReport(coach, s.julia).OtherTemplate == nil {
-		t.Error("not offered after the reading")
-	}
-	want(t, s.switchTo(coach, s.julia, upper), codes.OK, "")
-	_, err := s.templates.DeleteYearReportTemplate(s.as(admin), &learningv1.DeleteYearReportTemplateRequest{IdempotencyKey: key(), TemplateId: middle})
-	want(t, err, codes.FailedPrecondition, "reports:1")
 }

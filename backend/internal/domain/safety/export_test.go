@@ -59,11 +59,9 @@ type Word struct {
 // Known are the facts of a child on a day beside what was said, and how the list of a half-day looks at her.
 type Known struct {
 	Doubt, Noon   bool
-	Rest          string
-	Ticking       bool
+	Morning       bool // a list of the morning expected her
 	Excused, Trip bool
 	Await         onsite.Await
-	Been, Back    bool
 }
 
 // Verdict is everything that the one function says of a child on the list of a half-day.
@@ -113,7 +111,7 @@ type Heard struct {
 
 // Hear takes everything that was said of a child on a day.
 func Hear(k Known, list []Word) Heard {
-	f := facts{words: wordsFrom(list), doubt: k.Doubt, noon: k.Noon, rest: k.Rest}
+	f := facts{words: wordsFrom(list), doubt: k.Doubt, noon: k.Noon, morning: k.Morning}
 	_, day := replay(f)
 	return Heard{k, f, day}
 }
@@ -122,7 +120,7 @@ func Hear(k Known, list []Word) Heard {
 func (h Heard) Judge(half settings.Part) (out Verdict) {
 	k, pm := h.k, h.day
 	m := onList(h.f, half)
-	v := view{done: m.done != nil, ticking: k.Ticking, excused: k.Excused, trip: k.Trip, await: k.Await, been: k.Been, back: k.Back}
+	v := view{done: m.done != nil, excused: k.Excused, trip: k.Trip, await: k.Await}
 	out.State, out.Lacking, out.Doubt = m.state(v), m.lacking(v), m.doubt
 	if m.done != nil {
 		out.Result = m.result("")

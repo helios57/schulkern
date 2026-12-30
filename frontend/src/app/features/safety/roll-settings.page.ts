@@ -28,8 +28,6 @@ interface Draft {
   rules: readonly RollCallRule[];
   minutes: string;
   infoOnly: boolean;
-  count: string;
-  weeks: string;
 }
 
 const CLOCK = /^(([01]\d|2[0-3]):[0-5]\d)?$/;
@@ -39,7 +37,7 @@ const right = (r: RollCallRule) => CLOCK.test(r.morningDue.trim()) && CLOCK.test
 
 /**
  * How the levels check in (board SettingsDaily; UJ-09.S31): what holds for the school, and for a level of a site its own rule; how long the guardians may take to
- * answer, whether guardians for information only are alerted too, and from when on the overview marks somebody who is often late.
+ * answer, and whether guardians for information only are alerted too.
  */
 @Component({
   selector: 'sk-roll-settings-page',
@@ -61,15 +59,10 @@ export class RollSettingsPage {
   protected readonly wrongMinutes = computed(
     () => this.form.tried() && !between(this.form.draft()?.minutes ?? '', 5, 30),
   );
-  protected readonly wrongCount = computed(() => this.form.tried() && !between(this.form.draft()?.count ?? '', 1, 50));
-  protected readonly wrongWeeks = computed(() => this.form.tried() && !between(this.form.draft()?.weeks ?? '', 1, 52));
   private readonly wrong = computed(() => {
     const d = this.form.draft();
     return (
-      this.wrongMinutes() ||
-      this.wrongCount() ||
-      this.wrongWeeks() ||
-      (this.form.tried() && !!d && ![d.school, ...d.rules.filter((r) => r.own)].every(right))
+      this.wrongMinutes() || (this.form.tried() && !!d && ![d.school, ...d.rules.filter((r) => r.own)].every(right))
     );
   });
   protected readonly note = computed(() => {
@@ -113,8 +106,6 @@ export class RollSettingsPage {
       rules: s.rules,
       minutes: String(s.windowMinutes),
       infoOnly: s.tellsInfoOnly,
-      count: String(s.lateCount),
-      weeks: String(s.lateWeeks),
     });
   }
 
@@ -132,8 +123,8 @@ export class RollSettingsPage {
 
   /** A level gets a rule of its own, which begins as the one of the school, or gives it up. */
   protected own(at: number, own: boolean): void {
-    const { ticking, parentsWait, morningDue, afternoonDue } = this.form.draft()!.school;
-    this.change(at, { own, ticking, parentsWait, morningDue, afternoonDue });
+    const { parentsWait, morningDue, afternoonDue } = this.form.draft()!.school;
+    this.change(at, { own, parentsWait, morningDue, afternoonDue });
   }
 
   protected async save(): Promise<void> {
@@ -152,8 +143,6 @@ export class RollSettingsPage {
         rules: d.rules.map(trimmed),
         windowMinutes: Number(d.minutes),
         tellsInfoOnly: d.infoOnly,
-        lateCount: Number(d.count),
-        lateWeeks: Number(d.weeks),
       };
       return this.api.saveSettings(keyOf(settings), settings);
     });

@@ -106,7 +106,7 @@ describe('the coachees on Noch offen', () => {
     missing: [
       { key: { blockId: 'b1' }, name: 'Deutsch', responsible: ['Petra Lang'], due, overdue: true },
       { key: { blockId: 'b2', itemId: 'm1' }, name: 'Kochen', responsible: ['Ruth Ammann'], due },
-      { key: { blockId: 'b2', itemId: 'm1', part: 3 }, name: 'Kochen', responsible: ['Ruth Ammann'], reminded: true },
+      { key: { blockId: 'b2', itemId: 'm1', part: 3 }, name: 'Kochen', responsible: ['Ruth Ammann'] },
       { key: { blockId: 'b3' }, name: 'Planen', responsible: ['Daniel Ryser'], mine: true, due },
       { key: { blockId: 'b4' }, name: 'Waldmorgen', responsible: ['Daniel Ryser'], mine: true, feedback: true },
       { key: { blockId: 'b5' }, name: 'Rest' },
@@ -130,32 +130,8 @@ describe('the coachees on Noch offen', () => {
       'du',
       'niemand zuständig',
     ]);
-    // One is reminded already, her own ones are written, and nobody is there to be reminded of the last.
-    expect([page.all('yo.mine.remind').length, page.all('yo.mine.write').length]).toEqual([2, 2]);
+    expect(page.all('yo.mine.write')).toHaveLength(2);
     expect(page.at('yo.mine.write')!.getAttribute('href')).toBe('/year-reports/julia?field=b3');
-  });
-
-  it('reminds of a field, and says when it did not work', async () => {
-    let answer: Promise<void> = Promise.resolve();
-    const sent: unknown[] = [];
-    const api = {
-      remind: (...args: unknown[]) => {
-        sent.push(args);
-        return answer;
-      },
-    };
-    const page = await render(api, { coachees: [coachee] });
-    page.at('yo.mine.remind')!.click();
-    await page.settle();
-    expect(sent).toEqual([['julia', 'y1', coachee.missing[0]!.key]]);
-    answer = Promise.reject(new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'already_reminded'));
-    page.at('yo.mine.remind')!.click();
-    await page.settle();
-    expect(page.at('yo.mine.error')).toBeUndefined();
-    answer = Promise.reject(new GrpcError(GrpcStatus.UNAVAILABLE, ''));
-    page.at('yo.mine.remind')!.click();
-    await page.settle();
-    expect(page.at('yo.mine.error')).toBeDefined();
   });
 });
 

@@ -293,16 +293,6 @@ func (s *Reports) GetYearReport(ctx context.Context, req *learningv1.GetYearRepo
 		if r.Reading, err = v.readingProto(ctx, tx); err != nil {
 			return err
 		}
-		if v.rights.coach && len(v.child.report.versionsOf()) == 0 {
-			if r.OtherTemplate, err = otherTemplate(ctx, tx, v); err != nil {
-				return err
-			}
-		}
-		if v.rights.whole && len(v.child.report.versionsOf()) == 0 {
-			if r.Outside, err = outside(ctx, tx, now, v, school.Name); err != nil {
-				return err
-			}
-		}
 		if v.rights.coach && !v.final {
 			if r.Form = v.form(); v.child.report.correcting() {
 				r.Form.FirstName = nil // it changes no text of a correction any more, so it is not offered
@@ -442,13 +432,12 @@ func changeOf(req *learningv1.SaveYearReportFieldRequest, f *field) (change, err
 // reports, so whoever writes in a report takes the template first too. It keeps the template from changing until the report is written (which modules a
 // block takes, the day of the families); two people writing in reports never wait for each other here. templates are that of the report and, for a
 // change of it, the other one. A report that got another template meanwhile, or a template that is gone, is stale.
-func lockReport(ctx context.Context, tx pgx.Tx, now time.Time, studentID, yearID, templateID string, others ...string) (id string, err error) {
-	templates := append([]string{templateID}, others...)
-	tag, err := tx.Exec(ctx, `SELECT 1 FROM year_report_templates WHERE template_id = ANY($1::uuid[]) ORDER BY template_id FOR SHARE`, templates)
+func lockReport(ctx context.Context, tx pgx.Tx, now time.Time, studentID, yearID, templateID string) (id string, err error) {
+	tag, err := tx.Exec(ctx, `SELECT 1 FROM year_report_templates WHERE template_id = $1::uuid FOR SHARE`, templateID)
 	if err != nil {
 		return "", err
 	}
-	if tag.RowsAffected() != int64(len(templates)) {
+	if tag.RowsAffected() == 0 {
 		return "", errStale
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO year_reports (student_id, academic_year_id, template_id, created_at) VALUES ($1::uuid, $2::uuid, $3::uuid, $4)

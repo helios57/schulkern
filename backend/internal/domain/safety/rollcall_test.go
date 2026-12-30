@@ -51,7 +51,7 @@ func (s *school) rollCalls(pool *pgxpool.Pool, keys *crypto.Keys) *safety.RollCa
 	return safety.NewRollCalls(command.Runner{Feature: safety.Name, Pool: pool, Clock: s.clock, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}, onsite.NewHooks(p), s.hooks, keys)
 }
 
-func newCheckIn(t *testing.T, ticking, wait bool) *checkIn {
+func newCheckIn(t *testing.T, wait bool) *checkIn {
 	t.Helper()
 	keys, err := crypto.ParseKeys(crypto.NewKeySpec())
 	if err != nil {
@@ -60,7 +60,7 @@ func newCheckIn(t *testing.T, ticking, wait bool) *checkIn {
 	s := &checkIn{lost: newLost(t), keys: keys, half: morning}
 	s.rolls = s.rollCalls(s.pool, keys)
 	s.level = s.text(`SELECT student_level_id($1::uuid, '2027-01-12', '2027-01-12')::text`, s.julia)
-	s.exec(`UPDATE roll_call_rules SET ticking = $1, parents_wait = $2`, ticking, wait)
+	s.exec(`UPDATE roll_call_rules SET parents_wait = $1`, wait)
 	s.at(12, "08:10")
 	return s
 }
@@ -111,7 +111,9 @@ func (s *checkIn) ticksOpen(who string, l *safetyv1.RollCallList, but ...string)
 			marks = append(marks, said(e.StudentId, isHere, 0))
 		}
 	}
-	s.must(s.mark(who, marks...))
+	if len(marks) > 0 {
+		s.must(s.mark(who, marks...))
+	}
 }
 
 func (s *checkIn) finish(who string, missing ...string) error {
@@ -132,15 +134,15 @@ func (s *checkIn) grandmother() {
 		VALUES ($1::uuid, uuidv7(), 9, 'Ruth Widmer', 'Grossmutter', '{+41790005355}', '{MOBILE}', true, '2026-08-01')`, s.julia)
 }
 
-// The level ticks (UJ-09.S98): everybody is open until somebody of the team ticks her, everybody sees who did; the end makes the others missing, tells the team and
+// The check-in (UJ-09.S98): everybody is open until somebody of the team ticks her, everybody sees who did; the end makes the others missing, tells the team and
 // the school admins, and one of them decides about the parents. It is red and is asked again until then.
 func TestRollCall_ticking(t *testing.T) {
 	t.Parallel()
-	s := newCheckIn(t, true, true)
+	s := newCheckIn(t, true)
 	emma := s.id("Emma Vogel")
 	s.absent.list = []presence.Span{{StudentID: emma, Day: tuesday, Halves: presence.Whole, Why: presence.Absent}}
 	l := s.mine(petra)
-	if !l.Ticking || l.Own || !s.mine(daniel).Own || !l.MayTick || !l.MayFinish || l.Done != "" || l.Due != "08:30" || l.Overdue || !l.ParentsWait {
+	if l.Own || !s.mine(daniel).Own || !l.MayTick || !l.MayFinish || l.Done != "" || l.Due != "08:30" || l.Overdue || !l.ParentsWait {
 		t.Errorf("the list of her team: %v", l)
 	}
 	if s.row(petra, s.julia).State != isOpen || s.row(petra, emma).State != isExcused {
@@ -209,15 +211,13 @@ func TestRollCall_ticking(t *testing.T) {
 	}
 }
 
-// By default everybody is there, and the parents of whoever is marked missing are told at once (UJ-09.S1, E30, E3); when they do not answer in time the office is
+// The parents of whoever is marked missing are told at once (UJ-09.S1, E30, E3); when they do not answer in time the office is
 // called, somebody takes the case, every call is stored, and it ends as excused.
 func TestRollCall_atOnce(t *testing.T) {
 	t.Parallel()
-	s := newCheckIn(t, false, false)
+	s := newCheckIn(t, false)
+	s.everybody(daniel, s.julia)
 	s.grandmother()
-	if s.row(daniel, s.julia).State != isHere {
-		t.Error("by default she is there")
-	}
 	s.must(s.mark(daniel, said(s.julia, isMissing, 0)))
 	s.must(s.finish(daniel, s.julia))
 	s.hears("parents", "Katrin", "Urs")
@@ -276,7 +276,7 @@ func TestRollCall_atOnce(t *testing.T) {
 	// The next day a parent says at once that the child is not with her: nobody waits for the window (E30); then that she is (E3).
 	s.exec(`DELETE FROM notifications`)
 	s.at(13, "08:10")
-	s.must(s.mark(daniel, said(s.julia, isMissing, 0)))
+	s.everybody(daniel, s.julia)
 	s.must(s.finish(daniel, s.julia))
 	c = s.open(katrin)
 	s.at(13, "08:14")
@@ -295,7 +295,8 @@ func TestRollCall_atOnce(t *testing.T) {
 // network count from when they were tapped (E5).
 func TestRollCall_lateAndGone(t *testing.T) {
 	t.Parallel()
-	s := newCheckIn(t, false, false)
+	s := newCheckIn(t, false)
+	s.everybody(daniel, s.julia)
 	emma := s.id("Emma Vogel")
 	s.must(s.mark(daniel, said(s.julia, isMissing, 0)))
 	s.must(s.finish(daniel, s.julia))
@@ -342,9 +343,10 @@ func TestRollCall_lateAndGone(t *testing.T) {
 
 	// Petra's phone had no network: she had seen Julia after Daniel missed her, and Emma was missing, before Daniel finished the list.
 	s.at(13, "08:08")
+	s.everybody(daniel, s.julia, emma)
 	s.must(s.mark(daniel, said(s.julia, isMissing, 0)))
 	s.at(13, "08:12")
-	s.must(s.finish(daniel, s.julia))
+	s.must(s.finish(daniel, s.julia, emma))
 	s.at(13, "08:20")
 	s.must(s.mark(petra, said(s.julia, isHere, 10*time.Minute), said(emma, isMissing, 10*time.Minute)))
 	if s.row(daniel, s.julia).State != isHere || s.result(s.julia) != "PRESENT" {
@@ -372,6 +374,7 @@ func TestRollCall_lateAndGone(t *testing.T) {
 	s.exec(`DELETE FROM notifications`)
 	s.at(14, "08:10")
 	// Emma's case of yesterday is still open: she is there only once somebody has ticked her.
+	s.everybody(daniel, s.julia, emma)
 	want(t, "the end without Emma", s.finish(daniel), codes.Aborted, "stale")
 	s.must(s.mark(daniel, said(s.julia, isMissing, 0), said(emma, isHere, 0)))
 	s.must(s.finish(daniel, s.julia))
@@ -382,7 +385,7 @@ func TestRollCall_lateAndGone(t *testing.T) {
 // reported meanwhile closes the case.
 func TestRollCall_hintAndReport(t *testing.T) {
 	t.Parallel()
-	s := newCheckIn(t, true, true)
+	s := newCheckIn(t, true)
 	s.exec(`UPDATE roll_call_settings SET tells_info_only = true`)
 	s.exec(`UPDATE student_guardians SET custody = false, info_only = true, academic_view = false, pickup = false, consent_authority = false, billing = false
 		WHERE student_id = $1::uuid AND guardian_id = (SELECT guardian_id FROM guardians JOIN users USING (user_id) WHERE email = $2)`, s.julia, urs)
@@ -421,7 +424,7 @@ func TestRollCall_hintAndReport(t *testing.T) {
 // What the check-in says for other lists (onsite.CheckIn; the chores of today): who is awaited, who is there and who is missing.
 func TestRollCall_saysWhoIsThere(t *testing.T) {
 	t.Parallel()
-	s := newCheckIn(t, true, true)
+	s := newCheckIn(t, true)
 	emma, levin := s.id("Emma Vogel"), s.id("Levin Kaufmann")
 	s.must(s.mark(claudia, said(emma, isHere, 0), said(levin, isMissing, 0)))
 	err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
@@ -447,7 +450,7 @@ func TestRollCall_saysWhoIsThere(t *testing.T) {
 func TestRollCall_saysWhoWasMissing(t *testing.T) {
 	t.Parallel()
 	bg := context.Background()
-	s := newCheckIn(t, true, true)
+	s := newCheckIn(t, true)
 	emma, levin := s.id("Emma Vogel"), s.id("Levin Kaufmann")
 	monday := time.Date(s.clock.Now().Year(), s.clock.Now().Month(), s.clock.Now().Day(), 0, 0, 0, 0, time.UTC)
 	missed := func() map[string]presence.Halves {

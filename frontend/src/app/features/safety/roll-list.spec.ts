@@ -93,36 +93,28 @@ describe('RollList', () => {
     return { all, text, click, type, settle };
   }
 
-  it('where everybody is there at first a tap makes a child missing, where each is ticked it takes the tick back', async () => {
-    const present = await show({
-      ticking: false,
-      entries: [entry('Leo K.', S.ROLL_CALL_STATE_HERE, { marks: ['m'] })],
+  it('ticks a child with a tap, and takes the tick back with the next', async () => {
+    const page = await show({
+      entries: [entry('Leo K.', S.ROLL_CALL_STATE_HERE, { marks: ['m'] }), entry('Mael W.', S.ROLL_CALL_STATE_OPEN)],
     });
-    await present.click('roll.tick');
+    expect(page.text('roll.status')).toBe('1 von 2 da');
+    await page.click('roll.tick');
+    await page.click('roll.tick', 1);
     expect(said).toEqual([
       {
         studentId: 'Leo K.',
-        state: S.ROLL_CALL_STATE_MISSING,
+        state: S.ROLL_CALL_STATE_OPEN,
         arrived: '',
         lastSeen: '',
         replaces: ['m'],
         decides: false,
       },
+      expect.objectContaining({ studentId: 'Mael W.', state: S.ROLL_CALL_STATE_HERE }),
     ]);
-    TestBed.resetTestingModule();
-    const ticking = await show({
-      ticking: true,
-      entries: [entry('Leo K.', S.ROLL_CALL_STATE_HERE), entry('Mael W.', S.ROLL_CALL_STATE_OPEN)],
-    });
-    expect(ticking.text('roll.status')).toBe('1 von 2 da');
-    await ticking.click('roll.tick');
-    await ticking.click('roll.tick', 1);
-    expect(said.map((m) => m.state)).toEqual([S.ROLL_CALL_STATE_OPEN, S.ROLL_CALL_STATE_HERE]);
   });
 
   it('has an e in place of the box of whoever is reported absent, and Fertig names only the ones who are awaited', async () => {
     const page = await show({
-      ticking: true,
       parentsWait: true,
       entries: [
         entry('Emma V.', S.ROLL_CALL_STATE_EXCUSED),
@@ -155,7 +147,6 @@ describe('RollList', () => {
 
   it('shows the open case of a child on a list that is not finished too, with the box to tick her', async () => {
     const page = await show({
-      ticking: false,
       entries: [entry('Leo K.', S.ROLL_CALL_STATE_MISSING, { caseId: 'c', parentsWait: true })],
     });
     expect([page.all('roll.case').length, page.all('roll.parentsWait').length]).toEqual([1, 1]);
@@ -183,15 +174,6 @@ describe('RollList', () => {
     expect(page.text('roll.lacks.ask')).toContain('Die Eltern werden sofort informiert.');
     await page.click('roll.lacks.yes');
     expect(said).toMatchObject([{ studentId: 'Noah S.', state: S.ROLL_CALL_STATE_MISSING, replaces: ['m'] }]);
-  });
-
-  it('gives an open child back with the second tap, also where everybody is there at first', async () => {
-    const page = await show({
-      ticking: false,
-      entries: [entry('Leo K.', S.ROLL_CALL_STATE_HERE, { from: '10:00', startsOpen: true })],
-    });
-    await page.click('roll.tick');
-    expect(said).toMatchObject([{ state: S.ROLL_CALL_STATE_OPEN }]);
   });
 
   it('names in the question before the end whose case was closed with where the child is', async () => {
@@ -310,7 +292,7 @@ describe('RollList', () => {
   });
 
   it('opens the window of a child, which says when nobody may read more and takes the time at which she came', async () => {
-    const page = await show({ ticking: true, entries: [entry('Leo K.', S.ROLL_CALL_STATE_OPEN)] });
+    const page = await show({ entries: [entry('Leo K.', S.ROLL_CALL_STATE_OPEN)] });
     child = () => Promise.reject(new GrpcError(GrpcStatus.PERMISSION_DENIED, 'student'));
     await page.click('roll.name');
     expect(page.text('roll.child.failed')).toBe('Die Angaben zu diesem Kind sieht sein Team.');

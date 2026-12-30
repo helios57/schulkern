@@ -42,7 +42,6 @@ const (
 	NoticeRollCallDoubt         Key = "notice.roll_call_doubt"
 	RollCallMorning             Key = "roll_call.morning"
 	RollCallAfternoon           Key = "roll_call.afternoon"
-	RollCallCSV                 Key = "roll_call.csv"
 )
 
 func missingCatalogs() map[Locale]map[Key]string {
@@ -69,7 +68,6 @@ func missingCatalogs() map[Locale]map[Key]string {
 			NoticeRollCallDoubt:         "Check-in-Liste {list} vom {half}: Von einem Kind weiss seit dem Vormittag niemand, ob es da ist.",
 			RollCallMorning:             "Vormittag",
 			RollCallAfternoon:           "Nachmittag",
-			RollCallCSV:                 "Klasse;Kinder;Halbtage;Gemeldet;Ohne Meldung;Verspätet",
 			NoticeTopicMissing:          "Wichtige Mitteilung der Schule",
 			NoticeMissingOpened:         "{name} fehlt {after}, seit {time}.",
 			NoticeMissingParents:        "{first} fehlt {after}, seit {time}. Bitte antworte sofort, ob dein Kind bei dir ist.",
@@ -112,7 +110,6 @@ func missingCatalogs() map[Locale]map[Key]string {
 			NoticeRollCallDoubt:         "Liste de présence {list} ({half}) : depuis le matin, personne ne sait si un enfant est là.",
 			RollCallMorning:             "matin",
 			RollCallAfternoon:           "après-midi",
-			RollCallCSV:                 "Classe;Enfants;Demi-journées;Annoncées;Sans annonce;En retard",
 			NoticeTopicMissing:          "Message important de l'école",
 			NoticeMissingOpened:         "{name} manque {after}, depuis {time}.",
 			NoticeMissingParents:        "{first} manque {after}, depuis {time}. Répondez tout de suite : votre enfant est-il avec vous ?",
@@ -155,7 +152,6 @@ func missingCatalogs() map[Locale]map[Key]string {
 			NoticeRollCallDoubt:         "Lista delle presenze {list} ({half}): dalla mattina nessuno sa se un bambino è presente.",
 			RollCallMorning:             "mattina",
 			RollCallAfternoon:           "pomeriggio",
-			RollCallCSV:                 "Classe;Bambini;Mezze giornate;Annunciate;Senza avviso;In ritardo",
 			NoticeTopicMissing:          "Comunicazione importante della scuola",
 			NoticeMissingOpened:         "{name} manca {after}, dalle {time}.",
 			NoticeMissingParents:        "{first} manca {after}, dalle {time}. Rispondi subito: tuo figlio o tua figlia è con te?",
@@ -198,7 +194,6 @@ func missingCatalogs() map[Locale]map[Key]string {
 			NoticeRollCallDoubt:         "Check-in list {list} of the {half}: since the morning nobody knows whether a child is there.",
 			RollCallMorning:             "morning",
 			RollCallAfternoon:           "afternoon",
-			RollCallCSV:                 "Class;Children;Half-days;Reported;Unreported;Late",
 			NoticeTopicMissing:          "Important message from the school",
 			NoticeMissingOpened:         "{name} is missing {after}, since {time}.",
 			NoticeMissingParents:        "{first} is missing {after}, since {time}. Please answer at once whether your child is with you.",

@@ -203,7 +203,6 @@ func TestReading_allOrNothing(t *testing.T) {
 	want(t, s.pair(id, petra, "Simon Hunziker", coach), codes.OK, "")
 	want(t, s.handOn(petra, s.emma), codes.OK, "")
 	want(t, s.closeReading("Simon Hunziker", s.emma), codes.OK, "")
-	k := missingPart(t, coacheeOf(t, s.open(coach), "Julia Widmer"), "Beobachtungen aus dem Schulalltag").Key
 	const done, trail, live, told, queue = "processed_commands", "admin_audit_log", "domain_events", "notifications", "background_jobs"
 	commands := map[string]struct {
 		tables []string
@@ -222,14 +221,13 @@ func TestReading_allOrNothing(t *testing.T) {
 		"note":           {[]string{done, live, "year_report_notes"}, func() error { return second(s.note(petra, s.levin, "", section, "Mehr.")) }},
 		"change a note":  {[]string{done, live, "year_report_notes"}, func() error { return second(s.note(petra, s.levin, n, "", "Weniger.")) }},
 		"tick":           {[]string{done, live, "year_report_notes"}, func() error { return s.tickNote(coach, s.levin, n, true) }},
-		"remind":         {[]string{done, live, told, "year_report_reminders"}, func() error { return s.remind(coach, s.julia, k) }},
 		"the day they open": {[]string{told, "year_report_templates"}, func() error {
 			return s.reports.RunOpens(bg, jobs.Job{Payload: []byte(id)})
 		}},
 	}
 	s.exec(`UPDATE year_report_templates SET opened_told_at = NULL WHERE template_id = $1::uuid`, id)
 	state := func() (all string) {
-		for _, table := range []string{done, trail, live, told, queue, "year_report_templates", "year_report_blocks", "year_report_stages", "year_report_readers", "year_report_notes", "year_reports", "year_report_reminders"} {
+		for _, table := range []string{done, trail, live, told, queue, "year_report_templates", "year_report_blocks", "year_report_stages", "year_report_readers", "year_report_notes", "year_reports"} {
 			all += s.text(`SELECT coalesce(md5(string_agg(x::text, '|' ORDER BY x::text)), '') FROM ` + table + ` x`)
 		}
 		return all
@@ -250,8 +248,8 @@ func TestReading_allOrNothing(t *testing.T) {
 	}
 	// Nobody without a session, and no ID that is none.
 	for name, err := range map[string]error{
-		"remind": second(s.reports.RemindYearReportField(bg, nil)), "switch": second(s.reports.SwitchYearReportTemplate(bg, nil)), "hand on": second(s.reports.HandOnYearReport(bg, nil)),
-		"close": second(s.reports.CloseYearReportReading(bg, nil)), "reopen": second(s.reports.ReopenYearReportReading(bg, nil)), "note": second(s.reports.SaveYearReportNote(bg, nil)), "tick": second(s.reports.TickYearReportNote(bg, nil)),
+		"hand on": second(s.reports.HandOnYearReport(bg, nil)),
+		"close":   second(s.reports.CloseYearReportReading(bg, nil)), "reopen": second(s.reports.ReopenYearReportReading(bg, nil)), "note": second(s.reports.SaveYearReportNote(bg, nil)), "tick": second(s.reports.TickYearReportNote(bg, nil)),
 		"reader": second(s.templates.SaveYearReportReader(bg, nil)), "timeline": second(s.templates.SaveYearReportTimeline(bg, nil)), "list": second(s.reports.ListStudentYearReports(bg, nil)),
 	} {
 		if status.Code(err) != codes.Unauthenticated {
@@ -262,5 +260,4 @@ func TestReading_allOrNothing(t *testing.T) {
 	_, err := s.note(petra, s.levin, "x", "", "Ja.")
 	want(t, err, codes.InvalidArgument, "note_id")
 	want(t, second(s.templates.SaveYearReportReader(s.as(admin), &learningv1.SaveYearReportReaderRequest{IdempotencyKey: key(), TemplateId: id, CoachUserId: "x"})), codes.InvalidArgument, "coach_user_id")
-	want(t, s.remind(coach, "x", k), codes.InvalidArgument, "student_id")
 }

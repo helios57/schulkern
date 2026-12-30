@@ -46,7 +46,7 @@
   @if (found().earlier.length > 0) {
     <section class="sk-card sk-vstack sk-yr-wider" aria-labelledby="yo-t-late" data-e2e="yo.earlier">
       <h2 class="sk-h3 sk-m0" id="yo-t-late">{{ earlier(d) }}</h2>
-      <sk-yr-coachees [coachees]="found().earlier" [later]="true" (reminded)="load()" />
+      <sk-yr-coachees [coachees]="found().earlier" [later]="true" />
     </section>
   }
   @if (complete()) {
@@ -63,7 +63,7 @@
       <h2 class="sk-h3 sk-m0" id="yo-t-mine">
         {{ i18n.t(admin() ? 'learning.mine.title.admin' : 'learning.mine.title') }}
       </h2>
-      <sk-yr-coachees [coachees]="found().coachees" (reminded)="load()" />
+      <sk-yr-coachees [coachees]="found().coachees" />
     </section>
   }
   @if (shown(); as g) {

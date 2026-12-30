@@ -10,6 +10,7 @@ import {
   openLevel,
   readRolls,
   row,
+  tickOthers,
 } from '../../fixtures/roll-call';
 import { seed } from '../../fixtures/seed';
 
@@ -36,17 +37,16 @@ test.describe('UJ-09 the check-in', () => {
     await signInByLink(mirjam, server, mail, seed.people.mirjam.email);
     await addContact(mirjam, karin, server, 'Leo Keller', RUTH);
 
-    // His level is open, everybody is there, and one tap says that Leo is not.
+    // His level is open, and he ticks everybody but Leo.
     await lukas.goto('/attendance');
     const list = level(lukas, LEVEL);
     await expect(list).toHaveAttribute('open', '');
     const all = (await readRolls(lukas, server)).lists.find((l) => l.levelName === LEVEL)!.entries.length;
-    await expect(list.getByTestId('roll.status')).toHaveText(`${all} von ${all} da`);
+    await expect(list.getByTestId('roll.status')).toHaveText(`0 von ${all} da`);
     await expect(list.getByTestId('roll.due')).toHaveText('Fertig bis 08:30');
-    await row(lukas, 'Leo K.').getByTestId('roll.tick').click();
+    await tickOthers(lukas, LEVEL, ['Leo K.']);
     await expect(list.getByTestId('roll.status')).toHaveText(`${all - 1} von ${all} da`);
-    await expect(row(lukas, 'Leo K.').getByTestId('roll.missing')).toHaveText('fehlt');
-    await expect(row(lukas, 'Leo K.').getByTestId('roll.meta')).toHaveText('Lukas Meier, 08:10');
+    await expect(row(lukas, 'Mael W.').getByTestId('roll.meta')).toHaveText('Lukas Meier, 08:10');
     await list.getByTestId('roll.finish').click();
     await expect(list.getByTestId('roll.ask')).toContainText('1 Kind fehlt ohne Meldung:');
     await expect(list.getByTestId('roll.ask.told')).toHaveText('Die Eltern werden sofort informiert.');
@@ -145,6 +145,7 @@ test.describe('UJ-09 the check-in', () => {
     // Andrea has asked in the class: she finishes the list herself.
     await andrea.goto('/attendance');
     await openLevel(andrea, LEVEL);
+    await tickOthers(andrea, LEVEL);
     await shot('UJ-09.E1', 'RollCall', andrea);
     await level(andrea, LEVEL).getByTestId('roll.finish').click();
     await expect(level(andrea, LEVEL).getByTestId('roll.status')).toHaveText('Fertig um 08:35, Andrea Brunner');

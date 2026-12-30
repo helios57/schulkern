@@ -16,10 +16,8 @@ import (
 	safetyv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1"
 )
 
-// rollRule is how a level of a site checks in: whether everybody is open until she is ticked, whether the parents of a missing child wait until somebody
-// decides it, and until when the two lists of a day have to be finished ("" for no deadline).
+// rollRule is how a level of a site checks in: whether the parents of a missing child wait until somebody decides it, and until when the two lists of a day have to be finished ("" for no deadline).
 type rollRule struct {
-	Ticking   bool   `json:"ticking"`
 	Wait      bool   `json:"parents_wait"`
 	Morning   string `json:"morning"`
 	Afternoon string `json:"afternoon"`
@@ -34,12 +32,11 @@ func (r rollRule) due(half settings.Part) string {
 
 // rollRules are the settings of the check-in; own are the rules of single levels by site and level.
 type rollRules struct {
-	school               rollRule
-	own                  map[[2]string]rollRule
-	window               time.Duration
-	infoOnly             bool
-	lateCount, lateWeeks int
-	version              int64
+	school   rollRule
+	own      map[[2]string]rollRule
+	window   time.Duration
+	infoOnly bool
+	version  int64
 }
 
 func (r rollRules) of(site, level string) rollRule {
@@ -50,7 +47,7 @@ func (r rollRules) of(site, level string) rollRule {
 }
 
 func (r rollRule) wire(site, level place, own bool) *safetyv1.RollCallRule {
-	return &safetyv1.RollCallRule{SiteId: site.ID, SiteName: site.Name, LevelId: level.ID, LevelName: level.Name, Own: own, Ticking: r.Ticking, ParentsWait: r.Wait,
+	return &safetyv1.RollCallRule{SiteId: site.ID, SiteName: site.Name, LevelId: level.ID, LevelName: level.Name, Own: own, ParentsWait: r.Wait,
 		MorningDue: r.Morning, AfternoonDue: r.Afternoon}
 }
 
@@ -97,7 +94,7 @@ func (s *RollCalls) GetRollCallSettings(ctx context.Context, _ *safetyv1.GetRoll
 			return err
 		}
 		out.Settings = &safetyv1.RollCallSettings{School: r.school.wire(place{}, place{}, true), WindowMinutes: int32(r.window / time.Minute), TellsInfoOnly: r.infoOnly,
-			LateCount: int32(r.lateCount), LateWeeks: int32(r.lateWeeks), Version: r.version}
+			Version: r.version}
 		list, err := checkIns(ctx, tx, now)
 		for _, x := range list {
 			_, own := r.own[[2]string{x[0].ID, x[1].ID}]
@@ -112,7 +109,7 @@ func (s *RollCalls) GetRollCallSettings(ctx context.Context, _ *safetyv1.GetRoll
 }
 
 func ruleOf(w *safetyv1.RollCallRule) (rollRule, error) {
-	r := rollRule{Ticking: w.GetTicking(), Wait: w.GetParentsWait()}
+	r := rollRule{Wait: w.GetParentsWait()}
 	var err error
 	if r.Morning, err = command.Clock("due", w.GetMorningDue()); err == nil {
 		r.Afternoon, err = command.Clock("due", w.GetAfternoonDue())
@@ -126,22 +123,15 @@ func (r rollRules) text() string {
 	for k, x := range r.own {
 		own[k[0]+"/"+k[1]] = x
 	}
-	b, _ := json.Marshal(map[string]any{"school": r.school, "own": own, "window_minutes": int(r.window / time.Minute), "info_only": r.infoOnly, "late_count": r.lateCount,
-		"late_weeks": r.lateWeeks})
+	b, _ := json.Marshal(map[string]any{"school": r.school, "own": own, "window_minutes": int(r.window / time.Minute), "info_only": r.infoOnly})
 	return string(b)
 }
 
 // rulesOf reads the settings of a request.
 func rulesOf(w *safetyv1.RollCallSettings) (rollRules, error) {
-	is := rollRules{own: map[[2]string]rollRule{}, window: time.Duration(w.GetWindowMinutes()) * time.Minute, infoOnly: w.GetTellsInfoOnly(), lateCount: int(w.GetLateCount()),
-		lateWeeks: int(w.GetLateWeeks())}
-	switch {
-	case w.GetWindowMinutes() < 5 || w.GetWindowMinutes() > 30:
+	is := rollRules{own: map[[2]string]rollRule{}, window: time.Duration(w.GetWindowMinutes()) * time.Minute, infoOnly: w.GetTellsInfoOnly()}
+	if w.GetWindowMinutes() < 5 || w.GetWindowMinutes() > 30 {
 		return is, command.Invalid("window_minutes")
-	case is.lateCount < 1 || is.lateCount > 50:
-		return is, command.Invalid("late_count")
-	case is.lateWeeks < 1 || is.lateWeeks > 52:
-		return is, command.Invalid("late_weeks")
 	}
 	var err error
 	if is.school, err = ruleOf(w.GetSchool()); err != nil {
@@ -221,20 +211,20 @@ func (s *RollCalls) SaveRollCallSettings(ctx context.Context, req *safetyv1.Save
 }
 
 func (r rollRules) save(ctx context.Context, tx pgx.Tx, version *int64) error {
-	if err := tx.QueryRow(ctx, `UPDATE roll_call_settings SET window_minutes = $1, tells_info_only = $2, late_count = $3, late_weeks = $4, row_version = row_version + 1 RETURNING row_version`,
-		int(r.window/time.Minute), r.infoOnly, r.lateCount, r.lateWeeks).Scan(version); err != nil {
+	if err := tx.QueryRow(ctx, `UPDATE roll_call_settings SET window_minutes = $1, tells_info_only = $2, row_version = row_version + 1 RETURNING row_version`,
+		int(r.window/time.Minute), r.infoOnly).Scan(version); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM roll_call_rules WHERE NOT school`); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE roll_call_rules SET ticking = $1, parents_wait = $2, morning_due = $3, afternoon_due = $4`, r.school.Ticking, r.school.Wait, r.school.Morning,
+	if _, err := tx.Exec(ctx, `UPDATE roll_call_rules SET parents_wait = $1, morning_due = $2, afternoon_due = $3`, r.school.Wait, r.school.Morning,
 		r.school.Afternoon); err != nil {
 		return err
 	}
 	for k, x := range r.own {
-		if _, err := tx.Exec(ctx, `INSERT INTO roll_call_rules (site_id, level_id, ticking, parents_wait, morning_due, afternoon_due) VALUES (NULLIF($1, '')::uuid, $2::uuid, $3, $4, $5, $6)`,
-			k[0], k[1], x.Ticking, x.Wait, x.Morning, x.Afternoon); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO roll_call_rules (site_id, level_id, parents_wait, morning_due, afternoon_due) VALUES (NULLIF($1, '')::uuid, $2::uuid, $3, $4, $5)`,
+			k[0], k[1], x.Wait, x.Morning, x.Afternoon); err != nil {
 			return err
 		}
 	}

@@ -69,18 +69,17 @@ func TestCalled(t *testing.T) {
 		clock   string
 		want    onsite.Await
 		at      string
-		been    bool
 	}{
-		{"Julia, absent in the morning", julia, settings.Morning, "08:10", onsite.Excused, "", false},
-		{"Julia in the afternoon", julia, settings.Afternoon, "13:40", onsite.Now, "13:30", true},
-		{"Marco, away with the school", marco, settings.Morning, "08:10", onsite.Away, "", false},
-		{"Emma before she comes", emma, settings.Morning, "08:10", onsite.Coming, "10:00", false},
-		{"Emma since she should be here", emma, settings.Morning, "10:20", onsite.Now, "10:00", true},
-		{"Emma, asked after the day", emma, settings.Morning, "24:00", onsite.Now, "10:00", true},
+		{"Julia, absent in the morning", julia, settings.Morning, "08:10", onsite.Excused, ""},
+		{"Julia in the afternoon", julia, settings.Afternoon, "13:40", onsite.Now, "13:30"},
+		{"Marco, away with the school", marco, settings.Morning, "08:10", onsite.Away, ""},
+		{"Emma before she comes", emma, settings.Morning, "08:10", onsite.Coming, "10:00"},
+		{"Emma since she should be here", emma, settings.Morning, "10:20", onsite.Now, "10:00"},
+		{"Emma, asked after the day", emma, settings.Morning, "24:00", onsite.Now, "10:00"},
 	} {
 		c, _ := find(s.lernwil, x.part, x.id)
-		if a, at, been := d.Awaits(c.Somebody, s.lernwil, x.part, x.clock); a != x.want || at != x.at || been != x.been {
-			t.Errorf("%s: %v %q %t, want %v %q %t", x.who, a, at, been, x.want, x.at, x.been)
+		if a, at := d.Awaits(c.Somebody, s.lernwil, x.part, x.clock); a != x.want || at != x.at {
+			t.Errorf("%s: %v %q, want %v %q", x.who, a, at, x.want, x.at)
 		}
 	}
 	if !d.Staffed(s.lernwil, s.primary) || d.Staffed(s.lernwil, "") || !d.Staffed(s.spielhausen, s.primary) {

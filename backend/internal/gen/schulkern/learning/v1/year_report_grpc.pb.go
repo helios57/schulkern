@@ -36,8 +36,6 @@ const (
 	YearReportService_RequestYearReportPrint_FullMethodName     = "/schulkern.learning.v1.YearReportService/RequestYearReportPrint"
 	YearReportService_GetYearReportPrintFile_FullMethodName     = "/schulkern.learning.v1.YearReportService/GetYearReportPrintFile"
 	YearReportService_ListOpenFields_FullMethodName             = "/schulkern.learning.v1.YearReportService/ListOpenFields"
-	YearReportService_RemindYearReportField_FullMethodName      = "/schulkern.learning.v1.YearReportService/RemindYearReportField"
-	YearReportService_SwitchYearReportTemplate_FullMethodName   = "/schulkern.learning.v1.YearReportService/SwitchYearReportTemplate"
 	YearReportService_ListStudentYearReports_FullMethodName     = "/schulkern.learning.v1.YearReportService/ListStudentYearReports"
 	YearReportService_HandOnYearReport_FullMethodName           = "/schulkern.learning.v1.YearReportService/HandOnYearReport"
 	YearReportService_CloseYearReportReading_FullMethodName     = "/schulkern.learning.v1.YearReportService/CloseYearReportReading"
@@ -99,14 +97,6 @@ type YearReportServiceClient interface {
 	// Whoever answers for whole reports gets for each child what is missing and from whom, and the reports of the last school year that are not
 	// finished. Whoever is responsible for nothing gets nothing. INVALID_ARGUMENT "academic_year_id" for one that is no UUID.
 	ListOpenFields(ctx context.Context, in *ListOpenFieldsRequest, opts ...grpc.CallOption) (*ListOpenFieldsResponse, error)
-	// Reminds the people responsible for a field that nobody has written, with a notice that names no child: the child's coach (and deputy) and the
-	// school admin. INVALID_ARGUMENT "field" for one that is written or that only the caller writes; FAILED_PRECONDITION "already_reminded" on the
-	// same day; PERMISSION_DENIED "year_report".
-	RemindYearReportField(ctx context.Context, in *RemindYearReportFieldRequest, opts ...grpc.CallOption) (*RemindYearReportFieldResponse, error)
-	// Gives a begun report the template of the level and site the child has now, or the one it had before. No text is lost: what has no place in
-	// the template is listed with the report and stands in its field again after the way back. The child's coach (and deputy) and the school admin;
-	// INVALID_ARGUMENT "template_id" for any other template; FAILED_PRECONDITION "finished", "correcting" or "reading" while somebody reads it.
-	SwitchYearReportTemplate(ctx context.Context, in *SwitchYearReportTemplateRequest, opts ...grpc.CallOption) (*SwitchYearReportTemplateResponse, error)
 	// Lists the finished reports of a child, the last school year first, for her person page: every teacher and the office, never for staff about their own
 	// child. PERMISSION_DENIED "year_report".
 	ListStudentYearReports(ctx context.Context, in *ListStudentYearReportsRequest, opts ...grpc.CallOption) (*ListStudentYearReportsResponse, error)
@@ -273,26 +263,6 @@ func (c *yearReportServiceClient) ListOpenFields(ctx context.Context, in *ListOp
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListOpenFieldsResponse)
 	err := c.cc.Invoke(ctx, YearReportService_ListOpenFields_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *yearReportServiceClient) RemindYearReportField(ctx context.Context, in *RemindYearReportFieldRequest, opts ...grpc.CallOption) (*RemindYearReportFieldResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(RemindYearReportFieldResponse)
-	err := c.cc.Invoke(ctx, YearReportService_RemindYearReportField_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *yearReportServiceClient) SwitchYearReportTemplate(ctx context.Context, in *SwitchYearReportTemplateRequest, opts ...grpc.CallOption) (*SwitchYearReportTemplateResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SwitchYearReportTemplateResponse)
-	err := c.cc.Invoke(ctx, YearReportService_SwitchYearReportTemplate_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -475,14 +445,6 @@ type YearReportServiceServer interface {
 	// Whoever answers for whole reports gets for each child what is missing and from whom, and the reports of the last school year that are not
 	// finished. Whoever is responsible for nothing gets nothing. INVALID_ARGUMENT "academic_year_id" for one that is no UUID.
 	ListOpenFields(context.Context, *ListOpenFieldsRequest) (*ListOpenFieldsResponse, error)
-	// Reminds the people responsible for a field that nobody has written, with a notice that names no child: the child's coach (and deputy) and the
-	// school admin. INVALID_ARGUMENT "field" for one that is written or that only the caller writes; FAILED_PRECONDITION "already_reminded" on the
-	// same day; PERMISSION_DENIED "year_report".
-	RemindYearReportField(context.Context, *RemindYearReportFieldRequest) (*RemindYearReportFieldResponse, error)
-	// Gives a begun report the template of the level and site the child has now, or the one it had before. No text is lost: what has no place in
-	// the template is listed with the report and stands in its field again after the way back. The child's coach (and deputy) and the school admin;
-	// INVALID_ARGUMENT "template_id" for any other template; FAILED_PRECONDITION "finished", "correcting" or "reading" while somebody reads it.
-	SwitchYearReportTemplate(context.Context, *SwitchYearReportTemplateRequest) (*SwitchYearReportTemplateResponse, error)
 	// Lists the finished reports of a child, the last school year first, for her person page: every teacher and the office, never for staff about their own
 	// child. PERMISSION_DENIED "year_report".
 	ListStudentYearReports(context.Context, *ListStudentYearReportsRequest) (*ListStudentYearReportsResponse, error)
@@ -570,12 +532,6 @@ func (UnimplementedYearReportServiceServer) GetYearReportPrintFile(context.Conte
 }
 func (UnimplementedYearReportServiceServer) ListOpenFields(context.Context, *ListOpenFieldsRequest) (*ListOpenFieldsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListOpenFields not implemented")
-}
-func (UnimplementedYearReportServiceServer) RemindYearReportField(context.Context, *RemindYearReportFieldRequest) (*RemindYearReportFieldResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method RemindYearReportField not implemented")
-}
-func (UnimplementedYearReportServiceServer) SwitchYearReportTemplate(context.Context, *SwitchYearReportTemplateRequest) (*SwitchYearReportTemplateResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method SwitchYearReportTemplate not implemented")
 }
 func (UnimplementedYearReportServiceServer) ListStudentYearReports(context.Context, *ListStudentYearReportsRequest) (*ListStudentYearReportsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListStudentYearReports not implemented")
@@ -849,42 +805,6 @@ func _YearReportService_ListOpenFields_Handler(srv interface{}, ctx context.Cont
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(YearReportServiceServer).ListOpenFields(ctx, req.(*ListOpenFieldsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _YearReportService_RemindYearReportField_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RemindYearReportFieldRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(YearReportServiceServer).RemindYearReportField(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: YearReportService_RemindYearReportField_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(YearReportServiceServer).RemindYearReportField(ctx, req.(*RemindYearReportFieldRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _YearReportService_SwitchYearReportTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SwitchYearReportTemplateRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(YearReportServiceServer).SwitchYearReportTemplate(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: YearReportService_SwitchYearReportTemplate_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(YearReportServiceServer).SwitchYearReportTemplate(ctx, req.(*SwitchYearReportTemplateRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1177,14 +1097,6 @@ var YearReportService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListOpenFields",
 			Handler:    _YearReportService_ListOpenFields_Handler,
-		},
-		{
-			MethodName: "RemindYearReportField",
-			Handler:    _YearReportService_RemindYearReportField_Handler,
-		},
-		{
-			MethodName: "SwitchYearReportTemplate",
-			Handler:    _YearReportService_SwitchYearReportTemplate_Handler,
 		},
 		{
 			MethodName: "ListStudentYearReports",

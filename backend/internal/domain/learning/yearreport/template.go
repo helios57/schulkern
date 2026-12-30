@@ -355,11 +355,11 @@ type year struct {
 	first, last time.Time
 }
 
-// HasTemplates reports whether a school year has a template of the year report, a report, or something that was printed or reminded of: then it is not
+// HasTemplates reports whether a school year has a template of the year report, a report, or something that was printed: then it is not
 // removed with a click (schoolyear.Keeps).
 func HasTemplates(ctx context.Context, db schoolyear.Querier, yearID string) (has bool, err error) {
 	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM year_report_templates WHERE academic_year_id = $1::uuid UNION ALL SELECT 1 FROM year_reports WHERE academic_year_id = $1::uuid
-		UNION ALL SELECT 1 FROM year_report_prints WHERE academic_year_id = $1::uuid UNION ALL SELECT 1 FROM year_report_reminders WHERE academic_year_id = $1::uuid)`, yearID).Scan(&has); err != nil {
+		UNION ALL SELECT 1 FROM year_report_prints WHERE academic_year_id = $1::uuid)`, yearID).Scan(&has); err != nil {
 		return false, fmt.Errorf("year reports: looking for the templates of a year: %w", err)
 	}
 	return has, nil

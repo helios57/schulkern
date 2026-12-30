@@ -28,7 +28,7 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { SavedChoice } from '../../ui/saved-choice';
-import { fieldName, keyText, openIn, sameKey, scopeText, stageName } from './labels';
+import { fieldName, keyText, openIn, sameKey, stageName } from './labels';
 import { LearningApi, refusalOf } from './learning.api';
 import { Held } from './held';
 import { ExtraField } from './extra-field';
@@ -193,43 +193,12 @@ export class YearReportPage {
     at?.focus({ preventScroll: true });
   }
 
-  protected readonly scopeText = scopeText;
-
   /** "Beim Gegenlesen: Petra Lang", else the stage with its day. */
   protected stageText(r: YearReport): string {
     if (r.reading?.withReader) return this.i18n.t('learning.reading.with', { name: r.reading.readerName });
     const s = r.stage!;
     const name = stageName(this.i18n, s.stage, s.name);
     return s.dueOn ? `${name} · ${this.i18n.t('learning.stage.day', { date: numericDate(s.dueOn) })}` : name;
-  }
-  protected readonly switching = signal(false);
-  protected readonly switchFailed = signal(false);
-
-  /** "Julia ist seit 10.05.2027 auf der Stufe Oberstufe. Dieser Bericht folgt der Vorlage Mittelstufe · Lernwil." */
-  protected otherText(r: YearReport): string {
-    const o = r.otherTemplate!;
-    const follows = this.i18n.t('learning.other.follows', { scope: scopeText(this.i18n, r) });
-    if (!o.newLevel) return follows;
-    const [name, level] = [r.firstName, o.newLevel];
-    const since = o.since
-      ? this.i18n.t('learning.other.level', { name, level, date: numericDate(o.since) })
-      : this.i18n.t('learning.other.levelNow', { name, level });
-    return `${since} ${follows}`;
-  }
-
-  /** Words that still wait are saved first: their field may not be there afterwards. */
-  protected async switchTemplate(templateId: string): Promise<void> {
-    this.switching.set(true);
-    this.switchFailed.set(false);
-    try {
-      if (!(await this.leaving.mayLeave())) return;
-      await this.held.act((r) => this.api.switchTemplate(r.studentId, r.academicYearId, templateId));
-    } catch (error) {
-      console.warn('the template was not changed', error);
-      this.switchFailed.set(true);
-    } finally {
-      this.switching.set(false);
-    }
   }
 
   /** The fields are back: the focus goes to what says so. */

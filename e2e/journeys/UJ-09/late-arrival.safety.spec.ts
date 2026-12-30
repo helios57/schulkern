@@ -129,9 +129,7 @@ test.describe('UJ-09 after the check-in', () => {
     newPage,
     shot,
   }) => {
-    const [ruth, karin] = [await newPage(), await newPage()];
-    await useSession(karin, 'karin');
-    await setRules(karin, server, { ticking: true });
+    const ruth = await newPage();
     await useSession(lukas, 'lukas');
     await signIn(ruth, server, mail, 'ruth.ammann@example.ch');
     const network = await losesNetwork(lukas);
@@ -162,38 +160,8 @@ test.describe('UJ-09 after the check-in', () => {
       await expect(row(p, 'Leo K.').getByTestId('roll.tick')).toHaveAttribute('aria-checked', 'true');
     }
 
-    // Where everybody is there at first: Lukas has seen Samuel, without a network, and just after that Ruth misses him. Lukas says which holds before he finishes.
-    await setRules(karin, server, { ticking: false });
-    await lukas.goto('/attendance');
-    await ruth.goto('/attendance');
-    const tick = (p: typeof ruth) => row(p, 'Samuel R.').getByTestId('roll.tick');
-    await expect(tick(lukas)).toHaveAttribute('aria-checked', 'true');
-    await expect(tick(ruth)).toHaveAttribute('aria-checked', 'true');
-    await network.lose();
-    await expect(lukas.getByTestId('attendance.stale')).toBeVisible();
-    await tick(lukas).click();
-    await expect(tick(lukas)).toHaveAttribute('aria-checked', 'false');
-    await tick(lukas).click();
-    await expect(tick(lukas)).toHaveAttribute('aria-checked', 'true');
-    await tick(ruth).click();
-    await expect(row(ruth, 'Samuel R.').getByTestId('roll.missing')).toBeVisible();
-    await network.find();
-    await expect(lukas.getByTestId('roll.waits')).toHaveCount(0);
-    for (const p of [ruth, lukas])
-      await expect(row(p, 'Samuel R.').getByTestId('roll.differ')).toHaveText(
-        /^Lukas Meier hat Samuel R\. um \d\d:\d\d gesehen, Ruth Ammann hat Samuel R\. um \d\d:\d\d als fehlend markiert\.$/,
-      );
-    const list = level(lukas, LEVEL);
-    await list.getByTestId('roll.finish').click();
-    await expect(list.getByTestId('roll.ask.differ')).toContainText('Was gilt?');
-    await shot('UJ-09.E5', 'RollCall', lukas);
-    await list.getByTestId('roll.differ.here').click();
-    await expect(list.getByTestId('roll.ask.differ')).toHaveCount(0);
-    await expect(row(ruth, 'Samuel R.').getByTestId('roll.differ')).toHaveCount(0);
-    await list.getByTestId('roll.finish').click();
-    await expect(status(lukas)).toContainText('Lukas Meier');
-
-    // After the end Ruth misses him again, a moment after Lukas has seen him: he stays missing, both words stand on the case, and one of them decides there.
+    // After the end Ruth misses Samuel, a moment after Lukas has seen him: he stays missing, both words stand on the case, and one of them decides there.
+    await finishWithout(lukas, server, LEVEL, []);
     await server.clock.set(mondayAt('08:05'));
     const listOfRuth = level(ruth, LEVEL);
     await listOfRuth.getByTestId('roll.gone').click();
@@ -201,6 +169,11 @@ test.describe('UJ-09 after the check-in', () => {
     await listOfRuth.getByTestId('roll.gone.report').click();
     const samuel = row(lukas, 'Samuel R.');
     await expect(samuel.getByTestId('roll.missing')).toHaveText('fehlt');
+    for (const p of [ruth, lukas])
+      await expect(row(p, 'Samuel R.').getByTestId('roll.differ')).toHaveText(
+        /^Lukas Meier hat Samuel R\. um \d\d:\d\d gesehen, Ruth Ammann hat Samuel R\. um \d\d:\d\d als fehlend markiert\.$/,
+      );
+    await shot('UJ-09.E5', 'RollCall', lukas);
     await expect(samuel.getByTestId('roll.decide.here')).toBeVisible();
     await expect(samuel.getByTestId('roll.decide.lacks')).toBeVisible();
     await samuel.getByTestId('roll.case').click();

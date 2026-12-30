@@ -47,9 +47,9 @@ func (s *checkIn) column(sql string, args ...any) (out []string) {
 // @UJ-09.E7
 func TestRollCall_deadline(t *testing.T) {
 	t.Parallel()
-	s := newCheckIn(t, true, true)
-	s.exec(`INSERT INTO roll_call_rules (site_id, level_id, ticking, morning_due, afternoon_due) SELECT $1::uuid, level_id, true, '', '' FROM school_levels WHERE level_id::text <> $2`, s.lernwil, s.level)
-	s.exec(`INSERT INTO roll_call_rules (site_id, level_id, ticking, morning_due, afternoon_due) SELECT $1::uuid, level_id, true, '', '' FROM school_levels`, s.spielhausen)
+	s := newCheckIn(t, true)
+	s.exec(`INSERT INTO roll_call_rules (site_id, level_id, morning_due, afternoon_due) SELECT $1::uuid, level_id, '', '' FROM school_levels WHERE level_id::text <> $2`, s.lernwil, s.level)
+	s.exec(`INSERT INTO roll_call_rules (site_id, level_id, morning_due, afternoon_due) SELECT $1::uuid, level_id, '', '' FROM school_levels`, s.spielhausen)
 	told := func() []string {
 		t.Helper()
 		return s.column(`SELECT DISTINCT u.first_name FROM notifications n JOIN users u USING (user_id) WHERE n.kind = $1 ORDER BY 1`, safety.KindRollCall)
@@ -138,7 +138,8 @@ func TestRollCall_deadline(t *testing.T) {
 // The settings (UJ-09.S31): what is wrong is refused, a rule of a level holds before the one of the school, and the deadlines of today follow.
 func TestRollCall_settings(t *testing.T) {
 	t.Parallel()
-	s := newCheckIn(t, false, false)
+	s := newCheckIn(t, false)
+	s.everybody(daniel, s.julia)
 	get := func() *safetyv1.RollCallSettings {
 		t.Helper()
 		out, err := s.rolls.GetRollCallSettings(s.as(karin), nil)
@@ -151,7 +152,7 @@ func TestRollCall_settings(t *testing.T) {
 		return second(s.rolls.SaveRollCallSettings(s.as(who), &safetyv1.SaveRollCallSettingsRequest{IdempotencyKey: key(), Settings: w}))
 	}
 	w := get()
-	if w.WindowMinutes != 15 || w.LateCount != 5 || w.LateWeeks != 4 || w.TellsInfoOnly || w.School.MorningDue != "08:30" || w.School.AfternoonDue != "13:45" || len(w.Rules) < 2 || w.Rules[0].Own {
+	if w.WindowMinutes != 15 || w.TellsInfoOnly || w.School.MorningDue != "08:30" || w.School.AfternoonDue != "13:45" || len(w.Rules) < 2 || w.Rules[0].Own {
 		t.Errorf("a new school: %v", w)
 	}
 	for _, c := range []struct {
@@ -159,8 +160,6 @@ func TestRollCall_settings(t *testing.T) {
 		change func(w *safetyv1.RollCallSettings)
 	}{
 		{"window_minutes", func(w *safetyv1.RollCallSettings) { w.WindowMinutes = 45 }},
-		{"late_count", func(w *safetyv1.RollCallSettings) { w.LateCount = 0 }},
-		{"late_weeks", func(w *safetyv1.RollCallSettings) { w.LateWeeks = 53 }},
 		{"due", func(w *safetyv1.RollCallSettings) { w.School.MorningDue = "8.30h" }},
 		{"due", func(w *safetyv1.RollCallSettings) { w.Rules[0].AfternoonDue = "25:00" }},
 		{"rules", func(w *safetyv1.RollCallSettings) { w.Rules[0].LevelId = "x" }},
@@ -172,12 +171,12 @@ func TestRollCall_settings(t *testing.T) {
 	}
 	want(t, "the secretary saves", save(andrea, w), codes.PermissionDenied, "settings")
 	want(t, "the secretary reads", second(s.rolls.GetRollCallSettings(s.as(andrea), nil)), codes.PermissionDenied, "settings")
-	w.WindowMinutes, w.School.MorningDue, w.TellsInfoOnly, w.LateCount = 20, "08:45", true, 4
+	w.WindowMinutes, w.School.MorningDue, w.TellsInfoOnly = 20, "08:45", true
 	i := slices.IndexFunc(w.Rules, func(r *safetyv1.RollCallRule) bool { return r.SiteId == s.lernwil && r.LevelId == s.level })
-	w.Rules[i].Own, w.Rules[i].Ticking, w.Rules[i].ParentsWait, w.Rules[i].MorningDue, w.Rules[i].AfternoonDue = true, true, true, "08:20", ""
+	w.Rules[i].Own, w.Rules[i].ParentsWait, w.Rules[i].MorningDue, w.Rules[i].AfternoonDue = true, true, "08:20", ""
 	s.must(save(karin, w))
 	want(t, "an old form", save(karin, w), codes.Aborted, "stale")
-	if l := s.mine(petra); !l.Ticking || !l.ParentsWait || l.Due != "08:20" {
+	if l := s.mine(petra); !l.ParentsWait || l.Due != "08:20" {
 		t.Errorf("the own rule: %v", l)
 	}
 	again := get()
@@ -196,7 +195,7 @@ func TestRollCall_settings(t *testing.T) {
 // Whatever a request says wrong is refused by its field.
 func TestRollCall_requests(t *testing.T) {
 	t.Parallel()
-	s := newCheckIn(t, true, true)
+	s := newCheckIn(t, true)
 	for _, c := range []struct {
 		field string
 		mark  *safetyv1.RollCallMark
@@ -237,9 +236,9 @@ func TestRollCall_requests(t *testing.T) {
 	nobody := context.Background()
 	for what, err := range map[string]error{
 		"lists": second(s.rolls.GetRollCalls(nobody, nil)), "ticks": second(s.rolls.MarkRollCall(nobody, nil)), "the end": second(s.rolls.FinishRollCall(nobody, nil)),
-		"a child": second(s.rolls.GetRollCallChild(nobody, nil)), "the overview": second(s.rolls.GetAttendanceOverview(nobody, nil)),
-		"the file": second(s.rolls.ExportAttendanceOverview(nobody, nil)), "the settings": second(s.rolls.SaveRollCallSettings(nobody, nil)),
-		"taking": second(s.missing.TakeMissingCase(nobody, nil)), "a call": second(s.missing.AddMissingCall(nobody, nil)),
+		"a child":      second(s.rolls.GetRollCallChild(nobody, nil)),
+		"the settings": second(s.rolls.SaveRollCallSettings(nobody, nil)),
+		"taking":       second(s.missing.TakeMissingCase(nobody, nil)), "a call": second(s.missing.AddMissingCall(nobody, nil)),
 	} {
 		if status.Code(err) != codes.Unauthenticated {
 			t.Errorf("%s without a session: %v", what, err)
@@ -251,7 +250,7 @@ func TestRollCall_requests(t *testing.T) {
 // after the second factor, with an entry in the access log.
 func TestRollCall_child(t *testing.T) {
 	t.Parallel()
-	s := newCheckIn(t, true, true)
+	s := newCheckIn(t, true)
 	s.grandmother()
 	tx, err := s.pool.Begin(context.Background())
 	if err != nil {
@@ -300,50 +299,9 @@ func TestRollCall_child(t *testing.T) {
 	}
 }
 
-// How often somebody was away or late (UJ-09.S10): for the coach her coachees, for the office everybody, without a reason; the file names nobody.
-func TestRollCall_overview(t *testing.T) {
-	t.Parallel()
-	s := newCheckIn(t, true, true)
-	s.exec(`INSERT INTO roll_call_results (student_id, day, half, result) SELECT $1::uuid, d, 1, 'LATE' FROM unnest('{2027-01-04,2027-01-05,2027-01-06,2027-01-07,2027-01-08,2027-01-11,2026-09-01}'::date[]) d`, s.julia)
-	s.exec(`INSERT INTO roll_call_results (student_id, day, half, result) VALUES ($1::uuid, '2027-01-04', 3, 'REPORTED'), ($1::uuid, '2027-01-05', 3, 'UNREPORTED'), ($1::uuid, '2026-06-01', 3, 'UNREPORTED')`, s.julia)
-	over := func(who, class string) (*safetyv1.GetAttendanceOverviewResponse, error) {
-		return s.rolls.GetAttendanceOverview(s.as(who), &safetyv1.GetAttendanceOverviewRequest{ClassId: class})
-	}
-	got, err := over(daniel, "")
-	if err != nil || len(got.Classes) != 1 || got.MayExport || got.LateCount != 5 || got.LateWeeks != 4 {
-		t.Fatalf("for the class teacher: %v, %v", got, err)
-	}
-	i := slices.IndexFunc(got.Students, func(x *safetyv1.AttendanceCount) bool { return x.StudentId == s.julia })
-	if x := got.Students[i]; x.Late != 7 || x.LateNow != 6 || !x.Often || x.Reported != 1 || x.Unreported != 1 || x.Leave != 0 || x.Name != "Julia Widmer" {
-		t.Errorf("Julia: %v", x)
-	}
-	if j := slices.IndexFunc(got.Students, func(x *safetyv1.AttendanceCount) bool { return x.StudentId != s.julia && x.Often }); j >= 0 {
-		t.Errorf("marked: %v", got.Students[j])
-	}
-	all, err := over(andrea, "")
-	if err != nil || len(all.Classes) < 3 || !all.MayExport {
-		t.Errorf("for the office: %v, %v", all, err)
-	}
-	mine := got.Classes[0].Id
-	if one, err := over(andrea, mine); err != nil || len(one.Students) < len(got.Students) {
-		t.Errorf("one class: %v, %v", one, err)
-	}
-	other := all.Classes[slices.IndexFunc(all.Classes, func(c *safetyv1.AttendanceClass) bool { return c.Id != mine })].Id
-	want(t, "the class of somebody else", second(over(daniel, other)), codes.PermissionDenied, "overview")
-	s.exec(`UPDATE student_enrollments SET coach_user_id = NULL WHERE coach_user_id = $1::uuid`, s.id("Petra Lang"))
-	s.exec(`UPDATE classes SET class_teacher_user_id = NULL WHERE class_teacher_user_id = $1::uuid`, s.id("Petra Lang"))
-	want(t, "a teacher without a class", second(over(petra, "")), codes.PermissionDenied, "overview")
-	want(t, "the care staff", second(over(claudia, "")), codes.PermissionDenied, "overview")
-	want(t, "the file for a teacher", second(s.rolls.ExportAttendanceOverview(s.as(daniel), nil)), codes.PermissionDenied, "overview")
-	file, err := s.rolls.ExportAttendanceOverview(s.as(andrea), nil)
-	if err != nil || !strings.HasSuffix(file.FileName, ".csv") || !strings.Contains(string(file.Data), "5./6. Klasse,1,9,1,1,7") || strings.Contains(string(file.Data), "Widmer") {
-		t.Errorf("the file: %s, %v", file.GetData(), err)
-	}
-}
-
 func TestRollCall_aLostDatabase(t *testing.T) {
 	t.Parallel()
-	s := newCheckIn(t, true, false)
+	s := newCheckIn(t, false)
 	s.exec(`UPDATE roll_call_settings SET tells_info_only = true`)
 	pool, cut := testfx.Faulty(t, s.pool)
 	good := s.pool
@@ -413,8 +371,6 @@ func TestRollCall_aLostDatabase(t *testing.T) {
 	loses("the window", func() error {
 		return second(broken.GetRollCallChild(admin, &safetyv1.GetRollCallChildRequest{StudentId: s.julia}))
 	})
-	loses("the overview", func() error { return second(broken.GetAttendanceOverview(admin, nil)) })
-	loses("the file", func() error { return second(broken.ExportAttendanceOverview(admin, nil)) })
 	loses("the settings", func() error { return second(broken.GetRollCallSettings(admin, nil)) })
 	w, err := s.rolls.GetRollCallSettings(admin, nil)
 	if err != nil {

@@ -35,7 +35,6 @@ func Renderers() map[string]notify.Renderer {
 		KindHandedOn:   aboutReport(i18n.NoticeYearReportHandedOnOne, i18n.NoticeYearReportHandedOnOne, i18n.NoticeYearReportHandedOn),
 		KindRead:       aboutReport(i18n.NoticeYearReportReadNone, i18n.NoticeYearReportReadOne, i18n.NoticeYearReportRead),
 		KindReopened:   aboutReport(i18n.NoticeYearReportReopened, i18n.NoticeYearReportReopened, i18n.NoticeYearReportReopened),
-		KindReminded:   ownWork(pathOpen, i18n.NoticeYearReportReminded, i18n.NoticeYearReportReminded),
 	}
 }
 
@@ -43,7 +42,7 @@ func Renderers() map[string]notify.Renderer {
 func RegisterTopics() {
 	notify.RegisterTopic(KindReady, i18n.NoticeTopicYearReport)
 	notify.RegisterTopic(KindCorrected, i18n.NoticeTopicYearReport)
-	for _, kind := range []string{KindReminded, KindOpens, KindDue, KindDueReading, KindDueFinish, KindHandedOn, KindRead, KindReopened} {
+	for _, kind := range []string{KindOpens, KindDue, KindDueReading, KindDueFinish, KindHandedOn, KindRead, KindReopened} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicYearReport)
 	}
 }

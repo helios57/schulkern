@@ -12,29 +12,6 @@
 }
 <ng-template #rule let-r let-at="at">
   <fieldset class="sk-dl-set">
-    <legend class="sk-label">{{ i18n.t('roll.settings.how') }}</legend>
-    <label class="sk-check">
-      <input
-        type="radio"
-        [name]="`rs-how-${at}`"
-        [checked]="r.ticking"
-        (change)="change(at, { ticking: true })"
-        data-e2e="roll.settings.ticking"
-      />
-      {{ i18n.t('roll.settings.ticking') }}
-    </label>
-    <label class="sk-check">
-      <input
-        type="radio"
-        [name]="`rs-how-${at}`"
-        [checked]="!r.ticking"
-        (change)="change(at, { ticking: false })"
-        data-e2e="roll.settings.present"
-      />
-      {{ i18n.t('roll.settings.present') }}
-    </label>
-  </fieldset>
-  <fieldset class="sk-dl-set">
     <legend class="sk-label">{{ i18n.t('roll.settings.parents') }}</legend>
     <label class="sk-check">
       <input
@@ -146,41 +123,6 @@
         />
         {{ i18n.t('roll.settings.infoOnly') }}
       </label>
-    </section>
-    <section class="sk-card sk-dl-form" aria-labelledby="rs-late">
-      <h2 class="sk-h3 sk-m0" id="rs-late">{{ i18n.t('roll.settings.late') }}</h2>
-      <div class="sk-place-filter">
-        <sk-field
-          class="sk-place-pick"
-          [label]="i18n.t('roll.settings.count')"
-          [error]="wrongCount() ? i18n.t('roll.settings.count.error') : ''"
-        >
-          <input
-            skInput
-            class="sk-num"
-            inputmode="numeric"
-            autocomplete="off"
-            [value]="d.count"
-            (input)="form.set({ count: value($event) })"
-            data-e2e="roll.settings.count"
-          />
-        </sk-field>
-        <sk-field
-          class="sk-place-pick"
-          [label]="i18n.t('roll.settings.weeks')"
-          [error]="wrongWeeks() ? i18n.t('roll.settings.weeks.error') : ''"
-        >
-          <input
-            skInput
-            class="sk-num"
-            inputmode="numeric"
-            autocomplete="off"
-            [value]="d.weeks"
-            (input)="form.set({ weeks: value($event) })"
-            data-e2e="roll.settings.weeks"
-          />
-        </sk-field>
-      </div>
     </section>
     <div class="sk-actions">
       <button skButton variant="primary" type="submit" [disabled]="form.saving()" data-e2e="roll.settings.save">

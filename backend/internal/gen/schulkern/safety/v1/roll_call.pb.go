@@ -1,4 +1,4 @@
-// RollCallService: the check-in of a half-day on *Wer ist da* (REQ-CUST-SAFE-001 to -003, -006; slices 7A.1 to 7A.3 with #521; UJ-09.S1, S10, S11, S31, S50,
+// RollCallService: the check-in of a half-day on *Wer ist da* (REQ-CUST-SAFE-001 to -003; slices 7A.1 to 7A.3 with #521; UJ-09.S1, S11, S31, S50,
 // S98, S99, E1, E5). Each level of a site has one list per half-day; everybody of its team ticks on it, and sees the ticks of the others at once. Finishing
 // it opens a case for each child who is missing without a report (missing.proto). Who has to be on a list says core/onsite, as for every other list.
 
@@ -183,8 +183,6 @@ type RollCallEntry struct {
 	ParentsWait bool `protobuf:"varint,11,opt,name=parents_wait,json=parentsWait,proto3" json:"parents_wait,omitempty"`
 	// The list is finished and she was there: marking her now says that she is gone.
 	WasHere bool `protobuf:"varint,12,opt,name=was_here,json=wasHere,proto3" json:"was_here,omitempty"`
-	// Without a tick she is open on this list: taking a tick back makes her open again, not missing.
-	StartsOpen bool `protobuf:"varint,13,opt,name=starts_open,json=startsOpen,proto3" json:"starts_open,omitempty"`
 	// Nobody expects her at this moment (excused, comes later, away with the school): a report that she is missing goes to the team, who decide whether her
 	// parents are alarmed, whatever the setting of the level says.
 	AwayNow bool `protobuf:"varint,14,opt,name=away_now,json=awayNow,proto3" json:"away_now,omitempty"`
@@ -320,13 +318,6 @@ func (x *RollCallEntry) GetWasHere() bool {
 	return false
 }
 
-func (x *RollCallEntry) GetStartsOpen() bool {
-	if x != nil {
-		return x.StartsOpen
-	}
-	return false
-}
-
 func (x *RollCallEntry) GetAwayNow() bool {
 	if x != nil {
 		return x.AwayNow
@@ -390,8 +381,6 @@ type RollCallList struct {
 	LevelId string `protobuf:"bytes,1,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
 	// Its name.
 	LevelName string `protobuf:"bytes,2,opt,name=level_name,json=levelName,proto3" json:"level_name,omitempty"`
-	// Everybody is open until she is ticked; false: everybody is there until somebody says otherwise.
-	Ticking bool `protobuf:"varint,3,opt,name=ticking,proto3" json:"ticking,omitempty"`
 	// Until when it has to be finished, "HH:MM"; empty for no deadline.
 	Due string `protobuf:"bytes,4,opt,name=due,proto3" json:"due,omitempty"`
 	// The deadline is over and nobody has finished it.
@@ -456,13 +445,6 @@ func (x *RollCallList) GetLevelName() string {
 		return x.LevelName
 	}
 	return ""
-}
-
-func (x *RollCallList) GetTicking() bool {
-	if x != nil {
-		return x.Ticking
-	}
-	return false
 }
 
 func (x *RollCallList) GetDue() string {
@@ -1271,8 +1253,6 @@ type RollCallRule struct {
 	LevelName string `protobuf:"bytes,4,opt,name=level_name,json=levelName,proto3" json:"level_name,omitempty"`
 	// It has a rule of its own; false: the default holds.
 	Own bool `protobuf:"varint,5,opt,name=own,proto3" json:"own,omitempty"`
-	// Everybody is open until she is ticked.
-	Ticking bool `protobuf:"varint,6,opt,name=ticking,proto3" json:"ticking,omitempty"`
 	// The parents of a missing child wait until somebody of the team or a school admin decides it.
 	ParentsWait bool `protobuf:"varint,7,opt,name=parents_wait,json=parentsWait,proto3" json:"parents_wait,omitempty"`
 	// The deadline of the morning, "HH:MM"; empty for none.
@@ -1348,13 +1328,6 @@ func (x *RollCallRule) GetOwn() bool {
 	return false
 }
 
-func (x *RollCallRule) GetTicking() bool {
-	if x != nil {
-		return x.Ticking
-	}
-	return false
-}
-
 func (x *RollCallRule) GetParentsWait() bool {
 	if x != nil {
 		return x.ParentsWait
@@ -1387,10 +1360,6 @@ type RollCallSettings struct {
 	WindowMinutes int32 `protobuf:"varint,3,opt,name=window_minutes,json=windowMinutes,proto3" json:"window_minutes,omitempty"`
 	// Guardians who are linked for information only get the alert too.
 	TellsInfoOnly bool `protobuf:"varint,4,opt,name=tells_info_only,json=tellsInfoOnly,proto3" json:"tells_info_only,omitempty"`
-	// From how many late arrivals on the overview marks a child.
-	LateCount int32 `protobuf:"varint,5,opt,name=late_count,json=lateCount,proto3" json:"late_count,omitempty"`
-	// In how many weeks.
-	LateWeeks int32 `protobuf:"varint,6,opt,name=late_weeks,json=lateWeeks,proto3" json:"late_weeks,omitempty"`
 	// For expected_version.
 	Version       int64 `protobuf:"varint,7,opt,name=version,proto3" json:"version,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1453,20 +1422,6 @@ func (x *RollCallSettings) GetTellsInfoOnly() bool {
 		return x.TellsInfoOnly
 	}
 	return false
-}
-
-func (x *RollCallSettings) GetLateCount() int32 {
-	if x != nil {
-		return x.LateCount
-	}
-	return 0
-}
-
-func (x *RollCallSettings) GetLateWeeks() int32 {
-	if x != nil {
-		return x.LateWeeks
-	}
-	return 0
 }
 
 func (x *RollCallSettings) GetVersion() int64 {
@@ -1660,408 +1615,6 @@ func (x *SaveRollCallSettingsResponse) GetVersion() int64 {
 	return 0
 }
 
-// Asks for the overview.
-type GetAttendanceOverviewRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// A class; empty for every child the reader may see.
-	ClassId       string `protobuf:"bytes,1,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetAttendanceOverviewRequest) Reset() {
-	*x = GetAttendanceOverviewRequest{}
-	mi := &file_schulkern_safety_v1_roll_call_proto_msgTypes[19]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetAttendanceOverviewRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetAttendanceOverviewRequest) ProtoMessage() {}
-
-func (x *GetAttendanceOverviewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_safety_v1_roll_call_proto_msgTypes[19]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetAttendanceOverviewRequest.ProtoReflect.Descriptor instead.
-func (*GetAttendanceOverviewRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_safety_v1_roll_call_proto_rawDescGZIP(), []int{19}
-}
-
-func (x *GetAttendanceOverviewRequest) GetClassId() string {
-	if x != nil {
-		return x.ClassId
-	}
-	return ""
-}
-
-// A class to choose.
-type AttendanceClass struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Its ID.
-	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// Its name.
-	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AttendanceClass) Reset() {
-	*x = AttendanceClass{}
-	mi := &file_schulkern_safety_v1_roll_call_proto_msgTypes[20]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AttendanceClass) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AttendanceClass) ProtoMessage() {}
-
-func (x *AttendanceClass) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_safety_v1_roll_call_proto_msgTypes[20]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AttendanceClass.ProtoReflect.Descriptor instead.
-func (*AttendanceClass) Descriptor() ([]byte, []int) {
-	return file_schulkern_safety_v1_roll_call_proto_rawDescGZIP(), []int{20}
-}
-
-func (x *AttendanceClass) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *AttendanceClass) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-// The half-days of a child in the school year.
-type AttendanceCount struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The student.
-	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	// First and last name.
-	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// Her class.
-	ClassName string `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
-	// Reported absent.
-	Reported int32 `protobuf:"varint,4,opt,name=reported,proto3" json:"reported,omitempty"`
-	// Missing without a report.
-	Unreported int32 `protobuf:"varint,5,opt,name=unreported,proto3" json:"unreported,omitempty"`
-	// Late.
-	Late int32 `protobuf:"varint,6,opt,name=late,proto3" json:"late,omitempty"`
-	// On leave.
-	Leave int32 `protobuf:"varint,7,opt,name=leave,proto3" json:"leave,omitempty"`
-	// Late in the last weeks, as the school has set them.
-	LateNow int32 `protobuf:"varint,8,opt,name=late_now,json=lateNow,proto3" json:"late_now,omitempty"`
-	// As often as the school has set or more: a talk may help.
-	Often         bool `protobuf:"varint,9,opt,name=often,proto3" json:"often,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AttendanceCount) Reset() {
-	*x = AttendanceCount{}
-	mi := &file_schulkern_safety_v1_roll_call_proto_msgTypes[21]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AttendanceCount) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AttendanceCount) ProtoMessage() {}
-
-func (x *AttendanceCount) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_safety_v1_roll_call_proto_msgTypes[21]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AttendanceCount.ProtoReflect.Descriptor instead.
-func (*AttendanceCount) Descriptor() ([]byte, []int) {
-	return file_schulkern_safety_v1_roll_call_proto_rawDescGZIP(), []int{21}
-}
-
-func (x *AttendanceCount) GetStudentId() string {
-	if x != nil {
-		return x.StudentId
-	}
-	return ""
-}
-
-func (x *AttendanceCount) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *AttendanceCount) GetClassName() string {
-	if x != nil {
-		return x.ClassName
-	}
-	return ""
-}
-
-func (x *AttendanceCount) GetReported() int32 {
-	if x != nil {
-		return x.Reported
-	}
-	return 0
-}
-
-func (x *AttendanceCount) GetUnreported() int32 {
-	if x != nil {
-		return x.Unreported
-	}
-	return 0
-}
-
-func (x *AttendanceCount) GetLate() int32 {
-	if x != nil {
-		return x.Late
-	}
-	return 0
-}
-
-func (x *AttendanceCount) GetLeave() int32 {
-	if x != nil {
-		return x.Leave
-	}
-	return 0
-}
-
-func (x *AttendanceCount) GetLateNow() int32 {
-	if x != nil {
-		return x.LateNow
-	}
-	return 0
-}
-
-func (x *AttendanceCount) GetOften() bool {
-	if x != nil {
-		return x.Often
-	}
-	return false
-}
-
-// The overview.
-type GetAttendanceOverviewResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The classes of the reader.
-	Classes []*AttendanceClass `protobuf:"bytes,1,rep,name=classes,proto3" json:"classes,omitempty"`
-	// The children by class and first name.
-	Students []*AttendanceCount `protobuf:"bytes,2,rep,name=students,proto3" json:"students,omitempty"`
-	// From when the counts are.
-	Since *v1.LocalDate `protobuf:"bytes,3,opt,name=since,proto3" json:"since,omitempty"`
-	// From how many late arrivals on a child is marked.
-	LateCount int32 `protobuf:"varint,4,opt,name=late_count,json=lateCount,proto3" json:"late_count,omitempty"`
-	// In how many weeks.
-	LateWeeks int32 `protobuf:"varint,5,opt,name=late_weeks,json=lateWeeks,proto3" json:"late_weeks,omitempty"`
-	// The reader may take the file.
-	MayExport     bool `protobuf:"varint,6,opt,name=may_export,json=mayExport,proto3" json:"may_export,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetAttendanceOverviewResponse) Reset() {
-	*x = GetAttendanceOverviewResponse{}
-	mi := &file_schulkern_safety_v1_roll_call_proto_msgTypes[22]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetAttendanceOverviewResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetAttendanceOverviewResponse) ProtoMessage() {}
-
-func (x *GetAttendanceOverviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_safety_v1_roll_call_proto_msgTypes[22]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetAttendanceOverviewResponse.ProtoReflect.Descriptor instead.
-func (*GetAttendanceOverviewResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_safety_v1_roll_call_proto_rawDescGZIP(), []int{22}
-}
-
-func (x *GetAttendanceOverviewResponse) GetClasses() []*AttendanceClass {
-	if x != nil {
-		return x.Classes
-	}
-	return nil
-}
-
-func (x *GetAttendanceOverviewResponse) GetStudents() []*AttendanceCount {
-	if x != nil {
-		return x.Students
-	}
-	return nil
-}
-
-func (x *GetAttendanceOverviewResponse) GetSince() *v1.LocalDate {
-	if x != nil {
-		return x.Since
-	}
-	return nil
-}
-
-func (x *GetAttendanceOverviewResponse) GetLateCount() int32 {
-	if x != nil {
-		return x.LateCount
-	}
-	return 0
-}
-
-func (x *GetAttendanceOverviewResponse) GetLateWeeks() int32 {
-	if x != nil {
-		return x.LateWeeks
-	}
-	return 0
-}
-
-func (x *GetAttendanceOverviewResponse) GetMayExport() bool {
-	if x != nil {
-		return x.MayExport
-	}
-	return false
-}
-
-// Asks for the file.
-type ExportAttendanceOverviewRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ExportAttendanceOverviewRequest) Reset() {
-	*x = ExportAttendanceOverviewRequest{}
-	mi := &file_schulkern_safety_v1_roll_call_proto_msgTypes[23]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ExportAttendanceOverviewRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ExportAttendanceOverviewRequest) ProtoMessage() {}
-
-func (x *ExportAttendanceOverviewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_safety_v1_roll_call_proto_msgTypes[23]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ExportAttendanceOverviewRequest.ProtoReflect.Descriptor instead.
-func (*ExportAttendanceOverviewRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_safety_v1_roll_call_proto_rawDescGZIP(), []int{23}
-}
-
-// The file.
-type ExportAttendanceOverviewResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Its name.
-	FileName string `protobuf:"bytes,1,opt,name=file_name,json=fileName,proto3" json:"file_name,omitempty"`
-	// Its bytes.
-	Data          []byte `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ExportAttendanceOverviewResponse) Reset() {
-	*x = ExportAttendanceOverviewResponse{}
-	mi := &file_schulkern_safety_v1_roll_call_proto_msgTypes[24]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ExportAttendanceOverviewResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ExportAttendanceOverviewResponse) ProtoMessage() {}
-
-func (x *ExportAttendanceOverviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_safety_v1_roll_call_proto_msgTypes[24]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ExportAttendanceOverviewResponse.ProtoReflect.Descriptor instead.
-func (*ExportAttendanceOverviewResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_safety_v1_roll_call_proto_rawDescGZIP(), []int{24}
-}
-
-func (x *ExportAttendanceOverviewResponse) GetFileName() string {
-	if x != nil {
-		return x.FileName
-	}
-	return ""
-}
-
-func (x *ExportAttendanceOverviewResponse) GetData() []byte {
-	if x != nil {
-		return x.Data
-	}
-	return nil
-}
-
 // The live event of a list, without anybody's name: the entity is the list.
 type RollCallChanged struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -2071,7 +1624,7 @@ type RollCallChanged struct {
 
 func (x *RollCallChanged) Reset() {
 	*x = RollCallChanged{}
-	mi := &file_schulkern_safety_v1_roll_call_proto_msgTypes[25]
+	mi := &file_schulkern_safety_v1_roll_call_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2083,7 +1636,7 @@ func (x *RollCallChanged) String() string {
 func (*RollCallChanged) ProtoMessage() {}
 
 func (x *RollCallChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_safety_v1_roll_call_proto_msgTypes[25]
+	mi := &file_schulkern_safety_v1_roll_call_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2096,7 +1649,7 @@ func (x *RollCallChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RollCallChanged.ProtoReflect.Descriptor instead.
 func (*RollCallChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_safety_v1_roll_call_proto_rawDescGZIP(), []int{25}
+	return file_schulkern_safety_v1_roll_call_proto_rawDescGZIP(), []int{19}
 }
 
 var File_schulkern_safety_v1_roll_call_proto protoreflect.FileDescriptor
@@ -2107,7 +1660,7 @@ const file_schulkern_safety_v1_roll_call_proto_rawDesc = "" +
 	"\x13GetRollCallsRequest\x120\n" +
 	"\x03day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x12.\n" +
 	"\x04part\x18\x02 \x01(\x0e2\x1a.schulkern.core.v1.DayPartR\x04part\x12\x17\n" +
-	"\asite_id\x18\x03 \x01(\tR\x06siteId\"\xe8\x04\n" +
+	"\asite_id\x18\x03 \x01(\tR\x06siteId\"\xcd\x04\n" +
 	"\rRollCallEntry\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
@@ -2122,9 +1675,7 @@ const file_schulkern_safety_v1_roll_call_proto_rawDesc = "" +
 	"\acase_id\x18\n" +
 	" \x01(\tR\x06caseId\x12!\n" +
 	"\fparents_wait\x18\v \x01(\bR\vparentsWait\x12\x19\n" +
-	"\bwas_here\x18\f \x01(\bR\awasHere\x12\x1f\n" +
-	"\vstarts_open\x18\r \x01(\bR\n" +
-	"startsOpen\x12\x19\n" +
+	"\bwas_here\x18\f \x01(\bR\awasHere\x12\x19\n" +
 	"\baway_now\x18\x0e \x01(\bR\aawayNow\x12;\n" +
 	"\x06answer\x18\x0f \x01(\x0e2#.schulkern.safety.v1.MissingOutcomeR\x06answer\x12\x1a\n" +
 	"\banswered\x18\x10 \x01(\tR\banswered\x12\x17\n" +
@@ -2132,12 +1683,11 @@ const file_schulkern_safety_v1_roll_call_proto_rawDesc = "" +
 	"\x04seen\x18\x12 \x01(\tR\x04seen\x12\x1b\n" +
 	"\tmissed_by\x18\x13 \x01(\tR\bmissedBy\x12\x16\n" +
 	"\x06missed\x18\x14 \x01(\tR\x06missed\x12\x1c\n" +
-	"\taccounted\x18\x15 \x01(\bR\taccounted\"\xe8\x02\n" +
+	"\taccounted\x18\x15 \x01(\bR\taccountedJ\x04\b\r\x10\x0e\"\xd4\x02\n" +
 	"\fRollCallList\x12\x19\n" +
 	"\blevel_id\x18\x01 \x01(\tR\alevelId\x12\x1d\n" +
 	"\n" +
-	"level_name\x18\x02 \x01(\tR\tlevelName\x12\x18\n" +
-	"\aticking\x18\x03 \x01(\bR\aticking\x12\x10\n" +
+	"level_name\x18\x02 \x01(\tR\tlevelName\x12\x10\n" +
 	"\x03due\x18\x04 \x01(\tR\x03due\x12\x18\n" +
 	"\aoverdue\x18\x05 \x01(\bR\aoverdue\x12\x12\n" +
 	"\x04done\x18\x06 \x01(\tR\x04done\x12\x17\n" +
@@ -2148,7 +1698,7 @@ const file_schulkern_safety_v1_roll_call_proto_rawDesc = "" +
 	"\x03own\x18\n" +
 	" \x01(\bR\x03own\x12!\n" +
 	"\fparents_wait\x18\v \x01(\bR\vparentsWait\x12<\n" +
-	"\aentries\x18\f \x03(\v2\".schulkern.safety.v1.RollCallEntryR\aentries\"\xea\x01\n" +
+	"\aentries\x18\f \x03(\v2\".schulkern.safety.v1.RollCallEntryR\aentriesJ\x04\b\x03\x10\x04\"\xea\x01\n" +
 	"\x14GetRollCallsResponse\x120\n" +
 	"\x03day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x12.\n" +
 	"\x04part\x18\x02 \x01(\x0e2\x1a.schulkern.core.v1.DayPartR\x04part\x12\x14\n" +
@@ -2204,29 +1754,24 @@ const file_schulkern_safety_v1_roll_call_proto_rawDesc = "" +
 	"\vinfo_opened\x18\a \x01(\bR\n" +
 	"infoOpened\x12'\n" +
 	"\x0finfo_unreadable\x18\b \x01(\bR\x0einfoUnreadable\x12\x19\n" +
-	"\bhas_page\x18\t \x01(\bR\ahasPage\"\x93\x02\n" +
+	"\bhas_page\x18\t \x01(\bR\ahasPage\"\xff\x01\n" +
 	"\fRollCallRule\x12\x17\n" +
 	"\asite_id\x18\x01 \x01(\tR\x06siteId\x12\x1b\n" +
 	"\tsite_name\x18\x02 \x01(\tR\bsiteName\x12\x19\n" +
 	"\blevel_id\x18\x03 \x01(\tR\alevelId\x12\x1d\n" +
 	"\n" +
 	"level_name\x18\x04 \x01(\tR\tlevelName\x12\x10\n" +
-	"\x03own\x18\x05 \x01(\bR\x03own\x12\x18\n" +
-	"\aticking\x18\x06 \x01(\bR\aticking\x12!\n" +
+	"\x03own\x18\x05 \x01(\bR\x03own\x12!\n" +
 	"\fparents_wait\x18\a \x01(\bR\vparentsWait\x12\x1f\n" +
 	"\vmorning_due\x18\b \x01(\tR\n" +
 	"morningDue\x12#\n" +
-	"\rafternoon_due\x18\t \x01(\tR\fafternoonDue\"\xad\x02\n" +
+	"\rafternoon_due\x18\t \x01(\tR\fafternoonDueJ\x04\b\x06\x10\a\"\xfb\x01\n" +
 	"\x10RollCallSettings\x129\n" +
 	"\x06school\x18\x01 \x01(\v2!.schulkern.safety.v1.RollCallRuleR\x06school\x127\n" +
 	"\x05rules\x18\x02 \x03(\v2!.schulkern.safety.v1.RollCallRuleR\x05rules\x12%\n" +
 	"\x0ewindow_minutes\x18\x03 \x01(\x05R\rwindowMinutes\x12&\n" +
-	"\x0ftells_info_only\x18\x04 \x01(\bR\rtellsInfoOnly\x12\x1d\n" +
-	"\n" +
-	"late_count\x18\x05 \x01(\x05R\tlateCount\x12\x1d\n" +
-	"\n" +
-	"late_weeks\x18\x06 \x01(\x05R\tlateWeeks\x12\x18\n" +
-	"\aversion\x18\a \x01(\x03R\aversion\"\x1c\n" +
+	"\x0ftells_info_only\x18\x04 \x01(\bR\rtellsInfoOnly\x12\x18\n" +
+	"\aversion\x18\a \x01(\x03R\aversionJ\x04\b\x05\x10\x06J\x04\b\x06\x10\a\"\x1c\n" +
 	"\x1aGetRollCallSettingsRequest\"`\n" +
 	"\x1bGetRollCallSettingsResponse\x12A\n" +
 	"\bsettings\x18\x01 \x01(\v2%.schulkern.safety.v1.RollCallSettingsR\bsettings\"\x89\x01\n" +
@@ -2234,40 +1779,7 @@ const file_schulkern_safety_v1_roll_call_proto_rawDesc = "" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12A\n" +
 	"\bsettings\x18\x02 \x01(\v2%.schulkern.safety.v1.RollCallSettingsR\bsettings\"8\n" +
 	"\x1cSaveRollCallSettingsResponse\x12\x18\n" +
-	"\aversion\x18\x01 \x01(\x03R\aversion\"9\n" +
-	"\x1cGetAttendanceOverviewRequest\x12\x19\n" +
-	"\bclass_id\x18\x01 \x01(\tR\aclassId\"5\n" +
-	"\x0fAttendanceClass\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\xfa\x01\n" +
-	"\x0fAttendanceCount\x12\x1d\n" +
-	"\n" +
-	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
-	"\n" +
-	"class_name\x18\x03 \x01(\tR\tclassName\x12\x1a\n" +
-	"\breported\x18\x04 \x01(\x05R\breported\x12\x1e\n" +
-	"\n" +
-	"unreported\x18\x05 \x01(\x05R\n" +
-	"unreported\x12\x12\n" +
-	"\x04late\x18\x06 \x01(\x05R\x04late\x12\x14\n" +
-	"\x05leave\x18\a \x01(\x05R\x05leave\x12\x19\n" +
-	"\blate_now\x18\b \x01(\x05R\alateNow\x12\x14\n" +
-	"\x05often\x18\t \x01(\bR\x05often\"\xb4\x02\n" +
-	"\x1dGetAttendanceOverviewResponse\x12>\n" +
-	"\aclasses\x18\x01 \x03(\v2$.schulkern.safety.v1.AttendanceClassR\aclasses\x12@\n" +
-	"\bstudents\x18\x02 \x03(\v2$.schulkern.safety.v1.AttendanceCountR\bstudents\x124\n" +
-	"\x05since\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x05since\x12\x1d\n" +
-	"\n" +
-	"late_count\x18\x04 \x01(\x05R\tlateCount\x12\x1d\n" +
-	"\n" +
-	"late_weeks\x18\x05 \x01(\x05R\tlateWeeks\x12\x1d\n" +
-	"\n" +
-	"may_export\x18\x06 \x01(\bR\tmayExport\"!\n" +
-	"\x1fExportAttendanceOverviewRequest\"S\n" +
-	" ExportAttendanceOverviewResponse\x12\x1b\n" +
-	"\tfile_name\x18\x01 \x01(\tR\bfileName\x12\x12\n" +
-	"\x04data\x18\x02 \x01(\fR\x04data\"\x11\n" +
+	"\aversion\x18\x01 \x01(\x03R\aversion\"\x11\n" +
 	"\x0fRollCallChanged*\xb8\x01\n" +
 	"\rRollCallState\x12\x1f\n" +
 	"\x1bROLL_CALL_STATE_UNSPECIFIED\x10\x00\x12\x18\n" +
@@ -2275,16 +1787,14 @@ const file_schulkern_safety_v1_roll_call_proto_rawDesc = "" +
 	"\x14ROLL_CALL_STATE_HERE\x10\x02\x12\x1b\n" +
 	"\x17ROLL_CALL_STATE_MISSING\x10\x03\x12\x1b\n" +
 	"\x17ROLL_CALL_STATE_EXCUSED\x10\x04\x12\x18\n" +
-	"\x14ROLL_CALL_STATE_AWAY\x10\x052\xb8\a\n" +
+	"\x14ROLL_CALL_STATE_AWAY\x10\x052\xae\x05\n" +
 	"\x0fRollCallService\x12c\n" +
 	"\fGetRollCalls\x12(.schulkern.safety.v1.GetRollCallsRequest\x1a).schulkern.safety.v1.GetRollCallsResponse\x12c\n" +
 	"\fMarkRollCall\x12(.schulkern.safety.v1.MarkRollCallRequest\x1a).schulkern.safety.v1.MarkRollCallResponse\x12i\n" +
 	"\x0eFinishRollCall\x12*.schulkern.safety.v1.FinishRollCallRequest\x1a+.schulkern.safety.v1.FinishRollCallResponse\x12o\n" +
 	"\x10GetRollCallChild\x12,.schulkern.safety.v1.GetRollCallChildRequest\x1a-.schulkern.safety.v1.GetRollCallChildResponse\x12x\n" +
 	"\x13GetRollCallSettings\x12/.schulkern.safety.v1.GetRollCallSettingsRequest\x1a0.schulkern.safety.v1.GetRollCallSettingsResponse\x12{\n" +
-	"\x14SaveRollCallSettings\x120.schulkern.safety.v1.SaveRollCallSettingsRequest\x1a1.schulkern.safety.v1.SaveRollCallSettingsResponse\x12~\n" +
-	"\x15GetAttendanceOverview\x121.schulkern.safety.v1.GetAttendanceOverviewRequest\x1a2.schulkern.safety.v1.GetAttendanceOverviewResponse\x12\x87\x01\n" +
-	"\x18ExportAttendanceOverview\x124.schulkern.safety.v1.ExportAttendanceOverviewRequest\x1a5.schulkern.safety.v1.ExportAttendanceOverviewResponseBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1;safetyv1b\x06proto3"
+	"\x14SaveRollCallSettings\x120.schulkern.safety.v1.SaveRollCallSettingsRequest\x1a1.schulkern.safety.v1.SaveRollCallSettingsResponseBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1;safetyv1b\x06proto3"
 
 var (
 	file_schulkern_safety_v1_roll_call_proto_rawDescOnce sync.Once
@@ -2299,83 +1809,70 @@ func file_schulkern_safety_v1_roll_call_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_safety_v1_roll_call_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schulkern_safety_v1_roll_call_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
+var file_schulkern_safety_v1_roll_call_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_schulkern_safety_v1_roll_call_proto_goTypes = []any{
-	(RollCallState)(0),                       // 0: schulkern.safety.v1.RollCallState
-	(*GetRollCallsRequest)(nil),              // 1: schulkern.safety.v1.GetRollCallsRequest
-	(*RollCallEntry)(nil),                    // 2: schulkern.safety.v1.RollCallEntry
-	(*RollCallList)(nil),                     // 3: schulkern.safety.v1.RollCallList
-	(*GetRollCallsResponse)(nil),             // 4: schulkern.safety.v1.GetRollCallsResponse
-	(*RollCallMark)(nil),                     // 5: schulkern.safety.v1.RollCallMark
-	(*MarkRollCallRequest)(nil),              // 6: schulkern.safety.v1.MarkRollCallRequest
-	(*RollCallNotTaken)(nil),                 // 7: schulkern.safety.v1.RollCallNotTaken
-	(*MarkRollCallResponse)(nil),             // 8: schulkern.safety.v1.MarkRollCallResponse
-	(*FinishRollCallRequest)(nil),            // 9: schulkern.safety.v1.FinishRollCallRequest
-	(*FinishRollCallResponse)(nil),           // 10: schulkern.safety.v1.FinishRollCallResponse
-	(*GetRollCallChildRequest)(nil),          // 11: schulkern.safety.v1.GetRollCallChildRequest
-	(*RollCallPerson)(nil),                   // 12: schulkern.safety.v1.RollCallPerson
-	(*GetRollCallChildResponse)(nil),         // 13: schulkern.safety.v1.GetRollCallChildResponse
-	(*RollCallRule)(nil),                     // 14: schulkern.safety.v1.RollCallRule
-	(*RollCallSettings)(nil),                 // 15: schulkern.safety.v1.RollCallSettings
-	(*GetRollCallSettingsRequest)(nil),       // 16: schulkern.safety.v1.GetRollCallSettingsRequest
-	(*GetRollCallSettingsResponse)(nil),      // 17: schulkern.safety.v1.GetRollCallSettingsResponse
-	(*SaveRollCallSettingsRequest)(nil),      // 18: schulkern.safety.v1.SaveRollCallSettingsRequest
-	(*SaveRollCallSettingsResponse)(nil),     // 19: schulkern.safety.v1.SaveRollCallSettingsResponse
-	(*GetAttendanceOverviewRequest)(nil),     // 20: schulkern.safety.v1.GetAttendanceOverviewRequest
-	(*AttendanceClass)(nil),                  // 21: schulkern.safety.v1.AttendanceClass
-	(*AttendanceCount)(nil),                  // 22: schulkern.safety.v1.AttendanceCount
-	(*GetAttendanceOverviewResponse)(nil),    // 23: schulkern.safety.v1.GetAttendanceOverviewResponse
-	(*ExportAttendanceOverviewRequest)(nil),  // 24: schulkern.safety.v1.ExportAttendanceOverviewRequest
-	(*ExportAttendanceOverviewResponse)(nil), // 25: schulkern.safety.v1.ExportAttendanceOverviewResponse
-	(*RollCallChanged)(nil),                  // 26: schulkern.safety.v1.RollCallChanged
-	(*v1.LocalDate)(nil),                     // 27: schulkern.common.v1.LocalDate
-	(v11.DayPart)(0),                         // 28: schulkern.core.v1.DayPart
-	(MissingOutcome)(0),                      // 29: schulkern.safety.v1.MissingOutcome
+	(RollCallState)(0),                   // 0: schulkern.safety.v1.RollCallState
+	(*GetRollCallsRequest)(nil),          // 1: schulkern.safety.v1.GetRollCallsRequest
+	(*RollCallEntry)(nil),                // 2: schulkern.safety.v1.RollCallEntry
+	(*RollCallList)(nil),                 // 3: schulkern.safety.v1.RollCallList
+	(*GetRollCallsResponse)(nil),         // 4: schulkern.safety.v1.GetRollCallsResponse
+	(*RollCallMark)(nil),                 // 5: schulkern.safety.v1.RollCallMark
+	(*MarkRollCallRequest)(nil),          // 6: schulkern.safety.v1.MarkRollCallRequest
+	(*RollCallNotTaken)(nil),             // 7: schulkern.safety.v1.RollCallNotTaken
+	(*MarkRollCallResponse)(nil),         // 8: schulkern.safety.v1.MarkRollCallResponse
+	(*FinishRollCallRequest)(nil),        // 9: schulkern.safety.v1.FinishRollCallRequest
+	(*FinishRollCallResponse)(nil),       // 10: schulkern.safety.v1.FinishRollCallResponse
+	(*GetRollCallChildRequest)(nil),      // 11: schulkern.safety.v1.GetRollCallChildRequest
+	(*RollCallPerson)(nil),               // 12: schulkern.safety.v1.RollCallPerson
+	(*GetRollCallChildResponse)(nil),     // 13: schulkern.safety.v1.GetRollCallChildResponse
+	(*RollCallRule)(nil),                 // 14: schulkern.safety.v1.RollCallRule
+	(*RollCallSettings)(nil),             // 15: schulkern.safety.v1.RollCallSettings
+	(*GetRollCallSettingsRequest)(nil),   // 16: schulkern.safety.v1.GetRollCallSettingsRequest
+	(*GetRollCallSettingsResponse)(nil),  // 17: schulkern.safety.v1.GetRollCallSettingsResponse
+	(*SaveRollCallSettingsRequest)(nil),  // 18: schulkern.safety.v1.SaveRollCallSettingsRequest
+	(*SaveRollCallSettingsResponse)(nil), // 19: schulkern.safety.v1.SaveRollCallSettingsResponse
+	(*RollCallChanged)(nil),              // 20: schulkern.safety.v1.RollCallChanged
+	(*v1.LocalDate)(nil),                 // 21: schulkern.common.v1.LocalDate
+	(v11.DayPart)(0),                     // 22: schulkern.core.v1.DayPart
+	(MissingOutcome)(0),                  // 23: schulkern.safety.v1.MissingOutcome
 }
 var file_schulkern_safety_v1_roll_call_proto_depIdxs = []int32{
-	27, // 0: schulkern.safety.v1.GetRollCallsRequest.day:type_name -> schulkern.common.v1.LocalDate
-	28, // 1: schulkern.safety.v1.GetRollCallsRequest.part:type_name -> schulkern.core.v1.DayPart
+	21, // 0: schulkern.safety.v1.GetRollCallsRequest.day:type_name -> schulkern.common.v1.LocalDate
+	22, // 1: schulkern.safety.v1.GetRollCallsRequest.part:type_name -> schulkern.core.v1.DayPart
 	0,  // 2: schulkern.safety.v1.RollCallEntry.state:type_name -> schulkern.safety.v1.RollCallState
-	29, // 3: schulkern.safety.v1.RollCallEntry.answer:type_name -> schulkern.safety.v1.MissingOutcome
+	23, // 3: schulkern.safety.v1.RollCallEntry.answer:type_name -> schulkern.safety.v1.MissingOutcome
 	2,  // 4: schulkern.safety.v1.RollCallList.entries:type_name -> schulkern.safety.v1.RollCallEntry
-	27, // 5: schulkern.safety.v1.GetRollCallsResponse.day:type_name -> schulkern.common.v1.LocalDate
-	28, // 6: schulkern.safety.v1.GetRollCallsResponse.part:type_name -> schulkern.core.v1.DayPart
+	21, // 5: schulkern.safety.v1.GetRollCallsResponse.day:type_name -> schulkern.common.v1.LocalDate
+	22, // 6: schulkern.safety.v1.GetRollCallsResponse.part:type_name -> schulkern.core.v1.DayPart
 	3,  // 7: schulkern.safety.v1.GetRollCallsResponse.lists:type_name -> schulkern.safety.v1.RollCallList
 	0,  // 8: schulkern.safety.v1.RollCallMark.state:type_name -> schulkern.safety.v1.RollCallState
-	28, // 9: schulkern.safety.v1.MarkRollCallRequest.part:type_name -> schulkern.core.v1.DayPart
-	27, // 10: schulkern.safety.v1.MarkRollCallRequest.day:type_name -> schulkern.common.v1.LocalDate
+	22, // 9: schulkern.safety.v1.MarkRollCallRequest.part:type_name -> schulkern.core.v1.DayPart
+	21, // 10: schulkern.safety.v1.MarkRollCallRequest.day:type_name -> schulkern.common.v1.LocalDate
 	5,  // 11: schulkern.safety.v1.MarkRollCallRequest.marks:type_name -> schulkern.safety.v1.RollCallMark
 	7,  // 12: schulkern.safety.v1.MarkRollCallResponse.not_taken:type_name -> schulkern.safety.v1.RollCallNotTaken
-	28, // 13: schulkern.safety.v1.FinishRollCallRequest.part:type_name -> schulkern.core.v1.DayPart
+	22, // 13: schulkern.safety.v1.FinishRollCallRequest.part:type_name -> schulkern.core.v1.DayPart
 	12, // 14: schulkern.safety.v1.GetRollCallChildResponse.persons:type_name -> schulkern.safety.v1.RollCallPerson
 	14, // 15: schulkern.safety.v1.RollCallSettings.school:type_name -> schulkern.safety.v1.RollCallRule
 	14, // 16: schulkern.safety.v1.RollCallSettings.rules:type_name -> schulkern.safety.v1.RollCallRule
 	15, // 17: schulkern.safety.v1.GetRollCallSettingsResponse.settings:type_name -> schulkern.safety.v1.RollCallSettings
 	15, // 18: schulkern.safety.v1.SaveRollCallSettingsRequest.settings:type_name -> schulkern.safety.v1.RollCallSettings
-	21, // 19: schulkern.safety.v1.GetAttendanceOverviewResponse.classes:type_name -> schulkern.safety.v1.AttendanceClass
-	22, // 20: schulkern.safety.v1.GetAttendanceOverviewResponse.students:type_name -> schulkern.safety.v1.AttendanceCount
-	27, // 21: schulkern.safety.v1.GetAttendanceOverviewResponse.since:type_name -> schulkern.common.v1.LocalDate
-	1,  // 22: schulkern.safety.v1.RollCallService.GetRollCalls:input_type -> schulkern.safety.v1.GetRollCallsRequest
-	6,  // 23: schulkern.safety.v1.RollCallService.MarkRollCall:input_type -> schulkern.safety.v1.MarkRollCallRequest
-	9,  // 24: schulkern.safety.v1.RollCallService.FinishRollCall:input_type -> schulkern.safety.v1.FinishRollCallRequest
-	11, // 25: schulkern.safety.v1.RollCallService.GetRollCallChild:input_type -> schulkern.safety.v1.GetRollCallChildRequest
-	16, // 26: schulkern.safety.v1.RollCallService.GetRollCallSettings:input_type -> schulkern.safety.v1.GetRollCallSettingsRequest
-	18, // 27: schulkern.safety.v1.RollCallService.SaveRollCallSettings:input_type -> schulkern.safety.v1.SaveRollCallSettingsRequest
-	20, // 28: schulkern.safety.v1.RollCallService.GetAttendanceOverview:input_type -> schulkern.safety.v1.GetAttendanceOverviewRequest
-	24, // 29: schulkern.safety.v1.RollCallService.ExportAttendanceOverview:input_type -> schulkern.safety.v1.ExportAttendanceOverviewRequest
-	4,  // 30: schulkern.safety.v1.RollCallService.GetRollCalls:output_type -> schulkern.safety.v1.GetRollCallsResponse
-	8,  // 31: schulkern.safety.v1.RollCallService.MarkRollCall:output_type -> schulkern.safety.v1.MarkRollCallResponse
-	10, // 32: schulkern.safety.v1.RollCallService.FinishRollCall:output_type -> schulkern.safety.v1.FinishRollCallResponse
-	13, // 33: schulkern.safety.v1.RollCallService.GetRollCallChild:output_type -> schulkern.safety.v1.GetRollCallChildResponse
-	17, // 34: schulkern.safety.v1.RollCallService.GetRollCallSettings:output_type -> schulkern.safety.v1.GetRollCallSettingsResponse
-	19, // 35: schulkern.safety.v1.RollCallService.SaveRollCallSettings:output_type -> schulkern.safety.v1.SaveRollCallSettingsResponse
-	23, // 36: schulkern.safety.v1.RollCallService.GetAttendanceOverview:output_type -> schulkern.safety.v1.GetAttendanceOverviewResponse
-	25, // 37: schulkern.safety.v1.RollCallService.ExportAttendanceOverview:output_type -> schulkern.safety.v1.ExportAttendanceOverviewResponse
-	30, // [30:38] is the sub-list for method output_type
-	22, // [22:30] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	1,  // 19: schulkern.safety.v1.RollCallService.GetRollCalls:input_type -> schulkern.safety.v1.GetRollCallsRequest
+	6,  // 20: schulkern.safety.v1.RollCallService.MarkRollCall:input_type -> schulkern.safety.v1.MarkRollCallRequest
+	9,  // 21: schulkern.safety.v1.RollCallService.FinishRollCall:input_type -> schulkern.safety.v1.FinishRollCallRequest
+	11, // 22: schulkern.safety.v1.RollCallService.GetRollCallChild:input_type -> schulkern.safety.v1.GetRollCallChildRequest
+	16, // 23: schulkern.safety.v1.RollCallService.GetRollCallSettings:input_type -> schulkern.safety.v1.GetRollCallSettingsRequest
+	18, // 24: schulkern.safety.v1.RollCallService.SaveRollCallSettings:input_type -> schulkern.safety.v1.SaveRollCallSettingsRequest
+	4,  // 25: schulkern.safety.v1.RollCallService.GetRollCalls:output_type -> schulkern.safety.v1.GetRollCallsResponse
+	8,  // 26: schulkern.safety.v1.RollCallService.MarkRollCall:output_type -> schulkern.safety.v1.MarkRollCallResponse
+	10, // 27: schulkern.safety.v1.RollCallService.FinishRollCall:output_type -> schulkern.safety.v1.FinishRollCallResponse
+	13, // 28: schulkern.safety.v1.RollCallService.GetRollCallChild:output_type -> schulkern.safety.v1.GetRollCallChildResponse
+	17, // 29: schulkern.safety.v1.RollCallService.GetRollCallSettings:output_type -> schulkern.safety.v1.GetRollCallSettingsResponse
+	19, // 30: schulkern.safety.v1.RollCallService.SaveRollCallSettings:output_type -> schulkern.safety.v1.SaveRollCallSettingsResponse
+	25, // [25:31] is the sub-list for method output_type
+	19, // [19:25] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_safety_v1_roll_call_proto_init() }
@@ -2390,7 +1887,7 @@ func file_schulkern_safety_v1_roll_call_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_safety_v1_roll_call_proto_rawDesc), len(file_schulkern_safety_v1_roll_call_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   26,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

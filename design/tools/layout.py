@@ -56,7 +56,7 @@ SECTIONS = [
         ('KitchenListPdf', 'PDF: kitchen list (A4)'), ('EmergencyCardsPdf', 'PDF: emergency cards (A4)')]),
     ('Safety: roll call, missing child, emergencies', [
         ('AttendanceList', 'Who is here'), ('AttendanceWeekPdf', 'PDF: week overview for the emergency folder (A4)'), ('AssemblyPoint', 'Assembly point'), ('StaffPlan', 'Staff plan'), ('Visits', 'Announced visits'),
-        ('RollCall', 'Roll call'), ('MissingCase', 'Missing child'), ('AttendanceOverview', 'Attendance overview'), ('PickupAnnounce', 'Early pickup'),
+        ('RollCall', 'Roll call'), ('MissingCase', 'Missing child'), ('PickupAnnounce', 'Early pickup'),
         ('LeaveRequest', 'Leave request'), ('LeaveQueue', 'Decide leave'), ('TransitionPdf', 'PDF: transition document (A4)'),
         ('Broadcast', 'Emergency broadcast'), ('BroadcastStatus', 'Acknowledgements'), ('CallListPdf', 'PDF: call list (A4)'), ('Evacuation', 'Evacuation'),
         ('IncidentReport', 'Accident report'), ('IncidentPdf', 'PDF: accident report (A4)'), ('Excursion', 'Excursion'), ('Medication', 'Medication')]),

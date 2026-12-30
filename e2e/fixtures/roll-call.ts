@@ -70,18 +70,16 @@ export async function finishWithout(
   const list = answer.lists.find((l) => l.levelName === levelName)!;
   const ids = missing.map((name) => list.entries.find((e) => e.name === name)!.studentId);
   await withRpc(page, server, async ({ transport }) => {
-    const marks = list.entries
-      .filter((e) => ids.includes(e.studentId) || e.name === late?.name || list.ticking)
-      .map((e) => ({
-        id: crypto.randomUUID(),
-        studentId: e.studentId,
-        state: ids.includes(e.studentId) ? RollCallState.ROLL_CALL_STATE_MISSING : RollCallState.ROLL_CALL_STATE_HERE,
-        arrived: e.name === late?.name ? late.at : '',
-        lastSeen: '',
-        replaces: e.marks,
-        decides: false,
-        agoMs: 0n,
-      }));
+    const marks = list.entries.map((e) => ({
+      id: crypto.randomUUID(),
+      studentId: e.studentId,
+      state: ids.includes(e.studentId) ? RollCallState.ROLL_CALL_STATE_MISSING : RollCallState.ROLL_CALL_STATE_HERE,
+      arrived: e.name === late?.name ? late.at : '',
+      lastSeen: '',
+      replaces: e.marks,
+      decides: false,
+      agoMs: 0n,
+    }));
     if (marks.length > 0)
       await firstValueFrom(transport.request(rolls, rolls.methods.markRollCall, { part, day: answer.day, marks }));
     await firstValueFrom(
@@ -111,6 +109,16 @@ export async function excuse(page: Page, server: Server, note: string): Promise<
       }),
     );
   });
+}
+
+/** Goes down an open list and ticks everybody but these children. */
+export async function tickOthers(page: Page, levelName: string, names: readonly string[] = []): Promise<void> {
+  const not = names.map((name) => `:not([aria-label="${name} ist da"])`).join('');
+  const open = level(page, levelName).locator(`[role="checkbox"][aria-checked="false"]${not}`);
+  for (let left = await open.count(); left > 0; left--) {
+    await open.first().click();
+    await expect(open).toHaveCount(left - 1);
+  }
 }
 
 /** *Fertig* on the page with somebody missing: the names, then the second tap. */

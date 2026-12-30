@@ -1,4 +1,4 @@
-// RollCallService: the check-in of a half-day on *Wer ist da* (REQ-CUST-SAFE-001 to -003, -006; slices 7A.1 to 7A.3 with #521; UJ-09.S1, S10, S11, S31, S50,
+// RollCallService: the check-in of a half-day on *Wer ist da* (REQ-CUST-SAFE-001 to -003; slices 7A.1 to 7A.3 with #521; UJ-09.S1, S11, S31, S50,
 // S98, S99, E1, E5). Each level of a site has one list per half-day; everybody of its team ticks on it, and sees the ticks of the others at once. Finishing
 // it opens a case for each child who is missing without a report (missing.proto). Who has to be on a list says core/onsite, as for every other list.
 
@@ -23,21 +23,19 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	RollCallService_GetRollCalls_FullMethodName             = "/schulkern.safety.v1.RollCallService/GetRollCalls"
-	RollCallService_MarkRollCall_FullMethodName             = "/schulkern.safety.v1.RollCallService/MarkRollCall"
-	RollCallService_FinishRollCall_FullMethodName           = "/schulkern.safety.v1.RollCallService/FinishRollCall"
-	RollCallService_GetRollCallChild_FullMethodName         = "/schulkern.safety.v1.RollCallService/GetRollCallChild"
-	RollCallService_GetRollCallSettings_FullMethodName      = "/schulkern.safety.v1.RollCallService/GetRollCallSettings"
-	RollCallService_SaveRollCallSettings_FullMethodName     = "/schulkern.safety.v1.RollCallService/SaveRollCallSettings"
-	RollCallService_GetAttendanceOverview_FullMethodName    = "/schulkern.safety.v1.RollCallService/GetAttendanceOverview"
-	RollCallService_ExportAttendanceOverview_FullMethodName = "/schulkern.safety.v1.RollCallService/ExportAttendanceOverview"
+	RollCallService_GetRollCalls_FullMethodName         = "/schulkern.safety.v1.RollCallService/GetRollCalls"
+	RollCallService_MarkRollCall_FullMethodName         = "/schulkern.safety.v1.RollCallService/MarkRollCall"
+	RollCallService_FinishRollCall_FullMethodName       = "/schulkern.safety.v1.RollCallService/FinishRollCall"
+	RollCallService_GetRollCallChild_FullMethodName     = "/schulkern.safety.v1.RollCallService/GetRollCallChild"
+	RollCallService_GetRollCallSettings_FullMethodName  = "/schulkern.safety.v1.RollCallService/GetRollCallSettings"
+	RollCallService_SaveRollCallSettings_FullMethodName = "/schulkern.safety.v1.RollCallService/SaveRollCallSettings"
 )
 
 // RollCallServiceClient is the client API for RollCallService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// Authorization (PROFILES §3, "Check-in of a half-day", "Attendance overview of a class", "Settings of absences and roll call"): every teacher, the care
+// Authorization (PROFILES §3, "Check-in of a half-day", "Settings of absences and roll call"): every teacher, the care
 // staff, the secretary and the school admin read the lists; the team of the level, a substitute for one of its children and the office tick and finish;
 // the settings are the school admin's alone.
 type RollCallServiceClient interface {
@@ -55,13 +53,8 @@ type RollCallServiceClient interface {
 	GetRollCallChild(ctx context.Context, in *GetRollCallChildRequest, opts ...grpc.CallOption) (*GetRollCallChildResponse, error)
 	// How the levels check in. PERMISSION_DENIED for everyone but the school admin.
 	GetRollCallSettings(ctx context.Context, in *GetRollCallSettingsRequest, opts ...grpc.CallOption) (*GetRollCallSettingsResponse, error)
-	// Saves it; one audit row, nobody is told. INVALID_ARGUMENT "due", "window_minutes", "late_count", "late_weeks", "rules"; ABORTED "stale".
+	// Saves it; one audit row, nobody is told. INVALID_ARGUMENT "due", "window_minutes", "rules"; ABORTED "stale".
 	SaveRollCallSettings(ctx context.Context, in *SaveRollCallSettingsRequest, opts ...grpc.CallOption) (*SaveRollCallSettingsResponse, error)
-	// How often each child was away or late in the school year, without a reason. The class teacher for her class, a coach for her coachees, the office for
-	// everybody. PERMISSION_DENIED "overview" for a teacher without either.
-	GetAttendanceOverview(ctx context.Context, in *GetAttendanceOverviewRequest, opts ...grpc.CallOption) (*GetAttendanceOverviewResponse, error)
-	// The numbers of the school year per class as a CSV, without any name. PERMISSION_DENIED for everyone but the office.
-	ExportAttendanceOverview(ctx context.Context, in *ExportAttendanceOverviewRequest, opts ...grpc.CallOption) (*ExportAttendanceOverviewResponse, error)
 }
 
 type rollCallServiceClient struct {
@@ -132,31 +125,11 @@ func (c *rollCallServiceClient) SaveRollCallSettings(ctx context.Context, in *Sa
 	return out, nil
 }
 
-func (c *rollCallServiceClient) GetAttendanceOverview(ctx context.Context, in *GetAttendanceOverviewRequest, opts ...grpc.CallOption) (*GetAttendanceOverviewResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetAttendanceOverviewResponse)
-	err := c.cc.Invoke(ctx, RollCallService_GetAttendanceOverview_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *rollCallServiceClient) ExportAttendanceOverview(ctx context.Context, in *ExportAttendanceOverviewRequest, opts ...grpc.CallOption) (*ExportAttendanceOverviewResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ExportAttendanceOverviewResponse)
-	err := c.cc.Invoke(ctx, RollCallService_ExportAttendanceOverview_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // RollCallServiceServer is the server API for RollCallService service.
 // All implementations must embed UnimplementedRollCallServiceServer
 // for forward compatibility.
 //
-// Authorization (PROFILES §3, "Check-in of a half-day", "Attendance overview of a class", "Settings of absences and roll call"): every teacher, the care
+// Authorization (PROFILES §3, "Check-in of a half-day", "Settings of absences and roll call"): every teacher, the care
 // staff, the secretary and the school admin read the lists; the team of the level, a substitute for one of its children and the office tick and finish;
 // the settings are the school admin's alone.
 type RollCallServiceServer interface {
@@ -174,13 +147,8 @@ type RollCallServiceServer interface {
 	GetRollCallChild(context.Context, *GetRollCallChildRequest) (*GetRollCallChildResponse, error)
 	// How the levels check in. PERMISSION_DENIED for everyone but the school admin.
 	GetRollCallSettings(context.Context, *GetRollCallSettingsRequest) (*GetRollCallSettingsResponse, error)
-	// Saves it; one audit row, nobody is told. INVALID_ARGUMENT "due", "window_minutes", "late_count", "late_weeks", "rules"; ABORTED "stale".
+	// Saves it; one audit row, nobody is told. INVALID_ARGUMENT "due", "window_minutes", "rules"; ABORTED "stale".
 	SaveRollCallSettings(context.Context, *SaveRollCallSettingsRequest) (*SaveRollCallSettingsResponse, error)
-	// How often each child was away or late in the school year, without a reason. The class teacher for her class, a coach for her coachees, the office for
-	// everybody. PERMISSION_DENIED "overview" for a teacher without either.
-	GetAttendanceOverview(context.Context, *GetAttendanceOverviewRequest) (*GetAttendanceOverviewResponse, error)
-	// The numbers of the school year per class as a CSV, without any name. PERMISSION_DENIED for everyone but the office.
-	ExportAttendanceOverview(context.Context, *ExportAttendanceOverviewRequest) (*ExportAttendanceOverviewResponse, error)
 	mustEmbedUnimplementedRollCallServiceServer()
 }
 
@@ -208,12 +176,6 @@ func (UnimplementedRollCallServiceServer) GetRollCallSettings(context.Context, *
 }
 func (UnimplementedRollCallServiceServer) SaveRollCallSettings(context.Context, *SaveRollCallSettingsRequest) (*SaveRollCallSettingsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveRollCallSettings not implemented")
-}
-func (UnimplementedRollCallServiceServer) GetAttendanceOverview(context.Context, *GetAttendanceOverviewRequest) (*GetAttendanceOverviewResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetAttendanceOverview not implemented")
-}
-func (UnimplementedRollCallServiceServer) ExportAttendanceOverview(context.Context, *ExportAttendanceOverviewRequest) (*ExportAttendanceOverviewResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ExportAttendanceOverview not implemented")
 }
 func (UnimplementedRollCallServiceServer) mustEmbedUnimplementedRollCallServiceServer() {}
 func (UnimplementedRollCallServiceServer) testEmbeddedByValue()                         {}
@@ -344,42 +306,6 @@ func _RollCallService_SaveRollCallSettings_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
-func _RollCallService_GetAttendanceOverview_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetAttendanceOverviewRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(RollCallServiceServer).GetAttendanceOverview(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: RollCallService_GetAttendanceOverview_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RollCallServiceServer).GetAttendanceOverview(ctx, req.(*GetAttendanceOverviewRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _RollCallService_ExportAttendanceOverview_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ExportAttendanceOverviewRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(RollCallServiceServer).ExportAttendanceOverview(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: RollCallService_ExportAttendanceOverview_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RollCallServiceServer).ExportAttendanceOverview(ctx, req.(*ExportAttendanceOverviewRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 // RollCallService_ServiceDesc is the grpc.ServiceDesc for RollCallService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -410,14 +336,6 @@ var RollCallService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveRollCallSettings",
 			Handler:    _RollCallService_SaveRollCallSettings_Handler,
-		},
-		{
-			MethodName: "GetAttendanceOverview",
-			Handler:    _RollCallService_GetAttendanceOverview_Handler,
-		},
-		{
-			MethodName: "ExportAttendanceOverview",
-			Handler:    _RollCallService_ExportAttendanceOverview_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

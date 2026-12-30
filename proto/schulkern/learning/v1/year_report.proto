@@ -55,14 +55,6 @@ service YearReportService {
   // Whoever answers for whole reports gets for each child what is missing and from whom, and the reports of the last school year that are not
   // finished. Whoever is responsible for nothing gets nothing. INVALID_ARGUMENT "academic_year_id" for one that is no UUID.
   rpc ListOpenFields(ListOpenFieldsRequest) returns (ListOpenFieldsResponse);
-  // Reminds the people responsible for a field that nobody has written, with a notice that names no child: the child's coach (and deputy) and the
-  // school admin. INVALID_ARGUMENT "field" for one that is written or that only the caller writes; FAILED_PRECONDITION "already_reminded" on the
-  // same day; PERMISSION_DENIED "year_report".
-  rpc RemindYearReportField(RemindYearReportFieldRequest) returns (RemindYearReportFieldResponse);
-  // Gives a begun report the template of the level and site the child has now, or the one it had before. No text is lost: what has no place in
-  // the template is listed with the report and stands in its field again after the way back. The child's coach (and deputy) and the school admin;
-  // INVALID_ARGUMENT "template_id" for any other template; FAILED_PRECONDITION "finished", "correcting" or "reading" while somebody reads it.
-  rpc SwitchYearReportTemplate(SwitchYearReportTemplateRequest) returns (SwitchYearReportTemplateResponse);
   // Lists the finished reports of a child, the last school year first, for her person page: every teacher and the office, never for staff about their own
   // child. PERMISSION_DENIED "year_report".
   rpc ListStudentYearReports(ListStudentYearReportsRequest) returns (ListStudentYearReportsResponse);
@@ -297,6 +289,7 @@ message YearReportForm {
 
 // The report of one child as the caller may read it.
 message YearReport {
+  reserved 28, 29;
   // UUID of the child.
   string student_id = 1;
   // Her first name.
@@ -351,10 +344,6 @@ message YearReport {
   YearReportOverview overview = 26;
   // Whom a field of her own can be given to; only with `whole` and while no version is finished.
   repeated YearReportPerson teachers = 27;
-  // Another template it can get; absent for none. Only for whoever may finish the report, while no version is finished.
-  YearReportOtherTemplate other_template = 28;
-  // The texts another template has no field for; only with `whole`.
-  repeated YearReportOutsideText outside = 29;
   // The stage it is in; only with `whole` and while it is not finished.
   YearReportTimelineStage stage = 30;
   // The second reading; only with `whole` or for the reader who closed it, and absent on a template without one. While a version stands it is
@@ -920,63 +909,6 @@ message YearReportReading {
   repeated string tells = 9;
 }
 
-// Reminds the people of a field.
-message RemindYearReportFieldRequest {
-  // UUID chosen by the client; a repeated request gets the first answer.
-  string idempotency_key = 1;
-  // UUID of the child.
-  string student_id = 2;
-  // The school year of the report.
-  string academic_year_id = 3;
-  // Which field.
-  YearReportFieldKey key = 4;
-}
-
-// The people of the field were told.
-message RemindYearReportFieldResponse {
-  // How many people.
-  int32 people = 1;
-}
-
-// Gives a report another template.
-message SwitchYearReportTemplateRequest {
-  // UUID chosen by the client; a repeated request gets the first answer.
-  string idempotency_key = 1;
-  // UUID of the child.
-  string student_id = 2;
-  // The school year of the report.
-  string academic_year_id = 3;
-  // UUID of the template it gets.
-  string template_id = 4;
-}
-
-// Empty answer: the report has the other template.
-message SwitchYearReportTemplateResponse {}
-
-// The report follows another template than the child's level and site have now, or did before.
-message YearReportOtherTemplate {
-  // UUID of the template it can get.
-  string template_id = 1;
-  // The level of that template; empty for all levels.
-  string level_name = 2;
-  // Its site; empty for all sites.
-  string site_name = 3;
-  // It is the one the report had before; else the one of the child's level and site now.
-  bool back = 4;
-  // The level the child has now, when it is another one than that of the report's template; empty else.
-  string new_level = 5;
-  // The first day of that level; absent when nobody set it by hand.
-  schulkern.common.v1.LocalDate since = 6;
-}
-
-// A text of the report that has no place in its template.
-message YearReportOutsideText {
-  // The name of the field it was written in.
-  string name = 1;
-  // The text.
-  string text = 2;
-}
-
 // Something that is missing at the end of a report.
 enum YearReportEndGap {
   // Nothing: the gap is a field.
@@ -1385,6 +1317,7 @@ message YearReportCoachee {
 
 // A part of a report that somebody still has to write or confirm.
 message YearReportMissingPart {
+  reserved 7;
   // Which field.
   YearReportFieldKey key = 1;
   // The name of the field.
@@ -1397,8 +1330,6 @@ message YearReportMissingPart {
   schulkern.common.v1.LocalDate due = 5;
   // That day has passed.
   bool overdue = 6;
-  // Its people were reminded today.
-  bool reminded = 7;
   // It is a feedback beside a running text that the coach did nothing with yet.
   bool feedback = 8;
 }

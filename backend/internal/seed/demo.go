@@ -255,8 +255,8 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		for _, sql := range []string{`DELETE FROM absences`, `DELETE FROM absence_categories WHERE builtin IS NULL`,
 			`UPDATE absence_categories SET label = NULL, archived_at = NULL, position = array_position(ARRAY['ILLNESS', 'APPOINTMENT', 'FAMILY'], builtin)`,
 			`DELETE FROM missing_child_cases`, `DELETE FROM missing_child_words`, `DELETE FROM evacuation_events`, `DELETE FROM roll_calls`, `DELETE FROM roll_call_marks`, `DELETE FROM roll_call_results`,
-			`DELETE FROM roll_call_rules WHERE NOT school`, `UPDATE roll_call_rules SET ticking = DEFAULT, parents_wait = DEFAULT, morning_due = DEFAULT, afternoon_due = DEFAULT`,
-			`UPDATE roll_call_settings SET window_minutes = DEFAULT, tells_info_only = DEFAULT, late_count = DEFAULT, late_weeks = DEFAULT, row_version = row_version + 1`,
+			`DELETE FROM roll_call_rules WHERE NOT school`, `UPDATE roll_call_rules SET parents_wait = DEFAULT, morning_due = DEFAULT, afternoon_due = DEFAULT`,
+			`UPDATE roll_call_settings SET window_minutes = DEFAULT, tells_info_only = DEFAULT, row_version = row_version + 1`,
 			`UPDATE safety_settings SET evacuation_tells_office = DEFAULT, evacuation_tells_coach = DEFAULT, evacuation_parents_wait = DEFAULT, take_over_minutes = DEFAULT, row_version = row_version + 1`} {
 			if _, err := tx.Exec(ctx, sql); err != nil {
 				return err

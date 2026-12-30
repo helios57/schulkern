@@ -265,13 +265,8 @@ const ActionStaffOwn Action = "staff.own"
 const ActionAttendance Action = "safety.attendance"
 
 // ActionRollCall is the check-in of a half-day (RollCallService, slices 7A.1 to 7A.3): the PROFILES §3 row "Check-in of a half-day", ✓ secretary and school admin,
-// ◐ teacher and care staff: they read every list, and tick and finish that of their own team, which the service decides. ActionRollCallCounts is the
-// overview: the row "Attendance overview of a class", ◐ teacher, R secretary, ✓ school admin; ActionRollCallExport its file without names: the office.
-const (
-	ActionRollCall       Action = "safety.roll_call"
-	ActionRollCallCounts Action = "safety.roll_call.counts"
-	ActionRollCallExport Action = "safety.roll_call.export"
-)
+// ◐ teacher and care staff: they read every list, and tick and finish that of their own team, which the service decides.
+const ActionRollCall Action = "safety.roll_call"
 
 // ActionEvacuation is starting, counting and ending an alarm at the assembly point (AttendanceService, slice 7B.4): the PROFILES §3 row "Evacuation,
 // assembly point", ✓ teacher, care staff, secretary and school admin. ActionEvacuationLog is its log: R secretary and school admin.
@@ -871,13 +866,11 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionTellParents:
 		return s.Roles&(RoleTeacher|RoleCareStaff|RoleSchoolAdmin) != 0
-	case ActionRollCallCounts:
-		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionAttendance, ActionVisits, ActionEvacuation, ActionActOnMissing, ActionRollCall:
 		return s.Roles&(RoleTeacher|RoleCareStaff|RoleSecretary|RoleSchoolAdmin) != 0
 	case ActionStaffOwn, ActionTeamDay, ActionModuleCheckIn:
 		return s.Roles&(staffRoles&^RoleDPOAuditor) != 0
-	case ActionPeople, ActionEvacuationLog, ActionRollCallExport, ActionContactRoles, ActionRosterSync, ActionStaffPlan, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters, ActionHolidayFile, ActionNoHandover, ActionYearPrepare:
+	case ActionPeople, ActionEvacuationLog, ActionContactRoles, ActionRosterSync, ActionStaffPlan, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters, ActionHolidayFile, ActionNoHandover, ActionYearPrepare:
 		return s.Roles&Office != 0
 	case ActionPickupList:
 		return s.Roles&(Office|RoleCareStaff) != 0

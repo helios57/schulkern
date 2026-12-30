@@ -148,11 +148,7 @@ a{color:inherit}
 <span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Überfällig</span>
 </sc-if></summary>
    <ul style="list-style: none; margin: 0; padding: 0"><sc-for list="{{m.parts}}" as="p" hint-placeholder-count="3">
-<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 52px; padding: 4px 0; border-top: 1px solid var(--sk-border)"><span style="flex: 1 1 160px; min-width: 0"><span class="sk-sm sk-strong" style="display: block">{{p.t}}</span><span class="sk-xs sk-muted">{{p.w}}</span></span><sc-if value="{{p.other}}" hint-placeholder-val="{{ true }}">
-<button type="button" class="sk-btn" onClick="{{p.go}}" aria-label="{{p.l}}">Erinnern</button>
-</sc-if><sc-if value="{{p.told}}" hint-placeholder-val="{{ true }}">
-<span class="sk-xs sk-muted" role="status">Erinnert am 02.06.</span>
-</sc-if><sc-if value="{{p.own}}" hint-placeholder-val="{{ true }}">
+<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 52px; padding: 4px 0; border-top: 1px solid var(--sk-border)"><span style="flex: 1 1 160px; min-width: 0"><span class="sk-sm sk-strong" style="display: block">{{p.t}}</span><span class="sk-xs sk-muted">{{p.w}}</span></span><sc-if value="{{p.own}}" hint-placeholder-val="{{ true }}">
 <a class="sk-btn" href="YearReport.dc.html" aria-label="{{p.l}}">Schreiben</a>
 </sc-if></li>
 </sc-for></ul></details>
@@ -164,7 +160,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Lehrperson","options":["Lehrperson","Kochen","Alles geschrieben","Fach","Fach mit Entwurf (Oberstufe)","Betreuung","Betreuung im Team","Coach","Coach: ein Kind","Coach: erinnert","Aus dem letzten Schuljahr"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Lehrperson","options":["Lehrperson","Kochen","Alles geschrieben","Fach","Fach mit Entwurf (Oberstufe)","Betreuung","Betreuung im Team","Coach","Coach: ein Kind","Aus dem letzten Schuljahr"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
@@ -172,11 +168,11 @@ class Component extends DCLogic {
     const phone = this.props.frame === 'phone';
     const st = this.state;
     const wanted = this.props.ansicht ?? "Lehrperson";
-    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted, g: wanted === 'Kochen' ? 1 : 0, told: wanted === 'Coach: erinnert', say: {} }); }
+    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted, g: wanted === 'Kochen' ? 1 : 0, say: {} }); }
     const V = st.view;
     const is = (...v) => v.includes(V);
     const go = (v) => () => this.setState({ view: v });
-    const role = ({"Lehrperson":"ammann","Kochen":"ammann","Alles geschrieben":"ammann","Fach":"simon","Fach mit Entwurf (Oberstufe)":"lang","Betreuung":"care","Betreuung im Team":"care","Coach":"ryser","Coach: ein Kind":"ryser","Coach: erinnert":"ryser","Aus dem letzten Schuljahr":"lang"})[V];
+    const role = ({"Lehrperson":"ammann","Kochen":"ammann","Alles geschrieben":"ammann","Fach":"simon","Fach mit Entwurf (Oberstufe)":"lang","Betreuung":"care","Betreuung im Team":"care","Coach":"ryser","Coach: ein Kind":"ryser","Aus dem letzten Schuljahr":"lang"})[V];
     const cook = st.g === 1;
     const K = (n, k, o) => { o = o || {}; const s = st.say[(cook ? 'k' : 't') + n]; if (s === 'ok') o = Object.assign({}, o, { draft: false, done: true, edit: false, read: true }); if (s === 'no') o = { none: true };
       return Object.assign({ n: n, k: k, id: 'yo-' + (cook ? 'k' : 't') + n.replace(/[^A-Za-z]/g, ''), label: 'Text zu ' + n, draft: false, open: false, done: false, none: false, lead: '', edit: false, read: false, v: '', by: '' }, o, { hasLead: !!o.lead, canSkip: !!(o.draft || o.open), okL: n + ': passt so', skipL: n + ': keine Rückmeldung', ok: () => this.setState({ say: Object.assign({}, st.say, { [(cook ? 'k' : 't') + n]: 'ok' }) }), skip: () => this.setState({ say: Object.assign({}, st.say, { [(cook ? 'k' : 't') + n]: 'no' }) }) }); };
@@ -189,7 +185,7 @@ class Component extends DCLogic {
     };
     const which = is('Fach') ? 'mathe' : V.indexOf('Oberstufe') > 0 ? 'deutsch' : role === 'care' ? 'care' : cook ? 'kochen' : 'theater';
     const kids = SETS[which], left = kids.filter((k) => k.draft || k.open).length;
-    const P = (t, w, own, key) => ({ t: t, w: w, own: own, other: !own && !(key && st.told), told: !own && !!key && st.told, l: t + (own ? ' schreiben' : ': ' + w + ' erinnern'), go: () => this.setState({ told: true }) });
+    const P = (t, w, own) => ({ t: t, w: w, own: own, l: t + ' schreiben' });
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
@@ -203,13 +199,13 @@ class Component extends DCLogic {
       asLang: role === 'lang',
       asCare: role === 'care',
       asRyser: role === 'ryser',
-      sub: V === 'Aus dem letzten Schuljahr' ? 'Schuljahr 2027/28' : V.indexOf('Coach') === 0 ? 'Verfassen bis 14.06.2027' : V.indexOf('Oberstufe') > 0 ? 'Ausbildungsberichte 2026/27' : 'Jahresberichte 2026/27', due: V.indexOf('Oberstufe') > 0 ? '07.06.2027' : '31.05.2027', hasDue: is('Lehrperson', 'Kochen', 'Fach', 'Fach mit Entwurf (Oberstufe)', 'Betreuung', 'Betreuung im Team', 'Coach', 'Coach: ein Kind', 'Coach: erinnert'), own: V.indexOf('Coach') === 0, hasTabs: (role !== 'care' || V === 'Betreuung im Team') && role !== 'simon',
+      sub: V === 'Aus dem letzten Schuljahr' ? 'Schuljahr 2027/28' : V.indexOf('Coach') === 0 ? 'Verfassen bis 14.06.2027' : V.indexOf('Oberstufe') > 0 ? 'Ausbildungsberichte 2026/27' : 'Jahresberichte 2026/27', due: V.indexOf('Oberstufe') > 0 ? '07.06.2027' : '31.05.2027', hasDue: is('Lehrperson', 'Kochen', 'Fach', 'Fach mit Entwurf (Oberstufe)', 'Betreuung', 'Betreuung im Team', 'Coach', 'Coach: ein Kind'), own: V.indexOf('Coach') === 0, hasTabs: (role !== 'care' || V === 'Betreuung im Team') && role !== 'simon',
       writer: is('Lehrperson', 'Kochen', 'Fach', 'Fach mit Entwurf (Oberstufe)', 'Betreuung', 'Betreuung im Team'), coach: V.indexOf('Coach') === 0, picks: role === 'ammann', general: role === 'ammann',
       groups: [['Theater Mittelstufe · 3 offen', 0], ['Kochen · 2 offen', 1]].map((x) => ({ t: x[0], cls: st.g === x[1] ? 'sk-btn--soft' : 'sk-btn--ghost', on: st.g === x[1] ? 'true' : 'false', pick: () => this.setState({ g: x[1] }) })),
       gname: cook ? 'Kochen' : 'Theater Mittelstufe', gen: cook ? 'Wir haben einfache Menüs für viele gekocht.' : 'Wir haben zwei Stücke geprobt und vor der Schule gespielt.',
       listname: { mathe: 'Mathematik', deutsch: 'Deutsch', care: 'Beobachtungen aus dem Schulalltag', kochen: 'Persönliche Sätze', theater: 'Persönliche Sätze' }[which], left: left ? left + ' offen' : 'Alles geschrieben', kids: kids,
       mine: [
-        { n: 'Julia Widmer', s: 'Es fehlen: Deutsch (Petra Lang), Kochen (Ruth Ammann), 1 Teil von dir', d: '9 von 12 Teilen', late: true, isOpen: V !== 'Coach', parts: [P('Deutsch', 'Petra Lang · fällig 31.05.', false, 1), P('Kochen', 'Ruth Ammann · fällig 31.05.', false), P('Planen', 'du · bis 14.06.', true)] },
+        { n: 'Julia Widmer', s: 'Es fehlen: Deutsch (Petra Lang), Kochen (Ruth Ammann), 1 Teil von dir', d: '9 von 12 Teilen', late: true, isOpen: V !== 'Coach', parts: [P('Deutsch', 'Petra Lang · fällig 31.05.', false), P('Kochen', 'Ruth Ammann · fällig 31.05.', false), P('Planen', 'du · bis 14.06.', true)] },
         { n: 'Levin Kaufmann', s: 'Es fehlen: 2 Teile von dir', d: '10 von 12 Teilen', late: false, isOpen: false, parts: [P('Ziele', 'du · bis 14.06.', true), P('Planen', 'du · bis 14.06.', true)] },
         { n: 'Marco Bieri', s: 'Alles geschrieben, bereit zum Gegenlesen', d: '12 von 12 Teilen', late: false, isOpen: false, parts: [] }]
     };

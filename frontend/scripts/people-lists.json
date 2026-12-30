@@ -195,10 +195,6 @@
       "path": "/attendance",
       "as": "andrea"
     },
-    "features/safety/overview.page": {
-      "path": "/attendance/overview",
-      "as": "andrea"
-    },
     "features/schedules/decision.page": {
       "path": "/half-days/requests"
     },

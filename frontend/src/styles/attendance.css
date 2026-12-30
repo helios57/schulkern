@@ -136,31 +136,6 @@
   align-items: end;
 }
 
-/* How often somebody was away or late (board AttendanceOverview): a card per child, on the phone and on the desktop. */
-.sk-roll-counts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.sk-roll-numbers {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin: 8px 0 0;
-  font-size: var(--sk-fs-xs);
-}
-.sk-roll-numbers dt {
-  color: var(--sk-muted);
-  overflow-wrap: anywhere;
-}
-.sk-roll-numbers dd {
-  margin: 0;
-  font-size: var(--sk-fs-lg);
-  font-weight: 600;
-}
 /* A name with its numbers: they go below it where the window is narrow. */
 .sk-roll-window .sk-list li {
   flex-wrap: wrap;

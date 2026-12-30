@@ -11,9 +11,8 @@ const (
 	NoticeYearReportReadyOwn     Key = "notice.year_report.ready_own"
 	NoticeYearReportCorrected    Key = "notice.year_report.corrected"
 	NoticeYearReportCorrectedOwn Key = "notice.year_report.corrected_own"
-	// NoticeYearReportReminded takes {name}, who waits, and {until}: NoticeYearReportUntil with {date}, or nothing.
-	NoticeYearReportReminded Key = "notice.year_report.reminded"
-	NoticeYearReportUntil    Key = "notice.year_report.until"
+	// NoticeYearReportUntil takes {date}: what {until} of the notices below says, or nothing.
+	NoticeYearReportUntil Key = "notice.year_report.until"
 	// The notices to whoever writes take {n}, how many, {until} and, where a person is named, {name}; the keys with One are for a single one.
 	NoticeYearReportOpensOne      Key = "notice.year_report.opens_one"
 	NoticeYearReportOpens         Key = "notice.year_report.opens"
@@ -39,7 +38,7 @@ func yearReportCatalogs() map[Locale]map[Key]string {
 			NoticeCategoryReports: "Berichte", NoticeTopicYearReport: "Jahresbericht",
 			NoticeYearReportReady: "Der Jahresbericht von {student} ist da.", NoticeYearReportReadyOwn: "Dein Jahresbericht ist da.",
 			NoticeYearReportCorrected: "Der Jahresbericht von {student} wurde berichtigt.", NoticeYearReportCorrectedOwn: "Dein Jahresbericht wurde berichtigt.",
-			NoticeYearReportReminded: "{name} wartet auf dein Feld in einem Jahresbericht{until}.", NoticeYearReportUntil: ", bis {date}",
+			NoticeYearReportUntil:         ", bis {date}",
 			NoticeYearReportOpensOne:      "Die Jahresberichte sind offen. Du hast 1 Feld{until}.",
 			NoticeYearReportOpens:         "Die Jahresberichte sind offen. Du hast {n} Felder{until}.",
 			NoticeYearReportDueOne:        "1 Feld für Jahresberichte ist noch offen{until}.",
@@ -59,7 +58,7 @@ func yearReportCatalogs() map[Locale]map[Key]string {
 			NoticeCategoryReports: "Rapports", NoticeTopicYearReport: "Rapport annuel",
 			NoticeYearReportReady: "Le rapport annuel de {student} est là.", NoticeYearReportReadyOwn: "Ton rapport annuel est là.",
 			NoticeYearReportCorrected: "Le rapport annuel de {student} a été corrigé.", NoticeYearReportCorrectedOwn: "Ton rapport annuel a été corrigé.",
-			NoticeYearReportReminded: "{name} attend ton champ dans un rapport annuel{until}.", NoticeYearReportUntil: ", jusqu'au {date}",
+			NoticeYearReportUntil:         ", jusqu'au {date}",
 			NoticeYearReportOpensOne:      "Les rapports annuels sont ouverts. Tu as 1 champ{until}.",
 			NoticeYearReportOpens:         "Les rapports annuels sont ouverts. Tu as {n} champs{until}.",
 			NoticeYearReportDueOne:        "1 champ des rapports annuels est encore ouvert{until}.",
@@ -79,7 +78,7 @@ func yearReportCatalogs() map[Locale]map[Key]string {
 			NoticeCategoryReports: "Rapporti", NoticeTopicYearReport: "Rapporto annuale",
 			NoticeYearReportReady: "Il rapporto annuale di {student} è pronto.", NoticeYearReportReadyOwn: "Il tuo rapporto annuale è pronto.",
 			NoticeYearReportCorrected: "Il rapporto annuale di {student} è stato corretto.", NoticeYearReportCorrectedOwn: "Il tuo rapporto annuale è stato corretto.",
-			NoticeYearReportReminded: "{name} aspetta il tuo campo in un rapporto annuale{until}.", NoticeYearReportUntil: ", entro il {date}",
+			NoticeYearReportUntil:         ", entro il {date}",
 			NoticeYearReportOpensOne:      "I rapporti annuali sono aperti. Hai 1 campo{until}.",
 			NoticeYearReportOpens:         "I rapporti annuali sono aperti. Hai {n} campi{until}.",
 			NoticeYearReportDueOne:        "1 campo dei rapporti annuali è ancora aperto{until}.",
@@ -99,7 +98,7 @@ func yearReportCatalogs() map[Locale]map[Key]string {
 			NoticeCategoryReports: "Reports", NoticeTopicYearReport: "Year report",
 			NoticeYearReportReady: "The year report of {student} is there.", NoticeYearReportReadyOwn: "Your year report is there.",
 			NoticeYearReportCorrected: "The year report of {student} was corrected.", NoticeYearReportCorrectedOwn: "Your year report was corrected.",
-			NoticeYearReportReminded: "{name} is waiting for your field in a year report{until}.", NoticeYearReportUntil: ", by {date}",
+			NoticeYearReportUntil:         ", by {date}",
 			NoticeYearReportOpensOne:      "The year reports are open. You have 1 field{until}.",
 			NoticeYearReportOpens:         "The year reports are open. You have {n} fields{until}.",
 			NoticeYearReportDueOne:        "1 field for year reports is still open{until}.",

@@ -15,7 +15,7 @@ export const protobufPackage = "schulkern.safety.v1";
 export const protobufFileName = "schulkern/safety/v1/roll_call.proto";
 
 /**
- * RollCallService: the check-in of a half-day on *Wer ist da* (REQ-CUST-SAFE-001 to -003, -006; slices 7A.1 to 7A.3 with #521; UJ-09.S1, S10, S11, S31, S50,
+ * RollCallService: the check-in of a half-day on *Wer ist da* (REQ-CUST-SAFE-001 to -003; slices 7A.1 to 7A.3 with #521; UJ-09.S1, S11, S31, S50,
  * S98, S99, E1, E5). Each level of a site has one list per half-day; everybody of its team ticks on it, and sees the ticks of the others at once. Finishing
  * it opens a case for each child who is missing without a report (missing.proto). Who has to be on a list says core/onsite, as for every other list.
  */
@@ -122,8 +122,6 @@ export interface RollCallEntry {
   parentsWait: boolean;
   /** The list is finished and she was there: marking her now says that she is gone. */
   wasHere: boolean;
-  /** Without a tick she is open on this list: taking a tick back makes her open again, not missing. */
-  startsOpen: boolean;
   /**
    * Nobody expects her at this moment (excused, comes later, away with the school): a report that she is missing goes to the team, who decide whether her
    * parents are alarmed, whatever the setting of the level says.
@@ -151,8 +149,6 @@ export interface RollCallList {
   levelId: string;
   /** Its name. */
   levelName: string;
-  /** Everybody is open until she is ticked; false: everybody is there until somebody says otherwise. */
-  ticking: boolean;
   /** Until when it has to be finished, "HH:MM"; empty for no deadline. */
   due: string;
   /** The deadline is over and nobody has finished it. */
@@ -309,8 +305,6 @@ export interface RollCallRule {
   levelName: string;
   /** It has a rule of its own; false: the default holds. */
   own: boolean;
-  /** Everybody is open until she is ticked. */
-  ticking: boolean;
   /** The parents of a missing child wait until somebody of the team or a school admin decides it. */
   parentsWait: boolean;
   /** The deadline of the morning, "HH:MM"; empty for none. */
@@ -331,10 +325,6 @@ export interface RollCallSettings {
   windowMinutes: number;
   /** Guardians who are linked for information only get the alert too. */
   tellsInfoOnly: boolean;
-  /** From how many late arrivals on the overview marks a child. */
-  lateCount: number;
-  /** In how many weeks. */
-  lateWeeks: number;
   /** For expected_version. */
   version: bigint;
 }
@@ -361,72 +351,6 @@ export interface SaveRollCallSettingsRequest {
 export interface SaveRollCallSettingsResponse {
   /** The new version. */
   version: bigint;
-}
-
-/** Asks for the overview. */
-export interface GetAttendanceOverviewRequest {
-  /** A class; empty for every child the reader may see. */
-  classId: string;
-}
-
-/** A class to choose. */
-export interface AttendanceClass {
-  /** Its ID. */
-  id: string;
-  /** Its name. */
-  name: string;
-}
-
-/** The half-days of a child in the school year. */
-export interface AttendanceCount {
-  /** The student. */
-  studentId: string;
-  /** First and last name. */
-  name: string;
-  /** Her class. */
-  className: string;
-  /** Reported absent. */
-  reported: number;
-  /** Missing without a report. */
-  unreported: number;
-  /** Late. */
-  late: number;
-  /** On leave. */
-  leave: number;
-  /** Late in the last weeks, as the school has set them. */
-  lateNow: number;
-  /** As often as the school has set or more: a talk may help. */
-  often: boolean;
-}
-
-/** The overview. */
-export interface GetAttendanceOverviewResponse {
-  /** The classes of the reader. */
-  classes: AttendanceClass[];
-  /** The children by class and first name. */
-  students: AttendanceCount[];
-  /** From when the counts are. */
-  since:
-    | LocalDate
-    | undefined;
-  /** From how many late arrivals on a child is marked. */
-  lateCount: number;
-  /** In how many weeks. */
-  lateWeeks: number;
-  /** The reader may take the file. */
-  mayExport: boolean;
-}
-
-/** Asks for the file. */
-export interface ExportAttendanceOverviewRequest {
-}
-
-/** The file. */
-export interface ExportAttendanceOverviewResponse {
-  /** Its name. */
-  fileName: string;
-  /** Its bytes. */
-  data: Uint8Array;
 }
 
 /** The live event of a list, without anybody's name: the entity is the list. */
@@ -552,7 +476,6 @@ function createBaseRollCallEntry(): RollCallEntry {
     caseId: "",
     parentsWait: false,
     wasHere: false,
-    startsOpen: false,
     awayNow: false,
     answer: 0,
     answered: "",
@@ -601,9 +524,6 @@ export const RollCallEntry: MessageFns<RollCallEntry> = {
     }
     if (message.wasHere !== false) {
       writer.uint32(96).bool(message.wasHere);
-    }
-    if (message.startsOpen !== false) {
-      writer.uint32(104).bool(message.startsOpen);
     }
     if (message.awayNow !== false) {
       writer.uint32(112).bool(message.awayNow);
@@ -741,14 +661,6 @@ export const RollCallEntry: MessageFns<RollCallEntry> = {
             message.wasHere = reader.bool();
             continue;
           }
-          case 13: {
-            if (tag !== 104) {
-              break;
-            }
-
-            message.startsOpen = reader.bool();
-            continue;
-          }
           case 14: {
             if (tag !== 112) {
               break;
@@ -855,11 +767,6 @@ export const RollCallEntry: MessageFns<RollCallEntry> = {
         : isSet(object.was_here)
         ? globalThis.Boolean(object.was_here)
         : false,
-      startsOpen: isSet(object.startsOpen)
-        ? globalThis.Boolean(object.startsOpen)
-        : isSet(object.starts_open)
-        ? globalThis.Boolean(object.starts_open)
-        : false,
       awayNow: isSet(object.awayNow)
         ? globalThis.Boolean(object.awayNow)
         : isSet(object.away_now)
@@ -921,9 +828,6 @@ export const RollCallEntry: MessageFns<RollCallEntry> = {
     if (message.wasHere !== false) {
       obj.wasHere = message.wasHere;
     }
-    if (message.startsOpen !== false) {
-      obj.startsOpen = message.startsOpen;
-    }
     if (message.awayNow !== false) {
       obj.awayNow = message.awayNow;
     }
@@ -968,7 +872,6 @@ export const RollCallEntry: MessageFns<RollCallEntry> = {
     message.caseId = object.caseId ?? "";
     message.parentsWait = object.parentsWait ?? false;
     message.wasHere = object.wasHere ?? false;
-    message.startsOpen = object.startsOpen ?? false;
     message.awayNow = object.awayNow ?? false;
     message.answer = object.answer ?? 0;
     message.answered = object.answered ?? "";
@@ -985,7 +888,6 @@ function createBaseRollCallList(): RollCallList {
   return {
     levelId: "",
     levelName: "",
-    ticking: false,
     due: "",
     overdue: false,
     done: "",
@@ -1005,9 +907,6 @@ export const RollCallList: MessageFns<RollCallList> = {
     }
     if (message.levelName !== "") {
       writer.uint32(18).string(message.levelName);
-    }
-    if (message.ticking !== false) {
-      writer.uint32(24).bool(message.ticking);
     }
     if (message.due !== "") {
       writer.uint32(34).string(message.due);
@@ -1066,14 +965,6 @@ export const RollCallList: MessageFns<RollCallList> = {
             }
 
             message.levelName = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.ticking = reader.bool();
             continue;
           }
           case 4: {
@@ -1172,7 +1063,6 @@ export const RollCallList: MessageFns<RollCallList> = {
         : isSet(object.level_name)
         ? globalThis.String(object.level_name)
         : "",
-      ticking: isSet(object.ticking) ? globalThis.Boolean(object.ticking) : false,
       due: isSet(object.due) ? globalThis.String(object.due) : "",
       overdue: isSet(object.overdue) ? globalThis.Boolean(object.overdue) : false,
       done: isSet(object.done) ? globalThis.String(object.done) : "",
@@ -1211,9 +1101,6 @@ export const RollCallList: MessageFns<RollCallList> = {
     if (message.levelName !== "") {
       obj.levelName = message.levelName;
     }
-    if (message.ticking !== false) {
-      obj.ticking = message.ticking;
-    }
     if (message.due !== "") {
       obj.due = message.due;
     }
@@ -1251,7 +1138,6 @@ export const RollCallList: MessageFns<RollCallList> = {
     const message = createBaseRollCallList();
     message.levelId = object.levelId ?? "";
     message.levelName = object.levelName ?? "";
-    message.ticking = object.ticking ?? false;
     message.due = object.due ?? "";
     message.overdue = object.overdue ?? false;
     message.done = object.done ?? "";
@@ -2534,7 +2420,6 @@ function createBaseRollCallRule(): RollCallRule {
     levelId: "",
     levelName: "",
     own: false,
-    ticking: false,
     parentsWait: false,
     morningDue: "",
     afternoonDue: "",
@@ -2557,9 +2442,6 @@ export const RollCallRule: MessageFns<RollCallRule> = {
     }
     if (message.own !== false) {
       writer.uint32(40).bool(message.own);
-    }
-    if (message.ticking !== false) {
-      writer.uint32(48).bool(message.ticking);
     }
     if (message.parentsWait !== false) {
       writer.uint32(56).bool(message.parentsWait);
@@ -2626,14 +2508,6 @@ export const RollCallRule: MessageFns<RollCallRule> = {
             message.own = reader.bool();
             continue;
           }
-          case 6: {
-            if (tag !== 48) {
-              break;
-            }
-
-            message.ticking = reader.bool();
-            continue;
-          }
           case 7: {
             if (tag !== 56) {
               break;
@@ -2693,7 +2567,6 @@ export const RollCallRule: MessageFns<RollCallRule> = {
         ? globalThis.String(object.level_name)
         : "",
       own: isSet(object.own) ? globalThis.Boolean(object.own) : false,
-      ticking: isSet(object.ticking) ? globalThis.Boolean(object.ticking) : false,
       parentsWait: isSet(object.parentsWait)
         ? globalThis.Boolean(object.parentsWait)
         : isSet(object.parents_wait)
@@ -2729,9 +2602,6 @@ export const RollCallRule: MessageFns<RollCallRule> = {
     if (message.own !== false) {
       obj.own = message.own;
     }
-    if (message.ticking !== false) {
-      obj.ticking = message.ticking;
-    }
     if (message.parentsWait !== false) {
       obj.parentsWait = message.parentsWait;
     }
@@ -2754,7 +2624,6 @@ export const RollCallRule: MessageFns<RollCallRule> = {
     message.levelId = object.levelId ?? "";
     message.levelName = object.levelName ?? "";
     message.own = object.own ?? false;
-    message.ticking = object.ticking ?? false;
     message.parentsWait = object.parentsWait ?? false;
     message.morningDue = object.morningDue ?? "";
     message.afternoonDue = object.afternoonDue ?? "";
@@ -2763,15 +2632,7 @@ export const RollCallRule: MessageFns<RollCallRule> = {
 };
 
 function createBaseRollCallSettings(): RollCallSettings {
-  return {
-    school: undefined,
-    rules: [],
-    windowMinutes: 0,
-    tellsInfoOnly: false,
-    lateCount: 0,
-    lateWeeks: 0,
-    version: 0n,
-  };
+  return { school: undefined, rules: [], windowMinutes: 0, tellsInfoOnly: false, version: 0n };
 }
 
 export const RollCallSettings: MessageFns<RollCallSettings> = {
@@ -2787,12 +2648,6 @@ export const RollCallSettings: MessageFns<RollCallSettings> = {
     }
     if (message.tellsInfoOnly !== false) {
       writer.uint32(32).bool(message.tellsInfoOnly);
-    }
-    if (message.lateCount !== 0) {
-      writer.uint32(40).int32(message.lateCount);
-    }
-    if (message.lateWeeks !== 0) {
-      writer.uint32(48).int32(message.lateWeeks);
     }
     if (message.version !== 0n) {
       if (BigInt.asIntN(64, message.version) !== message.version) {
@@ -2848,22 +2703,6 @@ export const RollCallSettings: MessageFns<RollCallSettings> = {
             message.tellsInfoOnly = reader.bool();
             continue;
           }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.lateCount = reader.int32();
-            continue;
-          }
-          case 6: {
-            if (tag !== 48) {
-              break;
-            }
-
-            message.lateWeeks = reader.int32();
-            continue;
-          }
           case 7: {
             if (tag !== 56) {
               break;
@@ -2898,16 +2737,6 @@ export const RollCallSettings: MessageFns<RollCallSettings> = {
         : isSet(object.tells_info_only)
         ? globalThis.Boolean(object.tells_info_only)
         : false,
-      lateCount: isSet(object.lateCount)
-        ? globalThis.Number(object.lateCount)
-        : isSet(object.late_count)
-        ? globalThis.Number(object.late_count)
-        : 0,
-      lateWeeks: isSet(object.lateWeeks)
-        ? globalThis.Number(object.lateWeeks)
-        : isSet(object.late_weeks)
-        ? globalThis.Number(object.late_weeks)
-        : 0,
       version: isSet(object.version) ? BigInt(object.version) : 0n,
     };
   },
@@ -2926,12 +2755,6 @@ export const RollCallSettings: MessageFns<RollCallSettings> = {
     if (message.tellsInfoOnly !== false) {
       obj.tellsInfoOnly = message.tellsInfoOnly;
     }
-    if (message.lateCount !== 0) {
-      obj.lateCount = Math.round(message.lateCount);
-    }
-    if (message.lateWeeks !== 0) {
-      obj.lateWeeks = Math.round(message.lateWeeks);
-    }
     if (message.version !== 0n) {
       obj.version = message.version.toString();
     }
@@ -2949,8 +2772,6 @@ export const RollCallSettings: MessageFns<RollCallSettings> = {
     message.rules = object.rules?.map((e) => RollCallRule.fromPartial(e)) || [];
     message.windowMinutes = object.windowMinutes ?? 0;
     message.tellsInfoOnly = object.tellsInfoOnly ?? false;
-    message.lateCount = object.lateCount ?? 0;
-    message.lateWeeks = object.lateWeeks ?? 0;
     message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
     return message;
   },
@@ -3238,691 +3059,6 @@ export const SaveRollCallSettingsResponse: MessageFns<SaveRollCallSettingsRespon
   },
 };
 
-function createBaseGetAttendanceOverviewRequest(): GetAttendanceOverviewRequest {
-  return { classId: "" };
-}
-
-export const GetAttendanceOverviewRequest: MessageFns<GetAttendanceOverviewRequest> = {
-  encode(message: GetAttendanceOverviewRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.classId !== "") {
-      writer.uint32(10).string(message.classId);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): GetAttendanceOverviewRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseGetAttendanceOverviewRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.classId = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): GetAttendanceOverviewRequest {
-    return {
-      classId: isSet(object.classId)
-        ? globalThis.String(object.classId)
-        : isSet(object.class_id)
-        ? globalThis.String(object.class_id)
-        : "",
-    };
-  },
-
-  toJSON(message: GetAttendanceOverviewRequest): unknown {
-    const obj: any = {};
-    if (message.classId !== "") {
-      obj.classId = message.classId;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<GetAttendanceOverviewRequest>): GetAttendanceOverviewRequest {
-    return GetAttendanceOverviewRequest.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<GetAttendanceOverviewRequest>): GetAttendanceOverviewRequest {
-    const message = createBaseGetAttendanceOverviewRequest();
-    message.classId = object.classId ?? "";
-    return message;
-  },
-};
-
-function createBaseAttendanceClass(): AttendanceClass {
-  return { id: "", name: "" };
-}
-
-export const AttendanceClass: MessageFns<AttendanceClass> = {
-  encode(message: AttendanceClass, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.id !== "") {
-      writer.uint32(10).string(message.id);
-    }
-    if (message.name !== "") {
-      writer.uint32(18).string(message.name);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): AttendanceClass {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseAttendanceClass();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.id = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.name = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): AttendanceClass {
-    return {
-      id: isSet(object.id) ? globalThis.String(object.id) : "",
-      name: isSet(object.name) ? globalThis.String(object.name) : "",
-    };
-  },
-
-  toJSON(message: AttendanceClass): unknown {
-    const obj: any = {};
-    if (message.id !== "") {
-      obj.id = message.id;
-    }
-    if (message.name !== "") {
-      obj.name = message.name;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<AttendanceClass>): AttendanceClass {
-    return AttendanceClass.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<AttendanceClass>): AttendanceClass {
-    const message = createBaseAttendanceClass();
-    message.id = object.id ?? "";
-    message.name = object.name ?? "";
-    return message;
-  },
-};
-
-function createBaseAttendanceCount(): AttendanceCount {
-  return {
-    studentId: "",
-    name: "",
-    className: "",
-    reported: 0,
-    unreported: 0,
-    late: 0,
-    leave: 0,
-    lateNow: 0,
-    often: false,
-  };
-}
-
-export const AttendanceCount: MessageFns<AttendanceCount> = {
-  encode(message: AttendanceCount, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.studentId !== "") {
-      writer.uint32(10).string(message.studentId);
-    }
-    if (message.name !== "") {
-      writer.uint32(18).string(message.name);
-    }
-    if (message.className !== "") {
-      writer.uint32(26).string(message.className);
-    }
-    if (message.reported !== 0) {
-      writer.uint32(32).int32(message.reported);
-    }
-    if (message.unreported !== 0) {
-      writer.uint32(40).int32(message.unreported);
-    }
-    if (message.late !== 0) {
-      writer.uint32(48).int32(message.late);
-    }
-    if (message.leave !== 0) {
-      writer.uint32(56).int32(message.leave);
-    }
-    if (message.lateNow !== 0) {
-      writer.uint32(64).int32(message.lateNow);
-    }
-    if (message.often !== false) {
-      writer.uint32(72).bool(message.often);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): AttendanceCount {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseAttendanceCount();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.studentId = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.name = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.className = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.reported = reader.int32();
-            continue;
-          }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.unreported = reader.int32();
-            continue;
-          }
-          case 6: {
-            if (tag !== 48) {
-              break;
-            }
-
-            message.late = reader.int32();
-            continue;
-          }
-          case 7: {
-            if (tag !== 56) {
-              break;
-            }
-
-            message.leave = reader.int32();
-            continue;
-          }
-          case 8: {
-            if (tag !== 64) {
-              break;
-            }
-
-            message.lateNow = reader.int32();
-            continue;
-          }
-          case 9: {
-            if (tag !== 72) {
-              break;
-            }
-
-            message.often = reader.bool();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): AttendanceCount {
-    return {
-      studentId: isSet(object.studentId)
-        ? globalThis.String(object.studentId)
-        : isSet(object.student_id)
-        ? globalThis.String(object.student_id)
-        : "",
-      name: isSet(object.name) ? globalThis.String(object.name) : "",
-      className: isSet(object.className)
-        ? globalThis.String(object.className)
-        : isSet(object.class_name)
-        ? globalThis.String(object.class_name)
-        : "",
-      reported: isSet(object.reported) ? globalThis.Number(object.reported) : 0,
-      unreported: isSet(object.unreported) ? globalThis.Number(object.unreported) : 0,
-      late: isSet(object.late) ? globalThis.Number(object.late) : 0,
-      leave: isSet(object.leave) ? globalThis.Number(object.leave) : 0,
-      lateNow: isSet(object.lateNow)
-        ? globalThis.Number(object.lateNow)
-        : isSet(object.late_now)
-        ? globalThis.Number(object.late_now)
-        : 0,
-      often: isSet(object.often) ? globalThis.Boolean(object.often) : false,
-    };
-  },
-
-  toJSON(message: AttendanceCount): unknown {
-    const obj: any = {};
-    if (message.studentId !== "") {
-      obj.studentId = message.studentId;
-    }
-    if (message.name !== "") {
-      obj.name = message.name;
-    }
-    if (message.className !== "") {
-      obj.className = message.className;
-    }
-    if (message.reported !== 0) {
-      obj.reported = Math.round(message.reported);
-    }
-    if (message.unreported !== 0) {
-      obj.unreported = Math.round(message.unreported);
-    }
-    if (message.late !== 0) {
-      obj.late = Math.round(message.late);
-    }
-    if (message.leave !== 0) {
-      obj.leave = Math.round(message.leave);
-    }
-    if (message.lateNow !== 0) {
-      obj.lateNow = Math.round(message.lateNow);
-    }
-    if (message.often !== false) {
-      obj.often = message.often;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<AttendanceCount>): AttendanceCount {
-    return AttendanceCount.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<AttendanceCount>): AttendanceCount {
-    const message = createBaseAttendanceCount();
-    message.studentId = object.studentId ?? "";
-    message.name = object.name ?? "";
-    message.className = object.className ?? "";
-    message.reported = object.reported ?? 0;
-    message.unreported = object.unreported ?? 0;
-    message.late = object.late ?? 0;
-    message.leave = object.leave ?? 0;
-    message.lateNow = object.lateNow ?? 0;
-    message.often = object.often ?? false;
-    return message;
-  },
-};
-
-function createBaseGetAttendanceOverviewResponse(): GetAttendanceOverviewResponse {
-  return { classes: [], students: [], since: undefined, lateCount: 0, lateWeeks: 0, mayExport: false };
-}
-
-export const GetAttendanceOverviewResponse: MessageFns<GetAttendanceOverviewResponse> = {
-  encode(message: GetAttendanceOverviewResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    for (const v of message.classes) {
-      AttendanceClass.encode(v!, writer.uint32(10).fork()).join();
-    }
-    for (const v of message.students) {
-      AttendanceCount.encode(v!, writer.uint32(18).fork()).join();
-    }
-    if (message.since !== undefined) {
-      LocalDate.encode(message.since, writer.uint32(26).fork()).join();
-    }
-    if (message.lateCount !== 0) {
-      writer.uint32(32).int32(message.lateCount);
-    }
-    if (message.lateWeeks !== 0) {
-      writer.uint32(40).int32(message.lateWeeks);
-    }
-    if (message.mayExport !== false) {
-      writer.uint32(48).bool(message.mayExport);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): GetAttendanceOverviewResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseGetAttendanceOverviewResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.classes.push(AttendanceClass.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.students.push(AttendanceCount.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.since = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.lateCount = reader.int32();
-            continue;
-          }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.lateWeeks = reader.int32();
-            continue;
-          }
-          case 6: {
-            if (tag !== 48) {
-              break;
-            }
-
-            message.mayExport = reader.bool();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): GetAttendanceOverviewResponse {
-    return {
-      classes: globalThis.Array.isArray(object?.classes)
-        ? object.classes.map((e: any) => AttendanceClass.fromJSON(e))
-        : [],
-      students: globalThis.Array.isArray(object?.students)
-        ? object.students.map((e: any) => AttendanceCount.fromJSON(e))
-        : [],
-      since: isSet(object.since) ? LocalDate.fromJSON(object.since) : undefined,
-      lateCount: isSet(object.lateCount)
-        ? globalThis.Number(object.lateCount)
-        : isSet(object.late_count)
-        ? globalThis.Number(object.late_count)
-        : 0,
-      lateWeeks: isSet(object.lateWeeks)
-        ? globalThis.Number(object.lateWeeks)
-        : isSet(object.late_weeks)
-        ? globalThis.Number(object.late_weeks)
-        : 0,
-      mayExport: isSet(object.mayExport)
-        ? globalThis.Boolean(object.mayExport)
-        : isSet(object.may_export)
-        ? globalThis.Boolean(object.may_export)
-        : false,
-    };
-  },
-
-  toJSON(message: GetAttendanceOverviewResponse): unknown {
-    const obj: any = {};
-    if (message.classes?.length) {
-      obj.classes = message.classes.map((e) => AttendanceClass.toJSON(e));
-    }
-    if (message.students?.length) {
-      obj.students = message.students.map((e) => AttendanceCount.toJSON(e));
-    }
-    if (message.since !== undefined) {
-      obj.since = LocalDate.toJSON(message.since);
-    }
-    if (message.lateCount !== 0) {
-      obj.lateCount = Math.round(message.lateCount);
-    }
-    if (message.lateWeeks !== 0) {
-      obj.lateWeeks = Math.round(message.lateWeeks);
-    }
-    if (message.mayExport !== false) {
-      obj.mayExport = message.mayExport;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<GetAttendanceOverviewResponse>): GetAttendanceOverviewResponse {
-    return GetAttendanceOverviewResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<GetAttendanceOverviewResponse>): GetAttendanceOverviewResponse {
-    const message = createBaseGetAttendanceOverviewResponse();
-    message.classes = object.classes?.map((e) => AttendanceClass.fromPartial(e)) || [];
-    message.students = object.students?.map((e) => AttendanceCount.fromPartial(e)) || [];
-    message.since = (object.since !== undefined && object.since !== null)
-      ? LocalDate.fromPartial(object.since)
-      : undefined;
-    message.lateCount = object.lateCount ?? 0;
-    message.lateWeeks = object.lateWeeks ?? 0;
-    message.mayExport = object.mayExport ?? false;
-    return message;
-  },
-};
-
-function createBaseExportAttendanceOverviewRequest(): ExportAttendanceOverviewRequest {
-  return {};
-}
-
-export const ExportAttendanceOverviewRequest: MessageFns<ExportAttendanceOverviewRequest> = {
-  encode(_: ExportAttendanceOverviewRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): ExportAttendanceOverviewRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseExportAttendanceOverviewRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(_: any): ExportAttendanceOverviewRequest {
-    return {};
-  },
-
-  toJSON(_: ExportAttendanceOverviewRequest): unknown {
-    const obj: any = {};
-    return obj;
-  },
-
-  create(base?: DeepPartial<ExportAttendanceOverviewRequest>): ExportAttendanceOverviewRequest {
-    return ExportAttendanceOverviewRequest.fromPartial(base ?? {});
-  },
-  fromPartial(_: DeepPartial<ExportAttendanceOverviewRequest>): ExportAttendanceOverviewRequest {
-    const message = createBaseExportAttendanceOverviewRequest();
-    return message;
-  },
-};
-
-function createBaseExportAttendanceOverviewResponse(): ExportAttendanceOverviewResponse {
-  return { fileName: "", data: new Uint8Array(0) };
-}
-
-export const ExportAttendanceOverviewResponse: MessageFns<ExportAttendanceOverviewResponse> = {
-  encode(message: ExportAttendanceOverviewResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.fileName !== "") {
-      writer.uint32(10).string(message.fileName);
-    }
-    if (message.data.length !== 0) {
-      writer.uint32(18).bytes(message.data);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): ExportAttendanceOverviewResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseExportAttendanceOverviewResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.fileName = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.data = reader.bytes();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): ExportAttendanceOverviewResponse {
-    return {
-      fileName: isSet(object.fileName)
-        ? globalThis.String(object.fileName)
-        : isSet(object.file_name)
-        ? globalThis.String(object.file_name)
-        : "",
-      data: isSet(object.data) ? bytesFromBase64(object.data) : new Uint8Array(0),
-    };
-  },
-
-  toJSON(message: ExportAttendanceOverviewResponse): unknown {
-    const obj: any = {};
-    if (message.fileName !== "") {
-      obj.fileName = message.fileName;
-    }
-    if (message.data.length !== 0) {
-      obj.data = base64FromBytes(message.data);
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<ExportAttendanceOverviewResponse>): ExportAttendanceOverviewResponse {
-    return ExportAttendanceOverviewResponse.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<ExportAttendanceOverviewResponse>): ExportAttendanceOverviewResponse {
-    const message = createBaseExportAttendanceOverviewResponse();
-    message.fileName = object.fileName ?? "";
-    message.data = object.data ?? new Uint8Array(0);
-    return message;
-  },
-};
-
 function createBaseRollCallChanged(): RollCallChanged {
   return {};
 }
@@ -3976,7 +3112,7 @@ export const RollCallChanged: MessageFns<RollCallChanged> = {
 };
 
 /**
- * Authorization (PROFILES §3, "Check-in of a half-day", "Attendance overview of a class", "Settings of absences and roll call"): every teacher, the care
+ * Authorization (PROFILES §3, "Check-in of a half-day", "Settings of absences and roll call"): every teacher, the care
  * staff, the secretary and the school admin read the lists; the team of the level, a substitute for one of its children and the office tick and finish;
  * the settings are the school admin's alone.
  */
@@ -4040,7 +3176,7 @@ export const RollCallServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** Saves it; one audit row, nobody is told. INVALID_ARGUMENT "due", "window_minutes", "late_count", "late_weeks", "rules"; ABORTED "stale". */
+    /** Saves it; one audit row, nobody is told. INVALID_ARGUMENT "due", "window_minutes", "rules"; ABORTED "stale". */
     saveRollCallSettings: {
       name: "SaveRollCallSettings",
       requestType: SaveRollCallSettingsRequest as typeof SaveRollCallSettingsRequest,
@@ -4049,46 +3185,8 @@ export const RollCallServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /**
-     * How often each child was away or late in the school year, without a reason. The class teacher for her class, a coach for her coachees, the office for
-     * everybody. PERMISSION_DENIED "overview" for a teacher without either.
-     */
-    getAttendanceOverview: {
-      name: "GetAttendanceOverview",
-      requestType: GetAttendanceOverviewRequest as typeof GetAttendanceOverviewRequest,
-      requestStream: false,
-      responseType: GetAttendanceOverviewResponse as typeof GetAttendanceOverviewResponse,
-      responseStream: false,
-      options: {},
-    },
-    /** The numbers of the school year per class as a CSV, without any name. PERMISSION_DENIED for everyone but the office. */
-    exportAttendanceOverview: {
-      name: "ExportAttendanceOverview",
-      requestType: ExportAttendanceOverviewRequest as typeof ExportAttendanceOverviewRequest,
-      requestStream: false,
-      responseType: ExportAttendanceOverviewResponse as typeof ExportAttendanceOverviewResponse,
-      responseStream: false,
-      options: {},
-    },
   },
 } as const;
-
-function bytesFromBase64(b64: string): Uint8Array {
-  const bin = globalThis.atob(b64);
-  const arr = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; ++i) {
-    arr[i] = bin.charCodeAt(i);
-  }
-  return arr;
-}
-
-function base64FromBytes(arr: Uint8Array): string {
-  const bin: string[] = [];
-  arr.forEach((byte) => {
-    bin.push(globalThis.String.fromCharCode(byte));
-  });
-  return globalThis.btoa(bin.join(""));
-}
 
 type Builtin = Date | Function | Uint8Array | string | number | boolean | bigint | undefined;
 

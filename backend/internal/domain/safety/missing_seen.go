@@ -140,11 +140,7 @@ func whereaboutsOf(ctx context.Context, tx pgx.Tx, now time.Time, open []*missin
 				})})
 			}
 		}
-		rest := heldHere
-		if _, done := h.results[settings.Morning]; done { // as checkDay.morning
-			rest = heldOpen
-		}
-		early, day := replay(facts{words: h.words, doubt: h.doubt, rest: rest})
+		early, day := replay(facts{words: h.words, doubt: h.doubt})
 		if t := day.found; t != nil {
 			w.known = append(w.known, news{at: t.tapped, tick: &t.tick, day: &day})
 		}

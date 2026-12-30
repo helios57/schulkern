@@ -23,11 +23,6 @@
     data-e2e="attendance.alarm"
     ><sk-icon name="alert" />{{ i18n.t('attendance.alarm') }}</a
   >
-  @if (counts()) {
-    <a skButton variant="ghost" [type]="null" routerLink="/attendance/overview" data-e2e="attendance.overview">{{
-      i18n.t('roll.overview')
-    }}</a>
-  }
   @if (office()) {
     <a skButton variant="ghost" [type]="null" routerLink="/attendance/alarms" data-e2e="attendance.alarms">{{
       i18n.t('attendance.alarm.logs')

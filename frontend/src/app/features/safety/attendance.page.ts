@@ -10,7 +10,6 @@ import {
   untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Role } from '../../../gen/schulkern/core/v1/session';
 import { DayPart } from '../../../gen/schulkern/core/v1/staff_plan';
 import { AttendancePhase, GetAttendanceResponse } from '../../../gen/schulkern/safety/v1/attendance';
 import { GetRollCallsResponse } from '../../../gen/schulkern/safety/v1/roll_call';
@@ -80,8 +79,6 @@ export class AttendancePage {
   protected readonly live = injectLive(this.failed);
   protected readonly connected = this.session.connected;
   protected readonly office = computed(() => officeView(this.session.view()));
-  /** Whoever reads the overview of a class: the office, and a teacher for her own children. */
-  protected readonly counts = computed(() => this.office() || this.session.view() === Role.ROLE_TEACHER);
 
   private readonly today = computed(() => this.session.me()?.today);
   protected readonly dayField = computed(() => this.dayTyped() ?? numericDate(this.answer()?.day ?? this.today()));

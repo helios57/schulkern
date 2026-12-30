@@ -264,7 +264,6 @@ func rolls(ctx context.Context, tx pgx.Tx, now time.Time, d checkDay, half setti
 	if d.Date.Before(command.Today(now)) {
 		at = "24:00"
 	}
-	begins, _ := d.Times.Window(half)
 	for _, lv := range append(slices.Clone(d.levels), place{}) {
 		if level != nil && *level != lv.ID {
 			continue
@@ -272,9 +271,8 @@ func rolls(ctx context.Context, tx pgx.Tx, now time.Time, d checkDay, half setti
 		l := &rollList{day: d.Date, half: half, site: site, level: lv, rule: d.rules.of(site.ID, lv.ID)}
 		for _, c := range called {
 			if d.listed(c.Level) == lv.ID {
-				x := &rollChild{Called: c, facts: facts{noon: d.noon[c.ID]}, later: d.later[c.ID], view: view{ticking: l.rule.Ticking, excused: c.Excused, trip: c.Trip}}
-				x.await, x.from, x.been = d.Awaits(c.Somebody, site.ID, half, at)
-				x.back = x.await == onsite.Now && x.from > begins
+				x := &rollChild{Called: c, facts: facts{noon: d.noon[c.ID]}, later: d.later[c.ID], view: view{excused: c.Excused, trip: c.Trip}}
+				x.await, x.from = d.Awaits(c.Somebody, site.ID, half, at)
 				l.children, of[c.ID], ids = append(l.children, x), x, append(ids, c.ID)
 			}
 		}
@@ -282,7 +280,7 @@ func rolls(ctx context.Context, tx pgx.Tx, now time.Time, d checkDay, half setti
 			out = append(out, l)
 		}
 	}
-	finished, err := doneOf(ctx, tx, d.Date, half, site.ID, out)
+	err := doneOf(ctx, tx, d.Date, half, site.ID, out)
 	if err != nil {
 		return nil, err
 	}
@@ -304,26 +302,12 @@ func rolls(ctx context.Context, tx pgx.Tx, now time.Time, d checkDay, half setti
 	}
 	for _, id := range d.sites() {
 		for _, c := range d.Called(id, settings.Morning) {
-			if x := of[c.ID]; x != nil {
-				x.rest = d.morning(c, id, finished, heard[c.ID], x.rest)
+			if x := of[c.ID]; x != nil && !c.Excused && !c.Trip {
+				x.morning = true
 			}
 		}
 	}
 	return out, nil
-}
-
-// morning is what the morning says of a child of whom nobody has said anything, on the list of a site; before is what another site says.
-func (d checkDay) morning(c onsite.Called, site string, finished map[place]bool, h heard, before string) string {
-	begins, _ := d.Times.Window(settings.Morning)
-	level := d.listed(c.Level)
-	_, ended := h.results[settings.Morning]
-	switch {
-	case c.Excused || c.Trip || before == heldOpen:
-		return before
-	case ended || finished[place{ID: site, Name: level}] || d.rules.of(site, level).Ticking || c.Why == onsite.Partly && c.From > begins:
-		return heldOpen
-	}
-	return heldHere
 }
 
 // heard is what was said of a child on a day.
@@ -400,28 +384,24 @@ func wordsOf(ctx context.Context, tx pgx.Tx, day time.Time, times settings.Schoo
 	return out, nil
 }
 
-// doneOf puts on the lists what is stored of them, and answers which lists of the morning are finished, by site and level.
-func doneOf(ctx context.Context, tx pgx.Tx, day time.Time, half settings.Part, site string, lists []*rollList) (map[place]bool, error) {
+// doneOf puts on the lists what is stored of them.
+func doneOf(ctx context.Context, tx pgx.Tx, day time.Time, half settings.Part, site string, lists []*rollList) error {
 	rows, err := tx.Query(ctx, `SELECT c.roll_call_id::text, c.half::int, coalesce(c.site_id::text, ''), coalesce(c.level_id::text, ''), c.done_at, c.look_at, c.open_since, c.told_at, coalesce(u.first_name || ' ' || u.last_name, '')
 		FROM roll_calls c LEFT JOIN users u ON u.user_id = c.done_by WHERE c.day = $1::date`, day)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	finished := map[place]bool{}
 	var id, where, level, by string
 	var part settings.Part
 	var at, look, since, told *time.Time
 	_, err = pgx.ForEachRow(rows, []any{&id, &part, &where, &level, &at, &look, &since, &told, &by}, func() error {
-		if part == settings.Morning && at != nil {
-			finished[place{ID: where, Name: level}] = true
-		}
 		if i := slices.IndexFunc(lists, func(l *rollList) bool { return l.level.ID == level && part == half && where == site }); i >= 0 {
 			lists[i].id, lists[i].done, lists[i].look, lists[i].since, lists[i].told, lists[i].doneBy = id, at, look, since, told, by
 		}
 		at, look, since, told = nil, nil, nil, nil
 		return nil
 	})
-	return finished, err
+	return err
 }
 
 // hold makes the row of the list on its first change.
@@ -434,7 +414,7 @@ func (l *rollList) hold(ctx context.Context, tx pgx.Tx) error {
 
 // wire is a list as the page shows it.
 func (l *rollList) wire() *safetyv1.RollCallList {
-	out := &safetyv1.RollCallList{LevelId: l.level.ID, LevelName: l.level.Name, Ticking: l.rule.Ticking, ParentsWait: l.rule.Wait, Due: l.rule.due(l.half), Done: clockAt(l.done), DoneBy: l.doneBy}
+	out := &safetyv1.RollCallList{LevelId: l.level.ID, LevelName: l.level.Name, ParentsWait: l.rule.Wait, Due: l.rule.due(l.half), Done: clockAt(l.done), DoneBy: l.doneBy}
 	var v onsite.View
 	for _, c := range l.children {
 		v.Here = append(v.Here, c.Entry)
@@ -459,7 +439,7 @@ func (l *rollList) wire() *safetyv1.RollCallList {
 		case st == rollExcused && m.said == saidMissing:
 			e.MissedBy, e.Missed = m.last.tick.by, clockOf(m.last.tapped)
 		}
-		e.StartsOpen, e.AwayNow, e.Accounted = c.held() != heldHere && c.held() != heldBeen || m.doubt, c.away(), m.said == saidAnswered
+		e.AwayNow, e.Accounted = c.away(), m.said == saidAnswered
 		if k := m.answered(); k != nil && st != rollHere && st != rollMissing {
 			switch k.outcome {
 			case outcomeExcused:

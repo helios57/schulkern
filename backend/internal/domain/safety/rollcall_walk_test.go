@@ -60,12 +60,11 @@ type fact struct {
 // walker plays a sequence of steps on the real services for Julia, and asks after each one what has to hold whatever came before.
 type walker struct {
 	*checkIn
-	ticking bool
-	wait    bool // the parents wait until somebody decides that they are told
-	any     bool // a step is about any of her cases, not always about the same one
-	path    string
-	r       *rand.Rand
-	facts   []fact
+	wait  bool // the parents wait until somebody decides that they are told
+	any   bool // a step is about any of her cases, not always about the same one
+	path  string
+	r     *rand.Rand
+	facts []fact
 	// missed is the step in which somebody missed her last, or a sighting was taken back; found the step in which each person read last that she is found.
 	missed int
 	found  map[string]int
@@ -89,7 +88,7 @@ func (w *walker) fails(format string, args ...any) {
 	w.t.Helper()
 	if !w.red {
 		w.red = true
-		w.t.Errorf("%s, ticking %t, waiting %t, step %d (%s): %s", w.path, w.ticking, w.wait, w.step, w.clock.Now().Format("2 15:04"), fmt.Sprintf(format, args...))
+		w.t.Errorf("%s, waiting %t, step %d (%s): %s", w.path, w.wait, w.step, w.clock.Now().Format("2 15:04"), fmt.Sprintf(format, args...))
 	}
 }
 
@@ -98,7 +97,7 @@ func (w *walker) fails(format string, args ...any) {
 func (w *walker) clean() {
 	w.exec(fmt.Sprintf(`DELETE FROM missing_child_cases; DELETE FROM missing_child_words; DELETE FROM roll_call_marks; DELETE FROM roll_call_results; DELETE FROM roll_calls;
 		DELETE FROM evacuation_events; DELETE FROM notifications; DELETE FROM background_jobs; DELETE FROM domain_events;
-		UPDATE roll_call_rules SET ticking = %t, parents_wait = %t; UPDATE safety_settings SET evacuation_parents_wait = %[2]t`, w.ticking, w.wait), pgx.QueryExecModeSimpleProtocol)
+		UPDATE roll_call_rules SET parents_wait = %t; UPDATE safety_settings SET evacuation_parents_wait = %[1]t`, w.wait), pgx.QueryExecModeSimpleProtocol)
 	w.half = morning
 	w.at(12, "08:10")
 }
@@ -135,13 +134,7 @@ func (w *walker) says(what rune, at time.Time, id string) {
 // finishes ends a list; whoever shows as open is named, which says that she is missing, and one who shows as missing already is only confirmed.
 func (w *walker) finishes(l *safetyv1.RollCallList) {
 	e := w.entry(l)
-	if w.ticking {
-		w.ticksOpen(daniel, l, w.julia)
-	} else if !slices.ContainsFunc(w.facts, w.today) { // by default she would be there
-		w.must(w.mark(daniel, said(w.julia, isMissing, 0)))
-		w.says(misses, w.clock.Now(), "")
-		e = w.row(karin, w.julia)
-	}
+	w.ticksOpen(daniel, l, w.julia)
 	had := w.open(``) != ""
 	if e.SeenBy != "" && e.MissedBy != "" {
 		w.must(w.mark(karin, decide(w.julia, isMissing)))
@@ -551,7 +544,7 @@ func (w *walker) last(kinds ...rune) fact {
 		if f.what == drill {
 			f.what = misses
 		}
-		if f.what == fertig && (w.ticking || f.named) { // by default she is there unless the list names her
+		if f.what == fertig {
 			f.what = misses
 			for j := range i {
 				if list[j].half == f.half && list[j].at.YearDay() == f.at.YearDay() && holds(j) && (!f.named || list[j].step > f.step) {
@@ -583,7 +576,7 @@ func (w *walker) ends() {
 
 // walk plays the steps, then finishes the morning and the afternoon.
 func (s *checkIn) walk(q sequence, r *rand.Rand) {
-	w := &walker{checkIn: s, ticking: q.ticking, wait: q.wait, any: q.any, path: q.path, r: r, found: map[string]int{}, missed: 1, news: map[string]bool{}, knows: map[string][]string{}, ended: map[string]time.Time{}}
+	w := &walker{checkIn: s, wait: q.wait, any: q.any, path: q.path, r: r, found: map[string]int{}, missed: 1, news: map[string]bool{}, knows: map[string][]string{}, ended: map[string]time.Time{}}
 	w.clean()
 	day, minute := 12, 10
 	next := func(half corev1.DayPart, at int, what rune) {
@@ -611,8 +604,8 @@ func (s *checkIn) walk(q sequence, r *rand.Rand) {
 }
 
 type sequence struct {
-	path               string
-	ticking, any, wait bool
+	path      string
+	any, wait bool
 }
 
 // Whatever is said of a child in whatever order (REQ-CUST-SAFE-001, -002): the courses that reviews have found, every order of two steps after Fertig, and a sample
@@ -621,9 +614,7 @@ func TestRollCall_everyWalk(t *testing.T) {
 	t.Parallel()
 	var list []sequence
 	both := func(path string) {
-		for i := range 4 {
-			list = append(list, sequence{path: path, ticking: i&1 != 0, wait: i&2 != 0})
-		}
+		list = append(list, sequence{path: path}, sequence{path: path, wait: true})
 	}
 	for _, path := range []string{"FBWb", "EBWb", "FBWEb", "FBPEb", "FELP", "FBELb", "FBELbP", "FBELPb", "EBPMb", "FBWMb", "FBWMWb", "FBEW", "FBECb", "EBPb", "EPMOb", "EEBWPb", "FPO", "FPM", "FBELP", "FPOP",
 		"FBEPMbP", "FBEPMbC", "FBEPMbW", "FELELP", "FELELC", "FELELW", "FEBLEPb", "FEBLECb", "FEBLEWb",
@@ -636,10 +627,7 @@ func TestRollCall_everyWalk(t *testing.T) {
 	}
 	for _, a := range allSteps[1:] {
 		for _, b := range allSteps[1:] {
-			// Two of the four schools for each pair, in turn, so that the walk stays within a minute.
-			n := len(list)
 			both("F" + string([]rune{a, b}))
-			list = append(list[:n], list[n+n/2%2], list[n+3-n/2%2])
 		}
 	}
 	r := rand.New(rand.NewPCG(3, 4))
@@ -648,7 +636,7 @@ func TestRollCall_everyWalk(t *testing.T) {
 		for range r.IntN(4) + 5 {
 			p = append(p, rune((allSteps + lateSteps)[r.IntN(len(allSteps+lateSteps))]))
 		}
-		list = append(list, sequence{path: string(p), ticking: i%2 == 0, any: true, wait: i%4 > 1})
+		list = append(list, sequence{path: string(p), any: true, wait: i%2 == 0})
 	}
 	// Every sequence begins on a clean school and has a seed of its own, so it is the same in whichever lane it runs: a lane takes the next one when it is ready.
 	var next atomic.Int64
@@ -658,7 +646,7 @@ func TestRollCall_everyWalk(t *testing.T) {
 			var s *checkIn
 			for i := int(next.Add(1)) - 1; i < len(list); i = int(next.Add(1)) - 1 {
 				if s == nil { // the last lanes may find nothing left
-					s = newCheckIn(t, false, false)
+					s = newCheckIn(t, false)
 					s.exec(`TRUNCATE domain_events, background_jobs`) // what the seed left, which clean would pass over every time
 					s.known = map[string]context.Context{}
 				}

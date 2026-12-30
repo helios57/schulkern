@@ -161,19 +161,19 @@ func (s *RollCalls) PlanDay(ctx context.Context, _ jobs.Job) error {
 func readRollRules(ctx context.Context, db command.Querier, lock string) (rollRules, error) {
 	r := rollRules{own: map[[2]string]rollRule{}}
 	var minutes int
-	if err := db.QueryRow(ctx, `SELECT window_minutes::int, tells_info_only, late_count::int, late_weeks::int, row_version FROM roll_call_settings`+lock).
-		Scan(&minutes, &r.infoOnly, &r.lateCount, &r.lateWeeks, &r.version); err != nil {
+	if err := db.QueryRow(ctx, `SELECT window_minutes::int, tells_info_only, row_version FROM roll_call_settings`+lock).
+		Scan(&minutes, &r.infoOnly, &r.version); err != nil {
 		return r, err
 	}
 	r.window = time.Duration(minutes) * time.Minute
-	rows, err := db.Query(ctx, `SELECT school, coalesce(site_id::text, ''), coalesce(level_id::text, ''), ticking, parents_wait, morning_due, afternoon_due FROM roll_call_rules`)
+	rows, err := db.Query(ctx, `SELECT school, coalesce(site_id::text, ''), coalesce(level_id::text, ''), parents_wait, morning_due, afternoon_due FROM roll_call_rules`)
 	if err != nil {
 		return r, err
 	}
 	var school bool
 	var site, level string
 	var x rollRule
-	_, err = pgx.ForEachRow(rows, []any{&school, &site, &level, &x.Ticking, &x.Wait, &x.Morning, &x.Afternoon}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&school, &site, &level, &x.Wait, &x.Morning, &x.Afternoon}, func() error {
 		if school {
 			r.school = x
 		} else {

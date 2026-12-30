@@ -756,7 +756,6 @@
 - /api/v1/schulkern.learning.v1.YearReportService/ListYearReports  [read only; roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: Lists the reports of the school year in which the caller may write something, or all of them for the office, with how much is written; whoever has only fields of her own gets how many of them.
 - /api/v1/schulkern.learning.v1.YearReportService/MarkYearReportFeedback  [roles TEACHER,CARE_STAFF,SCHOOL_ADMIN]: Says what the coach did with the feedback of an offering beside her running text: put into words, not used, or neither yet.
 - /api/v1/schulkern.learning.v1.YearReportService/PreviewYearReport  [read only; roles TEACHER,SCHOOL_ADMIN]: Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who will read it from when.
-- /api/v1/schulkern.learning.v1.YearReportService/RemindYearReportField  [roles TEACHER,SCHOOL_ADMIN]: Reminds the people responsible for a field that nobody has written, with a notice that names no child: the child's coach (and deputy) and the school admin.
 - /api/v1/schulkern.learning.v1.YearReportService/RemoveYearReportExtraField  [roles TEACHER,CARE_STAFF,SCHOOL_ADMIN]: Takes such a field out with its text.
 - /api/v1/schulkern.learning.v1.YearReportService/ReopenYearReportReading  [roles TEACHER,SCHOOL_ADMIN]: *Weiter gegenlesen*: the reader takes a report up again that she had closed, and the coach is told.
 - /api/v1/schulkern.learning.v1.YearReportService/RequestYearReportPrint  [roles SECRETARY,SCHOOL_ADMIN]: Asks for all finished reports of a site, class or template in one PDF, which a job makes.
@@ -767,7 +766,6 @@
 - /api/v1/schulkern.learning.v1.YearReportService/SeeYearReportFacts  [roles TEACHER,CARE_STAFF,SCHOOL_ADMIN]: Clicks away the note that the child's name or form changed.
 - /api/v1/schulkern.learning.v1.YearReportService/SetFirstNameForm  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Ticks or unticks *Im Bericht Vorname statt sie/er* for a child: her coach (and deputy) and the office; PERMISSION_DENIED "tick" for everyone else.
 - /api/v1/schulkern.learning.v1.YearReportService/SetYearReportWithdrawal  [roles TEACHER,SCHOOL_ADMIN]: Chooses, while a correction is open, whether finishing it takes the versions the family could read before back from it.
-- /api/v1/schulkern.learning.v1.YearReportService/SwitchYearReportTemplate  [roles TEACHER,SCHOOL_ADMIN]: Gives a begun report the template of the level and site the child has now, or the one it had before.
 - /api/v1/schulkern.learning.v1.YearReportService/TickYearReportNote  [roles TEACHER,SCHOOL_ADMIN]: Ticks a note as done, or not: the child's coach (and deputy) and the school admin.
 
 ### YearReportTemplateService
@@ -872,9 +870,7 @@
 
 ### RollCallService
 
-- /api/v1/schulkern.safety.v1.RollCallService/ExportAttendanceOverview  [browser only]: The numbers of the school year per class as a CSV, without any name.
 - /api/v1/schulkern.safety.v1.RollCallService/FinishRollCall  [browser only]: *Fertig*.
-- /api/v1/schulkern.safety.v1.RollCallService/GetAttendanceOverview  [browser only]: How often each child was away or late in the school year, without a reason.
 - /api/v1/schulkern.safety.v1.RollCallService/GetRollCallChild  [browser only]: The small window on a name: whom to call and who may fetch the child, and with open_info the important information, which is logged.
 - /api/v1/schulkern.safety.v1.RollCallService/GetRollCallSettings  [read only; roles SCHOOL_ADMIN]: How the levels check in.
 - /api/v1/schulkern.safety.v1.RollCallService/GetRollCalls  [browser only]: The lists of a site for a half-day.

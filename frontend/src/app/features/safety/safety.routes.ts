@@ -7,7 +7,7 @@ import listsCss from '../../../styles/lists.css' with { loader: 'file' };
 import { afterLoading } from '../../core/after-loading';
 import { I18n } from '../../core/i18n/i18n';
 import { loadStyles } from '../../core/styles';
-import { officeOnly, officeOrTeacher } from '../../core/people/office';
+import { officeOnly } from '../../core/people/office';
 import { OFFLINE_READY } from '../../core/offline-mark';
 import { AlarmApi } from './alarm.api';
 import { alarmDictionary } from './alarm.i18n';
@@ -71,14 +71,6 @@ export const attendanceRoutes: Routes = [
     providers: [AttendanceApi, AlarmApi, RollApi],
     resolve: { texts: rollTexts, styles: () => loadStyles(dailyCss, listsCss, attendanceCss, assemblyCss) },
     loadComponent: () => import('./attendance.page').then((m) => m.AttendancePage),
-  },
-  // How often somebody was away or late (slice 7A.3): the office, and a teacher for her own children.
-  {
-    path: 'overview',
-    providers: [RollApi],
-    canMatch: [officeOrTeacher],
-    resolve: { texts: rollTexts, styles: () => loadStyles(dailyCss, listsCss, attendanceCss) },
-    loadComponent: () => import('./overview.page').then((m) => m.AttendanceOverviewPage),
   },
   // The assembly point (slice 7B.4): it is needed most when the network has gone, so its pages are there beforehand.
   {

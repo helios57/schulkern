@@ -18,8 +18,6 @@ var actionRows = map[Action]string{
 	ActionStaffPlan:             "Staff plan",
 	ActionAttendance:            "Attendance list",
 	ActionRollCall:              "Check-in of a half-day",
-	ActionRollCallCounts:        "Attendance overview of a class",
-	ActionRollCallExport:        "Attendance overview of a class",
 	ActionEvacuation:            "Evacuation, assembly point",
 	ActionMissingCase:           "Case of a child missing after an alarm",
 	ActionActOnMissing:          "Case of a child missing after an alarm",
