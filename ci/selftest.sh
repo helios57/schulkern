@@ -1118,7 +1118,7 @@ finished_slices 'K1–K3, 9Z.1'
 must_fail "a finished slice that PLAN §7 does not list" 'Finished slices names 9Z\.1' steps_node "$T/ci/steps.mjs" check --root="$T"
 grep -v '^| \*\*Finished slices\*\* |' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
 must_fail "PLAN Status without the row Finished slices" 'Finished slices is missing' steps_node "$T/ci/steps.mjs" check --root="$T"
-# The Needs graph (PLAN §4–§6) has no cycle.
+# The Needs graph (PLAN §4) has no cycle.
 finished_slices 'K1–K3'
 sed 's/^\(| \*\*2A\.1\*\* .*\)| 1B\.2 |$/\1| 1B.2, 2A.4 |/' "$T/docs/PLAN.md" > "$TMP/plan.md" && cp "$TMP/plan.md" "$T/docs/PLAN.md"
 must_fail "a cycle in the Needs graph" 'the Needs graph has a cycle: .*2A\.1 -> 2A\.4' steps_node "$T/ci/steps.mjs" check --root="$T"

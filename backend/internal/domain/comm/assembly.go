@@ -318,7 +318,7 @@ func requestRenderers() map[string]notify.Renderer {
 	}
 }
 
-// Retention is the nightly maintenance of the conferences (REQ-CUST-COMM-027, DATA-MODEL §7): with the end of the school year goes what was written about them, the
+// Retention is the nightly maintenance of the conferences (REQ-CUST-COMM-027, DATA-MODEL §5): with the end of the school year goes what was written about them, the
 // remarks of the parents, the internal ones and why a child was not invited. That a conference took place, when and with whom, its notes and the short talks stay while the child is at the
 // school. A time somebody blocked goes when it is over.
 func Retention(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {

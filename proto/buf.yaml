@@ -1,4 +1,4 @@
-# Protobuf sources: proto/schulkern/<package>/v1/*.proto (PLAN §3). The first package arrives in slice K3.
+# Protobuf sources: proto/schulkern/<package>/v1/*.proto (AGENTS §4 *Layout*). The first package arrives in slice K3.
 # Ported from lernja-proto/buf.yaml without its exceptions.
 # The comment rules (slice 1D.21, REQ-TECH-RPC-015) make every service, RPC, message, field, enum, value and oneof
 # carry a comment: the comments are the API documentation (backend/tools/apidocs).

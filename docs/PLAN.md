@@ -19,7 +19,7 @@ Updated in every push ([AGENTS §9](../AGENTS.md) *Docs first*).
 
 **Open questions** are the [`frage` issues](https://github.com/helios57/schulkern/issues?q=is%3Aissue+is%3Aopen+label%3Afrage) ([AGENTS §9](../AGENTS.md) *Open questions*). Decisions are dated facts in the [ADRs](DECISIONS.md) and the requirement rows; the questions and answers as they came in are in [CHANGELOG.md](../CHANGELOG.md).
 
-Phases 0–2 hold 704 steps (34 · 164 · 506) in 168 slices, Phase 3 holds 70 in 25 slices (§6a) and phases 4–11 hold 623 in 128 slices (§6b); 4 steps are in no phase. `node ci/steps.mjs write` counts them from the table of §7, and the step gate compares them.
+Phases 0–2 hold 704 steps (34 · 164 · 506) in 168 slices, Phase 3 holds 70 in 25 slices and phases 4–11 hold 623 in 128 slices; 4 steps are in no phase. `node ci/steps.mjs write` counts them from the table of §7, and the step gate compares them.
 
 ## 1. How a Slice Is Cut
 
@@ -61,9 +61,13 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 | C | Letters | #197, #198, #199 with #296, on the letters of 9B.49 and the communes of 9B.50 | one way for every letter, to families and communes |
 | C | The next school year | #416 to #421, #525 (epochs) with #420 | a school year in preparation |
 | C | Own roles | #438, #439 | `authz` and the settings of the roles; never beside another bundle that touches every package |
-| C | Tuition | #522 with #327 and #328, then #343 | one calculation of the amounts, on which the invoices build |
+| C | Tuition | #522 with #327 and #328, then #591, then #343 | one calculation of the amounts, on which the payments entered by hand, the open amounts and the end of the booking year build |
+| C | School bus | #595 | the trips a family registers for, and who drives whom on a day |
+| C | Confirmations for the tax return | #593, after #591 and #595 | the payments of a year per child and payer |
 | C | Invoices and payments | #326, #329 to #338 | the invoice run and the bank files |
 | C | Financial reports and year end | #339 to #342, #344 | closed periods |
+
+The QR-bill, the bank files and automatic dunning levels are put off (head of the partner school, 2026-12-30, #591). The requirements of #591, #593 and #595 are written with their bundles.
 
 ## 2. Phases
 

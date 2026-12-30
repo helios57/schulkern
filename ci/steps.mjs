@@ -584,8 +584,8 @@ function phaseNumbers(rows) {
   const each = [0, 1, 2].map((p) => of(p, p).length).join(' · ');
   const now =
     `Phases 0–2 hold ${early.length} steps (${each}) in ${slices(early)} slices, ` +
-    `Phase 3 holds ${third.length} in ${slices(third)} slices (§6a) and ` +
-    `phases 4–11 hold ${later.length} in ${slices(later)} slices (§6b); ` +
+    `Phase 3 holds ${third.length} in ${slices(third)} slices and ` +
+    `phases 4–11 hold ${later.length} in ${slices(later)} slices; ` +
     `${[...stepsInJourneys()].filter((s) => !rows.some((r) => r.step === s)).length} steps are in no phase`;
   return { old, now };
 }
@@ -692,7 +692,7 @@ if (command === 'write') {
       );
   }
 
-  // 1b. boards and needs: the Needs graph of the slice tables (PLAN §4–§6) has no cycle; design/README §6
+  // 1b. boards and needs: the Needs graph of the slice tables (PLAN §4) has no cycle; design/README §6
   // and design/project hold the same boards, only of pages that no finished slice has built; and every
   // board a step names is built by its own slice or by a slice it needs, transitively.
   checkBoards(rows, finished);

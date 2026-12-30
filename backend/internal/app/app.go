@@ -123,7 +123,7 @@ type App struct {
 	features   *feature.Registry
 }
 
-// minFreeDisk is the share of the blob volume that must be free for /readyz (OPERATIONS §3.8).
+// minFreeDisk is the share of the blob volume that must be free for /readyz (OPERATIONS §4.8).
 const minFreeDisk = 0.10
 
 // Stats are the figures the leak check reads after every test (AGENTS.md §6.6).

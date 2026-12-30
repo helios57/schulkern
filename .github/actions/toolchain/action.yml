@@ -19,7 +19,7 @@ outputs:
 runs:
   using: composite
   steps:
-    # /readyz refuses a blob volume with 10 % or less free (OPERATIONS §3.8), and an upload needs
+    # /readyz refuses a blob volume with 10 % or less free (OPERATIONS §4.8), and an upload needs
     # more than 20 % free (internal/core/blob). Removing preinstalled SDKs takes minutes, so only
     # when the runner's disk has less than 40 % free.
     - name: Free disk space when needed
